@@ -44,6 +44,7 @@ import { runProductDesignAudit } from './doctor/productDesignAudit.ts';
 import { runTestSuiteAudit } from './doctor/testSuiteAudit.ts';
 import { runDocsStandardAudit } from './doctor/docsStandardAudit.ts';
 import { auditGroundTruthOracleContract } from './doctor/groundTruthOracleAudit.ts';
+import { createRepoSnapshot } from './doctor/repoSnapshot.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
@@ -68,6 +69,8 @@ if (process.argv.includes('--sync-readme')) {
   const res = syncReadmeFactsBlock(REPO_ROOT);
   console.log(`[doctor] ${res.message}`);
 }
+
+const repoSnapshot = createRepoSnapshot(REPO_ROOT);
 
 const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
 const registeredVerifiers = getRegisteredMiniTaskVerifierIds();
@@ -237,44 +240,44 @@ const offlineIssues = [
   ...mathCurriculumIssues,
 ];
 
-const boundaryIssues = auditClientServerBoundaries(REPO_ROOT).map((message) => ({
+const boundaryIssues = auditClientServerBoundaries(REPO_ROOT, repoSnapshot).map((message) => ({
   severity: 'error',
   area: 'client-server-boundary',
   message,
 }));
-const cspIssues = auditExternalOriginsAgainstCsp(REPO_ROOT).map((message) => ({
+const cspIssues = auditExternalOriginsAgainstCsp(REPO_ROOT, repoSnapshot).map((message) => ({
   severity: 'error',
   area: 'csp-contract',
   message,
 }));
-const lazyQuarantineIssues = auditLazySdkQuarantine(REPO_ROOT).map((message) => ({
+const lazyQuarantineIssues = auditLazySdkQuarantine(REPO_ROOT, repoSnapshot).map((message) => ({
   severity: 'error',
   area: 'lazy-sdk-quarantine',
   message,
 }));
 const syncAndModularityIssues = [
   ...auditIdempotentSyncAdapters(),
-  ...auditModularLineCeilings(REPO_ROOT),
+  ...auditModularLineCeilings(REPO_ROOT, repoSnapshot),
 ].map((message) => ({
   severity: 'error',
   area: 'sync-and-modularity',
   message,
 }));
-const registeredTestIssues = auditRegisteredTestFiles(REPO_ROOT).map((message) => ({
+const registeredTestIssues = auditRegisteredTestFiles(REPO_ROOT, repoSnapshot).map((message) => ({
   severity: 'error',
   area: 'registered-tests',
   message,
 }));
-const docsStandardSummary = runDocsStandardAudit(REPO_ROOT);
+const docsStandardSummary = runDocsStandardAudit(REPO_ROOT, repoSnapshot);
 const readmeFreshnessIssues = [
-  ...auditReadmeFreshness(REPO_ROOT),
+  ...auditReadmeFreshness(REPO_ROOT, repoSnapshot),
   ...docsStandardSummary.issues,
 ].map((message) => ({
   severity: 'error',
   area: 'docs-standard-and-readme',
   message,
 }));
-const governanceContractIssues = auditGovernanceAndDevContract(REPO_ROOT).map((message) => ({
+const governanceContractIssues = auditGovernanceAndDevContract(REPO_ROOT, repoSnapshot).map((message) => ({
   severity: 'error',
   area: 'governance-contract',
   message,
@@ -286,13 +289,13 @@ const gitHygieneIssues = auditGitHygiene(REPO_ROOT).map((message) => ({
   message,
 }));
 
-const courseFoundationIssues = auditCourseAndFoundationInvariants(REPO_ROOT).map((message) => ({
+const courseFoundationIssues = auditCourseAndFoundationInvariants(REPO_ROOT, repoSnapshot).map((message) => ({
   severity: 'error',
   area: 'course-foundation-invariants',
   message,
 }));
 
-const stalenessIssues = auditRepoStaleness(REPO_ROOT).map((message) => ({
+const stalenessIssues = auditRepoStaleness(REPO_ROOT, repoSnapshot).map((message) => ({
   severity: 'error',
   area: 'orphan-and-i18n-staleness',
   message,
@@ -305,28 +308,28 @@ const pedagogyIssues = pedagogySummary.issues.map((message) => ({
   message,
 }));
 
-const groundTruthOracleSummary = auditGroundTruthOracleContract(REPO_ROOT);
+const groundTruthOracleSummary = auditGroundTruthOracleContract(REPO_ROOT, repoSnapshot);
 const groundTruthOracleIssues = groundTruthOracleSummary.issues.map((message) => ({
   severity: 'error',
   area: 'ground-truth-oracle',
   message,
 }));
 
-const testSuiteSummary = runTestSuiteAudit(REPO_ROOT);
+const testSuiteSummary = runTestSuiteAudit(REPO_ROOT, { snapshot: repoSnapshot });
 const testSuiteIssues = testSuiteSummary.issues.map((message) => ({
   severity: 'error',
   area: 'test-suite-hygiene',
   message,
 }));
 
-const stylingSummary = runStylingAudit(REPO_ROOT);
+const stylingSummary = runStylingAudit(REPO_ROOT, { snapshot: repoSnapshot });
 const stylingIssues = stylingSummary.issues.map((message) => ({
   severity: 'error',
   area: 'styling-system-hygiene',
   message,
 }));
 
-const productDesignSummary = runProductDesignAudit(REPO_ROOT);
+const productDesignSummary = runProductDesignAudit(REPO_ROOT, repoSnapshot);
 const productDesignIssues = productDesignSummary.issues.map((message) => ({
   severity: 'error',
   area: 'product-design-and-standards',

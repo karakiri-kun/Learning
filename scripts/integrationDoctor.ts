@@ -9,20 +9,17 @@
  *  4. Non-idempotent external sync diffs (`auditIdempotentSyncAdapters`)
  *  5. God-file regressions via a GLOBAL 500-line ceiling + tight decomposed caps (`auditModularLineCeilings`)
  */
-import fs from 'node:fs';
-import path from 'node:path';
 import { auditGovernanceAndDevContract } from './doctor/governanceAudit.ts';
 import {
   auditReadmeFreshness,
   syncReadmeFactsBlock,
 } from './doctor/readmeFreshnessAudit.ts';
+import { createRepoSnapshot, type RepoSnapshot } from './doctor/repoSnapshot.ts';
 import {
   auditClientServerBoundaries,
   auditExternalOriginsAgainstCsp,
   auditIdempotentSyncAdapters,
   auditLazySdkQuarantine,
-  collectSourceFiles,
-  collectTestFiles,
 } from './doctor/securityAndBoundaryAudits.ts';
 
 export {
@@ -93,35 +90,37 @@ export const LEGACY_LINE_CEILINGS: Readonly<Record<string, number>> = {};
  *    - Automatic `GLOBAL_DEFAULT_LINE_CEILING` (500 lines) for EVERY other non-data, non-test
  *      `.ts`/`.tsx` file in `src/`, `server/`, `shared/`, and `scripts/` so no brand-new god-file can slip in.
  */
-export function auditModularLineCeilings(repoRoot: string): string[] {
+export function auditModularLineCeilings(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
   const tightCapMap = new Map<string, number>(MODULAR_LINE_CEILINGS);
 
   for (const [relPath, maxLines] of MODULAR_LINE_CEILINGS) {
-    const fullPath = path.join(repoRoot, relPath);
-    if (!fs.existsSync(fullPath)) {
+    const file = snap.getFile(relPath);
+    if (!file) {
       issues.push(`Expected modular file ${relPath} is missing.`);
       continue;
     }
-    const lineCount = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/).length;
+    const lineCount = file.lines.length;
     if (lineCount > maxLines) {
       issues.push(`Expected ${relPath} to stay <= ${maxLines} lines, found ${lineCount} lines.`);
     }
   }
 
   const allProductionFiles = [
-    ...collectSourceFiles(path.join(repoRoot, 'src')),
-    ...collectSourceFiles(path.join(repoRoot, 'server')),
-    ...collectSourceFiles(path.join(repoRoot, 'shared')),
-    ...collectSourceFiles(path.join(repoRoot, 'scripts'), { includeMjs: true }),
+    ...snap.getFiles({ dirs: ['src', 'server', 'shared'], exts: ['.ts', '.tsx'], includeTests: false }),
+    ...snap.getFiles({ dir: 'scripts', exts: ['.ts', '.tsx', '.mjs'], includeTests: false }),
   ];
 
-  for (const fullPath of allProductionFiles) {
-    const relPath = path.relative(repoRoot, fullPath).replace(/\\/g, '/');
+  for (const file of allProductionFiles) {
+    const relPath = file.relPath;
     if (relPath.startsWith('src/data/')) continue;
     if (tightCapMap.has(relPath)) continue;
 
-    const lineCount = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/).length;
+    const lineCount = file.lines.length;
     const legacyCeiling = LEGACY_LINE_CEILINGS[relPath];
     const effectiveCeiling = legacyCeiling ?? GLOBAL_DEFAULT_LINE_CEILING;
 
@@ -141,20 +140,23 @@ export function auditModularLineCeilings(repoRoot: string): string[] {
  * 6. Scans `src/`, `server/`, `shared/`, and `scripts/` for every `*.test.ts` / `*.test.tsx`
  *    file and verifies that none are silently orphaned from `package.json`'s `"test"` script.
  */
-export function auditRegisteredTestFiles(repoRoot: string): string[] {
+export function auditRegisteredTestFiles(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
-  const pkgPath = path.join(repoRoot, 'package.json');
-  if (!fs.existsSync(pkgPath)) {
+  const pkgFile = snap.getFile('package.json');
+  if (!pkgFile) {
     return ['package.json not found when auditing registered test files.'];
   }
 
-  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+  const pkg = JSON.parse(pkgFile.content) as {
     scripts?: Record<string, string>;
   };
   const testScript = pkg.scripts?.test ?? '';
   if (/\bscripts\/run-tests\.mjs\b/.test(testScript)) {
-    const runnerPath = path.join(repoRoot, 'scripts', 'run-tests.mjs');
-    if (!fs.existsSync(runnerPath)) {
+    if (!snap.hasFile('scripts/run-tests.mjs')) {
       return ['package.json "scripts.test" invokes scripts/run-tests.mjs, but the runner file is missing.'];
     }
     return [];
@@ -167,12 +169,11 @@ export function auditRegisteredTestFiles(repoRoot: string): string[] {
       .filter((token) => token.endsWith('.test.ts') || token.endsWith('.test.tsx'))
   );
 
-  const discovered = [
-    ...collectTestFiles(path.join(repoRoot, 'src')),
-    ...collectTestFiles(path.join(repoRoot, 'server')),
-    ...collectTestFiles(path.join(repoRoot, 'shared')),
-    ...collectTestFiles(path.join(repoRoot, 'scripts')),
-  ].map((fullPath) => path.relative(repoRoot, fullPath).replace(/\\/g, '/'));
+  const discovered = snap.getRelPaths({
+    dirs: ['src', 'server', 'shared', 'scripts'],
+    exts: ['.ts', '.tsx'],
+    onlyTests: true,
+  });
 
   for (const relPath of discovered) {
     if (!registeredTokens.has(relPath)) {
@@ -183,8 +184,7 @@ export function auditRegisteredTestFiles(repoRoot: string): string[] {
   }
 
   for (const registered of registeredTokens) {
-    const fullPath = path.join(repoRoot, registered);
-    if (!fs.existsSync(fullPath)) {
+    if (!snap.hasFile(registered)) {
       issues.push(
         `Ghost test entry: "${registered}" is listed in package.json "scripts.test" but does not exist on disk.`
       );

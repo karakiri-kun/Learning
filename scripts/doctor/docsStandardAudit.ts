@@ -12,9 +12,7 @@
  *     or belong to the runtime standard env allowlist.
  *  6. Conciseness Cap: every registered `.md` file must stay `<= 220` lines.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { toPosix } from './doctorFsUtils.ts';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const ALLOWED_REPO_DOCS: ReadonlyArray<string> = [
   'README.md',
@@ -43,7 +41,6 @@ export const STANDARD_RUNTIME_ENV_VARS: ReadonlySet<string> = new Set([
 
 export const MAX_REPO_DOC_LINES = 220;
 
-const IGNORED_DIRS = new Set(['node_modules', 'dist', '.git']);
 const BACKTICK_SPAN_RE = /`([^`\r\n]+)`/g;
 const REPO_FILE_PATH_RE =
   /(?:^|[\s('"./])((?:src|server|worker|scripts|shared|supabase|docs|public|\.github)\/[A-Za-z0-9_./*-]+\.(?:ts|tsx|mjs|js|css|json|sql|md)|[A-Za-z0-9_.-]+\.rules)(?=$|[\s)'",:;?#])/g;
@@ -69,39 +66,24 @@ function isReferenceSpec(relPath: string): boolean {
   return relPath.startsWith('docs/reference/');
 }
 
-function collectMarkdownFiles(rootDir: string): string[] {
-  const results: string[] = [];
-  const walk = (dir: string) => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (IGNORED_DIRS.has(entry.name)) continue;
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(fullPath);
-      } else if (entry.isFile() && entry.name.endsWith('.md')) {
-        results.push(toPosix(rootDir, fullPath));
-      }
-    }
-  };
-  walk(rootDir);
-  return results.sort((a, b) => a.localeCompare(b));
-}
-
-function loadLivePackageScripts(rootDir: string): ReadonlySet<string> {
-  const pkgPath = path.join(rootDir, 'package.json');
-  if (!fs.existsSync(pkgPath)) return new Set();
-  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+function loadLivePackageScripts(snapshot: RepoSnapshot): ReadonlySet<string> {
+  const pkgFile = snapshot.getFile('package.json');
+  if (!pkgFile) return new Set();
+  const pkg = JSON.parse(pkgFile.content) as {
     scripts?: Record<string, string>;
   };
   return new Set(Object.keys(pkg.scripts ?? {}));
 }
 
-export function loadAllowedEnvVars(rootDir: string): ReadonlySet<string> {
+export function loadAllowedEnvVars(
+  rootDir: string,
+  snapshot?: RepoSnapshot
+): ReadonlySet<string> {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
   const allowed = new Set<string>(STANDARD_RUNTIME_ENV_VARS);
-  const envExamplePath = path.join(rootDir, '.env.example');
-  if (fs.existsSync(envExamplePath)) {
-    const lines = fs.readFileSync(envExamplePath, 'utf8').split(/\r?\n/);
-    for (const line of lines) {
+  const envExampleFile = snap.getFile('.env.example');
+  if (envExampleFile) {
+    for (const line of envExampleFile.lines) {
       const match = ENV_DECL_RE.exec(line);
       if (match) allowed.add(match[1]);
     }
@@ -124,15 +106,15 @@ function isWildcardOrPlaceholder(value: string): boolean {
 }
 
 function auditSingleDocTruths(
-  rootDir: string,
+  snapshot: RepoSnapshot,
   relPath: string,
   liveScripts: ReadonlySet<string>,
   allowedEnvVars: ReadonlySet<string>,
   counters: DocsStandardAuditResult
 ): void {
-  const fullPath = path.join(rootDir, relPath);
-  const content = fs.readFileSync(fullPath, 'utf8');
-  const lines = content.split(/\r?\n/);
+  const file = snapshot.getFile(relPath);
+  if (!file) return;
+  const lines = file.lines;
 
   if (lines.length > MAX_REPO_DOC_LINES) {
     counters.oversizedDocCount += 1;
@@ -153,7 +135,7 @@ function auditSingleDocTruths(
         const rawCandidate = pathMatch[1].replace(/^\.\//, '');
         if (isWildcardOrPlaceholder(rawCandidate)) continue;
         counters.checkedPathCount += 1;
-        if (!fs.existsSync(path.join(rootDir, rawCandidate))) {
+        if (!snapshot.hasFile(rawCandidate)) {
           counters.issues.push(
             `Missing repo path in ${relPath}:${lineNo}: \`${rawCandidate}\` does not exist on disk.`
           );
@@ -207,7 +189,11 @@ function auditSingleDocTruths(
 /**
  * Runs all 6 positive-truth documentation checks for Doctor Check [9].
  */
-export function runDocsStandardAudit(rootDir: string): DocsStandardAuditResult {
+export function runDocsStandardAudit(
+  rootDir: string,
+  snapshot?: RepoSnapshot
+): DocsStandardAuditResult {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
   const result: DocsStandardAuditResult = {
     issues: [],
     registeredDocCount: 0,
@@ -220,7 +206,9 @@ export function runDocsStandardAudit(rootDir: string): DocsStandardAuditResult {
   };
 
   const allowedSet = new Set(ALLOWED_REPO_DOCS);
-  const discoveredDocs = collectMarkdownFiles(rootDir).filter((rel) => !isReferenceSpec(rel));
+  const discoveredDocs = snap
+    .getRelPaths({ exts: ['.md'] })
+    .filter((rel) => !isReferenceSpec(rel));
 
   // 1. Explicit Documentation Manifest
   for (const relPath of discoveredDocs) {
@@ -232,17 +220,16 @@ export function runDocsStandardAudit(rootDir: string): DocsStandardAuditResult {
     }
   }
 
-  const liveScripts = loadLivePackageScripts(rootDir);
-  const allowedEnvVars = loadAllowedEnvVars(rootDir);
+  const liveScripts = loadLivePackageScripts(snap);
+  const allowedEnvVars = loadAllowedEnvVars(rootDir, snap);
 
   for (const relPath of ALLOWED_REPO_DOCS) {
-    const fullPath = path.join(rootDir, relPath);
-    if (!fs.existsSync(fullPath)) {
+    if (!snap.hasFile(relPath)) {
       result.issues.push(`Registered doc "${relPath}" from ALLOWED_REPO_DOCS is missing on disk.`);
       continue;
     }
     result.registeredDocCount += 1;
-    auditSingleDocTruths(rootDir, relPath, liveScripts, allowedEnvVars, result);
+    auditSingleDocTruths(snap, relPath, liveScripts, allowedEnvVars, result);
   }
 
   return result;

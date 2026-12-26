@@ -1,6 +1,5 @@
-import fs from 'node:fs';
 import path from 'node:path';
-import { stripComments, toPosix } from './doctorFsUtils.ts';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 import { auditRuntimeStability } from './runtimeStabilityAudit.ts';
 
 const CODE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
@@ -19,27 +18,7 @@ const PROD_FILE_ALLOWLIST = new Set([
   'src/vite-env.d.ts',
 ]);
 
-function isTestFile(name: string): boolean {
-  return /\.test\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(name);
-}
-
-function walkFiles(dir: string, exts: readonly string[]): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const results: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkFiles(full, exts));
-    } else if (exts.some((ext) => entry.name.endsWith(ext)) && !isTestFile(entry.name)) {
-      results.push(path.resolve(full));
-    }
-  }
-  return results;
-}
-
-function extractRelativeImports(source: string): string[] {
-  const cleaned = stripComments(source);
+function extractRelativeImports(cleanedSource: string): string[] {
   const specifiers: string[] = [];
   const patterns = [
     /\b(?:import|export)\s+(?:type\s+)?[^;'"`]*?\bfrom\s+['"](\.[^'"]+)['"]/g,
@@ -47,52 +26,54 @@ function extractRelativeImports(source: string): string[] {
     /\bimport\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g,
   ];
   for (const pattern of patterns) {
-    for (const match of cleaned.matchAll(pattern)) {
+    for (const match of cleanedSource.matchAll(pattern)) {
       specifiers.push(match[1]);
     }
   }
   return specifiers;
 }
 
-function resolveImportPath(importer: string, specifier: string): string | null {
-  const base = path.resolve(path.dirname(importer), specifier);
+function resolveImportPath(
+  importerRel: string,
+  specifier: string,
+  snapshot: RepoSnapshot
+): string | null {
+  const importerAbs = path.resolve(snapshot.rootDir, importerRel);
+  const base = path.resolve(path.dirname(importerAbs), specifier);
   const candidates = [base];
   for (const ext of CODE_EXTS) {
     candidates.push(base + ext);
     candidates.push(path.join(base, `index${ext}`));
   }
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-      return path.resolve(candidate);
+    if (snapshot.hasFile(candidate)) {
+      const file = snapshot.getFile(candidate);
+      if (file) return file.relPath;
     }
   }
   return null;
 }
 
-function collectEntryPoints(repoRoot: string): string[] {
+function collectEntryPoints(snapshot: RepoSnapshot): string[] {
   const entries: string[] = [];
   for (const rel of ['src/main.tsx', 'server.ts', 'vite.config.ts']) {
-    const abs = path.resolve(repoRoot, rel);
-    if (fs.existsSync(abs)) entries.push(abs);
+    if (snapshot.hasFile(rel)) entries.push(rel);
   }
-  const scriptsDir = path.join(repoRoot, 'scripts');
-  if (fs.existsSync(scriptsDir)) {
-    for (const entry of fs.readdirSync(scriptsDir, { withFileTypes: true })) {
-      if (
-        entry.isFile() &&
-        (entry.name.endsWith('.mjs') || entry.name.endsWith('.ts')) &&
-        !isTestFile(entry.name)
-      ) {
-        entries.push(path.resolve(scriptsDir, entry.name));
-      }
-    }
-  }
+  entries.push(
+    ...snapshot.getRelPaths({
+      dir: 'scripts',
+      exts: ['.mjs', '.ts'],
+      includeTests: false,
+      shallow: true,
+    })
+  );
   return entries;
 }
 
-export function auditOrphanedProdFiles(repoRoot: string): string[] {
+export function auditOrphanedProdFiles(repoRoot: string, snapshot?: RepoSnapshot): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const visited = new Set<string>();
-  const stack = collectEntryPoints(repoRoot);
+  const stack = collectEntryPoints(snap);
 
   while (stack.length > 0) {
     const current = stack.pop()!;
@@ -100,9 +81,10 @@ export function auditOrphanedProdFiles(repoRoot: string): string[] {
     visited.add(current);
     if (!CODE_EXTS.some((ext) => current.endsWith(ext))) continue;
 
-    const source = fs.readFileSync(current, 'utf8');
-    for (const spec of extractRelativeImports(source)) {
-      const target = resolveImportPath(current, spec);
+    const cleaned = snap.getStrippedContent(current);
+    if (cleaned === null) continue;
+    for (const spec of extractRelativeImports(cleaned)) {
+      const target = resolveImportPath(current, spec, snap);
       if (target && !visited.has(target)) {
         stack.push(target);
       }
@@ -110,13 +92,15 @@ export function auditOrphanedProdFiles(repoRoot: string): string[] {
   }
 
   const issues: string[] = [];
-  for (const rootDir of ['src', 'server', 'shared']) {
-    for (const file of walkFiles(path.join(repoRoot, rootDir), ['.ts', '.tsx'])) {
-      const rel = toPosix(repoRoot, file);
-      if (PROD_FILE_ALLOWLIST.has(rel) || rel.startsWith('src/testUtils/')) continue;
-      if (!visited.has(file)) {
-        issues.push(`Orphaned production file (unreachable from entry points): ${rel}`);
-      }
+  const prodFiles = snap.getRelPaths({
+    dirs: ['src', 'server', 'shared'],
+    exts: ['.ts', '.tsx'],
+    includeTests: false,
+  });
+  for (const rel of prodFiles) {
+    if (PROD_FILE_ALLOWLIST.has(rel) || rel.startsWith('src/testUtils/')) continue;
+    if (!visited.has(rel)) {
+      issues.push(`Orphaned production file (unreachable from entry points): ${rel}`);
     }
   }
   return issues.sort();
@@ -126,11 +110,13 @@ function extractTranslationKeys(block: string): string[] {
   return [...block.matchAll(/^\s*'([^']+)'\s*:/gm)].map((m) => m[1]);
 }
 
-export function auditUnusedI18nKeys(repoRoot: string): string[] {
-  const translationsPath = path.join(repoRoot, 'src', 'utils', 'i18nTranslations.ts');
-  if (!fs.existsSync(translationsPath)) return [];
+export function auditUnusedI18nKeys(repoRoot: string, snapshot?: RepoSnapshot): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const translationsRel = 'src/utils/i18nTranslations.ts';
+  const translationsFile = snap.getFile(translationsRel);
+  if (!translationsFile) return [];
 
-  const source = fs.readFileSync(translationsPath, 'utf8');
+  const source = translationsFile.content;
   const enMatch = source.match(/EN_TRANSLATIONS\s*=\s*\{([\s\S]*?)\}\s*as\s*const\s*;/);
   const idMatch = source.match(/ID_TRANSLATIONS[^=]*=\s*\{([\s\S]*?)\}\s*;/);
   if (!enMatch || !idMatch) {
@@ -150,22 +136,25 @@ export function auditUnusedI18nKeys(repoRoot: string): string[] {
     if (!enSet.has(key)) issues.push(`i18n key missing in EN_TRANSLATIONS: '${key}'`);
   }
 
-  const srcFiles = walkFiles(path.join(repoRoot, 'src'), ['.ts', '.tsx']).filter(
-    (f) => path.resolve(f) !== path.resolve(translationsPath)
-  );
-  const corpus = srcFiles.map((f) => fs.readFileSync(f, 'utf8'));
-  const dynamicPrefixes = new Set<string>();
-  for (const content of corpus) {
-    for (const m of content.matchAll(/\b(?:t|translate)\(\s*`([^`$]+)\$\{/g)) {
-      dynamicPrefixes.add(m[1]);
+  const srcFiles = snap
+    .getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false })
+    .filter((f) => f.relPath !== translationsRel);
+  const joinedCorpus = srcFiles.map((f) => f.content).join('\n');
+  const dynamicPrefixes: string[] = [];
+  const dynamicPrefixSet = new Set<string>();
+  for (const m of joinedCorpus.matchAll(/\b(?:t|translate)\(\s*`([^`$]+)\$\{/g)) {
+    if (!dynamicPrefixSet.has(m[1])) {
+      dynamicPrefixSet.add(m[1]);
+      dynamicPrefixes.push(m[1]);
     }
   }
 
   for (const key of enKeys) {
-    if ([...dynamicPrefixes].some((prefix) => key.startsWith(prefix))) continue;
-    const isReferenced = corpus.some(
-      (c) => c.includes(`'${key}'`) || c.includes(`"${key}"`) || c.includes(`\`${key}\``)
-    );
+    if (dynamicPrefixes.some((prefix) => key.startsWith(prefix))) continue;
+    const isReferenced =
+      joinedCorpus.includes(`'${key}'`) ||
+      joinedCorpus.includes(`"${key}"`) ||
+      joinedCorpus.includes(`\`${key}\``);
     if (!isReferenced) {
       issues.push(`Unused i18n key in src/utils/i18nTranslations.ts: '${key}'`);
     }
@@ -174,70 +163,74 @@ export function auditUnusedI18nKeys(repoRoot: string): string[] {
   return issues;
 }
 
-function walkAllCodeFiles(dir: string, exts: readonly string[]): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const results: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkAllCodeFiles(full, exts));
-    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
-      results.push(path.resolve(full));
-    }
-  }
-  return results;
-}
+export function findTrulyDeadExports(repoRoot: string, snapshot?: RepoSnapshot): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const candidateRels = snap
+    .getRelPaths({
+      dirs: RUNTIME_EXPORT_SCAN_DIRS,
+      exts: RUNTIME_EXPORT_EXTS,
+      includeTests: false,
+    })
+    .filter((rel) => !BARREL_FILE_NAMES.has(path.basename(rel)));
 
-export function findTrulyDeadExports(repoRoot: string): string[] {
-  const candidateFiles = RUNTIME_EXPORT_SCAN_DIRS.flatMap((dir) =>
-    walkFiles(path.join(repoRoot, dir), RUNTIME_EXPORT_EXTS)
-  ).filter((file) => !BARREL_FILE_NAMES.has(path.basename(file)));
-
-  const corpusFiles = RUNTIME_EXPORT_SCAN_DIRS.flatMap((dir) =>
-    walkAllCodeFiles(path.join(repoRoot, dir), CODE_EXTS)
-  );
+  const corpusRels = snap.getRelPaths({
+    dirs: RUNTIME_EXPORT_SCAN_DIRS,
+    exts: CODE_EXTS,
+  });
   for (const relRootFile of ROOT_CORPUS_FILES) {
-    const abs = path.resolve(repoRoot, relRootFile);
-    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
-      corpusFiles.push(abs);
+    if (snap.hasFile(relRootFile)) {
+      corpusRels.push(relRootFile);
     }
   }
 
-  const corpusByFile = new Map<string, string>();
-  const tokenCountsByFile = new Map<string, Map<string, number>>();
-  const globalTokenCount = new Map<string, number>();
-
-  for (const file of corpusFiles) {
-    const raw = fs.readFileSync(file, 'utf8');
-    const cleaned =
-      file.endsWith('.json') || file.endsWith('.html') ? raw : stripComments(raw);
-    corpusByFile.set(file, cleaned);
-    const counts = new Map<string, number>();
-    for (const match of cleaned.matchAll(/\b[A-Za-z_$][A-Za-z0-9_$]*\b/g)) {
-      const tok = match[0];
-      counts.set(tok, (counts.get(tok) ?? 0) + 1);
-      globalTokenCount.set(tok, (globalTokenCount.get(tok) ?? 0) + 1);
-    }
-    tokenCountsByFile.set(file, counts);
-  }
-
-  const issues: string[] = [];
   const declRe = /^export\s+(?:async\s+)?(?:function|const|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/gm;
+  const candidateExports: Array<{ rel: string; name: string }> = [];
+  const candidateNameSet = new Set<string>();
 
-  for (const file of candidateFiles) {
-    const cleaned = corpusByFile.get(file) ?? '';
-    const fileCounts = tokenCountsByFile.get(file);
+  for (const rel of candidateRels) {
+    const cleaned = snap.getStrippedContent(rel);
+    if (cleaned === null) continue;
     for (const match of cleaned.matchAll(declRe)) {
       const name = match[1];
       if (name.length < 3) continue;
-      const selfCount = fileCounts?.get(name) ?? 0;
-      const totalCount = globalTokenCount.get(name) ?? 0;
-      if (selfCount === 1 && totalCount === 1) {
-        issues.push(
-          `Dead runtime export (0 external refs, 0 self-uses): ${toPosix(repoRoot, file)}#${name} — remove or wire into runtime/tests.`
-        );
-      }
+      candidateExports.push({ rel, name });
+      candidateNameSet.add(name);
+    }
+  }
+
+  if (candidateExports.length === 0) return [];
+
+  const tokenCountsByFile = new Map<string, Map<string, number>>();
+  const globalTokenCount = new Map<string, number>();
+  const tokenRe = /\b[A-Za-z_$][A-Za-z0-9_$]*\b/g;
+
+  for (const rel of corpusRels) {
+    const file = snap.getFile(rel);
+    if (!file) continue;
+    const cleaned =
+      rel.endsWith('.json') || rel.endsWith('.html')
+        ? file.content
+        : (snap.getStrippedContent(rel) ?? file.content);
+    const counts = new Map<string, number>();
+    tokenRe.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = tokenRe.exec(cleaned)) !== null) {
+      const tok = match[0];
+      if (!candidateNameSet.has(tok)) continue;
+      counts.set(tok, (counts.get(tok) ?? 0) + 1);
+      globalTokenCount.set(tok, (globalTokenCount.get(tok) ?? 0) + 1);
+    }
+    tokenCountsByFile.set(rel, counts);
+  }
+
+  const issues: string[] = [];
+  for (const { rel, name } of candidateExports) {
+    const selfCount = tokenCountsByFile.get(rel)?.get(name) ?? 0;
+    const totalCount = globalTokenCount.get(name) ?? 0;
+    if (selfCount === 1 && totalCount === 1) {
+      issues.push(
+        `Dead runtime export (0 external refs, 0 self-uses): ${rel}#${name} — remove or wire into runtime/tests.`
+      );
     }
   }
   return issues.sort();
@@ -258,16 +251,18 @@ function isTypeOnlyImportClause(clause: string): boolean {
   return false;
 }
 
-export function findIneffectiveDynamicImports(repoRoot: string): string[] {
-  const srcFiles = walkFiles(path.join(repoRoot, 'src'), ['.ts', '.tsx']);
+export function findIneffectiveDynamicImports(repoRoot: string, snapshot?: RepoSnapshot): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const srcRels = snap.getRelPaths({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
   const issues: string[] = [];
 
   const staticClauseRe = /^\s*import\s+([^;'"`]+?)\bfrom\s+['"]([^'"]+)['"]/gm;
   const staticSideEffectRe = /^\s*import\s+['"]([^'"]+)['"]/gm;
   const dynamicImportRe = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-  for (const file of srcFiles) {
-    const cleaned = stripComments(fs.readFileSync(file, 'utf8'));
+  for (const rel of srcRels) {
+    const cleaned = snap.getStrippedContent(rel);
+    if (cleaned === null) continue;
     const staticValueSpecs = new Set<string>();
     const dynamicSpecs = new Set<string>();
 
@@ -286,7 +281,7 @@ export function findIneffectiveDynamicImports(repoRoot: string): string[] {
     for (const spec of dynamicSpecs) {
       if (staticValueSpecs.has(spec)) {
         issues.push(
-          `Ineffective dynamic import (also statically imported in same file, defeating Vite code-splitting): ${toPosix(repoRoot, file)} -> '${spec}'`
+          `Ineffective dynamic import (also statically imported in same file, defeating Vite code-splitting): ${rel} -> '${spec}'`
         );
       }
     }
@@ -295,12 +290,13 @@ export function findIneffectiveDynamicImports(repoRoot: string): string[] {
   return issues.sort();
 }
 
-export function auditRepoStaleness(repoRoot: string): string[] {
+export function auditRepoStaleness(repoRoot: string, snapshot?: RepoSnapshot): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   return [
-    ...auditOrphanedProdFiles(repoRoot),
-    ...auditUnusedI18nKeys(repoRoot),
-    ...findTrulyDeadExports(repoRoot),
-    ...findIneffectiveDynamicImports(repoRoot),
-    ...auditRuntimeStability(repoRoot),
+    ...auditOrphanedProdFiles(repoRoot, snap),
+    ...auditUnusedI18nKeys(repoRoot, snap),
+    ...findTrulyDeadExports(repoRoot, snap),
+    ...findIneffectiveDynamicImports(repoRoot, snap),
+    ...auditRuntimeStability(repoRoot, snap),
   ];
 }

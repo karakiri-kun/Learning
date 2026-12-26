@@ -7,8 +7,7 @@
  *  3. `.github/workflows/ci-quality-gate.yml` runs `npm run test:rustc-oracle`
  *     inside a job that installs `dtolnay/rust-toolchain`.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const REQUIRED_ORACLE_RUST_BANKS: readonly string[] = [
   'MASTERY_PREDICT_BANK',
@@ -29,16 +28,18 @@ export interface GroundTruthOracleAuditResult {
  * Pure structural contract audit for Doctor Check [15] (no `rustc` execution).
  */
 export function auditGroundTruthOracleContract(
-  rootDir: string
+  rootDir: string,
+  snapshot?: RepoSnapshot
 ): GroundTruthOracleAuditResult {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
   const issues: string[] = [];
   let coveredBankCount = 0;
 
-  const oraclePath = path.join(rootDir, 'scripts', 'doctor', 'rustcTruthOracle.ts');
-  if (!fs.existsSync(oraclePath)) {
+  const oracleFile = snap.getFile('scripts/doctor/rustcTruthOracle.ts');
+  if (!oracleFile) {
     issues.push('Missing scripts/doctor/rustcTruthOracle.ts for Ground-Truth Oracle.');
   } else {
-    const oracleSource = fs.readFileSync(oraclePath, 'utf8');
+    const oracleSource = oracleFile.content;
     for (const bankName of REQUIRED_ORACLE_RUST_BANKS) {
       if (oracleSource.includes(bankName)) {
         coveredBankCount += 1;
@@ -50,11 +51,11 @@ export function auditGroundTruthOracleContract(
     }
   }
 
-  const pkgPath = path.join(rootDir, 'package.json');
-  if (!fs.existsSync(pkgPath)) {
+  const pkgFile = snap.getFile('package.json');
+  if (!pkgFile) {
     issues.push('package.json is missing; cannot verify "test:rustc-oracle" script.');
   } else {
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+    const pkg = JSON.parse(pkgFile.content) as {
       scripts?: Record<string, string>;
     };
     if (!pkg.scripts || typeof pkg.scripts['test:rustc-oracle'] !== 'string') {
@@ -62,11 +63,11 @@ export function auditGroundTruthOracleContract(
     }
   }
 
-  const ciPath = path.join(rootDir, '.github', 'workflows', 'ci-quality-gate.yml');
-  if (!fs.existsSync(ciPath)) {
+  const ciFile = snap.getFile('.github/workflows/ci-quality-gate.yml');
+  if (!ciFile) {
     issues.push('Missing .github/workflows/ci-quality-gate.yml CI quality gate workflow.');
   } else {
-    const ciSource = fs.readFileSync(ciPath, 'utf8');
+    const ciSource = ciFile.content;
     const hasRustToolchain = ciSource.includes('dtolnay/rust-toolchain');
     const hasOracleRun = ciSource.includes('npm run test:rustc-oracle');
     if (!hasOracleRun) {

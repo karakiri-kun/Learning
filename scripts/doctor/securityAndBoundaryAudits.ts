@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 import { buildContentSecurityPolicy } from '../../server/middleware/security.ts';
 import {
   getExternalIntegrationSpecs,
@@ -17,56 +18,16 @@ import { verifyIdempotentSyncAdapterConvergence } from '../../src/utils/idempote
 const NODE_BUILTIN_IMPORT_RE =
   /(?:from\s+|import\s*\(\s*)['"](?:node:[^'"]+|fs|path|os|crypto|child_process|http|https|url|stream|net|tls|zlib|worker_threads|util)['"]/g;
 
-export function collectTestFiles(dir: string): string[] {
-  const results: string[] = [];
-  if (!fs.existsSync(dir)) return results;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist') continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectTestFiles(full));
-    } else if (entry.name.endsWith('.test.ts') || entry.name.endsWith('.test.tsx')) {
-      results.push(full);
-    }
-  }
-  return results;
-}
-
-export function collectSourceFiles(
-  dir: string,
-  options: { includeMjs?: boolean } = {}
-): string[] {
-  const results: string[] = [];
-  if (!fs.existsSync(dir)) return results;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...collectSourceFiles(full, options));
-    } else if (
-      (entry.name.endsWith('.ts') ||
-        entry.name.endsWith('.tsx') ||
-        (options.includeMjs && entry.name.endsWith('.mjs'))) &&
-      !entry.name.endsWith('.test.ts') &&
-      !entry.name.endsWith('.test.tsx')
-    ) {
-      results.push(full);
-    }
-  }
-  return results;
-}
-
-export function stripJsComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
-}
-
 /**
  * 1. Scans `src/` for all external `http(s)://` origins,
  *    verifying that every origin is registered in `shared/externalIntegrations.ts`
  *    and permitted by production `buildContentSecurityPolicy(true)` with zero wildcards.
  */
-export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
+export function auditExternalOriginsAgainstCsp(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
   const prodCsp = buildContentSecurityPolicy(true);
   const specs = getExternalIntegrationSpecs();
@@ -99,12 +60,11 @@ export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
   }
 
   const urlOriginRe = /https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?/g;
-  const srcFiles = collectSourceFiles(path.join(repoRoot, 'src'));
+  const srcRels = snap.getRelPaths({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
 
-  for (const file of srcFiles) {
-    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
-    const raw = fs.readFileSync(file, 'utf8');
-    const stripped = stripJsComments(raw);
+  for (const relPath of srcRels) {
+    const stripped = snap.getStrippedContent(relPath);
+    if (stripped === null) continue;
 
     const matches = stripped.match(urlOriginRe) ?? [];
     for (const origin of matches) {
@@ -120,12 +80,11 @@ export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
   }
 
   // Verify Cloudflare Static Assets `public/_headers` stays strictly synced with Express production CSP + HSTS
-  const headersFilePath = path.join(repoRoot, 'public', '_headers');
-  if (!fs.existsSync(headersFilePath)) {
+  const headersFile = snap.getFile('public/_headers');
+  if (!headersFile) {
     issues.push('public/_headers is missing; Cloudflare edge security headers (CSP & HSTS) cannot be verified.');
   } else {
-    const rawHeaders = fs.readFileSync(headersFilePath, 'utf8');
-    const lines = rawHeaders.split(/\r?\n/);
+    const lines = headersFile.lines;
     let inGlobalSection = false;
     let edgeHsts: string | null = null;
     let edgeCsp: string | null = null;
@@ -175,13 +134,16 @@ export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
  *    - `src/` production files must never import Node.js built-ins (`node:*`, `fs`, `path`, etc.)
  *    - `shared/` files must remain browser-safe (no `node:*`, `src/`, or `server/` imports)
  */
-export function auditClientServerBoundaries(repoRoot: string): string[] {
+export function auditClientServerBoundaries(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
 
-  const serverFiles = collectSourceFiles(path.join(repoRoot, 'server'));
-  for (const file of serverFiles) {
-    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
-    const stripped = stripJsComments(fs.readFileSync(file, 'utf8'));
+  for (const relPath of snap.getRelPaths({ dir: 'server', exts: ['.ts', '.tsx'], includeTests: false })) {
+    const stripped = snap.getStrippedContent(relPath);
+    if (stripped === null) continue;
     if (/(?:from\s+|import\s*\(\s*)['"][^'"]*\/src\//.test(stripped)) {
       issues.push(
         `Boundary violation: ${relPath} imports from src/. Move shared code into shared/ instead.`
@@ -189,10 +151,9 @@ export function auditClientServerBoundaries(repoRoot: string): string[] {
     }
   }
 
-  const srcFiles = collectSourceFiles(path.join(repoRoot, 'src'));
-  for (const file of srcFiles) {
-    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
-    const stripped = stripJsComments(fs.readFileSync(file, 'utf8'));
+  for (const relPath of snap.getRelPaths({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false })) {
+    const stripped = snap.getStrippedContent(relPath);
+    if (stripped === null) continue;
     if (/(?:from\s+|import\s*\(\s*)['"][^'"]*\/server\//.test(stripped)) {
       issues.push(
         `Reverse boundary violation: ${relPath} imports from server/. Move shared contracts into shared/ or Node tooling into scripts/.`
@@ -208,10 +169,9 @@ export function auditClientServerBoundaries(repoRoot: string): string[] {
     NODE_BUILTIN_IMPORT_RE.lastIndex = 0;
   }
 
-  const sharedFiles = collectSourceFiles(path.join(repoRoot, 'shared'));
-  for (const file of sharedFiles) {
-    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
-    const stripped = stripJsComments(fs.readFileSync(file, 'utf8'));
+  for (const relPath of snap.getRelPaths({ dir: 'shared', exts: ['.ts', '.tsx'], includeTests: false })) {
+    const stripped = snap.getStrippedContent(relPath);
+    if (stripped === null) continue;
     if (/(?:from\s+|import\s*\(\s*)['"][^'"]*\/server\//.test(stripped)) {
       issues.push(`Shared boundary violation: ${relPath} must not import from server/.`);
     }
@@ -240,13 +200,16 @@ export function auditClientServerBoundaries(repoRoot: string): string[] {
  *    statically imported outside their allowed lazy adapter files, and (when `dist/` exists)
  *    confirms they are emitted as separate lazy chunks and NOT preloaded in `dist/index.html`.
  */
-export function auditLazySdkQuarantine(repoRoot: string): string[] {
+export function auditLazySdkQuarantine(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
-  const srcFiles = collectSourceFiles(path.join(repoRoot, 'src'));
 
-  for (const file of srcFiles) {
-    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
-    const source = fs.readFileSync(file, 'utf8');
+  for (const file of snap.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false })) {
+    const relPath = file.relPath;
+    const source = file.content;
 
     for (const rule of LAZY_QUARANTINED_MODULES) {
       if (rule.allowedImporterFiles.includes(relPath)) continue;

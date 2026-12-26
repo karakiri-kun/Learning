@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COURSE_CATALOG } from '../../src/data/courseCatalog.ts';
 import {
@@ -213,10 +212,10 @@ function auditRoundTripSyncFsrsPlannerParity(issues: string[]): void {
   }
 }
 
-function auditHomeBentoSymmetry(repoRoot: string, issues: string[]): void {
-  const bentoPath = path.join(repoRoot, 'src', 'components', 'home', 'HomeCourseBentoGrid.tsx');
-  if (fs.existsSync(bentoPath)) {
-    const src = fs.readFileSync(bentoPath, 'utf8');
+function auditHomeBentoSymmetry(snapshot: RepoSnapshot, issues: string[]): void {
+  const bentoFile = snapshot.getFile('src/components/home/HomeCourseBentoGrid.tsx');
+  if (bentoFile) {
+    const src = bentoFile.content;
     if (src.includes('isFiveCardBento') || src.includes('courses.length === 5')) {
       issues.push('HomeCourseBentoGrid.tsx must use resolveBentoColumnSpans instead of hardcoded 5-card branches.');
     }
@@ -296,12 +295,16 @@ function auditPedagogicalProgressionGuards(issues: string[]): void {
   }
 }
 
-export function auditCourseParityGuards(repoRoot: string): string[] {
+export function auditCourseParityGuards(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
   auditTopicSpecimenUniqueness(issues);
   auditProceduralAndBlitzCoverage(issues);
   auditRoundTripSyncFsrsPlannerParity(issues);
-  auditHomeBentoSymmetry(repoRoot, issues);
+  auditHomeBentoSymmetry(snap, issues);
   auditPedagogicalProgressionGuards(issues);
   auditDistractorQuality(issues);
   auditConceptBudgetAndDag(issues);

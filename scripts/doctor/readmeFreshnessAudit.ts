@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 import {
   COURSE_CATALOG,
   getMathPlannerModules,
@@ -62,10 +63,14 @@ const REQUIRED_DOCUMENTED_SCRIPTS = [
   'clean',
 ] as const;
 
-export function countRegisteredDoctorChecks(repoRoot: string): number {
-  const doctorPath = path.join(repoRoot, 'scripts', 'curriculum-doctor.mjs');
-  if (!fs.existsSync(doctorPath)) return 0;
-  const source = fs.readFileSync(doctorPath, 'utf8');
+export function countRegisteredDoctorChecks(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): number {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const doctorFile = snap.getFile('scripts/curriculum-doctor.mjs');
+  if (!doctorFile) return 0;
+  const source = doctorFile.content;
   const ids = new Set<number>();
   const checkRe = /\[(\d+)\]\s+[^:\n`]+:/g;
   let match: RegExpExecArray | null;
@@ -75,11 +80,15 @@ export function countRegisteredDoctorChecks(repoRoot: string): number {
   return ids.size;
 }
 
-export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
-  const pkgPath = path.join(repoRoot, 'package.json');
+export function buildLiveReadmeSnapshot(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): LiveReadmeSnapshot {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const pkgFile = snap.getFile('package.json');
   let scripts: Record<string, string> = {};
-  if (fs.existsSync(pkgPath)) {
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+  if (pkgFile) {
+    const pkg = JSON.parse(pkgFile.content) as {
       scripts?: Record<string, string>;
     };
     scripts = pkg.scripts ?? {};
@@ -111,9 +120,9 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
   );
 
   const hasCloudSync =
-    fs.existsSync(path.join(repoRoot, 'supabase-public-config.json')) &&
-    fs.existsSync(path.join(repoRoot, 'src', 'utils', 'storage', 'supabaseCloudAdapter.ts'));
-  const hasAgentsPlaybook = fs.existsSync(path.join(repoRoot, 'AGENTS.md'));
+    snap.hasFile('supabase-public-config.json') &&
+    snap.hasFile('src/utils/storage/supabaseCloudAdapter.ts');
+  const hasAgentsPlaybook = snap.hasFile('AGENTS.md');
 
   return {
     appVersion: WORKBENCH_APP_VERSION,
@@ -124,7 +133,7 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
     totalProblemBankItems: PROBLEM_BANK_RECORDS.length,
     courses,
     evolveBlockCount: EVOLVE_BLOCK_REGISTRY.length,
-    doctorAuditCount: countRegisteredDoctorChecks(repoRoot),
+    doctorAuditCount: countRegisteredDoctorChecks(repoRoot, snap),
     documentedScripts,
     hasCloudSync,
     hasAgentsPlaybook,
@@ -170,19 +179,23 @@ export function renderReadmeFactsBlock(snapshot: LiveReadmeSnapshot): string {
   ].join('\n');
 }
 
-export function auditReadmeFreshness(repoRoot: string): string[] {
-  const readmePath = path.join(repoRoot, 'README.md');
-  if (!fs.existsSync(readmePath)) {
+export function auditReadmeFreshness(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const readmeFile = snap.getFile('README.md');
+  if (!readmeFile) {
     return ['README.md is missing at the repository root.'];
   }
 
-  const content = fs.readFileSync(readmePath, 'utf8');
-  const snapshot = buildLiveReadmeSnapshot(repoRoot);
+  const content = readmeFile.content;
+  const liveSnapshot = buildLiveReadmeSnapshot(repoRoot, snap);
   const issues: string[] = [];
 
   const startIdx = content.indexOf(README_STATS_START_MARKER);
   const endIdx = content.indexOf(README_STATS_END_MARKER);
-  const expectedBlock = renderReadmeFactsBlock(snapshot);
+  const expectedBlock = renderReadmeFactsBlock(liveSnapshot);
 
   if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
     issues.push(
@@ -199,7 +212,7 @@ export function auditReadmeFreshness(repoRoot: string): string[] {
     }
   }
 
-  for (const scriptName of snapshot.documentedScripts) {
+  for (const scriptName of liveSnapshot.documentedScripts) {
     const expectedCmd = scriptName === 'test' ? 'npm test' : `npm run ${scriptName}`;
     const altCmd = scriptName === 'start' ? 'npm start' : expectedCmd;
     if (!content.includes(expectedCmd) && !content.includes(altCmd)) {
@@ -209,7 +222,7 @@ export function auditReadmeFreshness(repoRoot: string): string[] {
     }
   }
 
-  if (snapshot.hasCloudSync) {
+  if (liveSnapshot.hasCloudSync) {
     if (!/supabase/i.test(content) || !/supabase\/migrations/i.test(content)) {
       issues.push(
         'README.md must document Supabase persistence and supabase/migrations because cloud sync is active in this repo.'
@@ -217,7 +230,7 @@ export function auditReadmeFreshness(repoRoot: string): string[] {
     }
   }
 
-  if (snapshot.hasAgentsPlaybook && !content.includes('AGENTS.md')) {
+  if (liveSnapshot.hasAgentsPlaybook && !content.includes('AGENTS.md')) {
     issues.push(
       'README.md must reference AGENTS.md so AI and human contributors discover the engineering & release contract.'
     );
