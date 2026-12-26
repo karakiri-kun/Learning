@@ -44,7 +44,7 @@ export function loadMockExamHistory(): MockExamRunRecord[] {
   }
 }
 
-export function appendMockExamRun(run: MockExamRunRecord): MockExamRunRecord[] {
+function appendMockExamRun(run: MockExamRunRecord): MockExamRunRecord[] {
   const existing = loadMockExamHistory().filter((r) => r.id !== run.id);
   const next = [...existing, run].slice(-MAX_STORED_MOCK_RUNS);
   if (typeof window !== 'undefined') {

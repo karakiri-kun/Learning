@@ -32,7 +32,7 @@ const FORMAT_STRING_MACROS = new Set([
  * string or raw-string literal (`"..."`, `r#"..."#`) to `"__STR_LIT__"` so forbidden-syntax
  * checks inspect real Rust tokens rather than comment text or format strings.
  */
-export function stripCommentsAndPrintlnFormats(code: string): string {
+function stripCommentsAndPrintlnFormats(code: string): string {
   const tokens = getCachedRustTokens(code);
   const parts: string[] = [];
 

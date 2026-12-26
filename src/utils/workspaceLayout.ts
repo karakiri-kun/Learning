@@ -6,14 +6,14 @@ export const MIN_LEFT_PANE_PX = 340;
 export const MIN_IDE_PANE_PX = 420;
 
 export const DEFAULT_MENTOR_WIDTH_PX = 380;
-export const MIN_MENTOR_WIDTH_PX = 320;
-export const MAX_MENTOR_WIDTH_PX = 560;
+const MIN_MENTOR_WIDTH_PX = 320;
+const MAX_MENTOR_WIDTH_PX = 560;
 
 export const DEFAULT_EDITOR_SPLIT_PCT = 55;
 export const MIN_EDITOR_SPLIT_PCT = 28;
 export const MAX_EDITOR_SPLIT_PCT = 76;
 
-export const SPLITTER_TRACK_PX = 6;
+const SPLITTER_TRACK_PX = 6;
 
 export const LEFT_PANE_PCT_STORAGE_KEY = 'rbw.leftPanePct.v1';
 export const MENTOR_WIDTH_STORAGE_KEY = 'rbw.mentorWidthPx.v1';

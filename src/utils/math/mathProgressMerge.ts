@@ -27,13 +27,13 @@ export type CloudMathProgressBundle = Partial<
   Record<MathProgressBundleKey, MathCourseProgress>
 >;
 
-export const VALID_PROB_MODULE_SET = new Set<string>(PROBABILITY_MODULE_IDS);
-export const VALID_SIGNALS_MODULE_SET = new Set<string>(SIGNALS_MODULE_IDS);
-export const VALID_LINALG_MODULE_SET = new Set<string>(LINALG_MODULE_IDS);
-export const VALID_IEEE754_MODULE_SET = new Set<string>(IEEE754_MODULE_IDS);
-export const VALID_MICROPROCESSOR_MODULE_SET = new Set<string>(MICROPROCESSOR_MODULE_IDS);
-export const VALID_ENG_MATH_MODULE_SET = new Set<string>(ENG_MATH_MODULE_IDS);
-export const VALID_GERMAN_READING_MODULE_SET = new Set<string>(GERMAN_READING_MODULE_IDS);
+const VALID_PROB_MODULE_SET = new Set<string>(PROBABILITY_MODULE_IDS);
+const VALID_SIGNALS_MODULE_SET = new Set<string>(SIGNALS_MODULE_IDS);
+const VALID_LINALG_MODULE_SET = new Set<string>(LINALG_MODULE_IDS);
+const VALID_IEEE754_MODULE_SET = new Set<string>(IEEE754_MODULE_IDS);
+const VALID_MICROPROCESSOR_MODULE_SET = new Set<string>(MICROPROCESSOR_MODULE_IDS);
+const VALID_ENG_MATH_MODULE_SET = new Set<string>(ENG_MATH_MODULE_IDS);
+const VALID_GERMAN_READING_MODULE_SET = new Set<string>(GERMAN_READING_MODULE_IDS);
 
 export interface MathCourseProgressSpec {
   readonly courseId: MathCourseId;

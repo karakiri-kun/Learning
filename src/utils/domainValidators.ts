@@ -11,7 +11,7 @@ import type { WorkbenchProgressBackup } from './progressBackup';
  * Canonical domain entity validators shared across LocalStorage hydration,
  * JSON backup import/export, and Firestore cloud-sync merges.
  */
-export function isValidStoredLessonId(raw: unknown): raw is number {
+function isValidStoredLessonId(raw: unknown): raw is number {
   return typeof raw === 'number' && Number.isInteger(raw) && VALID_LESSON_IDS.has(raw);
 }
 

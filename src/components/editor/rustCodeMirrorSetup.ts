@@ -186,7 +186,7 @@ export const rustHighlightStyle = HighlightStyle.define([
   { tag: tags.variableName, color: '#ECEEF2' },
 ]);
 
-export function mapRustcDiagnosticsToCM(
+function mapRustcDiagnosticsToCM(
   doc: EditorState['doc'],
   diagnostics: RustcDiagnostic[],
   editedLines: ReadonlySet<number>,

@@ -121,7 +121,7 @@ export const DEFAULT_CAMP_FRONTIER: CampFrontierProgress = {
   recentComboSignatures: [],
 };
 
-export const ROUND_KIND_META: Readonly<
+const ROUND_KIND_META: Readonly<
   Record<
     CampRoundKind,
     {

@@ -113,7 +113,7 @@ export async function signInWithGoogleCalendar(loginHint?: string | null): Promi
   );
 }
 
-export async function getGoogleCalendarAccessToken(): Promise<string | null> {
+async function getGoogleCalendarAccessToken(): Promise<string | null> {
   return getSharedGoogleCalendarToken();
 }
 

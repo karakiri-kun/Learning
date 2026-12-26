@@ -53,7 +53,7 @@ function toBase64Url(bytes: Uint8Array): string {
 /**
  * Generates a high-entropy OAuth 2.0 PKCE code verifier (64 random bytes -> 86 base64url chars).
  */
-export function generatePkceVerifier(): string {
+function generatePkceVerifier(): string {
   const bytes = new Uint8Array(64);
   globalThis.crypto.getRandomValues(bytes);
   return toBase64Url(bytes);

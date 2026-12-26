@@ -27,7 +27,7 @@ export {
 const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
 const MAX_EXEC_CACHE = 100;
 const EXEC_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
-export const MAX_CACHED_OUTPUT_CHARS = 32_768;
+const MAX_CACHED_OUTPUT_CHARS = 32_768;
 
 const TRANSIENT_HTTP_STATUSES = new Set([429, 502, 503, 504]);
 const PLAYGROUND_CIRCUIT_THRESHOLD = 3;
@@ -113,7 +113,7 @@ export function clearExecCacheForTests(): void {
   resetPlaygroundCircuitForTests();
 }
 
-export function pruneExpiredExecCache(now = Date.now()): number {
+function pruneExpiredExecCache(now = Date.now()): number {
   return execCache.pruneExpired(now);
 }
 

@@ -18,7 +18,7 @@
  *    concepts exist) and tracks used generator seeds so variations never repeat.
  */
 
-export const CRAM_BKT_STORAGE_KEY = 'mw_cram_bkt_v1';
+const CRAM_BKT_STORAGE_KEY = 'mw_cram_bkt_v1';
 export const BKT_MASTERY_THRESHOLD = 0.9;
 
 export interface BktParams {
@@ -29,7 +29,7 @@ export interface BktParams {
   readonly pGuessNumeric: number;
 }
 
-export const DEFAULT_BKT_PARAMS: BktParams = {
+const DEFAULT_BKT_PARAMS: BktParams = {
   pInit: 0.25,
   pTransit: 0.22,
   pSlip: 0.08,

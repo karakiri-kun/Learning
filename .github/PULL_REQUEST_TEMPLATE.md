@@ -13,7 +13,7 @@
 - [ ] Platform / Engines / Sync / Docs
 
 ## Mandatory Verification Checklist
-- [ ] `npm run doctor` passes **18/18** checks (including docs truth, 500-line ceiling & design standards)
+- [ ] `npm run doctor` passes **19/19** checks (including docs truth, 500-line ceiling & design standards)
 - [ ] `npm test` passes (auto-discovered via `scripts/run-tests.mjs`)
 - [ ] `npm run lint` passes with 0 errors
 - [ ] `npm run build` succeeds cleanly

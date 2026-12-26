@@ -81,7 +81,7 @@ const ERROR_CODE_META: Record<string, { label: string; tip: string }> = {
   },
 };
 
-export function loadFocusDriftLog(): FocusDriftEntry[] {
+function loadFocusDriftLog(): FocusDriftEntry[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(FOCUS_DRIFT_LOG_KEY);

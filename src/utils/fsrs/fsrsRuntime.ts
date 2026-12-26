@@ -20,7 +20,7 @@ export function subscribeFsrsDeck(listener: DeckListener): () => void {
   };
 }
 
-export function emitFsrsDeckUpdated(deck: FsrsDeck): void {
+function emitFsrsDeckUpdated(deck: FsrsDeck): void {
   for (const listener of listeners) {
     listener(deck);
   }

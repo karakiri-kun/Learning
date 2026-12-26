@@ -1,6 +1,6 @@
 import type { ChimeTone } from '../types/workbench.ts';
 
-export const AUDIO_MUTE_STORAGE_KEY = 'rbw_audio_muted_v1';
+const AUDIO_MUTE_STORAGE_KEY = 'rbw_audio_muted_v1';
 const AUDIO_MUTE_EVENT = 'rbw:audio-mute-changed';
 
 export type TactileCue = 'pass' | 'timer-bell' | 'stage-unlock' | 'confidence';

@@ -123,7 +123,7 @@ export function buildCheckCodeCacheKey(params: {
 }
 
 export const MAX_PASSING_SNIPPET_KEY_LENGTH = 144;
-export const MAX_STORED_PASSING_SNIPPETS = 60;
+const MAX_STORED_PASSING_SNIPPETS = 60;
 
 /**
  * Canonical storage & backup key for a passed AI drill snippet.

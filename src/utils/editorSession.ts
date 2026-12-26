@@ -25,28 +25,28 @@ export interface EditorSessionTransition {
   bumpResetEpoch: boolean;
 }
 
-export function buildLessonStarterTaskMeta(lesson: LessonSpec): ActiveTaskSessionMeta {
+function buildLessonStarterTaskMeta(lesson: LessonSpec): ActiveTaskSessionMeta {
   return {
     id: null,
     label: `Lesson ${lesson.id} Example (${lesson.sections[0]})`,
   };
 }
 
-export function buildMiniTaskSessionMeta(task: MiniTask): ActiveTaskSessionMeta {
+function buildMiniTaskSessionMeta(task: MiniTask): ActiveTaskSessionMeta {
   return {
     id: task.id,
     label: `Step ${task.stepNumber}: ${task.title}`,
   };
 }
 
-export function buildDrillSessionMeta(title: string): ActiveTaskSessionMeta {
+function buildDrillSessionMeta(title: string): ActiveTaskSessionMeta {
   return {
     id: null,
     label: `AI Drill: ${title}`,
   };
 }
 
-export function buildPracticeSessionMeta(title: string): ActiveTaskSessionMeta {
+function buildPracticeSessionMeta(title: string): ActiveTaskSessionMeta {
   return {
     id: null,
     label: title,

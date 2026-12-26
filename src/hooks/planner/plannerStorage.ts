@@ -2,8 +2,8 @@ import { buildDefaultPlannerState } from '../../utils/studyPlannerEngine';
 import type { GoogleCalendarSyncResult, GoogleCalendarUserSummary } from '../../utils/googleCalendarSync';
 import type { PlannerState } from '../../types/workbench';
 
-export const PLANNER_STORAGE_KEY = 'rbw.studyPlanner.v1';
-export const GCAL_META_STORAGE_KEY = 'rbw.googleCalendarMeta.v1';
+const PLANNER_STORAGE_KEY = 'rbw.studyPlanner.v1';
+const GCAL_META_STORAGE_KEY = 'rbw.googleCalendarMeta.v1';
 export const MAX_NOTIFICATIONS = 40;
 export const MAX_SESSION_LOGS = 120;
 

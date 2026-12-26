@@ -23,7 +23,7 @@ export function normalizeStdoutForHarness(stdout: string): string {
  * Counts top-level Rust statement terminators (`;`) while ignoring semicolons inside
  * comments, string/char literals, array repeat expressions (`[7; 4]`), and parenthesized expressions.
  */
-export function countRustStatements(code: string): number {
+function countRustStatements(code: string): number {
   let cleaned = stripRustComments(code)
     .replace(/"(?:\\.|[^"\\])*"/g, '""')
     .replace(/'(?:\\u\{[0-9a-fA-F_]+\}|\\x[0-9a-fA-F]{2}|\\.|[^'\\])'/g, "''");

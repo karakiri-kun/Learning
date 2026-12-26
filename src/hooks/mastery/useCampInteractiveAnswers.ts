@@ -36,7 +36,7 @@ export async function fetchCampRoundChallengeWithFallback(params: {
   return params.roundPlan.fallbackChallenge!;
 }
 
-export function gradeExplainWhyOfflineFallback(
+function gradeExplainWhyOfflineFallback(
   challenge: Extract<CampInteractiveChallenge, { format: 'explain-why' }>,
   learnerInput: string
 ): CampExplainGrade {

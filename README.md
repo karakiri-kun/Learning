@@ -34,7 +34,7 @@ The **Interpretive track** contract (`src/types/interpretive.ts`, `src/data/inte
 - **Edge & Local Execution**: Cloudflare Workers (`worker/index.ts`) serves production assets and `/api/*` routes; Express (`server.ts`) powers local dev and E2E testing against `play.rust-lang.org` or optional local `rustc`.
 - **Zero Cloud AI Keys**: No external LLM API keys are required or shipped. Guidance runs via local LLMs (Ollama / LM Studio) or deterministic offline fallbacks (`shared/offlineFallbacks.ts`).
 - **Local-First + Supabase Sync**: Offline IndexedDB outbox syncs seamlessly to Supabase PostgreSQL with Row-Level Security (`supabase/migrations/`).
-- **18-Check Automated Guardrails**: `npm run doctor` enforces curriculum solvability, boundaries, CSP parity, styling, product design, test hygiene, and positive-truth docs.
+- **19-Check Automated Guardrails**: `npm run doctor` enforces curriculum solvability, boundaries, CSP parity, styling, product design, test hygiene, and positive-truth docs.
 
 ## Quick Start
 
@@ -60,7 +60,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start Express + Vite dev server on `PORT` (default `3000`) |
-| `npm run doctor` | Run all 18 curriculum, architecture, design, and docs checks |
+| `npm run doctor` | Run all 19 curriculum, architecture, design, and docs checks |
 | `npm run doctor -- --sync-readme` | Refresh the `AUTO-SYNC:STATS` table and run all checks |
 | `npm run test` / `npm test` | Run all auto-discovered tests via `scripts/run-tests.mjs` |
 | `npm run test:e2e` | Run Playwright browser E2E suite (`scripts/e2e-workbench.mjs`) |

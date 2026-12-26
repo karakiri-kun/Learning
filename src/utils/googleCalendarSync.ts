@@ -103,7 +103,7 @@ export interface GoogleCalendarSyncPreview {
  * into an RFC 3339 local wall-clock timestamp with explicit offset,
  * suitable for Google Calendar API `start.dateTime` / `end.dateTime`.
  */
-export function formatLocalRfc3339DateTime(
+function formatLocalRfc3339DateTime(
   dateKey: string,
   hhmm: string,
   addMinutes: number = 0

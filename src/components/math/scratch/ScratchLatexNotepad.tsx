@@ -5,7 +5,7 @@ import { MathInlineText } from '../MathInlineText';
 
 export const SOCRATIC_STEP_DRAFT_EVENT = 'rbw:math-socratic-step-draft';
 
-export function dispatchSocraticStepDraft(text: string): void {
+function dispatchSocraticStepDraft(text: string): void {
   if (typeof window === 'undefined' || !text.trim()) return;
   window.dispatchEvent(
     new CustomEvent<{ text: string }>(SOCRATIC_STEP_DRAFT_EVENT, {
