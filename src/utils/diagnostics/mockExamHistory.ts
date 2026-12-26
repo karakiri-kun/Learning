@@ -9,7 +9,9 @@ export interface MockExamRunRecord {
   id: string;
   courseId: CourseId;
   finishedAt: number;
-  examSize: 6 | 10;
+  examSize: number;
+  presetId?: string;
+  durationSeconds?: number;
   passed: number;
   total: number;
   scorePct: number;
@@ -64,7 +66,9 @@ function appendMockExamRun(run: MockExamRunRecord): MockExamRunRecord[] {
  */
 export function recordCompletedMockExam(params: {
   courseId: CourseId;
-  examSize: 6 | 10;
+  examSize: number;
+  presetId?: string;
+  durationSeconds?: number;
   items: ReadonlyArray<{ id: string; moduleId: string }>;
   passedByItemId: Record<string, boolean>;
   answeredIds: Record<string, boolean>;
@@ -74,6 +78,8 @@ export function recordCompletedMockExam(params: {
   const {
     courseId,
     examSize,
+    presetId,
+    durationSeconds,
     items,
     passedByItemId,
     answeredIds,
@@ -99,6 +105,8 @@ export function recordCompletedMockExam(params: {
     courseId,
     finishedAt: nowMs,
     examSize,
+    ...(presetId ? { presetId } : {}),
+    ...(typeof durationSeconds === 'number' ? { durationSeconds } : {}),
     passed,
     total,
     scorePct: total > 0 ? Math.round((passed / total) * 100) : 0,
