@@ -57,7 +57,7 @@ export function useProgressImportExport({
   setRawUpgradeReport,
   setIsUpgradeBannerMinimized,
 }: UseProgressImportExportParams) {
-  const exportProgress = useCallback((): WorkbenchProgressBackup => {
+  const exportProgress = useCallback(async (): Promise<WorkbenchProgressBackup> => {
     return buildProgressBackupPayload({
       activeLessonId,
       verifiedCompletedLessons,

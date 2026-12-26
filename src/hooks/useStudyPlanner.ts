@@ -9,7 +9,6 @@ import {
   toLocalDateKey,
 } from '../utils/studyPlannerEngine';
 import { DEFAULT_MASTERY_STATS } from '../utils/mastery/masteryModel';
-import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import { extractMathProgressByCourseFromBundle } from '../utils/math/mathProgressMerge';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
@@ -114,7 +113,8 @@ export function useStudyPlanner({
   }, [dismissLockInViolation, clearToasts]);
 
   const restorePlannerFromBackup = useCallback(
-    (backup: WorkbenchProgressBackup) => {
+    async (backup: WorkbenchProgressBackup) => {
+      const { reconcilePlannerAfterProgressImport } = await import('../utils/plannerBackup');
       const reconciled = reconcilePlannerAfterProgressImport({
         importedPlannerState: backup.plannerState,
         currentPlannerState: stateRef.current,

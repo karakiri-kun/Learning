@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import {
-  GoogleCalendarAuthExpiredError,
-  type GoogleCalendarSyncProgress,
-  type GoogleCalendarSyncResult,
-  type GoogleCalendarUserSummary,
+import type {
+  GoogleCalendarSyncProgress,
+  GoogleCalendarSyncResult,
+  GoogleCalendarUserSummary,
 } from '../../utils/googleCalendarSync';
 import { createLazyModuleLoader } from '../../utils/lazyClientModule';
 import type { PlannerState } from '../../types/workbench';
@@ -151,6 +150,7 @@ export function useGoogleCalendarSync({
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not sync events to Google Calendar.';
       setGoogleCalendarError(msg);
+      const { GoogleCalendarAuthExpiredError } = await import('../../utils/googleCalendarSync');
       if (err instanceof GoogleCalendarAuthExpiredError) {
         setIsGoogleCalendarConnected(false);
       }
@@ -183,6 +183,7 @@ export function useGoogleCalendarSync({
       const msg =
         err instanceof Error ? err.message : 'Could not remove synced Google Calendar events.';
       setGoogleCalendarError(msg);
+      const { GoogleCalendarAuthExpiredError } = await import('../../utils/googleCalendarSync');
       if (err instanceof GoogleCalendarAuthExpiredError) {
         setIsGoogleCalendarConnected(false);
       }

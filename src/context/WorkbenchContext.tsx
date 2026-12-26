@@ -108,7 +108,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         });
       }
       if (merged.plannerState && merged.plannerState.isConfigured) {
-        planner.restorePlannerFromBackup(
+        void planner.restorePlannerFromBackup(
           buildPlannerRestoreBackupPayload({
             activeCourseId: merged.activeCourseId ?? activeCourseId,
             activeLessonId: merged.activeLessonId,

@@ -17,10 +17,7 @@ import {
 } from '../../utils/mastery/camp/campTypes';
 import { persistCampFrontier } from '../../utils/mastery/camp/campFrontierSanitizer';
 import { loadStoredMentorMessages, persistMentorMessages } from '../useMasteryMentor';
-import {
-  buildBackupCurriculumMetadata,
-  type WorkbenchProgressBackup,
-} from '../../utils/progressBackup';
+import type { WorkbenchProgressBackup } from '../../utils/progressBackup';
 import type {
   CurriculumRules,
   CurriculumUpgradeReport,
@@ -105,7 +102,7 @@ export function evictDisposableLocalStorage(): void {
   }
 }
 
-export function buildProgressBackupPayload(params: {
+export async function buildProgressBackupPayload(params: {
   activeLessonId: number;
   verifiedCompletedLessons: number[];
   completedTaskIds: string[];
@@ -121,7 +118,8 @@ export function buildProgressBackupPayload(params: {
   campFrontier: CampFrontierProgress;
   rules: CurriculumRules;
   aiPredictQuestions: PredictQuestion[];
-}): WorkbenchProgressBackup {
+}): Promise<WorkbenchProgressBackup> {
+  const { buildBackupCurriculumMetadata } = await import('../../utils/progressBackup');
   const storedMentor = loadStoredMentorMessages();
   return {
     ...buildBackupCurriculumMetadata(params.verifiedCompletedLessons, params.completedTaskIds),

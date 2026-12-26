@@ -29,7 +29,7 @@ import { useFsrsRetention } from '../../hooks/useFsrsRetention';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import { loadMockExamHistory } from '../../utils/diagnostics/mockExamHistory';
-import { buildSurgicalDrillSet, type SurgicalDrillItem } from '../../utils/diagnostics/surgicalDrillEngine';
+import type { SurgicalDrillItem } from '../../utils/diagnostics/surgicalDrillEngine';
 import {
   recordFsrsReviewEvent,
   restoreAllSuspendedFsrsCards,
@@ -136,13 +136,17 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   };
 
   const openSurgicalDrill = () => {
-    setSurgicalItems(
-      buildSurgicalDrillSet({
-        deck: fsrsDeck,
-        mathProgressByCourse,
-        mockHistory: loadMockExamHistory(),
-        limit: 5,
-      })
+    void import('../../utils/diagnostics/surgicalDrillEngine').then(
+      ({ buildSurgicalDrillSet }) => {
+        setSurgicalItems(
+          buildSurgicalDrillSet({
+            deck: fsrsDeck,
+            mathProgressByCourse,
+            mockHistory: loadMockExamHistory(),
+            limit: 5,
+          })
+        );
+      }
     );
   };
 
