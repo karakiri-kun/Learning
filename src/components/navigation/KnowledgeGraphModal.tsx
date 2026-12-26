@@ -7,8 +7,10 @@ import {
   applyGraphPinchGesture,
   applyGraphWheelEvent,
   clampGraphScale,
+  clampGraphViewportPan,
   zoomViewportAtPoint,
   type GraphViewport,
+  type GraphViewportBounds,
 } from '../../utils/pedagogy/knowledgeGraphViewport';
 import { OverlayShell } from '../ui/OverlayShell';
 import { KnowledgeGraphCanvas } from './KnowledgeGraphCanvas';
@@ -101,15 +103,26 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     });
   }, [layout.bounds.height, layout.bounds.width, layout.mode]);
 
+  const getViewportBounds = useCallback((rect: DOMRect): GraphViewportBounds => ({
+    containerWidth: rect.width,
+    containerHeight: rect.height,
+    contentWidth: layout.bounds.width,
+    contentHeight: layout.bounds.height,
+  }), [layout.bounds.height, layout.bounds.width]);
+
   const centerOnNode = useCallback((node: KnowledgeGraphNode) => {
     const el = viewportRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
+    const bounds = getViewportBounds(rect);
     setViewport((prev) => {
       const nextScale = clampGraphScale(Math.max(prev.scale, layout.mode === 'constellation' ? 1.08 : 1.0));
-      return { x: Math.round(rect.width / 2 - node.cx * nextScale), y: Math.round(rect.height / 2 - node.cy * nextScale), scale: nextScale };
+      return clampGraphViewportPan(
+        { x: Math.round(rect.width / 2 - node.cx * nextScale), y: Math.round(rect.height / 2 - node.cy * nextScale), scale: nextScale },
+        bounds
+      );
     });
-  }, [layout.mode]);
+  }, [getViewportBounds, layout.mode]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -133,15 +146,20 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
       event.preventDefault();
       event.stopPropagation();
       const rect = el.getBoundingClientRect();
+      const bounds = getViewportBounds(rect);
       setViewport((prev) =>
-        applyGraphWheelEvent(prev, {
-          deltaX: event.deltaX,
-          deltaY: event.deltaY,
-          deltaMode: event.deltaMode,
-          ctrlKey: event.ctrlKey,
-          cursorX: event.clientX - rect.left,
-          cursorY: event.clientY - rect.top,
-        })
+        applyGraphWheelEvent(
+          prev,
+          {
+            deltaX: event.deltaX,
+            deltaY: event.deltaY,
+            deltaMode: event.deltaMode,
+            ctrlKey: event.ctrlKey,
+            cursorX: event.clientX - rect.left,
+            cursorY: event.clientY - rect.top,
+          },
+          bounds
+        )
       );
     };
 
@@ -163,7 +181,8 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
       const rect = el.getBoundingClientRect();
       const centerX = typeof gesture.clientX === 'number' ? gesture.clientX - rect.left : rect.width / 2;
       const centerY = typeof gesture.clientY === 'number' ? gesture.clientY - rect.top : rect.height / 2;
-      setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY }));
+      const bounds = getViewportBounds(rect);
+      setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY }, bounds));
     };
     const onGestureEnd = (event: Event) => {
       event.preventDefault();
@@ -184,7 +203,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
       dragRef.current = null;
       pinchRef.current = null;
     };
-  }, [isOpen, layout.mode]);
+  }, [getViewportBounds, isOpen, layout.mode]);
 
   const handleSelectCourseFilter = useCallback((next: CourseId | 'all') => {
     setCourseFilter(next);
@@ -199,9 +218,9 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
       const nextScale = clampGraphScale(Number((prev.scale + delta).toFixed(2)));
       if (!el) return { ...prev, scale: nextScale };
       const rect = el.getBoundingClientRect();
-      return zoomViewportAtPoint(prev, rect.width / 2, rect.height / 2, nextScale);
+      return zoomViewportAtPoint(prev, rect.width / 2, rect.height / 2, nextScale, getViewportBounds(rect));
     });
-  }, []);
+  }, [getViewportBounds]);
 
   const handlePointerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
     const pointers = activePointersRef.current;
@@ -243,7 +262,8 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
         const scaleFactor = nextDist / prevPinch.dist;
         const panDeltaX = nextMidX - prevPinch.midX;
         const panDeltaY = nextMidY - prevPinch.midY;
-        setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY, panDeltaX, panDeltaY }));
+        const bounds = rect ? getViewportBounds(rect) : undefined;
+        setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY, panDeltaX, panDeltaY }, bounds));
       }
       pinchRef.current = { dist: nextDist, midX: nextMidX, midY: nextMidY };
       return;
@@ -251,8 +271,13 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
 
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    setViewport((prev) => ({ ...prev, x: drag.origX + (event.clientX - drag.startX), y: drag.origY + (event.clientY - drag.startY) }));
-  }, []);
+    const rect = viewportRef.current?.getBoundingClientRect();
+    const bounds = rect ? getViewportBounds(rect) : undefined;
+    setViewport((prev) => {
+      const next = { ...prev, x: drag.origX + (event.clientX - drag.startX), y: drag.origY + (event.clientY - drag.startY) };
+      return bounds ? clampGraphViewportPan(next, bounds) : next;
+    });
+  }, [getViewportBounds]);
 
   const handlePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
     activePointersRef.current.delete(event.pointerId);
