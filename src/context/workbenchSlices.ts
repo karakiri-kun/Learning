@@ -94,6 +94,8 @@ function useOptionalSlice<S extends object>(
   );
 }
 
+const NOOP_CALLBACK = () => {};
+
 /**
  * Single-definition slice selectors — each exported slice type is derived directly via
  * `ReturnType<typeof select...>` from domain-grouped root sub-objects.
@@ -105,9 +107,9 @@ const selectShellState = (s: WorkbenchRootState) => ({
   rustCompletedLessonsCount: s.progress.rustCompletedLessonsCount,
   ieeeCompletedLessonsCount: s.progress.ieeeCompletedLessonsCount,
   unlockedLessonsCount: s.progress.gateSnapshot.unlockedLessonIds.length,
-  pendingUpgradeCount: s.progress.pendingUpgradeCount,
+  pendingUpgradeCount: 0,
   staleTaskCount: s.progress.staleTaskIds.length,
-  onOpenUpgradeChecklist: s.actions.handleOpenUpgradeChecklist,
+  onOpenUpgradeChecklist: NOOP_CALLBACK,
   isMentorOpen: s.ui.isMentorOpen,
   isRulesModalOpen: s.ui.isRulesModalOpen,
   isDesktop: s.layout.isDesktop,
@@ -172,12 +174,6 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   onReviewMissedQueue: s.nav.handleReviewMissedQueue,
   onExecuteNextBestAction: s.nav.handleExecuteNextBestAction,
   onSyntaxHintRevealed: s.verifier.handleSyntaxHintRevealed,
-  upgradeReport: s.progress.upgradeReport,
-  isUpgradeBannerMinimized: s.progress.isUpgradeBannerMinimized,
-  onToggleMinimizeUpgradeBanner: s.progress.toggleUpgradeBannerMinimized,
-  onApplyUpgradeRecommendation: s.actions.handleApplyUpgradeRecommendation,
-  onDismissUpgradeReport: s.progress.dismissUpgradeReport,
-  onOpenWhatsNewReport: s.progress.openWhatsNewReport,
   isPaneExpanded: s.layout.focusMode === 'focus-left',
   onToggleExpandPane: s.layout.toggleLeftFocus,
 });
@@ -303,7 +299,6 @@ const selectRulesModalState = (s: WorkbenchRootState) => ({
   onExportProgress: s.actions.exportProgressWithMentor,
   onImportProgress: s.handlers.handleImportProgress,
   onResetAllProgress: s.handlers.handleResetAllProgress,
-  onOpenWhatsNew: s.actions.handleOpenWhatsNewFromModal,
   onSave: s.progress.setRules,
   onClose: s.handlers.handleCloseRulesModal,
 });

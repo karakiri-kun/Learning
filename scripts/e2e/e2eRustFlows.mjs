@@ -428,9 +428,8 @@ export function runRustCoreE2eFlows() {
       }
       return null;
     };
-    await waitFor(() => document.querySelector('[data-testid="curriculum-retraction-notice"]'));
+    await waitFor(() => /First Steps in Rust, Bindings & Booleans/.test(document.querySelector('h1')?.textContent || ''));
     const h1 = document.querySelector('h1')?.textContent?.trim() || '';
-    const hasRetractionNotice = Boolean(document.querySelector('[data-testid="curriculum-retraction-notice"]'));
     document.querySelector('[data-testid="left-tab-mastery"]')?.click();
     const sawPreservedMetrics = Boolean(await waitFor(() => {
       const text = document.body.textContent || '';
@@ -463,7 +462,6 @@ export function runRustCoreE2eFlows() {
     return {
       headerHasZeroVerified: /0\\s*\\/\\s*14/i.test(tabBarText),
       clampedToL1: /First Steps in Rust, Bindings & Booleans/.test(h1),
-      hasRetractionNotice,
       sawPreservedMetrics,
       prescriptionNamesSkill,
       hasDrillBrief: Boolean(drillBrief),
@@ -473,7 +471,6 @@ export function runRustCoreE2eFlows() {
   }`);
   assert.equal(retractionCheck.headerHasZeroVerified, true, 'Expected v3 learner completion bar to retract to 0/14 verified');
   assert.equal(retractionCheck.clampedToL1, true, 'Expected active lesson to clamp from Lesson 11 back to unlocked Lesson 1');
-  assert.equal(retractionCheck.hasRetractionNotice, true, 'Expected curriculum-retraction-notice banner to render');
   assert.equal(retractionCheck.sawPreservedMetrics, true, 'Expected prior mastery metrics 83% (15/18) & 90% sprint to remain intact');
   assert.equal(retractionCheck.prescriptionNamesSkill, true, 'Expected MasteryView prescription banner to name Mutability & Shadowing');
   assert.equal(retractionCheck.hasDrillBrief, true, 'Expected Guided Prescribed Drill Brief to render');

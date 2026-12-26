@@ -20,7 +20,6 @@ import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import type { useStudyPlanner } from '../hooks/useStudyPlanner';
 import type { useMasteryMentor } from '../hooks/useMasteryMentor';
 import type {
-  CurriculumUpgradeRecommendation,
   MiniTask,
   NotificationAction,
   ScheduledStudyBlock,
@@ -41,7 +40,6 @@ export interface UseWorkbenchCoordinatorActionsParams {
   nav: ReturnType<typeof useWorkbenchNavigation>;
   planner: ReturnType<typeof useStudyPlanner>;
   mentor: ReturnType<typeof useMasteryMentor>;
-  setIsRulesModalOpen: Dispatch<SetStateAction<boolean>>;
   setIsAbandonPromptOpen: Dispatch<SetStateAction<boolean>>;
 }
 
@@ -60,7 +58,6 @@ export function useWorkbenchCoordinatorActions({
   nav,
   planner,
   mentor,
-  setIsRulesModalOpen,
   setIsAbandonPromptOpen,
 }: UseWorkbenchCoordinatorActionsParams) {
   const {
@@ -368,55 +365,6 @@ export function useWorkbenchCoordinatorActions({
     planner.resetPlanner();
   }, [planner, resetAllStoredProgress, resetMathProgress]);
 
-  const handleApplyUpgradeRecommendation = useCallback(
-    (rec: CurriculumUpgradeRecommendation) => {
-      const targetLesson =
-        getCachedFullLessons()?.find((l) => l.id === rec.lessonId) ??
-        PLACEHOLDER_LESSON_SPEC_BY_ID.get(rec.lessonId);
-      if (!targetLesson) return;
-      nav.handleLeftPaneTabChange('lesson');
-      const isUnlocked = progress.gateSnapshot.unlockedLessonIds.includes(targetLesson.id);
-      if (!isUnlocked) {
-        handleSelectLesson(progress.gateSnapshot.maxUnlockedLessonId);
-        progress.setIsUpgradeBannerMinimized(true);
-        return;
-      }
-      if (rec.taskId) {
-        const targetTask = targetLesson.miniTasks.find((t) => t.id === rec.taskId);
-        if (targetTask) {
-          editorSession.loadTaskForLesson(targetTask, targetLesson.id, { forceStarter: true });
-          if (progress.upgradeReport?.manualPreview) {
-            progress.dismissUpgradeReport();
-          } else {
-            progress.setIsUpgradeBannerMinimized(true);
-          }
-          return;
-        }
-      }
-      handleSelectLesson(targetLesson.id);
-      if (progress.upgradeReport?.manualPreview) {
-        progress.dismissUpgradeReport();
-      } else {
-        progress.setIsUpgradeBannerMinimized(true);
-      }
-    },
-    [editorSession, handleSelectLesson, nav, progress]
-  );
-
-  const handleOpenUpgradeChecklist = useCallback(() => {
-    progress.setIsUpgradeBannerMinimized(false);
-    if (nav.leftPaneTab !== 'lesson' && nav.leftPaneTab !== 'courses') {
-      nav.handleLeftPaneTabChange('lesson');
-    }
-    nav.setMobilePane('lesson');
-  }, [nav, progress]);
-
-  const handleOpenWhatsNewFromModal = useCallback(() => {
-    setIsRulesModalOpen(false);
-    progress.openWhatsNewReport();
-    nav.handleLeftPaneTabChange('courses');
-  }, [nav, progress, setIsRulesModalOpen]);
-
   const exportProgressWithMentor = useCallback(async (): Promise<WorkbenchProgressBackup> => {
     const [base, { extractPlannerBackupSnapshot }, { loadFsrsDeckFromStorage }] = await Promise.all([
       exportProgress(),
@@ -452,9 +400,6 @@ export function useWorkbenchCoordinatorActions({
       handleGuardedSelectMathModule,
       handleLoadMiniTask,
       handleLoadPracticeCode: editorSession.loadPracticeCode,
-      handleApplyUpgradeRecommendation,
-      handleOpenUpgradeChecklist,
-      handleOpenWhatsNewFromModal,
       handleLaunchPlannedBlock,
       handleStartQuickSprint,
       handleOpenPlanTab,
@@ -473,9 +418,6 @@ export function useWorkbenchCoordinatorActions({
       handleGuardedSelectMathModule,
       handleLoadMiniTask,
       editorSession.loadPracticeCode,
-      handleApplyUpgradeRecommendation,
-      handleOpenUpgradeChecklist,
-      handleOpenWhatsNewFromModal,
       handleLaunchPlannedBlock,
       handleStartQuickSprint,
       handleOpenPlanTab,

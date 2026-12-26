@@ -192,13 +192,6 @@ export function createLightProgressSlice(params: {
     toggleLessonComplete: EMPTY_NOOP,
     toggleTaskComplete: EMPTY_NOOP,
     markTaskAndLessonPassed: EMPTY_NOOP,
-    upgradeReport: null,
-    pendingUpgradeCount: 0,
-    isUpgradeBannerMinimized: true,
-    setIsUpgradeBannerMinimized: EMPTY_NOOP,
-    toggleUpgradeBannerMinimized: EMPTY_NOOP,
-    dismissUpgradeReport: EMPTY_NOOP,
-    openWhatsNewReport: EMPTY_NOOP,
     exportProgress: async () => (await waitForRustRuntime()).progress.exportProgress(),
     applyImportedProgress: EMPTY_NOOP,
     applyMergedCloudState: EMPTY_NOOP,
@@ -457,12 +450,6 @@ export function createLightRustDomains(params: {
       handleLoadMiniTask: (task) => enqueueRustAction((live) => live.actions.handleLoadMiniTask(task)),
       handleLoadPracticeCode: (...args) =>
         enqueueRustAction((live) => live.actions.handleLoadPracticeCode(...args)),
-      handleApplyUpgradeRecommendation: (rec) =>
-        enqueueRustAction((live) => live.actions.handleApplyUpgradeRecommendation(rec)),
-      handleOpenUpgradeChecklist: () =>
-        enqueueRustAction((live) => live.actions.handleOpenUpgradeChecklist()),
-      handleOpenWhatsNewFromModal: () =>
-        enqueueRustAction((live) => live.actions.handleOpenWhatsNewFromModal()),
       handleLaunchPlannedBlock: (block) =>
         enqueuePlannerAction((live) => live.plannerActions.handleLaunchPlannedBlock(block)),
       handleStartQuickSprint: (mins) =>

@@ -5,16 +5,11 @@ import App from '../App';
 import { CodeLabWorkspace } from './code/CodeLabWorkspace';
 import { CompilerOutputView } from './CompilerOutputView';
 import { CurriculumRulesModal } from './CurriculumRulesModal';
-import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
 import { CoursesTab } from './lesson/CoursesTab';
 import { QuirkQAView } from './QuirkQAView';
 import { CourseHubProvider } from '../context/courseHubContext';
 import { WorkbenchProvider } from '../context/WorkbenchContext';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
-import {
-  buildWhatsNewCatalogReport,
-  reconcileUpgradeReportWithProgress,
-} from '../data/curriculumManifest';
 import { TOTAL_LESSONS, TOTAL_MINI_TASKS } from '../data/lessonRegistry';
 import { DEFAULT_MASTERY_STATS, evaluateCurriculumGates } from '../utils/masteryEngine';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
@@ -239,7 +234,7 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
   assert.match(quirkHtml, new RegExp(DEFAULT_LESSONS[0].sections[0].replace('.', '\\.')));
 });
 
-test('CoursesTab renders 3 curriculum tracks, locked downstream lessons + stale re-verify flags and CurriculumUpgradeBanner shows live rustc verification', () => {
+test('CoursesTab renders 3 curriculum tracks, locked downstream lessons, stale re-verify flags, and unified Release Notes button', () => {
   const gateSnapshot = evaluateCurriculumGates({
     lessons: DEFAULT_LESSONS,
     completedTaskIds: ['l1-t1', 'l1-t2'],
@@ -258,7 +253,6 @@ test('CoursesTab renders 3 curriculum tracks, locked downstream lessons + stale 
       gateSnapshot,
       onSelectLessonFromList: noop,
       onOpenMastery: noop,
-      onOpenWhatsNew: noop,
     })
   );
   assert.match(coursesHtml, /3-Track Curriculum/);
@@ -268,38 +262,8 @@ test('CoursesTab renders 3 curriculum tracks, locked downstream lessons + stale 
   assert.match(coursesHtml, /data-locked="true"/);
   assert.match(coursesHtml, /Re-verify/);
   assert.match(coursesHtml, /1\/14 unlocked/);
-
-  const reconciled = reconcileUpgradeReportWithProgress(buildWhatsNewCatalogReport(), {
-    completedLessons: [1],
-    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
-    staleTaskIds: ['l11-t1'],
-    masteryStats: {
-      ...DEFAULT_MASTERY_STATS,
-      taskMastery: {
-        'l1-t3': {
-          independence: 'independent',
-          attempts: 1,
-          hintsUsed: 0,
-          completedAt: 1000,
-          verifiedRevision: 2,
-        },
-      },
-    },
-  });
-
-  const bannerHtml = renderHtml(
-    React.createElement(CurriculumUpgradeBanner, {
-      report: reconciled,
-      onApplyRecommendation: noop,
-      onDismiss: noop,
-    })
-  );
-  assert.match(bannerHtml, /curriculum-upgrade-banner/);
-  assert.match(bannerHtml, /1\/4 verified with rustc/);
-  assert.match(bannerHtml, /Verified with rustc/);
-  assert.match(bannerHtml, /Redo L11 Step 1/);
-  assert.match(bannerHtml, /Open Lesson 9/);
-  assert.match(bannerHtml, /Open Lesson 10/);
+  assert.match(coursesHtml, /data-testid="courses-whats-new-btn"/);
+  assert.match(coursesHtml, /What&#x27;s New/);
 });
 
 test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWorkspaceTablist, and GuideConductorBarShell', async () => {

@@ -8,10 +8,7 @@ import {
   mergeRestoredCloudCodeDrafts,
   type CloudCodeDraftRecord,
 } from '../../utils/cloudSyncMerge';
-import type {
-  CurriculumRules,
-  CurriculumUpgradeReport,
-} from '../../types/workbench';
+import type { CurriculumRules } from '../../types/workbench';
 import {
   buildInitialActiveTaskMap,
   buildInitialCodeMap,
@@ -37,8 +34,6 @@ export interface UseProgressImportExportParams {
   setCompletedTaskIds: Dispatch<SetStateAction<string[]>>;
   setStaleTaskIds: Dispatch<SetStateAction<string[]>>;
   setRules: Dispatch<SetStateAction<CurriculumRules>>;
-  setRawUpgradeReport: Dispatch<SetStateAction<CurriculumUpgradeReport | null>>;
-  setIsUpgradeBannerMinimized: Dispatch<SetStateAction<boolean>>;
 }
 
 export function useProgressImportExport({
@@ -54,8 +49,6 @@ export function useProgressImportExport({
   setCompletedTaskIds,
   setStaleTaskIds,
   setRules,
-  setRawUpgradeReport,
-  setIsUpgradeBannerMinimized,
 }: UseProgressImportExportParams) {
   const exportProgress = useCallback(async (): Promise<WorkbenchProgressBackup> => {
     return buildProgressBackupPayload({
@@ -115,10 +108,6 @@ export function useProgressImportExport({
       telemetry.setSyntaxHintUsedTaskIds([]);
       telemetry.setTaskAttemptsById({});
       if (normalized.rules) setRules(normalized.rules);
-      if (normalized.upgradeReport) {
-        setRawUpgradeReport(normalized.upgradeReport);
-        setIsUpgradeBannerMinimized(false);
-      }
       persistImportedExternalStores({
         mentorHistory: normalized.mentorHistory,
         aiPredictQuestions: normalized.aiPredictQuestions,
@@ -130,9 +119,7 @@ export function useProgressImportExport({
       buffers,
       setCompletedLessons,
       setCompletedTaskIds,
-      setIsUpgradeBannerMinimized,
       setRawActiveLessonId,
-      setRawUpgradeReport,
       setRules,
       setStaleTaskIds,
       telemetry,
@@ -158,16 +145,12 @@ export function useProgressImportExport({
     telemetry.setAiPredictQuestions([]);
     telemetry.setSyntaxHintUsedTaskIds([]);
     telemetry.setTaskAttemptsById({});
-    setRawUpgradeReport(null);
-    setIsUpgradeBannerMinimized(false);
     persistResetExternalStores();
   }, [
     buffers,
     setCompletedLessons,
     setCompletedTaskIds,
-    setIsUpgradeBannerMinimized,
     setRawActiveLessonId,
-    setRawUpgradeReport,
     setStaleTaskIds,
     telemetry,
   ]);

@@ -6,10 +6,6 @@ import {
   type LoadedCurriculumPayload,
 } from '../data/curriculumLoader';
 import {
-  buildWhatsNewCatalogReport,
-  reconcileUpgradeReportWithProgress,
-} from '../data/curriculumManifest';
-import {
   LESSON_META_INDEX,
   PLACEHOLDER_LESSON_SPECS,
 } from '../data/lessonMetaIndex';
@@ -25,8 +21,6 @@ import {
 import type { CourseId } from '../types/course';
 import type {
   CurriculumRules,
-  CurriculumUpgradeReport,
-  ReconciledUpgradeReport,
   TaskMasteryEvidence,
 } from '../types/workbench';
 import {
@@ -42,7 +36,6 @@ import {
   parseStoredEditorSplitPct,
   parseStoredLessonIdList,
   parseStoredTaskIdList,
-  persistPendingUpgradeReport,
   runInitialBrowserCurriculumMigration,
 } from './progress/progressPersistenceHelpers';
 import { useCodeBuffers } from './progress/useCodeBuffers';
@@ -83,10 +76,12 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
 
   const allLessons = fullCurriculum?.lessons ?? PLACEHOLDER_LESSON_SPECS;
 
-  const [rawUpgradeReport, setRawUpgradeReport] = useState<CurriculumUpgradeReport | null>(() =>
-    runInitialBrowserCurriculumMigration()
-  );
-  const [isUpgradeBannerMinimized, setIsUpgradeBannerMinimized] = useState<boolean>(true);
+  // Run one-time localStorage curriculum data migration (e.g., staleTaskIds invalidation)
+  // before reading persisted progress keys below.
+  useState(() => {
+    runInitialBrowserCurriculumMigration();
+    return true;
+  });
 
   const [rawActiveLessonId, setRawActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,
@@ -215,35 +210,6 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     [setRawActiveLessonId]
   );
 
-  const upgradeReport = useMemo<ReconciledUpgradeReport | null>(() => {
-    if (!rawUpgradeReport) return null;
-    return reconcileUpgradeReportWithProgress(rawUpgradeReport, {
-      completedLessons: verifiedCompletedLessons,
-      completedTaskIds,
-      staleTaskIds,
-      masteryStats: telemetry.masteryStats,
-      gateSnapshot,
-    });
-  }, [
-    rawUpgradeReport,
-    verifiedCompletedLessons,
-    completedTaskIds,
-    staleTaskIds,
-    telemetry.masteryStats,
-    gateSnapshot,
-  ]);
-
-  const pendingUpgradeCount =
-    upgradeReport && !upgradeReport.manualPreview ? upgradeReport.remainingCount : 0;
-
-  // Once every real upgrade obligation is genuinely verified in rustc, clear the persisted
-  // pending report from localStorage while letting the learner see the live "Verified!" state now.
-  useEffect(() => {
-    if (upgradeReport && !upgradeReport.manualPreview && upgradeReport.allSatisfied) {
-      persistPendingUpgradeReport(null);
-    }
-  }, [upgradeReport]);
-
   const completionStateRef = useRef({
     completedTaskIds,
     completedLessons: verifiedCompletedLessons,
@@ -310,35 +276,6 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     [activeLesson, buffers, setCompletedLessons, setCompletedTaskIds, setStaleTaskIds, telemetry]
   );
 
-  const upgradeReportRef = useRef<ReconciledUpgradeReport | null>(upgradeReport);
-  upgradeReportRef.current = upgradeReport;
-
-  const dismissUpgradeReport = useCallback(() => {
-    const current = upgradeReportRef.current;
-    // Never permanently drop real pending upgrade obligations — collapse instead until verified
-    if (current && !current.manualPreview && !current.allSatisfied) {
-      setIsUpgradeBannerMinimized(true);
-      return;
-    }
-    setRawUpgradeReport(null);
-    setIsUpgradeBannerMinimized(false);
-    persistPendingUpgradeReport(null);
-  }, []);
-
-  const toggleUpgradeBannerMinimized = useCallback(() => {
-    setIsUpgradeBannerMinimized((prev) => !prev);
-  }, []);
-
-  const openWhatsNewReport = useCallback(() => {
-    const current = upgradeReportRef.current;
-    if (current && !current.manualPreview && !current.allSatisfied) {
-      setIsUpgradeBannerMinimized(false);
-      return;
-    }
-    setRawUpgradeReport(buildWhatsNewCatalogReport());
-    setIsUpgradeBannerMinimized(false);
-  }, []);
-
   const {
     exportProgress,
     applyImportedProgress,
@@ -357,8 +294,6 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     setCompletedTaskIds,
     setStaleTaskIds,
     setRules,
-    setRawUpgradeReport,
-    setIsUpgradeBannerMinimized,
   });
 
   return useMemo(() => ({
@@ -402,9 +337,6 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     decayResolvedErrorCounts: telemetry.decayResolvedErrorCounts,
     clearErrorCounts: telemetry.clearErrorCounts,
     toggleLessonComplete, toggleTaskComplete, markTaskAndLessonPassed,
-    upgradeReport, pendingUpgradeCount,
-    isUpgradeBannerMinimized, setIsUpgradeBannerMinimized,
-    toggleUpgradeBannerMinimized, dismissUpgradeReport, openWhatsNewReport,
     exportProgress, applyImportedProgress, applyMergedCloudState, resetAllStoredProgress,
   }), [
     activeLessonId, setActiveLessonId, activeLesson, scopedLessons,
@@ -413,8 +345,6 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     gateSnapshot, activeLessonGateStatus, completedTaskIds, staleTaskIds,
     buffers, telemetry, rules, setRules, rulesFingerprint, editorSplitPct, setEditorSplitPct,
     toggleLessonComplete, toggleTaskComplete, markTaskAndLessonPassed,
-    upgradeReport, pendingUpgradeCount, isUpgradeBannerMinimized, setIsUpgradeBannerMinimized,
-    toggleUpgradeBannerMinimized, dismissUpgradeReport, openWhatsNewReport,
     exportProgress, applyImportedProgress, applyMergedCloudState, resetAllStoredProgress,
   ]);
 }

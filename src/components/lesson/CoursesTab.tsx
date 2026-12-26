@@ -1,8 +1,8 @@
 import { memo, useMemo, useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
+import { useGovernanceState } from '../../context/governanceContext';
 import { CURRICULUM_TRACK_ORDER, getLessonTrack, TRACK_META } from '../../data/lessonRegistry';
-import { CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest';
 import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
 import { CourseTrackLessonCard } from './CourseTrackLessonCard';
 import { CrossCourseBridgeBanner } from './CrossCourseBridgeBanner';
@@ -20,7 +20,6 @@ interface CoursesTabProps {
   onSelectLessonFromList: (lessonId: number) => void;
   onPrefetchLesson?: (lessonId: number) => void;
   onOpenMastery: () => void;
-  onOpenWhatsNew?: () => void;
 }
 
 type TrackFilter = 'all' | CurriculumTrackId;
@@ -53,9 +52,9 @@ export const CoursesTab = memo(function CoursesTab({
   onSelectLessonFromList,
   onPrefetchLesson,
   onOpenMastery,
-  onOpenWhatsNew,
 }: CoursesTabProps) {
   const { activeCourseId, activeCourse, selectCourse } = useCourseHubState();
+  const { openConsole } = useGovernanceState();
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
   const isIeeeStandalone = activeCourseId === 'ieee754';
 
@@ -151,17 +150,16 @@ export const CoursesTab = memo(function CoursesTab({
               : '3-Track Curriculum · Rust Reference Ch. 8 & 10 + IEEE Std 754-2019'}
           </span>
           <div className="flex items-center gap-2">
-            {onOpenWhatsNew && !isIeeeStandalone && (
-              <button
-                type="button"
-                onClick={onOpenWhatsNew}
-                title={`View upgrades in ${CURRICULUM_VERSION_LABEL}`}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono text-[var(--course-accent)] bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/30 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-              >
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                <span>What&apos;s new in v4</span>
-              </button>
-            )}
+            <button
+              type="button"
+              data-testid="courses-whats-new-btn"
+              onClick={() => openConsole('releases')}
+              title="View release notes and curriculum updates"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono text-[var(--course-accent)] bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/30 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            >
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
+              <span>What&apos;s New</span>
+            </button>
             <span className="text-[11px] font-mono tabular-nums text-ink-muted">
               {courseProgressPct}%
             </span>

@@ -18,7 +18,6 @@ const MasteryView = lazy(() =>
 );
 import { QuirkQAView } from './QuirkQAView';
 import { CoursesTab } from './lesson/CoursesTab';
-import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
 import { GlossaryTab } from './lesson/GlossaryTab';
 import { LessonGuideTab } from './lesson/LessonGuideTab';
 import {
@@ -76,12 +75,6 @@ export const LessonPane = memo(function LessonPane({
     onReviewMissedQueue,
     onExecuteNextBestAction,
     onSyntaxHintRevealed,
-    upgradeReport,
-    isUpgradeBannerMinimized,
-    onToggleMinimizeUpgradeBanner,
-    onApplyUpgradeRecommendation,
-    onDismissUpgradeReport,
-    onOpenWhatsNewReport,
     isPaneExpanded,
     onToggleExpandPane,
   } = useLessonPaneState();
@@ -273,16 +266,6 @@ export const LessonPane = memo(function LessonPane({
               : 'max-w-5xl space-y-6'
           }`}
         >
-          {upgradeReport && (effectiveTab === 'lesson' || effectiveTab === 'courses') && (
-            <CurriculumUpgradeBanner
-              report={upgradeReport}
-              isMinimized={isUpgradeBannerMinimized}
-              onToggleMinimize={onToggleMinimizeUpgradeBanner}
-              onApplyRecommendation={onApplyUpgradeRecommendation}
-              onDismiss={onDismissUpgradeReport}
-            />
-          )}
-
           {effectiveTab === 'lesson' && (
             <>
               {/* Calm Editorial Lesson Header */}
@@ -446,7 +429,6 @@ export const LessonPane = memo(function LessonPane({
               onSelectLessonFromList={handleSelectLessonFromList}
               onPrefetchLesson={onPrefetchLesson}
               onOpenMastery={() => onPaneTabChange('mastery')}
-              onOpenWhatsNew={onOpenWhatsNewReport}
             />
           )}
 
