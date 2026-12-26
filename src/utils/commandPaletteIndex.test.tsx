@@ -18,7 +18,7 @@ test('buildCommandPaletteItems covers all 8 courses, 88 topics, Rust errors, and
   assert.equal(courses.length, 8, 'Expected all 8 courses');
   assert.equal(topics.length, 88, 'Expected 74 Math/German topics + 14 Rust lessons = 88 topics');
   assert.equal(rustErrors.length, 8, 'Expected 8 Rust compiler error codes');
-  assert.equal(actions.length, 5, 'Expected 5 global quick actions');
+  assert.equal(actions.length, 6, 'Expected 6 global quick actions');
 
   const courseIds = new Set(courses.map((c) => c.courseId));
   for (const expectedId of [

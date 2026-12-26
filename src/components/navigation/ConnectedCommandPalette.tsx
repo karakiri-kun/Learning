@@ -5,10 +5,16 @@ import { isCatalogMathCourseId } from '../../data/courseSummaryCatalog';
 import type { CourseId } from '../../types/course';
 import type { CommandPaletteItem } from '../../utils/commandPaletteIndex';
 import { toggleUiLanguage } from '../../utils/i18n';
+import type { KnowledgeGraphJumpTarget } from './KnowledgeGraphModal';
 
 const CommandPaletteModal = lazy(() =>
   import('./CommandPaletteModal').then((m) => ({
     default: m.CommandPaletteModal,
+  }))
+);
+const KnowledgeGraphModal = lazy(() =>
+  import('./KnowledgeGraphModal').then((m) => ({
+    default: m.KnowledgeGraphModal,
   }))
 );
 
@@ -25,9 +31,10 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
   onLaunchRustLesson,
   onToggleAudio,
 }: ConnectedCommandPaletteProps) {
-  const { handleOpenRulesModal, onGuardedSelectMathModule } = useShellState();
-  const { openPlannerDrawer } = useCourseHubState();
+  const { completedLessons, handleOpenRulesModal, onGuardedSelectMathModule } = useShellState();
+  const { openPlannerDrawer, mathProgressByCourse } = useCourseHubState();
   const [isOpen, setIsOpen] = useState(false);
+  const [isGraphOpen, setIsGraphOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -75,6 +82,9 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           case 'home':
             onGoHome();
             return;
+          case 'open-knowledge-graph':
+            setIsGraphOpen(true);
+            return;
           case 'open-planner':
             openPlannerDrawer();
             return;
@@ -101,15 +111,42 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
     ]
   );
 
-  if (!isOpen) return null;
+  const handleJumpFromGraph = useCallback(
+    (target: KnowledgeGraphJumpTarget) => {
+      onOpenCourse(target.courseId);
+      if (target.courseId === 'rust' && target.lessonId) {
+        onLaunchRustLesson(target.lessonId);
+      } else if (target.moduleId && isCatalogMathCourseId(target.courseId)) {
+        onGuardedSelectMathModule(target.courseId, target.moduleId);
+      }
+    },
+    [onGuardedSelectMathModule, onLaunchRustLesson, onOpenCourse]
+  );
+
+  if (!isOpen && !isGraphOpen) return null;
 
   return (
-    <Suspense fallback={null}>
-      <CommandPaletteModal
-        isOpen={isOpen}
-        onClose={handleClose}
-        onSelectItem={handleSelectItem}
-      />
-    </Suspense>
+    <>
+      {isOpen && (
+        <Suspense fallback={null}>
+          <CommandPaletteModal
+            isOpen={isOpen}
+            onClose={handleClose}
+            onSelectItem={handleSelectItem}
+          />
+        </Suspense>
+      )}
+      {isGraphOpen && (
+        <Suspense fallback={null}>
+          <KnowledgeGraphModal
+            isOpen={isGraphOpen}
+            onClose={() => setIsGraphOpen(false)}
+            completedLessons={completedLessons}
+            mathProgressByCourse={mathProgressByCourse}
+            onJumpToTarget={handleJumpFromGraph}
+          />
+        </Suspense>
+      )}
+    </>
   );
 });

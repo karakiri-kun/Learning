@@ -111,6 +111,7 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
             rustActiveLessonNumber={rustActiveLessonNumber}
             rustActiveLessonTitle={rustActiveLessonTitle}
             onOpenCourse={onOpenCourseFromNav}
+            onLaunchRustLesson={onLaunchRustLesson}
             onOpenPlanner={onOpenPlanner}
             onLaunchReviewItem={onLaunchFsrsReviewItem}
           />
