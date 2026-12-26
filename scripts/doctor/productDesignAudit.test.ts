@@ -4,7 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runProductDesignAudit } from './productDesignAudit.ts';
+import {
+  MAX_HOME_HEADER_UTILITY_BUTTONS,
+  runProductDesignAudit,
+} from './productDesignAudit.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -52,6 +55,20 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
       extraAgents,
     ].join('\n')
   );
+  writeFile(
+    dir,
+    'docs/APP_CONSTITUTION.md',
+    [
+      '# App Constitution',
+      '## Article I — Identity & Restraint',
+      '## Article II — Learner Sovereignty & Explicit Course Enrollment',
+      '## Article III — Three-Tier Spatial Hierarchy & Hard Action Budgets',
+      '## Article IV — Lifecycle-Gated Progressive Disclosure',
+      '## Article V — One Job, One Surface',
+      '## Article VI — Ground-Truth Verification & Local-First Sovereignty',
+      '## Article VII — Machine-Enforced Governance',
+    ].join('\n')
+  );
 }
 
 test('runProductDesignAudit passes on the live repository with zero violations', () => {
@@ -62,6 +79,10 @@ test('runProductDesignAudit passes on the live repository with zero violations',
   assert.equal(result.overloadedCtaFileCount, 0);
   assert.ok(result.boundStandardCount >= 4);
   assert.equal(result.brokenBindingCount, 0);
+  assert.ok(
+    result.homeHeaderUtilityButtonCount <= MAX_HOME_HEADER_UTILITY_BUTTONS,
+    `Expected <= ${MAX_HOME_HEADER_UTILITY_BUTTONS} Home header utility buttons, got ${result.homeHeaderUtilityButtonCount}`
+  );
 });
 
 test('runProductDesignAudit flags dangling meta-references and brittle directional copy', () => {
@@ -147,5 +168,61 @@ test('runProductDesignAudit flags unbound and broken AGENTS.md Doctor Check bind
     assert.equal(brokenResult.brokenBindingCount, 1);
     assert.equal(brokenResult.issues.length, 1);
     assert.match(brokenResult.issues[0], /Doctor Check \[99\].*does not exist/);
+  });
+});
+
+test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and Home header button budget', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    fs.rmSync(path.join(dir, 'docs/APP_CONSTITUTION.md'));
+    const missingResult = runProductDesignAudit(dir);
+    assert.equal(missingResult.issues.length, 1);
+    assert.match(missingResult.issues[0], /APP_CONSTITUTION\.md not found/);
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'docs/APP_CONSTITUTION.md',
+      [
+        '# App Constitution',
+        '## Article I — Identity',
+        '## Article II — Enrollment',
+        '## Article III — Hierarchy',
+        '## Article IV — Disclosure',
+        '## Article V — One Surface',
+        '## Article VI — Oracles',
+      ].join('\n')
+    );
+    const missingArticleResult = runProductDesignAudit(dir);
+    assert.equal(missingArticleResult.issues.length, 1);
+    assert.match(missingArticleResult.issues[0], /missing required heading for "Article VII"/);
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/home/HomeCourseBentoGrid.tsx',
+      [
+        'export const HomeCourseBentoGrid = () => (',
+        '  <section>',
+        '    <div className="flex items-center gap-4">',
+        '      <button type="button">A</button>',
+        '      <button type="button">B</button>',
+        '      <button type="button">C</button>',
+        '      <button type="button">D</button>',
+        '      <button type="button">E</button>',
+        '    </div>',
+        '    <div data-testid="home-course-bento-grid"><button type="button">Card</button></div>',
+        '  </section>',
+        ');',
+      ].join('\n')
+    );
+    const overBudgetResult = runProductDesignAudit(dir);
+    assert.equal(overBudgetResult.homeHeaderUtilityButtonCount, 5);
+    assert.equal(overBudgetResult.issues.length, 1);
+    assert.match(overBudgetResult.issues[0], /header utility action bar has 5 buttons/);
   });
 });

@@ -16,9 +16,6 @@ const KeyboardShortcutsModal = lazy(() =>
     default: m.KeyboardShortcutsModal,
   }))
 );
-const MethodDiscriminationModal = lazy(() =>
-  import('../mastery/MethodDiscriminationModal')
-);
 const MasteryObservatoryModal = lazy(() =>
   import('../diagnostics/MasteryObservatoryModal')
 );
@@ -72,9 +69,6 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
       )}
       {activeOverlay === 'shortcuts' && (
         <KeyboardShortcutsModal isOpen onClose={onClose} />
-      )}
-      {activeOverlay === 'method-discrimination' && (
-        <MethodDiscriminationModal isOpen onClose={onClose} />
       )}
       {activeOverlay === 'observatory' && (
         <MasteryObservatoryModal
