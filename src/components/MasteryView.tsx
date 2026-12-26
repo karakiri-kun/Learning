@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, GitBranch, Timer } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
-import { getMicroSkillsForLesson } from '../data/microSkillGraph';
+import { getMicroSkillsForLesson } from '../data/rustKcGraphData';
 import { getCourseDisplayLessonNumber, selectCourseScopedMasteryTotals } from '../hooks/progress/courseLessonScope';
 import { useLanguage } from '../hooks/useLanguage';
 import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';

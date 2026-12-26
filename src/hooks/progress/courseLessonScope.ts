@@ -6,10 +6,10 @@ import {
 import {
   CATALOG_MATH_COURSE_IDS,
   getMathCourseTotalItems,
-  getMathCuratedItemIdSet,
   IEEE_STANDALONE_LESSON_IDS,
   isCatalogMathCourseId,
-} from '../../data/courseCatalog.ts';
+} from '../../data/courseSummaryCatalog.ts';
+import { getCachedCourseModuleCatalog } from '../../data/courseModuleCatalogCache.ts';
 import { evaluateCurriculumGates } from '../../utils/mastery/masteryGate.ts';
 import type { CourseId, MathCourseId } from '../../types/course.ts';
 import type {
@@ -107,10 +107,17 @@ interface MathProgressCountSlice {
 
 function countMathProgress(
   curatedIndex: { has(id: string): boolean } | undefined,
-  progress: MathProgressCountSlice | undefined
+  progress: MathProgressCountSlice | undefined,
+  total: number
 ): { curatedDone: number; personalDone: number } {
-  if (!curatedIndex || !progress) {
+  if (!progress) {
     return { curatedDone: 0, personalDone: 0 };
+  }
+  if (!curatedIndex) {
+    return {
+      curatedDone: Math.min(total, progress.completedProblemIds.length + progress.passedTrapIds.length),
+      personalDone: 0,
+    };
   }
   const curatedDone =
     progress.completedProblemIds.filter((id) => curatedIndex.has(id)).length +
@@ -174,7 +181,9 @@ export function selectCourseProgressViewModel(params: {
 
   for (const courseId of CATALOG_MATH_COURSE_IDS) {
     const prog = params.mathProgressByCourse?.[courseId] ?? legacyProgress[courseId];
-    const index = overrideIndex[courseId] ?? getMathCuratedItemIdSet(courseId);
+    const index =
+      overrideIndex[courseId] ??
+      getCachedCourseModuleCatalog()?.getMathCuratedItemIdSet(courseId);
     const total = overrideTotal[courseId] ?? getMathCourseTotalItems(courseId);
     if (courseId === 'ieee754' && !prog) {
       progressByCourse.ieee754 = {
@@ -188,7 +197,7 @@ export function selectCourseProgressViewModel(params: {
       };
       continue;
     }
-    const counted = countMathProgress(index, prog);
+    const counted = countMathProgress(index, prog, total);
     countsByCourse[courseId] = { ...counted, total };
     progressByCourse[courseId] = { done: counted.curatedDone, total };
   }

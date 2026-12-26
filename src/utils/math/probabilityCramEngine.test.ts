@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../../data/courseModuleCatalog.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import { SIGNALS_CRAM_PACK } from '../../data/courses/mathCramPacks.ts';
 import { buildMathCourseMentorFallback } from '../mentor/mathMentorFallback.ts';

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { COURSE_CATALOG } from '../data/courseCatalog';
+import { COURSE_CATALOG } from '../data/courseSummaryCatalog';
 import { MATH_PROGRESS_SPEC_BY_COURSE } from '../utils/math/mathProgressMerge';
 import {
   DEFAULT_IEEE754_PROGRESS,

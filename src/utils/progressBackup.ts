@@ -25,7 +25,7 @@ import {
   sanitizePlannerBackupSnapshot,
   type PlannerBackupSnapshot,
 } from './plannerBackup.ts';
-import { isValidCourseId } from '../data/courseCatalog.ts';
+import { isValidCourseId } from '../data/courseSummaryCatalog.ts';
 import {
   sanitizeMathProgressBundle,
   type CloudMathProgressBundle,

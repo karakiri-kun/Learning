@@ -8,7 +8,7 @@ import type {
   PlannerNotification,
   PlannerState,
 } from '../types/workbench.ts';
-import { getCourseById } from '../data/courseCatalog.ts';
+import { getCourseById } from '../data/courseSummaryCatalog.ts';
 
 function parseHhmmToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);

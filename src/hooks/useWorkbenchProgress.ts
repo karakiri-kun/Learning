@@ -91,27 +91,27 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
   const [rawActiveLessonId, setRawActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,
     LESSON_META_INDEX[0].id,
-    { parse: parseStoredActiveLessonId }
+    { delayMs: 150, parse: parseStoredActiveLessonId }
   );
   const [completedLessons, setCompletedLessons] = useDebouncedLocalStorage<number[]>(
     STORAGE_KEYS.completedLessons,
     [],
-    { parse: parseStoredLessonIdList }
+    { delayMs: 150, parse: parseStoredLessonIdList }
   );
   const [completedTaskIds, setCompletedTaskIds] = useDebouncedLocalStorage<string[]>(
     STORAGE_KEYS.completedTasks,
     [],
-    { parse: parseStoredTaskIdList }
+    { delayMs: 150, parse: parseStoredTaskIdList }
   );
   const [staleTaskIds, setStaleTaskIds] = useDebouncedLocalStorage<string[]>(
     STORAGE_KEYS.staleTaskIds,
     [],
-    { parse: parseStoredTaskIdList }
+    { delayMs: 150, parse: parseStoredTaskIdList }
   );
   const [storedRules, setRules] = useDebouncedLocalStorage<CurriculumRules>(
     STORAGE_KEYS.rules,
     getCachedFullRules() ?? LIGHT_DEFAULT_CURRICULUM_RULES,
-    { parse: parseStoredCurriculumRules }
+    { delayMs: 200, parse: parseStoredCurriculumRules }
   );
   const rules = useMemo<CurriculumRules>(
     () =>

@@ -1,8 +1,10 @@
 import {
+  FIRST_MATH_MODULE_SUMMARY,
   getCourseById,
-  getMathPlannerModules,
+  getMathModuleIdSet,
   type MathCatalogCourseId,
-} from '../../data/courseCatalog.ts';
+} from '../../data/courseSummaryCatalog.ts';
+import { getCachedCourseModuleCatalog } from '../../data/courseModuleCatalogCache.ts';
 import { getMathCourseMeta, isMathCourseId } from '../../data/courses/mathCourseMeta.ts';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData.ts';
 
@@ -186,7 +188,7 @@ export function buildCourseStudyUnits(params: {
     );
     const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
     const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
-    const modules = getMathPlannerModules(courseId);
+    const modules = getCachedCourseModuleCatalog()?.getMathPlannerModules(courseId) ?? [];
     const units: UnscheduledStudyUnit[] = [];
 
     for (const mod of modules) {
@@ -291,7 +293,7 @@ export function isNonRustStudyBlockVerified(
     if (block.kind === 'spaced-review') {
       return block.status === 'completed';
     }
-    const modules = getMathPlannerModules(courseId);
+    const modules = getCachedCourseModuleCatalog()?.getMathPlannerModules(courseId) ?? [];
     const mod =
       modules.find((m) => m.id === block.moduleId) ??
       modules.find((m) => m.number === block.lessonId);
@@ -337,7 +339,7 @@ export function buildNonRustLiveBlockSubtitle(
     return block.subtitle;
   }
 
-  const modules = getMathPlannerModules(courseId);
+  const modules = getCachedCourseModuleCatalog()?.getMathPlannerModules(courseId) ?? [];
   const mod =
     modules.find((m) => m.id === block.moduleId) ??
     modules.find((m) => m.number === block.lessonId);
@@ -396,7 +398,7 @@ export function getCoursePlannerSummary(params: {
   const course = getCourseById(courseId);
 
   if (isMathCourseId(courseId)) {
-    const modules = getMathPlannerModules(courseId);
+    const modules = getCachedCourseModuleCatalog()?.getMathPlannerModules(courseId);
     const mathProgress = resolveMathProgressForCourse(
       courseId,
       probabilityProgress,
@@ -405,17 +407,19 @@ export function getCoursePlannerSummary(params: {
       ieee754Progress,
       mathProgressByCourse
     );
-    const activeMod =
-      modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0];
+    const moduleCount = modules ? modules.length : getMathModuleIdSet(courseId).size;
+    const activeMod = modules
+      ? modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0]
+      : FIRST_MATH_MODULE_SUMMARY[courseId];
     return {
       courseId,
       courseTitle: course.title,
       courseCode: course.courseCode,
       accentColor: course.accentColor,
       activeUnitLabel: `Module ${activeMod.number} (${activeMod.weekLabel}): ${activeMod.shortTitle}`,
-      scheduleSummaryLine: `${course.title} (${course.courseCode}) · ${modules.length} exam modules into daily study blocks`,
-      onboardingQuestion: `How do you want to schedule your ${modules.length} ${course.title} modules?`,
-      autopilotCoverageBullet: `all ${modules.length} exam modules, trap checks, synthesis & spaced reviews`,
+      scheduleSummaryLine: `${course.title} (${course.courseCode}) · ${moduleCount} exam modules into daily study blocks`,
+      onboardingQuestion: `How do you want to schedule your ${moduleCount} ${course.title} modules?`,
+      autopilotCoverageBullet: `all ${moduleCount} exam modules, trap checks, synthesis & spaced reviews`,
     };
   }
 

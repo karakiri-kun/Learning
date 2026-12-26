@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense } from 'react';
 import { CalendarClock, X } from 'lucide-react';
+import { loadCourseModuleCatalog } from '../../data/courseModuleCatalogLoader';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
@@ -7,7 +8,9 @@ import { getLocalizedCourseText } from '../../utils/i18n';
 import { DrawerSkeleton } from '../ui/WorkspaceSkeleton';
 
 const StudyPlannerView = lazy(() =>
-  import('./StudyPlannerView').then((m) => ({ default: m.StudyPlannerView }))
+  Promise.all([import('./StudyPlannerView'), loadCourseModuleCatalog()]).then(([m]) => ({
+    default: m.StudyPlannerView,
+  }))
 );
 
 /**

@@ -1,4 +1,4 @@
-import { isValidCourseId } from '../../data/courseCatalog.ts';
+import { isValidCourseId } from '../../data/courseSummaryCatalog.ts';
 import type { CourseCatalogEntry, CourseId } from '../../types/course.ts';
 
 export type GovernanceAccountRole = 'admin' | 'maintainer' | 'learner';

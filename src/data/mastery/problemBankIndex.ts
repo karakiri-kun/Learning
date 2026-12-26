@@ -1,5 +1,5 @@
 import type { DrillDifficulty } from '../../types/workbench.ts';
-import type { MicroSkillId } from '../microSkillGraph.ts';
+import type { MicroSkillId } from '../rustKcIndex.ts';
 
 /**
  * Lightweight structural index of curated Predict-rustc questions, coding drills,

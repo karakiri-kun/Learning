@@ -1,4 +1,4 @@
-import { getMicroSkillsForLesson } from '../../data/microSkillGraph.ts';
+import { getMicroSkillsForLesson } from '../../data/rustKcGraphData.ts';
 import { computeSkillMasteryScore } from '../mastery/masteryModel.ts';
 import type {
   LessonSpec,

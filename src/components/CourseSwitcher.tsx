@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { useGovernanceState } from '../context/governanceContext';
-import { COURSE_CATALOG, getCourseById } from '../data/courseCatalog';
+import { COURSE_CATALOG, getCourseById } from '../data/courseSummaryCatalog';
 import type { CourseId } from '../types/course';
 import {
   isCourseVisibleInSwitcher,

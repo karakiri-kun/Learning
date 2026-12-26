@@ -1,12 +1,12 @@
 import {
   getMicroSkillById,
   getMicroSkillForTask,
+  getMicroSkillGraphSnapshot,
   getMicroSkillsForLesson,
   inferMicroSkillForItem,
-  MICRO_SKILL_GRAPH,
   type MicroSkillId,
   type MicroSkillNode,
-} from '../../data/microSkillGraph.ts';
+} from '../../data/rustKcIndex.ts';
 import {
   CODING_DRILL_INDEX,
   isCodingDrillRecordSolved,
@@ -29,7 +29,7 @@ import {
 } from './masteryModel.ts';
 
 export const VALID_MICRO_SKILL_IDS = new Set<string>(
-  MICRO_SKILL_GRAPH.map((n) => n.id)
+  getMicroSkillGraphSnapshot().map((n) => n.id)
 );
 
 /**
@@ -288,7 +288,7 @@ export function getWeakMicroSkills(
       ? new Set(unlockedLessonIds)
       : null;
 
-  const candidates = MICRO_SKILL_GRAPH.filter((node) =>
+  const candidates = getMicroSkillGraphSnapshot().filter((node) =>
     unlockedSet ? unlockedSet.has(node.lessonId) : true
   ).map((node) => {
     const entry = stats.byMicroSkill?.[node.id];

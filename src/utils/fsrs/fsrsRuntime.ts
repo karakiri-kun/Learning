@@ -1,5 +1,5 @@
 import type { CourseId } from '../../types/course.ts';
-import { hasMathCramPack } from '../../data/courseCatalog.ts';
+import { hasMathCramPack } from '../../data/courseSummaryCatalog.ts';
 import type { FsrsDeck, FsrsRating } from '../../types/fsrs.ts';
 import { scheduleFsrsCard } from './fsrsEngine.ts';
 import { deriveCodeFsrsRating, makeFsrsCardKey } from './fsrsGradeMapper.ts';

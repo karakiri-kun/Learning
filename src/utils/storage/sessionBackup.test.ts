@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import '../../data/courseModuleCatalog.ts';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 
 test('UPGRADED_TASK_LESSON_MAP and buildPersonalizedUpgradeReport automatically handle arbitrary task revisions without hardcoded slugs', async () => {

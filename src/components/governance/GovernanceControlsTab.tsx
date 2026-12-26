@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { CloudUpload, Eye, Lock, RotateCcw, ShieldCheck } from 'lucide-react';
-import { COURSE_CATALOG } from '../../data/courseCatalog';
+import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import type { CourseId } from '../../types/course';
 import {
   cloneDefaultGovernanceConfig,

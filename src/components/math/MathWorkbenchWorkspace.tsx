@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import 'katex/dist/katex.min.css';
-import { getCourseById } from '../../data/courseCatalog';
+import { getCourseById } from '../../data/courseSummaryCatalog';
 import { getMathCourseSpec, getMathModuleById, type MathCourseId } from '../../data/courses/mathCourses';
 import { getMathCramPack, hasMathCramPack } from '../../data/courses/mathCramPacks';
 import { buildMathMentorContext } from '../../utils/math/mathMentorContext';

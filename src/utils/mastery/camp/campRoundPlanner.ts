@@ -8,7 +8,7 @@ import {
   type CampInteractiveFormat,
 } from '../../../data/mastery/campChallengeBank.ts';
 import { SKILL_FOCUS_META } from '../../../data/masteryBank.ts';
-import { getMicroSkillById, inferMicroSkillForItem } from '../../../data/microSkillGraph.ts';
+import { getMicroSkillById, inferMicroSkillForItem } from '../../../data/rustKcGraphData.ts';
 import type {
   CurriculumTrackId,
   DrillDifficulty,

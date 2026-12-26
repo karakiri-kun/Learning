@@ -1,23 +1,23 @@
 import {
   CATALOG_MATH_COURSE_IDS,
   COURSE_CATALOG,
-  ENG_MATH_PLANNER_MODULES,
+  ENG_MATH_MODULE_IDS,
   ENG_MATH_TOTAL_ITEMS,
-  GERMAN_READING_PLANNER_MODULES,
+  GERMAN_READING_MODULE_IDS,
   GERMAN_READING_TOTAL_ITEMS,
   getCourseById,
-  getMathPlannerModules,
-  IEEE754_PLANNER_MODULES,
+  getMathModuleIdSet,
+  IEEE754_MODULE_IDS,
   IEEE754_TOTAL_ITEMS,
-  LINALG_PLANNER_MODULES,
+  LINALG_MODULE_IDS,
   LINALG_TOTAL_ITEMS,
-  MICROPROCESSOR_PLANNER_MODULES,
+  MICROPROCESSOR_MODULE_IDS,
   MICROPROCESSOR_TOTAL_ITEMS,
-  PROBABILITY_PLANNER_MODULES,
+  PROBABILITY_MODULE_IDS,
   PROBABILITY_TOTAL_ITEMS,
-  SIGNALS_PLANNER_MODULES,
+  SIGNALS_MODULE_IDS,
   SIGNALS_TOTAL_ITEMS,
-} from '../../data/courseCatalog.ts';
+} from '../../data/courseSummaryCatalog.ts';
 import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest.ts';
 import { TOTAL_LESSONS_META } from '../../data/lessonMetaIndex.ts';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
@@ -96,7 +96,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     contentRevision: 6,
     versionTag: 'v2.17.0',
     updatedAt: WORKBENCH_RELEASE_DATE,
-    unitCount: IEEE754_PLANNER_MODULES.length,
+    unitCount: IEEE754_MODULE_IDS.length,
     curatedItemCount: IEEE754_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
@@ -110,14 +110,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'New labs for Clause 9.6 minimum/minimumNumber decision flowchart (ieee-m9-p4) and Clause 11 Reproducibility Design Profile (ieee-m10-p4)',
       'Expanded 1-Day Cram Studio with 6 new procedural concept families (16 total), 2 new Blitz templates, and cross-course callbacks to Microprocessor & Linear Algebra',
     ],
-    expectedPlannerUnitCount: IEEE754_PLANNER_MODULES.length,
+    expectedPlannerUnitCount: IEEE754_MODULE_IDS.length,
   },
   probability: {
     courseId: 'probability',
     contentRevision: 6,
     versionTag: 'v6 · Weeks 1–14 + Bayes Tree & Markov Graph Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
-    unitCount: PROBABILITY_PLANNER_MODULES.length,
+    unitCount: PROBABILITY_MODULE_IDS.length,
     curatedItemCount: PROBABILITY_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
@@ -132,14 +132,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'No-Hints Mock Exam: Cross-module timed exam readiness simulator with post-exam breakdown',
       'Full 10-Visualizer Lab: Dedicated interactive SVG visualizers for every module M1–M10 including Discrete PMF/CDF',
     ],
-    expectedPlannerUnitCount: PROBABILITY_PLANNER_MODULES.length,
+    expectedPlannerUnitCount: PROBABILITY_MODULE_IDS.length,
   },
   'linear-algebra': {
     courseId: 'linear-algebra',
     contentRevision: 3,
     versionTag: 'v3 · VMLS Ch. 1–16 + Ridge & KKT Diagram Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
-    unitCount: LINALG_PLANNER_MODULES.length,
+    unitCount: LINALG_MODULE_IDS.length,
     curatedItemCount: LINALG_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
@@ -153,14 +153,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       '4 Interactive Visual Labs: Vector Angle/Projection, 2D Map & SIRD Epidemic LDS, Tikhonov Pareto Trade-Off, and CLS/Least Norm KKT Geometry',
       '1-Day Exam Cram Studio: 5-stage 8h Survival Spine, 10-leaf VMLS Method Finder, 18-item Disguised Blitz & Timed No-Hints Mock Exam',
     ],
-    expectedPlannerUnitCount: LINALG_PLANNER_MODULES.length,
+    expectedPlannerUnitCount: LINALG_MODULE_IDS.length,
   },
   'signals-systems': {
     courseId: 'signals-systems',
     contentRevision: 4,
     versionTag: 'v4 · Lectures 01–11 + DF-II, Pole-Zero & ADC Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
-    unitCount: SIGNALS_PLANNER_MODULES.length,
+    unitCount: SIGNALS_MODULE_IDS.length,
     curatedItemCount: SIGNALS_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 11,
@@ -175,14 +175,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Upgraded Labs: ADC quantization staircase, z-Plane × poles + ROC toggle, CT convolution & editable DFT inputs',
       'Curriculum Depth: Second-order damping ratio ζ, Bode dB roll-off, complex DFT bin & zero-padded FFT convolution',
     ],
-    expectedPlannerUnitCount: SIGNALS_PLANNER_MODULES.length,
+    expectedPlannerUnitCount: SIGNALS_MODULE_IDS.length,
   },
   microprocessor: {
     courseId: 'microprocessor',
     contentRevision: 5,
     versionTag: 'v5 · EL3012 Ch. 01–13 + Wireless IoT, ULP & Concept/Impl Blueprint',
     updatedAt: WORKBENCH_RELEASE_DATE,
-    unitCount: MICROPROCESSOR_PLANNER_MODULES.length,
+    unitCount: MICROPROCESSOR_MODULE_IDS.length,
     curatedItemCount: MICROPROCESSOR_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 9,
@@ -196,14 +196,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Launched Module 9 (Wireless IoT & Software Architectures: BLE, Wi-Fi STA/AP, HTTP Client/Server, NVS config, ULP deep-sleep I_avg) + interactive ESP32 SoC Block Diagram & Duty-Cycle Visualizer',
       'Added 3 flagship blueprint labs (mp-m3-p5, mp-m5-p5, mp-m9-p4), 5 procedural concept families, 4 Blitz templates, and Recall-Only Signals ↔ Microprocessor callbacks',
     ],
-    expectedPlannerUnitCount: MICROPROCESSOR_PLANNER_MODULES.length,
+    expectedPlannerUnitCount: MICROPROCESSOR_MODULE_IDS.length,
   },
   'engineering-math': {
     courseId: 'engineering-math',
     contentRevision: 1,
     versionTag: 'v1.0.0',
     updatedAt: WORKBENCH_RELEASE_DATE,
-    unitCount: ENG_MATH_PLANNER_MODULES.length,
+    unitCount: ENG_MATH_MODULE_IDS.length,
     curatedItemCount: ENG_MATH_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 12,
@@ -217,14 +217,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Vector Calculus (M7–M12): scalar/vector fields, gradient & curl, conservative potentials, Jacobians & curvilinear integrals, and Green/Gauss/Stokes theorems (with em-m12-p4 Flowchart)',
       'Recall-Only Conditional Cross-Course Callbacks linking shared foundations without lock-outs, plus 24 procedural concept families and 12 disguised Blitz templates',
     ],
-    expectedPlannerUnitCount: ENG_MATH_PLANNER_MODULES.length,
+    expectedPlannerUnitCount: ENG_MATH_MODULE_IDS.length,
   },
   'german-reading': {
     courseId: 'german-reading',
     contentRevision: 2,
     versionTag: 'v2.0.0 · Phase G2 Complete (Topics 1–12)',
     updatedAt: WORKBENCH_RELEASE_DATE,
-    unitCount: GERMAN_READING_PLANNER_MODULES.length,
+    unitCount: GERMAN_READING_MODULE_IDS.length,
     curatedItemCount: GERMAN_READING_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 12,
@@ -238,7 +238,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Expanded Clause & Case Decoder (GermanSyntaxLab) to all 12 authentic sentences with slim modular data extraction (germanSyntaxLabData.ts)',
       'Full 88/88 platform parity: 12 visual concept sequences (36 stages, 12 assembly pipelines), 12 Faded Completion Checks, 12 German SVG specimens, and 7 new procedural Blitz/Cram families',
     ],
-    expectedPlannerUnitCount: GERMAN_READING_PLANNER_MODULES.length,
+    expectedPlannerUnitCount: GERMAN_READING_MODULE_IDS.length,
   },
 };
 
@@ -305,7 +305,7 @@ export function detectPendingLearnerUpdates(
   const mathTracks = CATALOG_MATH_COURSE_IDS.map((courseId) => ({
     courseId,
     progress: resolvedProgress[courseId],
-    expectedModules: getMathPlannerModules(courseId).length,
+    expectedModules: getMathModuleIdSet(courseId).size,
     label: getCourseById(courseId).shortTitle,
   }));
 

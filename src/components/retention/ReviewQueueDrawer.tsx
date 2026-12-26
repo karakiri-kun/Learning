@@ -1,6 +1,6 @@
 import { memo, useEffect } from 'react';
 import { ArrowRight, CheckCircle2, Clock, Crosshair, FileText, RotateCcw, X } from 'lucide-react';
-import { COURSE_CATALOG } from '../../data/courseCatalog';
+import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import type { CourseId } from '../../types/course';

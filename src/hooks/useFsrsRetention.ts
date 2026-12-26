@@ -7,6 +7,43 @@ import { buildFsrsDeckSummary } from '../utils/fsrs/fsrsQueueBuilder';
 import { replaceFsrsDeck, subscribeFsrsDeck } from '../utils/fsrs/fsrsRuntime';
 import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
 
+interface IdleHost {
+  requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+  cancelIdleCallback?: (id: number) => void;
+}
+
+/**
+ * Schedules a non-blocking cold-start task during browser idle time, falling back
+ * to `setTimeout(..., fallbackDelayMs)` on environments without `requestIdleCallback`
+ * (e.g. Safari or Node SSR). Returns a cancellation cleanup function.
+ */
+export function scheduleIdleBackfill(
+  task: () => void,
+  host: IdleHost | undefined = typeof window !== 'undefined' ? window : undefined,
+  fallbackDelayMs = 50
+): () => void {
+  let cancelled = false;
+  const run = () => {
+    if (!cancelled) task();
+  };
+
+  if (host && typeof host.requestIdleCallback === 'function') {
+    const idleId = host.requestIdleCallback(run, { timeout: 1500 });
+    return () => {
+      cancelled = true;
+      if (typeof host.cancelIdleCallback === 'function') {
+        host.cancelIdleCallback(idleId);
+      }
+    };
+  }
+
+  const timerId = setTimeout(run, fallbackDelayMs);
+  return () => {
+    cancelled = true;
+    clearTimeout(timerId);
+  };
+}
+
 export function useFsrsRetention(params: {
   mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
@@ -38,22 +75,24 @@ export function useFsrsRetention(params: {
     return unsub;
   }, []);
 
-  // Cold-start backfill: gently seed existing completed items with staggered intervals
+  // Cold-start backfill: defer non-blocking seeding to browser idle time so `/` Home first paint stays unobstructed
   useEffect(() => {
-    const current = loadFsrsDeckFromStorage();
-    const backfilled = backfillFsrsDeckFromProgress(
-      current,
-      {
-        mathProgressByCourse,
-        probability: probabilityProgress,
-        signals: signalsProgress,
-        masteryStats,
-      },
-      Date.now()
-    );
-    if (backfilled !== current) {
-      replaceFsrsDeck(backfilled);
-    }
+    return scheduleIdleBackfill(() => {
+      const current = loadFsrsDeckFromStorage();
+      const backfilled = backfillFsrsDeckFromProgress(
+        current,
+        {
+          mathProgressByCourse,
+          probability: probabilityProgress,
+          signals: signalsProgress,
+          masteryStats,
+        },
+        Date.now()
+      );
+      if (backfilled !== current) {
+        replaceFsrsDeck(backfilled);
+      }
+    });
   }, [mathProgressByCourse, probabilityProgress, signalsProgress, masteryStats]);
 
   // Refresh retrievability every 5 minutes while dashboard is open

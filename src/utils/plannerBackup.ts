@@ -1,4 +1,5 @@
-import { getMathCuratedItemIdSet, isValidCourseId } from '../data/courseCatalog.ts';
+import { isValidCourseId } from '../data/courseSummaryCatalog.ts';
+import { getCachedCourseModuleCatalog } from '../data/courseModuleCatalogCache.ts';
 import { MATH_COURSE_IDS } from '../data/courses/mathCourseMeta.ts';
 import { getCachedFullLessons } from '../data/curriculumCache.ts';
 import {
@@ -61,8 +62,11 @@ const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MODULE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 
+const CURATED_MATH_ITEM_ID_RE = /^[a-z0-9-]+-m\d+-(?:p|t)\d+$/;
+
 function isValidPlannerTaskId(id: string): boolean {
-  return VALID_TASK_IDS.has(id) || MATH_COURSE_IDS.some((cid) => getMathCuratedItemIdSet(cid).has(id));
+  const cached = getCachedCourseModuleCatalog();
+  return VALID_TASK_IDS.has(id) || (cached ? MATH_COURSE_IDS.some((cid) => cached.getMathCuratedItemIdSet(cid).has(id)) : CURATED_MATH_ITEM_ID_RE.test(id));
 }
 
 function clampInt(raw: unknown, min: number, max: number, fallback: number): number {

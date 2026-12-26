@@ -7,9 +7,91 @@ interface StorageOptions<T> {
   onQuotaExceeded?: () => void;
 }
 
+export interface DebouncedStorageController<T> {
+  schedule: (nextValue: T, delayMs: number) => void;
+  markClean: () => void;
+  flushNow: () => void;
+  attachFlushListeners: (target: Pick<Window, 'addEventListener' | 'removeEventListener'>) => () => void;
+  dispose: () => void;
+}
+
+/**
+ * Pure controller backing `useDebouncedLocalStorage`: batches JSON serialization off
+ * main-thread interaction paths and guarantees synchronous flush on `pagehide`,
+ * `beforeunload`, and unmount so zero learner data is lost on tab close.
+ */
+export function createDebouncedStorageController<T>(params: {
+  key: string;
+  initialValue: T;
+  getStorage: () => Pick<Storage, 'setItem'>;
+  getOnQuotaExceeded?: () => (() => void) | undefined;
+}): DebouncedStorageController<T> {
+  let latestValue = params.initialValue;
+  let dirty = false;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+
+  const clearPendingTimer = () => {
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+  };
+
+  const flushNow = () => {
+    clearPendingTimer();
+    if (!dirty) return;
+    dirty = false;
+    const storage = params.getStorage();
+    try {
+      storage.setItem(params.key, JSON.stringify(latestValue));
+    } catch {
+      const onQuota = params.getOnQuotaExceeded?.();
+      if (onQuota) {
+        try {
+          onQuota();
+          storage.setItem(params.key, JSON.stringify(latestValue));
+        } catch {
+          // Ignore persistent quota or private-mode restrictions
+        }
+      }
+    }
+  };
+
+  return {
+    schedule(nextValue: T, delayMs: number) {
+      latestValue = nextValue;
+      dirty = true;
+      clearPendingTimer();
+      if (delayMs <= 0) {
+        flushNow();
+        return;
+      }
+      timerId = setTimeout(flushNow, delayMs);
+    },
+    markClean() {
+      dirty = false;
+      clearPendingTimer();
+    },
+    flushNow,
+    attachFlushListeners(target) {
+      const onHide = () => flushNow();
+      target.addEventListener('pagehide', onHide);
+      target.addEventListener('beforeunload', onHide);
+      return () => {
+        flushNow();
+        target.removeEventListener('pagehide', onHide);
+        target.removeEventListener('beforeunload', onHide);
+      };
+    },
+    dispose() {
+      flushNow();
+    },
+  };
+}
+
 /**
  * Safe localStorage state hook with optional write debouncing (removes synchronous
- * JSON serialization from typing hot paths), pagehide flush, quota-error hook,
+ * JSON serialization from typing hot paths), pagehide/beforeunload flush, quota-error hook,
  * and echo-free cross-tab sync.
  */
 export function useDebouncedLocalStorage<T>(
@@ -39,62 +121,39 @@ export function useDebouncedLocalStorage<T>(
     }
   });
 
-  const latestValueRef = useRef<T>(value);
-  latestValueRef.current = value;
-  const dirtyRef = useRef(false);
+  const controllerRef = useRef<DebouncedStorageController<T> | null>(null);
+  const controllerKeyRef = useRef<string>(key);
+  if (!controllerRef.current || controllerKeyRef.current !== key) {
+    controllerRef.current?.dispose();
+    controllerKeyRef.current = key;
+    controllerRef.current = createDebouncedStorageController<T>({
+      key,
+      initialValue: value,
+      getStorage: () => window.localStorage,
+      getOnQuotaExceeded: () => onQuotaExceededRef.current,
+    });
+  }
+
   const isFirstRenderRef = useRef(true);
   const fromStorageEventRef = useRef(false);
-
-  const flushNow = () => {
-    if (!dirtyRef.current) return;
-    dirtyRef.current = false;
-    try {
-      window.localStorage.setItem(key, JSON.stringify(latestValueRef.current));
-    } catch {
-      // Trigger optional pruning callback (e.g., trim oldest history) and retry once
-      if (onQuotaExceededRef.current) {
-        try {
-          onQuotaExceededRef.current();
-          window.localStorage.setItem(key, JSON.stringify(latestValueRef.current));
-        } catch {
-          // Ignore persistent quota or private-mode restrictions
-        }
-      }
-    }
-  };
 
   useEffect(() => {
     if (isFirstRenderRef.current) {
       isFirstRenderRef.current = false;
       return;
     }
-    // Never write back a state update that originated from another tab's storage event
     if (fromStorageEventRef.current) {
       fromStorageEventRef.current = false;
-      dirtyRef.current = false;
+      controllerRef.current?.markClean();
       return;
     }
-    dirtyRef.current = true;
-    if (delayMs <= 0) {
-      flushNow();
-      return;
-    }
-    const timer = window.setTimeout(flushNow, delayMs);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    controllerRef.current?.schedule(value, delayMs);
   }, [key, value, delayMs]);
 
-  // Flush any pending debounced write before page unload / visibility hide
   useEffect(() => {
-    const onHide = () => flushNow();
-    window.addEventListener('pagehide', onHide);
-    window.addEventListener('beforeunload', onHide);
-    return () => {
-      flushNow();
-      window.removeEventListener('pagehide', onHide);
-      window.removeEventListener('beforeunload', onHide);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const controller = controllerRef.current;
+    if (!controller) return;
+    return controller.attachFlushListeners(window);
   }, [key]);
 
   const fallbackRef = useRef<T>(fallback);
@@ -106,7 +165,7 @@ export function useDebouncedLocalStorage<T>(
     const onStorage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== key) return;
       if (event.newValue === null) {
-        dirtyRef.current = false;
+        controllerRef.current?.markClean();
         fromStorageEventRef.current = true;
         setValue(fallbackRef.current);
         return;
@@ -115,7 +174,7 @@ export function useDebouncedLocalStorage<T>(
         const parsed = JSON.parse(event.newValue) as unknown;
         const next = parseRef.current ? parseRef.current(parsed) : (parsed as T);
         if (next !== null) {
-          dirtyRef.current = false;
+          controllerRef.current?.markClean();
           fromStorageEventRef.current = true;
           setValue(next);
         }

@@ -3,7 +3,7 @@ import {
   getMathModuleIdSet,
   isCatalogMathCourseId,
   isValidCourseId,
-} from '../data/courseCatalog.ts';
+} from '../data/courseSummaryCatalog.ts';
 import type { CourseId } from '../types/course.ts';
 
 export type RoutableCodeTab = 'lesson' | 'courses' | 'mastery' | 'quirk';

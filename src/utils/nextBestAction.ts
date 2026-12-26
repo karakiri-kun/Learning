@@ -1,5 +1,5 @@
 import { SKILL_FOCUS_META } from '../data/mastery/metadata.ts';
-import { getMicroSkillForTask } from '../data/microSkillGraph.ts';
+import { getMicroSkillForTask } from '../data/rustKcGraphData.ts';
 import {
   MISSED_CLEARANCE_TARGET,
   computeSkillMasteryScore,

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { ArrowRight, Flame, X } from 'lucide-react';
-import { COURSE_CATALOG } from '../../data/courseCatalog';
+import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import type { FsrsDeckSummary, FsrsReviewQueueItem } from '../../types/fsrs';

@@ -1,8 +1,8 @@
 import {
   CATALOG_MATH_COURSE_IDS,
   COURSE_CATALOG,
-  getMathPlannerModules,
-} from '../data/courseCatalog.ts';
+} from '../data/courseSummaryCatalog.ts';
+import { getMathPlannerModules } from '../data/courseModuleCatalog.ts';
 import { LESSON_META_INDEX } from '../data/lessonMetaIndex.ts';
 import type { CourseId } from '../types/course.ts';
 

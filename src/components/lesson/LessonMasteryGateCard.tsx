@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
-import { getMicroSkillsForLesson } from '../../data/microSkillGraph';
+import { getMicroSkillsForLesson } from '../../data/rustKcGraphData';
 import {
   formatCourseDisplayKcCode,
   getCourseDisplayLessonNumber,

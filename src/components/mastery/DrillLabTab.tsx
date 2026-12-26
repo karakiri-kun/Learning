@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bug, ChevronDown, ChevronUp, ClipboardCheck, Loader2, PenTool, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../../data/masteryBank';
-import { getMicroSkillById, getMicroSkillsForLesson } from '../../data/microSkillGraph';
+import { getMicroSkillById, getMicroSkillsForLesson } from '../../data/rustKcGraphData';
 import {
   computeAdaptiveProblemTarget,
   computeSkillMasteryScore,
