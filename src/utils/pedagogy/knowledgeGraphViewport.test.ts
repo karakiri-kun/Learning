@@ -4,9 +4,11 @@ import {
   applyGraphPinchGesture,
   applyGraphWheelEvent,
   clampGraphScale,
+  clampGraphViewportPan,
   MAX_GRAPH_SCALE,
   MIN_GRAPH_SCALE,
   type GraphViewport,
+  type GraphViewportBounds,
 } from './knowledgeGraphViewport.ts';
 
 test('trackpad pinch (ctrlKey: true) zooms smoothly and keeps world point under cursor invariant', () => {
@@ -158,4 +160,94 @@ test('two-finger touch/Safari pinch gesture zooms around midpoint and applies pa
   assert.equal(next.scale, 1.25);
   assert.ok(Math.abs((nextMidX - next.x) / next.scale - worldBeforeX) < 1e-9);
   assert.ok(Math.abs((nextMidY - next.y) / next.scale - worldBeforeY) < 1e-9);
+});
+
+test('clampGraphViewportPan hard-stops panning when zoomed in larger than viewport', () => {
+  const bounds: GraphViewportBounds = {
+    containerWidth: 1000,
+    containerHeight: 600,
+    contentWidth: 1200,
+    contentHeight: 800,
+  };
+  const scale = 1.5; // scaledW = 1800 > 1000, scaledH = 1200 > 600
+  const padding = 96;
+
+  const farNegative = clampGraphViewportPan({ x: -10000, y: -10000, scale }, bounds, padding);
+  assert.equal(farNegative.x, bounds.containerWidth - bounds.contentWidth * scale - padding);
+  assert.equal(farNegative.y, bounds.containerHeight - bounds.contentHeight * scale - padding);
+  assert.equal(farNegative.scale, scale);
+
+  const farPositive = clampGraphViewportPan({ x: 10000, y: 10000, scale }, bounds, padding);
+  assert.equal(farPositive.x, padding);
+  assert.equal(farPositive.y, padding);
+  assert.equal(farPositive.scale, scale);
+
+  const inBounds = clampGraphViewportPan({ x: -300, y: -200, scale }, bounds, padding);
+  assert.equal(inBounds.x, -300);
+  assert.equal(inBounds.y, -200);
+});
+
+test('clampGraphViewportPan keeps fitted graph centered within tight bounds', () => {
+  const bounds: GraphViewportBounds = {
+    containerWidth: 1000,
+    containerHeight: 700,
+    contentWidth: 800,
+    contentHeight: 500,
+  };
+  const scale = 0.8; // scaledW = 640 <= 1000, scaledH = 400 <= 700
+  const centerX = (1000 - 640) / 2; // 180
+  const centerY = (700 - 400) / 2; // 150
+  const slackX = Math.min(96, 1000 * 0.15); // 96
+  const slackY = Math.min(96, 700 * 0.15); // 96
+
+  const pushedLeft = clampGraphViewportPan({ x: -5000, y: -5000, scale }, bounds);
+  assert.equal(pushedLeft.x, Math.max(16, centerX - slackX));
+  assert.equal(pushedLeft.y, Math.max(16, centerY - slackY));
+
+  const pushedRight = clampGraphViewportPan({ x: 5000, y: 5000, scale }, bounds);
+  assert.equal(pushedRight.x, Math.min(1000 - 640 - 16, centerX + slackX));
+  assert.equal(pushedRight.y, Math.min(700 - 400 - 16, centerY + slackY));
+
+  // Near-container-width content (scaled + 32 > container) falls back to [center - slack, center + slack]
+  const tightBounds: GraphViewportBounds = {
+    containerWidth: 1000,
+    containerHeight: 600,
+    contentWidth: 990,
+    contentHeight: 590,
+  };
+  const tightMin = clampGraphViewportPan({ x: -5000, y: -5000, scale: 1 }, tightBounds);
+  assert.equal(tightMin.x, (1000 - 990) / 2 - Math.min(96, 1000 * 0.15));
+  assert.equal(tightMin.y, (600 - 590) / 2 - Math.min(96, 600 * 0.15));
+});
+
+test('applyGraphWheelEvent stops cleanly at clamped boundary under repeated massive pan deltas', () => {
+  const bounds: GraphViewportBounds = {
+    containerWidth: 1000,
+    containerHeight: 600,
+    contentWidth: 1200,
+    contentHeight: 800,
+  };
+  let state: GraphViewport = { x: 0, y: 0, scale: 1.5 };
+
+  for (let i = 0; i < 10; i += 1) {
+    state = applyGraphWheelEvent(
+      state,
+      { deltaX: 5000, deltaY: 5000, deltaMode: 0, ctrlKey: false, cursorX: 500, cursorY: 300 },
+      bounds
+    );
+  }
+  assert.equal(state.x, 1000 - 1200 * 1.5 - 96);
+  assert.equal(state.y, 600 - 800 * 1.5 - 96);
+  assert.equal(state.scale, 1.5);
+
+  for (let i = 0; i < 10; i += 1) {
+    state = applyGraphWheelEvent(
+      state,
+      { deltaX: -5000, deltaY: -5000, deltaMode: 0, ctrlKey: false, cursorX: 500, cursorY: 300 },
+      bounds
+    );
+  }
+  assert.equal(state.x, 96);
+  assert.equal(state.y, 96);
+  assert.equal(state.scale, 1.5);
 });
