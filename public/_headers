@@ -17,3 +17,6 @@
 
 /manifest.webmanifest
   Cache-Control: no-cache
+
+/offline-manifest.json
+  Cache-Control: no-cache
