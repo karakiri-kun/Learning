@@ -7,6 +7,8 @@ import type {
   LessonSpec,
 } from '../types/workbench';
 import type { WorkbenchRootState } from './workbenchSlices';
+import type { RustWorkbenchRuntimePayload } from './RustWorkbenchRuntime';
+import type { StudyPlannerRuntimePayload } from './StudyPlannerRuntime';
 import {
   LIGHT_DEFAULT_CAMP_FRONTIER,
   LIGHT_DEFAULT_MASTERY_STATS,
@@ -98,9 +100,16 @@ export function createLightProgressSlice(params: {
   editorSplitPct: number;
   setEditorSplitPct: (next: number | ((prev: number) => number)) => void;
   ensureFullCurriculumLoaded: () => void;
+  waitForRustRuntime: () => Promise<RustWorkbenchRuntimePayload>;
 }): WorkbenchRootState['progress'] {
-  const { activeCourseId, summary, editorSplitPct, setEditorSplitPct, ensureFullCurriculumLoaded } =
-    params;
+  const {
+    activeCourseId,
+    summary,
+    editorSplitPct,
+    setEditorSplitPct,
+    ensureFullCurriculumLoaded,
+    waitForRustRuntime,
+  } = params;
   const scopedLessons =
     activeCourseId === 'ieee754'
       ? LIGHT_PLACEHOLDER_LESSONS.filter((l) => IEEE_STANDALONE_LESSON_IDS.includes(l.id))
@@ -190,9 +199,7 @@ export function createLightProgressSlice(params: {
     toggleUpgradeBannerMinimized: EMPTY_NOOP,
     dismissUpgradeReport: EMPTY_NOOP,
     openWhatsNewReport: EMPTY_NOOP,
-    exportProgress: async () => {
-      throw new Error('Progress runtime not yet loaded');
-    },
+    exportProgress: async () => (await waitForRustRuntime()).progress.exportProgress(),
     applyImportedProgress: EMPTY_NOOP,
     applyMergedCloudState: EMPTY_NOOP,
     resetAllStoredProgress: EMPTY_NOOP,
@@ -202,8 +209,9 @@ export function createLightProgressSlice(params: {
 export function createLightPlannerSlice(params: {
   summary: LightPlannerSummary;
   requestPlannerRuntime: () => void;
+  enqueuePlannerAction: (fn: (live: StudyPlannerRuntimePayload) => void) => void;
 }): WorkbenchRootState['planner'] {
-  const { summary, requestPlannerRuntime } = params;
+  const { summary, requestPlannerRuntime, enqueuePlannerAction } = params;
   const completedCount = summary.state.blocks.filter((b) => b.status === 'completed').length;
   const remainingBlocks = summary.state.blocks.filter((b) => b.status !== 'completed');
   const todayBlocksCount = summary.state.blocks.filter((b) => b.date === summary.todayKey).length;
@@ -252,69 +260,40 @@ export function createLightPlannerSlice(params: {
       requestPlannerRuntime();
       return null;
     },
-    createOrUpdatePlan: () => {
-      requestPlannerRuntime();
-    },
-    applyMaxVelocityAutopilot: () => {
-      requestPlannerRuntime();
-    },
-    rebalanceOverdue: () => {
-      requestPlannerRuntime();
-      return 0;
-    },
-    toggleBlockComplete: () => {
-      requestPlannerRuntime();
-    },
-    downloadIcsCalendar: () => {
-      requestPlannerRuntime();
-      return '';
-    },
-    downloadMarkdownChecklist: () => {
-      requestPlannerRuntime();
-      return '';
-    },
-    downloadJsonSchedule: () => {
-      requestPlannerRuntime();
-      return '';
-    },
-    startFocusBlock: () => {
-      requestPlannerRuntime();
-    },
-    pauseTimer: () => {
-      requestPlannerRuntime();
-    },
-    resumeTimer: () => {
-      requestPlannerRuntime();
-    },
-    completeActiveBlock: () => {
-      requestPlannerRuntime();
-    },
-    abandonActiveBlock: () => {
-      requestPlannerRuntime();
-    },
-    startBreakTimer: () => {
-      requestPlannerRuntime();
-    },
-    dismissToast: EMPTY_NOOP,
-    markNotificationRead: EMPTY_NOOP,
-    markAllNotificationsRead: EMPTY_NOOP,
-    clearNotifications: EMPTY_NOOP,
-    updateNotificationPrefs: EMPTY_NOOP,
+    createOrUpdatePlan: (...args) => enqueuePlannerAction((live) => live.planner.createOrUpdatePlan(...args)),
+    applyMaxVelocityAutopilot: (...args) => enqueuePlannerAction((live) => live.planner.applyMaxVelocityAutopilot(...args)),
+    rebalanceOverdue: () => (enqueuePlannerAction((live) => { live.planner.rebalanceOverdue(); }), 0),
+    toggleBlockComplete: (...args) => enqueuePlannerAction((live) => live.planner.toggleBlockComplete(...args)),
+    downloadIcsCalendar: () => (enqueuePlannerAction((live) => { live.planner.downloadIcsCalendar(); }), ''),
+    downloadMarkdownChecklist: () => (enqueuePlannerAction((live) => { live.planner.downloadMarkdownChecklist(); }), ''),
+    downloadJsonSchedule: () => (enqueuePlannerAction((live) => { live.planner.downloadJsonSchedule(); }), ''),
+    startFocusBlock: (...args) => enqueuePlannerAction((live) => live.planner.startFocusBlock(...args)),
+    pauseTimer: () => enqueuePlannerAction((live) => live.planner.pauseTimer()),
+    resumeTimer: () => enqueuePlannerAction((live) => live.planner.resumeTimer()),
+    completeActiveBlock: () => enqueuePlannerAction((live) => live.planner.completeActiveBlock()),
+    abandonActiveBlock: (reason) => enqueuePlannerAction((live) => live.planner.abandonActiveBlock(reason)),
+    startBreakTimer: () => enqueuePlannerAction((live) => live.planner.startBreakTimer()),
+    dismissToast: (id) => enqueuePlannerAction((live) => live.planner.dismissToast(id)),
+    markNotificationRead: (id) => enqueuePlannerAction((live) => live.planner.markNotificationRead(id)),
+    markAllNotificationsRead: () => enqueuePlannerAction((live) => live.planner.markAllNotificationsRead()),
+    clearNotifications: () => enqueuePlannerAction((live) => live.planner.clearNotifications()),
+    updateNotificationPrefs: (prefs) => enqueuePlannerAction((live) => live.planner.updateNotificationPrefs(prefs)),
     requestBrowserNotificationPermission: async () => 'default',
-    sendTestNotification: EMPTY_NOOP,
-    restorePlannerFromBackup: async () => {
-      requestPlannerRuntime();
-    },
-    resetPlanner: EMPTY_NOOP,
+    sendTestNotification: () => enqueuePlannerAction((live) => live.planner.sendTestNotification()),
+    restorePlannerFromBackup: async (backup) => enqueuePlannerAction((live) => { void live.planner.restorePlannerFromBackup(backup); }),
+    resetPlanner: () => enqueuePlannerAction((live) => live.planner.resetPlanner()),
   };
 }
 
 export function createLightRustDomains(params: {
   activeLessonId: number;
-  requestRustRuntime: () => void;
-  requestPlannerRuntime: () => void;
+  enqueueRustAction: (fn: (live: RustWorkbenchRuntimePayload) => void) => void;
+  waitForRustRuntime: () => Promise<RustWorkbenchRuntimePayload>;
+  enqueuePlannerAction: (fn: (live: StudyPlannerRuntimePayload) => void) => void;
   openRulesModal: () => void;
   closeRulesModal: () => void;
+  toggleMentor: () => void;
+  closeMentor: () => void;
   openPlannerDrawer: () => void;
   openAbandonPrompt: () => void;
   stayFocused: () => void;
@@ -330,10 +309,13 @@ export function createLightRustDomains(params: {
 > {
   const {
     activeLessonId,
-    requestRustRuntime,
-    requestPlannerRuntime,
+    enqueueRustAction,
+    waitForRustRuntime,
+    enqueuePlannerAction,
     openRulesModal,
     closeRulesModal,
+    toggleMentor,
+    closeMentor,
     openPlannerDrawer,
     openAbandonPrompt,
     stayFocused,
@@ -353,18 +335,18 @@ export function createLightRustDomains(params: {
       masteryNavRequest: null,
       setMasteryNavRequest: EMPTY_NOOP,
       quirkPrefillRequest: null,
-      handleLeftPaneTabChange: () => requestRustRuntime(),
-      handleRunDrill: () => requestRustRuntime(),
-      handleNextLesson: () => requestRustRuntime(),
-      handleVerifyLessonMastery: () => requestRustRuntime(),
-      handleStartLessonMasteryPredict: () => requestRustRuntime(),
-      handleStartLessonMasteryDrill: () => requestRustRuntime(),
-      handleStartSynthesisSprint: () => requestRustRuntime(),
-      handleStartSynthesisDrill: () => requestRustRuntime(),
-      handleReviewMissedQueue: () => requestRustRuntime(),
-      handleExecuteNextBestAction: () => requestRustRuntime(),
-      handleOpenQuirkChat: () => requestRustRuntime(),
-      handleExecuteMentorAction: () => requestRustRuntime(),
+      handleLeftPaneTabChange: (tab) => enqueueRustAction((live) => live.nav.handleLeftPaneTabChange(tab)),
+      handleRunDrill: (...args) => enqueueRustAction((live) => live.nav.handleRunDrill(...args)),
+      handleNextLesson: () => enqueueRustAction((live) => live.nav.handleNextLesson()),
+      handleVerifyLessonMastery: (...args) => enqueueRustAction((live) => live.nav.handleVerifyLessonMastery(...args)),
+      handleStartLessonMasteryPredict: (...args) => enqueueRustAction((live) => live.nav.handleStartLessonMasteryPredict(...args)),
+      handleStartLessonMasteryDrill: (...args) => enqueueRustAction((live) => live.nav.handleStartLessonMasteryDrill(...args)),
+      handleStartSynthesisSprint: (...args) => enqueueRustAction((live) => live.nav.handleStartSynthesisSprint(...args)),
+      handleStartSynthesisDrill: (...args) => enqueueRustAction((live) => live.nav.handleStartSynthesisDrill(...args)),
+      handleReviewMissedQueue: () => enqueueRustAction((live) => live.nav.handleReviewMissedQueue()),
+      handleExecuteNextBestAction: (...args) => enqueueRustAction((live) => live.nav.handleExecuteNextBestAction(...args)),
+      handleOpenQuirkChat: (...args) => enqueueRustAction((live) => live.nav.handleOpenQuirkChat(...args)),
+      handleExecuteMentorAction: (...args) => enqueueRustAction((live) => live.nav.handleExecuteMentorAction(...args)),
     },
     verifier: {
       activeMiniTask: null,
@@ -452,39 +434,48 @@ export function createLightRustDomains(params: {
       handleJumpToLine: EMPTY_NOOP,
       handleOpenRulesModal: openRulesModal,
       handleCloseRulesModal: closeRulesModal,
-      handleToggleMentor: () => requestRustRuntime(),
-      handleCloseMentor: EMPTY_NOOP,
+      handleToggleMentor: toggleMentor,
+      handleCloseMentor: closeMentor,
       handleSelectActiveDrillPreview: EMPTY_NOOP,
       handleEscalateQuirkToMentor: EMPTY_NOOP,
-      handleImportProgress: EMPTY_NOOP,
-      handleResetAllProgress: EMPTY_NOOP,
+      handleImportProgress: (backup) => enqueueRustAction((live) => live.handlers.handleImportProgress(backup)),
+      handleResetAllProgress: () => enqueueRustAction((live) => live.handlers.handleResetAllProgress()),
       handleAskCoachFromEditor: EMPTY_NOOP,
       handleLoadNextTask: EMPTY_NOOP,
       handleExplainError: EMPTY_NOOP,
       handleCheckDrillCode: EMPTY_NOOP,
     },
     actions: {
-      exportProgressWithMentor: async () => {
-        throw new Error('Progress runtime not yet loaded');
-      },
-      handleSelectLesson: () => requestRustRuntime(),
-      handleGuardedLeftPaneTabChange: () => requestRustRuntime(),
+      exportProgressWithMentor: async () =>
+        (await waitForRustRuntime()).actions.exportProgressWithMentor(),
+      handleSelectLesson: (lessonId) => enqueueRustAction((live) => live.actions.handleSelectLesson(lessonId)),
+      handleGuardedLeftPaneTabChange: (tab) =>
+        enqueueRustAction((live) => live.actions.handleGuardedLeftPaneTabChange(tab)),
       handleGuardedSelectCourse: guardedSelectCourse,
       handleGuardedSelectMathModule: guardedSelectMathModule,
-      handleLoadMiniTask: () => requestRustRuntime(),
-      handleLoadPracticeCode: () => requestRustRuntime(),
-      handleApplyUpgradeRecommendation: () => requestRustRuntime(),
-      handleOpenUpgradeChecklist: () => requestRustRuntime(),
-      handleOpenWhatsNewFromModal: () => requestRustRuntime(),
-      handleLaunchPlannedBlock: () => requestPlannerRuntime(),
-      handleStartQuickSprint: () => requestPlannerRuntime(),
+      handleLoadMiniTask: (task) => enqueueRustAction((live) => live.actions.handleLoadMiniTask(task)),
+      handleLoadPracticeCode: (...args) =>
+        enqueueRustAction((live) => live.actions.handleLoadPracticeCode(...args)),
+      handleApplyUpgradeRecommendation: (rec) =>
+        enqueueRustAction((live) => live.actions.handleApplyUpgradeRecommendation(rec)),
+      handleOpenUpgradeChecklist: () =>
+        enqueueRustAction((live) => live.actions.handleOpenUpgradeChecklist()),
+      handleOpenWhatsNewFromModal: () =>
+        enqueueRustAction((live) => live.actions.handleOpenWhatsNewFromModal()),
+      handleLaunchPlannedBlock: (block) =>
+        enqueuePlannerAction((live) => live.plannerActions.handleLaunchPlannedBlock(block)),
+      handleStartQuickSprint: (mins) =>
+        enqueuePlannerAction((live) => live.plannerActions.handleStartQuickSprint(mins)),
       handleOpenPlanTab: openPlannerDrawer,
-      handleToggleMute1h: () => requestPlannerRuntime(),
-      handleTriggerNotificationAction: () => requestPlannerRuntime(),
+      handleToggleMute1h: () =>
+        enqueuePlannerAction((live) => live.plannerActions.handleToggleMute1h()),
+      handleTriggerNotificationAction: (action, toastId) =>
+        enqueuePlannerAction((live) => live.plannerActions.handleTriggerNotificationAction(action, toastId)),
       handleOpenAbandonPrompt: openAbandonPrompt,
       handleStayFocused: stayFocused,
       handleConfirmBreakLockIn: confirmBreakLockIn,
-      handleResetAllStoredProgressWithPlanner: EMPTY_NOOP,
+      handleResetAllStoredProgressWithPlanner: () =>
+        enqueueRustAction((live) => live.actions.handleResetAllStoredProgressWithPlanner()),
     },
   };
 }
