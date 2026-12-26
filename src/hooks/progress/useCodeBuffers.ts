@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { VALID_TASK_ID_SET as VALID_TASK_IDS } from '../../data/lessonMetaIndex';
 import { normalizePassingSnippetKey, prunePassingSnippetMap } from '../../utils/codeCacheKey';
 import { useDebouncedLocalStorage } from '../useDebouncedStorage';
@@ -99,10 +99,16 @@ export function useCodeBuffers(params: {
     Record<number, TutorResponse | null>
   >(STORAGE_KEYS.drillResponseByLesson, {}, { delayMs: 200 });
 
-  const activeTaskMeta = activeTaskByLesson[activeLesson.id] ?? {
-    id: null,
-    label: `Lesson ${activeLesson.id} Example (${activeLesson.sections[0]})`,
-  };
+  const activeTaskEntry = activeTaskByLesson[activeLesson.id];
+  const fallbackSection = activeLesson.sections[0];
+  const activeTaskMeta = useMemo(
+    () =>
+      activeTaskEntry ?? {
+        id: null,
+        label: `Lesson ${activeLesson.id} Example (${fallbackSection})`,
+      },
+    [activeLesson.id, activeTaskEntry, fallbackSection]
+  );
   const fallbackTaskStarter = activeTaskMeta.id
     ? activeLesson.miniTasks.find((t) => t.id === activeTaskMeta.id)?.starterCode
     : activeLesson.miniTasks[0]?.starterCode;
@@ -172,23 +178,44 @@ export function useCodeBuffers(params: {
     [setLastPassingCodeByTaskId]
   );
 
-  return {
-    codeByLesson,
-    setCodeByLesson,
-    codeByTaskId,
-    setCodeByTaskId,
-    lastPassingCodeByTaskId,
-    setLastPassingCodeByTaskId,
-    recordPassingSnippet,
-    currentCode,
-    activeTaskByLesson,
-    setActiveTaskByLesson,
-    activeTaskMeta,
-    activeDrill,
-    setActiveDrill,
-    setActiveDrillByLesson,
-    drillResponse,
-    setDrillResponse,
-    setDrillResponseByLesson,
-  };
+  return useMemo(
+    () => ({
+      codeByLesson,
+      setCodeByLesson,
+      codeByTaskId,
+      setCodeByTaskId,
+      lastPassingCodeByTaskId,
+      setLastPassingCodeByTaskId,
+      recordPassingSnippet,
+      currentCode,
+      activeTaskByLesson,
+      setActiveTaskByLesson,
+      activeTaskMeta,
+      activeDrill,
+      setActiveDrill,
+      setActiveDrillByLesson,
+      drillResponse,
+      setDrillResponse,
+      setDrillResponseByLesson,
+    }),
+    [
+      codeByLesson,
+      setCodeByLesson,
+      codeByTaskId,
+      setCodeByTaskId,
+      lastPassingCodeByTaskId,
+      setLastPassingCodeByTaskId,
+      recordPassingSnippet,
+      currentCode,
+      activeTaskByLesson,
+      setActiveTaskByLesson,
+      activeTaskMeta,
+      activeDrill,
+      setActiveDrill,
+      setActiveDrillByLesson,
+      drillResponse,
+      setDrillResponse,
+      setDrillResponseByLesson,
+    ]
+  );
 }

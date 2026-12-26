@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type {
   GoogleCalendarSyncProgress,
   GoogleCalendarSyncResult,
@@ -194,16 +194,15 @@ export function useGoogleCalendarSync({
     }
   }, [googleCalendarUser?.email, loadClientModule, pushNotification]);
 
-  return {
-    googleCalendarUser,
-    isGoogleCalendarConnected,
-    isGoogleCalendarBusy,
-    googleCalendarError,
-    googleCalendarLastSync,
-    googleCalendarProgress,
-    connectGoogleCalendar,
-    disconnectGoogleCalendar,
-    syncToGoogleCalendar,
-    removeSyncedGoogleCalendarEvents,
-  };
+  return useMemo(() => ({
+    googleCalendarUser, isGoogleCalendarConnected, isGoogleCalendarBusy,
+    googleCalendarError, googleCalendarLastSync, googleCalendarProgress,
+    connectGoogleCalendar, disconnectGoogleCalendar,
+    syncToGoogleCalendar, removeSyncedGoogleCalendarEvents,
+  }), [
+    googleCalendarUser, isGoogleCalendarConnected, isGoogleCalendarBusy,
+    googleCalendarError, googleCalendarLastSync, googleCalendarProgress,
+    connectGoogleCalendar, disconnectGoogleCalendar,
+    syncToGoogleCalendar, removeSyncedGoogleCalendarEvents,
+  ]);
 }

@@ -1,4 +1,4 @@
-import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { getCachedFullLessons } from '../data/curriculumLoader';
 import { PLACEHOLDER_LESSON_SPEC_BY_ID } from '../data/lessonMetaIndex';
 import {
@@ -290,12 +290,22 @@ export function useEditorSessionController(params: UseEditorSessionControllerPar
     ]
   );
 
-  return {
-    selectLesson,
-    loadTaskForLesson,
-    loadLessonStarter,
-    resetActiveBuffer,
-    loadDrillCode,
-    loadPracticeCode,
-  };
+  return useMemo(
+    () => ({
+      selectLesson,
+      loadTaskForLesson,
+      loadLessonStarter,
+      resetActiveBuffer,
+      loadDrillCode,
+      loadPracticeCode,
+    }),
+    [
+      selectLesson,
+      loadTaskForLesson,
+      loadLessonStarter,
+      resetActiveBuffer,
+      loadDrillCode,
+      loadPracticeCode,
+    ]
+  );
 }

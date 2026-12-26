@@ -21,7 +21,11 @@ import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { RustWorkbenchRuntimePayload } from './RustWorkbenchRuntime';
 import type { StudyPlannerRuntimePayload } from './StudyPlannerRuntime';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
-import { createWorkbenchStore, type WorkbenchStore } from './workbenchStore';
+import {
+  createWorkbenchStore,
+  shallowEqualRecord,
+  type WorkbenchStore,
+} from './workbenchStore';
 import { WorkbenchStoreContext, type WorkbenchRootState } from './workbenchSlices';
 import { useCourseHubState } from './courseHubContext';
 import {
@@ -48,7 +52,7 @@ const EMPTY_DIAGNOSTICS: WorkbenchRootState['ui']['diagnostics'] = [];
 function isInitialRustRoute(): boolean {
   if (typeof window === 'undefined') return false;
   const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
-  return parsed.courseId === 'rust' || parsed.courseId === 'ieee754';
+  return parsed.courseId === 'rust';
 }
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
@@ -86,6 +90,20 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const [liveRust, setLiveRust] = useState<RustWorkbenchRuntimePayload | null>(null);
   const [livePlanner, setLivePlanner] = useState<StudyPlannerRuntimePayload | null>(null);
+
+  const handlePublishRust = useCallback((next: RustWorkbenchRuntimePayload) => {
+    setLiveRust((prev) => (prev && shallowEqualRecord(prev, next) ? prev : next));
+  }, []);
+
+  const handlePublishPlanner = useCallback((next: StudyPlannerRuntimePayload) => {
+    setLivePlanner((prev) =>
+      prev &&
+      shallowEqualRecord(prev.planner, next.planner) &&
+      shallowEqualRecord(prev.plannerActions, next.plannerActions)
+        ? prev
+        : next
+    );
+  }, []);
 
   const [pendingCloudRustMerge, setPendingCloudRustMerge] = useState<
     Parameters<WorkbenchRootState['progress']['applyMergedCloudState']>[0] | null
@@ -419,7 +437,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
             requestRustRuntime={requestRustRuntime}
             pendingBackup={pendingCloudPlannerBackup}
             onConsumePendingBackup={consumePendingCloudPlannerBackup}
-            onPublish={setLivePlanner}
+            onPublish={handlePublishPlanner}
           />
         </Suspense>
       )}
@@ -447,7 +465,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
             setIsAbandonPromptOpen={setIsAbandonPromptOpen}
             pendingCloudMerge={pendingCloudRustMerge}
             onConsumePendingCloudMerge={consumePendingCloudRustMerge}
-            onPublish={setLiveRust}
+            onPublish={handlePublishRust}
           />
         </Suspense>
       )}

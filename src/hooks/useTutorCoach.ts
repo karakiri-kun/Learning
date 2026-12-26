@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { useDrillGenerator } from './tutor/useDrillGenerator';
 import { useQuirkCoach, type AskQuirkOptions } from './tutor/useQuirkCoach';
@@ -218,30 +218,17 @@ export function useTutorCoach({
     [callTutorStream, generateCodingDrill]
   );
 
-  return {
-    isTutorLoading,
-    tutorLoadingMode,
-    streamingText,
-    tutorStatusText,
-    tutorError,
-    errorExplanation,
-    drillCheckResult,
-    isQuirkLoading,
-    quirkStreamingText,
-    quirkStatusText,
-    pendingQuirkQuestion,
-    quirkError,
-    setTutorError,
-    setQuirkError,
-    setErrorExplanation,
-    setDrillCheckResult,
-    callTutor,
-    callTutorStream,
-    askQuirk,
-    generatePredictQuiz,
-    abortTutor,
-    abortQuirk,
-    abortAllTutor,
-    prefetchSingleDrill,
-  };
+  return useMemo(() => ({
+    isTutorLoading, tutorLoadingMode, streamingText, tutorStatusText, tutorError,
+    errorExplanation, drillCheckResult, isQuirkLoading, quirkStreamingText, quirkStatusText,
+    pendingQuirkQuestion, quirkError, setTutorError, setQuirkError, setErrorExplanation,
+    setDrillCheckResult, callTutor, callTutorStream, askQuirk, generatePredictQuiz,
+    abortTutor, abortQuirk, abortAllTutor, prefetchSingleDrill,
+  }), [
+    isTutorLoading, tutorLoadingMode, streamingText, tutorStatusText, tutorError,
+    errorExplanation, drillCheckResult, isQuirkLoading, quirkStreamingText, quirkStatusText,
+    pendingQuirkQuestion, quirkError, setTutorError, setQuirkError, setErrorExplanation,
+    setDrillCheckResult, callTutor, callTutorStream, askQuirk, generatePredictQuiz,
+    abortTutor, abortQuirk, abortAllTutor, prefetchSingleDrill,
+  ]);
 }

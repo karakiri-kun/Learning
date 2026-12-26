@@ -18,7 +18,7 @@ import type { useCloudSync } from '../hooks/useCloudSync';
 import type { useStudyPlanner } from '../hooks/useStudyPlanner';
 import type { ActiveMathCourseId, MathLaunchIntent } from '../hooks/useCourseHub';
 import type { CourseId, CourseLabMode, MathCourseId, MathCourseProgress } from '../types/course';
-import type { RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
+import type { DrillConfig, RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
 import type { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
 import { useWorkbenchExecutionCoach } from './useWorkbenchExecutionCoach';
@@ -271,6 +271,13 @@ export function RustWorkbenchRuntime({
     [editorSession, planner]
   );
 
+  const handleCallTutor = useCallback(
+    (mode: 'scratch-challenge' | 'fix-bug' | 'check-code', cfg?: DrillConfig) => {
+      void coach.callTutor(mode, cfg);
+    },
+    [coach.callTutor]
+  );
+
   const nav = useWorkbenchNavigation({
     activeLesson,
     completedLessons,
@@ -282,9 +289,7 @@ export function RustWorkbenchRuntime({
     onSelectLesson: guardedSelectLesson,
     onLoadTaskForLesson: editorSession.loadTaskForLesson,
     onLoadPracticeCode: editorSession.loadPracticeCode,
-    onCallTutor: (mode, cfg) => {
-      void coach.callTutor(mode, cfg);
-    },
+    onCallTutor: handleCallTutor,
     onClearTutorAndQuirkErrors: handleClearTutorAndQuirkErrors,
     onClearQuirkError: handleClearQuirkError,
   });
@@ -364,6 +369,17 @@ export function RustWorkbenchRuntime({
     onEnsureSplitVisible: layout.ensureSplitVisible,
   });
 
+  const rustUi = useMemo(
+    () => ({
+      rustRuntime,
+      jumpRequest,
+      editorResetEpoch,
+      diagnostics,
+      isOutputStale,
+    }),
+    [diagnostics, editorResetEpoch, isOutputStale, jumpRequest, rustRuntime]
+  );
+
   const payload = useMemo<RustWorkbenchRuntimePayload>(
     () => ({
       progress,
@@ -375,28 +391,18 @@ export function RustWorkbenchRuntime({
       handlers,
       derived,
       actions,
-      rustUi: {
-        rustRuntime,
-        jumpRequest,
-        editorResetEpoch,
-        diagnostics,
-        isOutputStale,
-      },
+      rustUi,
     }),
     [
       actions,
       coach,
       derived,
-      diagnostics,
-      editorResetEpoch,
       handlers,
-      isOutputStale,
-      jumpRequest,
       mentor,
       nav,
       progress,
       runner,
-      rustRuntime,
+      rustUi,
       verifier,
     ]
   );
