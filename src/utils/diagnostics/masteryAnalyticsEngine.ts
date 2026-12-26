@@ -54,6 +54,7 @@ export interface MasteryObservatoryInput {
   focusDriftLog?: readonly FocusDriftEntry[]; recentAttempts?: readonly CloudProblemAttemptRecord[];
   plannerBlocks?: readonly ScheduledStudyBlock[]; plannerSessionLogs?: readonly StudySessionLog[];
   completedLessons?: readonly number[]; mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
+  enrolledCourseIds?: readonly CourseId[];
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -187,7 +188,16 @@ export function buildMasteryObservatorySnapshot(input?: MasteryObservatoryInput)
   const fsrsOverallRetrievabilityPct = allR.length > 0 ? Math.round((allR.reduce((a, b) => a + b, 0) / allR.length) * 100) : null;
   const dailyPace = Math.max(0.5, totalEvents30d / DAYS);
 
-  const courseReadiness: CourseReadinessMetric[] = COURSE_CATALOG.map((course) => {
+  const enrolledSet =
+    input?.enrolledCourseIds && input.enrolledCourseIds.length > 0
+      ? new Set<CourseId>(input.enrolledCourseIds)
+      : null;
+  const scopedCatalog = enrolledSet
+    ? COURSE_CATALOG.filter((c) => enrolledSet.has(c.id))
+    : COURSE_CATALOG;
+  const readinessCatalog = scopedCatalog.length > 0 ? scopedCatalog : COURSE_CATALOG;
+
+  const courseReadiness: CourseReadinessMetric[] = readinessCatalog.map((course) => {
     const totalCount = course.id === 'rust' ? (course.codeLessonIds?.length ?? 14) : getMathCourseTotalItems(course.id);
     const prog = course.id === 'rust' ? undefined : mathProgressByCourse[course.id];
     const completedCount =

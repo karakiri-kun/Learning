@@ -6,6 +6,7 @@ import type {
   PredictQuestion,
 } from '../types/workbench.ts';
 import { isValidCourseId } from '../data/courseSummaryCatalog.ts';
+import { mergeEnrolledCourseIds, sanitizeEnrolledCourseIds } from './courseEnrollment.ts';
 import type { CampFrontierProgress } from './mastery/camp/campTypes.ts';
 import { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
 import {
@@ -46,6 +47,7 @@ export interface CloudUserInfo {
 export interface CloudWorkbenchPayload {
   schemaVersion: number;
   activeCourseId?: CourseId;
+  enrolledCourseIds?: CourseId[];
   activeLessonId: number;
   completedLessons: number[];
   completedTaskIds: string[];
@@ -186,6 +188,9 @@ export function sanitizeWorkbenchCloudPayload(
   if (payload.activeCourseId && isValidCourseId(payload.activeCourseId)) {
     sanitized.activeCourseId = payload.activeCourseId;
   }
+  if (Array.isArray(payload.enrolledCourseIds)) {
+    sanitized.enrolledCourseIds = sanitizeEnrolledCourseIds(payload.enrolledCourseIds);
+  }
   if (payload.campFrontier) {
     sanitized.campFrontier = stripUndefinedDeep(payload.campFrontier);
   }
@@ -286,9 +291,15 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     ]),
   ].slice(0, 120);
 
+  const mergedEnrolled =
+    local.enrolledCourseIds !== undefined || cloud.enrolledCourseIds !== undefined
+      ? mergeEnrolledCourseIds(local.enrolledCourseIds, cloud.enrolledCourseIds)
+      : undefined;
+
   return sanitizeWorkbenchCloudPayload({
     schemaVersion: CLOUD_SCHEMA_VERSION,
     activeCourseId: cloud.activeCourseId ?? local.activeCourseId,
+    ...(mergedEnrolled !== undefined ? { enrolledCourseIds: mergedEnrolled } : {}),
     activeLessonId: Math.max(local.activeLessonId, cloud.activeLessonId),
     completedLessons,
     completedTaskIds,

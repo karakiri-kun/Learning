@@ -22,6 +22,10 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
   activeCourseId: 'rust',
   activeCourse: COURSE_CATALOG[0],
   selectCourse: noop,
+  enrolledCourseIds: [],
+  enrollCourse: noop,
+  unenrollCourse: noop,
+  isCourseEnrolled: () => false,
   mathProgressByCourse: {
     probability: DEFAULT_PROBABILITY_PROGRESS,
     'signals-systems': DEFAULT_SIGNALS_PROGRESS,

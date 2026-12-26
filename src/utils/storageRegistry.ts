@@ -6,6 +6,7 @@
  * future migrations operate on a single declarative manifest.
  */
 
+import { ENROLLED_COURSES_STORAGE_KEY } from './courseEnrollment.ts';
 import { FOCUS_AUDIO_PRESETS_KEY } from './focusAudioYoutube.ts';
 import { MATH_COURSE_PROGRESS_SPECS } from './math/mathProgressMerge.ts';
 import {
@@ -43,6 +44,7 @@ const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
 
   // Course hub & math progress (auto-derived from MATH_COURSE_PROGRESS_SPECS)
   { key: 'rbw.activeCourseId.v1', backend: 'localStorage', category: 'progress', owner: 'useCourseHub' },
+  { key: ENROLLED_COURSES_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'useCourseHub' },
   ...MATH_COURSE_PROGRESS_SPECS.map(
     (spec): StorageKeyDescriptor => ({
       key: spec.storageKey,
