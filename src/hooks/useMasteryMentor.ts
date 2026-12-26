@@ -257,8 +257,13 @@ export function useMasteryMentor({
             import('../utils/mentor/mentorMemoryStore'),
           ]);
         const aiCfg = loadLocalAiConfig();
-        if (aiCfg.mode !== 'local') return false;
-        setStatusText(`Connecting to local ${aiCfg.model}...`);
+        if (aiCfg.mode === 'offline') return false;
+        const isWebGpu = aiCfg.mode === 'webgpu';
+        setStatusText(
+          isWebGpu
+            ? 'Connecting to Browser WebGPU (Gemma 4 E2B)...'
+            : `Connecting to local ${aiCfg.model}...`
+        );
 
         const courseId = inferCourseIdFromPrompt(trimmed);
         const memories = await memMod.retrieveHybridMentorMemories(trimmed, courseId, 3).catch(() => []);
@@ -297,18 +302,20 @@ export function useMasteryMentor({
         let toolBadges: string[] = [];
         let toolActions: MentorAction[] = [];
 
-        const toolResult = await requestLocalLlmWithTools({
-          config: aiCfg,
-          messages: localMessages,
-          tools: toolsMod.MENTOR_TOOL_DEFINITIONS,
-          maxRounds: 2,
-          signal: controller.signal,
-          onToolStart: (toolName) => {
-            setStatusText(`Running ${toolName.replace(/_/g, ' ')}...`);
-          },
-          executeTool: (name, args) =>
-            toolsMod.executeMentorTool(name, args, { signal: controller.signal }),
-        });
+        const toolResult = isWebGpu
+          ? { ok: false as const, error: 'WebGPU uses direct streaming.', fallbackToStream: true }
+          : await requestLocalLlmWithTools({
+              config: aiCfg,
+              messages: localMessages,
+              tools: toolsMod.MENTOR_TOOL_DEFINITIONS,
+              maxRounds: 2,
+              signal: controller.signal,
+              onToolStart: (toolName) => {
+                setStatusText(`Running ${toolName.replace(/_/g, ' ')}...`);
+              },
+              executeTool: (name, args) =>
+                toolsMod.executeMentorTool(name, args, { signal: controller.signal }),
+            });
 
         if (toolResult.ok) {
           finalText = toolResult.text;
@@ -320,10 +327,18 @@ export function useMasteryMentor({
             messages: localMessages,
             signal: controller.signal,
             onThinking: () => {
-              setStatusText(`Thinking with local ${aiCfg.model}...`);
+              setStatusText(
+                isWebGpu
+                  ? 'Thinking with Browser WebGPU (Gemma 4 E2B)...'
+                  : `Thinking with local ${aiCfg.model}...`
+              );
             },
             onToken: (visible) => {
-              setStatusText(`Streaming from local ${aiCfg.model}...`);
+              setStatusText(
+                isWebGpu
+                  ? 'Streaming from Browser WebGPU (Gemma 4 E2B)...'
+                  : `Streaming from local ${aiCfg.model}...`
+              );
               streamFlusher.flushNow(visible);
             },
           });
@@ -334,9 +349,9 @@ export function useMasteryMentor({
         }
 
         const localMsg = toMentorMessage({
-          title: `Local Coach (${aiCfg.model})`,
+          title: isWebGpu ? 'Browser WebGPU Coach (Gemma 4 E2B)' : `Local Coach (${aiCfg.model})`,
           content: finalText,
-          specCitations: [`Local · ${aiCfg.model} ($0)`],
+          specCitations: [isWebGpu ? 'WebGPU · Gemma 4 E2B ($0)' : `Local · ${aiCfg.model} ($0)`],
           toolBadges,
           actions: toolActions,
           followUpPrompts: [],
