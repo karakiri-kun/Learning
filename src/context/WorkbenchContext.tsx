@@ -1,35 +1,59 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
-  useDeferredValue,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from '../utils/rustExecuteClient';
-import { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
-import { useEditorSessionController } from '../hooks/useEditorSessionController';
-import { useStudyPlanner } from '../hooks/useStudyPlanner';
-import { useMasteryMentor } from '../hooks/useMasteryMentor';
-import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
+import { getCourseById } from '../data/courseSummaryCatalog';
 import { useCloudSync } from '../hooks/useCloudSync';
-import { buildPlannerRestoreBackupPayload } from '../utils/domainValidators';
 import {
   toCloudMathProgressBundle,
   type CloudMathProgressBundle,
 } from '../utils/math/mathProgressMerge';
-import type { RustRuntimeInfo } from '../types/workbench';
+import { parseWorkbenchUrl } from '../utils/urlRouter';
+import type { CourseId } from '../types/course';
+import type { ActiveMathCourseId } from '../hooks/useCourseHub';
+import type { WorkbenchProgressBackup } from '../utils/progressBackup';
+import type { RustWorkbenchRuntimePayload } from './RustWorkbenchRuntime';
+import type { StudyPlannerRuntimePayload } from './StudyPlannerRuntime';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
-import { useWorkbenchHandlers } from './useWorkbenchHandlers';
-import { useWorkbenchExecutionCoach } from './useWorkbenchExecutionCoach';
-import { useWorkbenchDerivedState } from './useWorkbenchDerivedState';
-import { useWorkbenchCoordinatorActions } from './useWorkbenchCoordinatorActions';
-import { createWorkbenchStore, type WorkbenchStore } from './workbenchStore';
+import {
+  createWorkbenchStore,
+  shallowEqualRecord,
+  type WorkbenchStore,
+} from './workbenchStore';
 import { WorkbenchStoreContext, type WorkbenchRootState } from './workbenchSlices';
 import { useCourseHubState } from './courseHubContext';
+import {
+  createLightPlannerSlice,
+  createLightProgressSlice,
+  createLightRustDomains,
+  hasCloudSyncEnabledHint,
+  LIGHT_DEFAULT_RUST_RUNTIME,
+  readInitialPlannerSummary,
+  readInitialRustProgressSummary,
+} from './workbenchLightShell';
+
 export * from './workbenchSlices';
+
+const RustWorkbenchRuntime = lazy(() =>
+  import('./RustWorkbenchRuntime').then((m) => ({ default: m.RustWorkbenchRuntime }))
+);
+const StudyPlannerRuntime = lazy(() =>
+  import('./StudyPlannerRuntime').then((m) => ({ default: m.StudyPlannerRuntime }))
+);
+
+const EMPTY_DIAGNOSTICS: WorkbenchRootState['ui']['diagnostics'] = [];
+
+function isInitialRustRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+  return parsed.courseId === 'rust';
+}
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const {
@@ -42,65 +66,208 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     applyMergedCloudCourseState,
     applyImportedCourseState,
     resetMathProgress,
+    isPlannerDrawerOpen,
     openPlannerDrawer,
     closePlannerDrawer,
   } = useCourseHubState();
-  const progress = useWorkbenchProgress(activeCourseId);
-  const {
-    setActiveLessonId,
-    activeLesson,
-    completedLessons,
-    completedTaskIds,
-    staleTaskIds,
-    setCodeByLesson,
-    codeByTaskId,
-    setCodeByTaskId,
-    currentCode,
-    setActiveTaskByLesson,
-    activeTaskMeta,
-    activeDrill,
-    setActiveDrill,
-    setDrillResponse,
-    errorCountsByLesson,
-    rules,
-    setEditorSplitPct,
-    masteryStats,
-    applyImportedProgress,
-  } = progress;
 
-  const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
+  const [initialRustSummary] = useState(() => readInitialRustProgressSummary());
+  const [initialPlannerSummary] = useState(() => readInitialPlannerSummary());
+  const [hasCloudHint] = useState(() => hasCloudSyncEnabledHint());
+
+  const [lightEditorSplitPct, setLightEditorSplitPct] = useState<number>(
+    initialRustSummary.editorSplitPct
+  );
   const [isRulesModalOpen, setIsRulesModalOpen] = useState<boolean>(false);
-  useEffect(() => {
-    if (isRulesModalOpen) {
-      progress.ensureFullCurriculumLoaded();
-    }
-  }, [isRulesModalOpen, progress.ensureFullCurriculumLoaded]);
   const [isMentorOpen, setIsMentorOpen] = useState<boolean>(false);
   const [isMentorRequested, setIsMentorRequested] = useState<boolean>(false);
-  const activateMentorEngine = useCallback(() => setIsMentorRequested(true), []);
   const [isAbandonPromptOpen, setIsAbandonPromptOpen] = useState<boolean>(false);
-  const [jumpRequest, setJumpRequest] = useState<{ line: number; seq: number } | null>(null);
-  const [editorResetEpoch, setEditorResetEpoch] = useState<number>(0);
 
-  const planner = useStudyPlanner({
-    activeCourseId,
-    mathProgressByCourse,
-    completedLessons,
-    completedTaskIds,
-    staleTaskIds,
-    masteryStats,
-    gateSnapshot: progress.gateSnapshot,
+  const [rustRequested, setRustRequested] = useState<boolean>(() => isInitialRustRoute());
+  const [plannerRequested, setPlannerRequested] = useState<boolean>(
+    () => initialPlannerSummary.hasActiveState
+  );
+
+  const [liveRust, setLiveRust] = useState<RustWorkbenchRuntimePayload | null>(null);
+  const [livePlanner, setLivePlanner] = useState<StudyPlannerRuntimePayload | null>(null);
+
+  const handlePublishRust = useCallback((next: RustWorkbenchRuntimePayload) => {
+    setLiveRust((prev) => (prev && shallowEqualRecord(prev, next) ? prev : next));
+  }, []);
+
+  const handlePublishPlanner = useCallback((next: StudyPlannerRuntimePayload) => {
+    setLivePlanner((prev) =>
+      prev &&
+      shallowEqualRecord(prev.planner, next.planner) &&
+      shallowEqualRecord(prev.plannerActions, next.plannerActions)
+        ? prev
+        : next
+    );
+  }, []);
+
+  const [pendingCloudRustMerge, setPendingCloudRustMerge] = useState<
+    Parameters<WorkbenchRootState['progress']['applyMergedCloudState']>[0] | null
+  >(null);
+  const [pendingCloudPlannerBackup, setPendingCloudPlannerBackup] =
+    useState<WorkbenchProgressBackup | null>(null);
+
+  const requestRustRuntime = useCallback(() => setRustRequested(true), []);
+  const requestPlannerRuntime = useCallback(() => setPlannerRequested(true), []);
+  const activateMentorEngine = useCallback(() => {
+    setIsMentorRequested(true);
+    setRustRequested(true);
+  }, []);
+
+  const liveRustRef = useRef<RustWorkbenchRuntimePayload | null>(liveRust);
+  liveRustRef.current = liveRust;
+  const livePlannerRef = useRef<StudyPlannerRuntimePayload | null>(livePlanner);
+  livePlannerRef.current = livePlanner;
+
+  const setEditorSplitPct = useCallback(
+    (next: number | ((prev: number) => number)) => {
+      if (liveRustRef.current) {
+        liveRustRef.current.progress.setEditorSplitPct(next);
+      } else {
+        setLightEditorSplitPct(next);
+      }
+    },
+    []
+  );
+
+  const layout = useWorkbenchLayout({
+    isMentorOpen,
+    isRulesModalOpen,
+    setEditorSplitPct,
   });
+
+  const lightProgress = useMemo(
+    () =>
+      createLightProgressSlice({
+        activeCourseId,
+        summary: initialRustSummary,
+        editorSplitPct: lightEditorSplitPct,
+        setEditorSplitPct: setLightEditorSplitPct,
+        ensureFullCurriculumLoaded: requestRustRuntime,
+      }),
+    [activeCourseId, initialRustSummary, lightEditorSplitPct, requestRustRuntime]
+  );
+
+  const lightPlanner = useMemo(
+    () =>
+      createLightPlannerSlice({
+        summary: initialPlannerSummary,
+        requestPlannerRuntime,
+      }),
+    [initialPlannerSummary, requestPlannerRuntime]
+  );
+
+  const activeProgress = liveRust?.progress ?? lightProgress;
+  const activePlanner = livePlanner?.planner ?? lightPlanner;
+
+  const handleOpenRulesModal = useCallback(() => {
+    setRustRequested(true);
+    setPlannerRequested(true);
+    setIsRulesModalOpen(true);
+  }, []);
+  const handleCloseRulesModal = useCallback(() => setIsRulesModalOpen(false), []);
+  const handleOpenAbandonPrompt = useCallback(() => setIsAbandonPromptOpen(true), []);
+  const handleStayFocused = useCallback(() => {
+    setIsAbandonPromptOpen(false);
+    livePlannerRef.current?.planner.dismissLockInViolation();
+  }, []);
+  const handleConfirmBreakLockIn = useCallback((reason: string) => {
+    setIsAbandonPromptOpen(false);
+    livePlannerRef.current?.planner.abandonActiveBlock(reason);
+  }, []);
+
+  const handleGuardedSelectCourse = useCallback(
+    (targetCourseId: CourseId) => {
+      if (targetCourseId === activeCourseId) return;
+      const targetCourse = getCourseById(targetCourseId);
+      const currentPlanner = livePlannerRef.current?.planner;
+      if (
+        currentPlanner &&
+        !currentPlanner.checkStrictLockIn({
+          type: 'switch-course',
+          targetCourseId,
+          activeCourseId,
+          targetLabel: targetCourse.shortTitle,
+        })
+      ) {
+        return;
+      }
+      if (targetCourseId === 'rust' || targetCourseId === 'ieee754') {
+        setRustRequested(true);
+      }
+      selectCourse(targetCourseId);
+    },
+    [activeCourseId, selectCourse]
+  );
+
+  const handleGuardedSelectMathModule = useCallback(
+    (courseId: ActiveMathCourseId, moduleId: string) => {
+      const currentModId = mathProgressByCourse[courseId]?.activeModuleId ?? '';
+      const currentPlanner = livePlannerRef.current?.planner;
+      if (
+        currentPlanner &&
+        !currentPlanner.checkStrictLockIn({
+          type: 'select-module',
+          targetModuleId: moduleId,
+          activeModuleId: currentModId,
+          targetLabel: moduleId,
+        })
+      ) {
+        return;
+      }
+      selectMathModule(courseId, moduleId);
+    },
+    [mathProgressByCourse, selectMathModule]
+  );
+
+  const lightRustDomains = useMemo(
+    () =>
+      createLightRustDomains({
+        activeLessonId: activeProgress.activeLesson.id,
+        requestRustRuntime,
+        requestPlannerRuntime,
+        openRulesModal: handleOpenRulesModal,
+        closeRulesModal: handleCloseRulesModal,
+        openPlannerDrawer,
+        openAbandonPrompt: handleOpenAbandonPrompt,
+        stayFocused: handleStayFocused,
+        confirmBreakLockIn: handleConfirmBreakLockIn,
+        guardedSelectCourse: handleGuardedSelectCourse,
+        guardedSelectMathModule: handleGuardedSelectMathModule,
+      }),
+    [
+      activeProgress.activeLesson.id,
+      handleCloseRulesModal,
+      handleConfirmBreakLockIn,
+      handleGuardedSelectCourse,
+      handleGuardedSelectMathModule,
+      handleOpenAbandonPrompt,
+      handleOpenRulesModal,
+      handleStayFocused,
+      openPlannerDrawer,
+      requestPlannerRuntime,
+      requestRustRuntime,
+    ]
+  );
 
   const handleApplyMergedCloudState = useCallback(
     (
-      merged: Parameters<typeof progress.applyMergedCloudState>[0] & {
+      merged: Parameters<WorkbenchRootState['progress']['applyMergedCloudState']>[0] & {
         activeCourseId?: typeof activeCourseId;
-        plannerState?: Partial<typeof planner.state>;
+        plannerState?: Partial<WorkbenchRootState['planner']['state']>;
         mathProgress?: CloudMathProgressBundle;
       }
     ) => {
-      progress.applyMergedCloudState(merged);
+      if (liveRustRef.current) {
+        liveRustRef.current.progress.applyMergedCloudState(merged);
+      } else {
+        setRustRequested(true);
+        setPendingCloudRustMerge(merged);
+      }
       if (merged.mathProgress || merged.activeCourseId) {
         applyMergedCloudCourseState({
           activeCourseId: merged.activeCourseId,
@@ -108,8 +275,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         });
       }
       if (merged.plannerState && merged.plannerState.isConfigured) {
-        void planner.restorePlannerFromBackup(
-          buildPlannerRestoreBackupPayload({
+        setPlannerRequested(true);
+        void import('../utils/domainValidators').then(({ buildPlannerRestoreBackupPayload }) => {
+          const payload = buildPlannerRestoreBackupPayload({
             activeCourseId: merged.activeCourseId ?? activeCourseId,
             activeLessonId: merged.activeLessonId,
             completedLessons: merged.completedLessons,
@@ -120,325 +288,121 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
               ...toCloudMathProgressBundle(mathProgressByCourse),
               ...(merged.mathProgress ?? {}),
             },
-            plannerState: merged.plannerState as typeof planner.state,
-          })
-        );
+            plannerState: merged.plannerState as WorkbenchRootState['planner']['state'],
+          });
+          if (livePlannerRef.current) {
+            void livePlannerRef.current.planner.restorePlannerFromBackup(payload);
+          } else {
+            setPendingCloudPlannerBackup(payload);
+          }
+        });
       }
     },
-    [
-      activeCourseId,
-      applyMergedCloudCourseState,
-      mathProgressByCourse,
-      progress.applyMergedCloudState,
-      planner.restorePlannerFromBackup,
-    ]
+    [activeCourseId, applyMergedCloudCourseState, mathProgressByCourse]
   );
 
   const cloud = useCloudSync({
     activeCourseId,
-    activeLessonId: progress.activeLessonId,
-    completedLessons,
-    completedTaskIds,
-    staleTaskIds,
-    masteryStats,
-    campFrontier: progress.campFrontier,
-    plannerState: planner.state,
+    activeLessonId: activeProgress.activeLessonId,
+    completedLessons: activeProgress.completedLessons,
+    completedTaskIds: activeProgress.completedTaskIds,
+    staleTaskIds: activeProgress.staleTaskIds,
+    masteryStats: activeProgress.masteryStats,
+    campFrontier: activeProgress.campFrontier,
+    plannerState: activePlanner.state,
     mathProgressByCourse,
-    aiPredictQuestions: progress.aiPredictQuestions,
+    aiPredictQuestions: activeProgress.aiPredictQuestions,
     onApplyMergedCloudState: handleApplyMergedCloudState,
   });
 
-  const layout = useWorkbenchLayout({
-    isMentorOpen,
-    isRulesModalOpen,
-    setEditorSplitPct,
-  });
+  const shouldMountRustRuntime =
+    rustRequested ||
+    isRulesModalOpen ||
+    isMentorOpen ||
+    isMentorRequested ||
+    Boolean(cloud.user) ||
+    hasCloudHint;
 
-  useEffect(() => {
-    if (activeCourse.labMode !== 'rustc') return;
-    let cancelled = false;
-    void fetchRustRuntimeInfo().then((info) => {
-      if (!cancelled) setRustRuntime(info);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeCourse.labMode]);
+  const shouldMountPlannerRuntime =
+    plannerRequested ||
+    isPlannerDrawerOpen ||
+    isRulesModalOpen ||
+    Boolean(cloud.user) ||
+    hasCloudHint;
 
-  useEffect(() => {
-    if (isRulesModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
-        e.preventDefault();
-        layout.ensureSplitVisible();
-        void import('../utils/guideSpotlight').then((m) => m.focusUnifiedGuideComposer());
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isRulesModalOpen, layout]);
-
-  const latestCodeRef = useRef<string>(currentCode);
-  latestCodeRef.current = currentCode;
-  const codeByTaskIdRef = useRef<Record<string, string>>(codeByTaskId);
-  codeByTaskIdRef.current = codeByTaskId;
-
-  const deferredCode = useDeferredValue(currentCode);
-
-  const mobilePaneSetterRef = useRef<(pane: 'lesson' | 'editor' | 'output') => void>(() => {});
-  const focusMobileOutput = useCallback(() => {
-    mobilePaneSetterRef.current('output');
-  }, []);
-  const focusMobileEditor = useCallback(() => {
-    mobilePaneSetterRef.current('editor');
-  }, []);
-
-  const { verifier, runner, coach, diagnostics, isOutputStale, clearTransientCoachState } =
-    useWorkbenchExecutionCoach({
-      progress,
-      deferredCode,
-      latestCodeRef,
-      rustRuntime,
-      setRustRuntime,
-      isRulesModalOpen,
-      onFocusMobileOutput: focusMobileOutput,
-    });
-
-  const lastLoggedRunSeqRef = useRef<number>(0);
-  useEffect(() => {
-    if (runner.runSeq <= lastLoggedRunSeqRef.current) return;
-    if (!verifier.taskVerification || !activeTaskMeta.id) return;
-    lastLoggedRunSeqRef.current = runner.runSeq;
-    const passed = verifier.taskVerification.status === 'pass';
-    const taskIdx = Math.max(
-      0,
-      activeLesson.miniTasks.findIndex((t) => t.id === activeTaskMeta.id)
-    );
-    cloud.recordCloudAttempt({
-      courseId: activeCourseId,
-      unitId: `lesson-${activeLesson.id}`,
-      problemId: activeTaskMeta.id,
-      microSkillId: `kc-l${activeLesson.id}-${Math.min(3, taskIdx + 1)}`,
-      modality: 'guided-task',
-      lessonId: activeLesson.id,
-      passed,
-      durationMs: runner.executeResult?.durationMs ?? 0,
-      errorCode: diagnostics[0]?.code ?? undefined,
-    });
-    if (cloud.user && passed && latestCodeRef.current.trim().length > 0) {
-      cloud.saveCloudCodeDraft({
-        courseId: activeCourseId,
-        draftKey: `task-${activeTaskMeta.id}`,
-        lessonId: activeLesson.id,
-        taskId: activeTaskMeta.id,
-        code: latestCodeRef.current,
-        passed: true,
-      });
-    }
-  }, [
-    activeCourseId,
-    cloud,
-    runner.runSeq,
-    runner.executeResult,
-    verifier.taskVerification,
-    activeTaskMeta.id,
-    activeLesson,
-    diagnostics,
-  ]);
-
-  const handleClearTutorAndQuirkErrors = useCallback(() => {
-    coach.setTutorError(null);
-    coach.setQuirkError(null);
-  }, [coach]);
-
-  const handleClearQuirkError = useCallback(() => {
-    coach.setQuirkError(null);
-  }, [coach]);
-
-  const editorSession = useEditorSessionController({
-    activeLesson,
-    activeTaskMeta,
-    activeDrill,
-    completedLessons,
-    completedTaskIds,
-    staleTaskIds,
-    unlockedLessonIds: progress.gateSnapshot.unlockedLessonIds,
-    latestCodeRef,
-    codeByTaskIdRef,
-    setActiveLessonId,
-    setCodeByLesson,
-    setCodeByTaskId,
-    setActiveTaskByLesson,
-    setActiveDrill,
-    setEditorResetEpoch,
-    clearExecution: runner.clearExecution,
-    clearTransientCoachState,
-    resetTaskRunTracking: verifier.resetTaskRunTracking,
-    abortTutor: coach.abortTutor,
-    abortAllTutor: coach.abortAllTutor,
-    clearQuirkError: handleClearQuirkError,
-    onEnsureSplitVisible: layout.ensureSplitVisible,
-    onFocusMobileEditor: focusMobileEditor,
-  });
-
-  const guardedSelectLesson = useCallback(
-    (id: number) => {
-      if (!planner.checkStrictLockIn({ type: 'select-lesson', targetLessonId: id })) {
-        return;
-      }
-      editorSession.selectLesson(id);
-    },
-    [editorSession, planner]
+  const consumePendingCloudRustMerge = useCallback(() => setPendingCloudRustMerge(null), []);
+  const consumePendingCloudPlannerBackup = useCallback(
+    () => setPendingCloudPlannerBackup(null),
+    []
   );
 
-  const nav = useWorkbenchNavigation({
-    activeLesson,
-    completedLessons,
-    completedTaskIds,
-    staleTaskIds,
-    gateSnapshot: progress.gateSnapshot,
-    errorCountsByLesson,
-    masteryStats,
-    onSelectLesson: guardedSelectLesson,
-    onLoadTaskForLesson: editorSession.loadTaskForLesson,
-    onLoadPracticeCode: editorSession.loadPracticeCode,
-    onCallTutor: (mode, cfg) => {
-      void coach.callTutor(mode, cfg);
-    },
-    onClearTutorAndQuirkErrors: handleClearTutorAndQuirkErrors,
-    onClearQuirkError: handleClearQuirkError,
-  });
+  const mergedActions = useMemo<WorkbenchRootState['actions']>(() => {
+    if (liveRust) return liveRust.actions;
+    if (livePlanner) {
+      return {
+        ...lightRustDomains.actions,
+        ...livePlanner.plannerActions,
+      };
+    }
+    return lightRustDomains.actions;
+  }, [lightRustDomains.actions, livePlanner, liveRust]);
 
-  mobilePaneSetterRef.current = nav.setMobilePane;
+  const mergedHandlers = useMemo<WorkbenchRootState['handlers']>(() => {
+    if (liveRust) return liveRust.handlers;
+    return lightRustDomains.handlers;
+  }, [lightRustDomains.handlers, liveRust]);
 
-  const derived = useWorkbenchDerivedState({
-    progress,
-    deferredCode,
-    activeTaskSpec: verifier.activeTaskSpec,
-    executeResult: runner.executeResult,
-    isOutputStale,
-    isCodeCourseActive: activeCourseId === 'rust' || activeCourseId === 'ieee754',
-    isMentorActive: isMentorOpen || isMentorRequested,
-  });
-
-  const mentor = useMasteryMentor({
-    snapshot: derived.mentorSnapshot,
-    buildSnapshotWithEngine: derived.buildMentorSnapshotWithEngine,
-    rules,
-    latestCodeRef,
-  });
-
-  const actions = useWorkbenchCoordinatorActions({
-    activeCourseId,
-    activeCourseLabMode: activeCourse.labMode,
-    mathProgressByCourse,
-    selectCourse,
-    selectMathModule,
-    launchMathModuleItem,
-    resetMathProgress,
-    openPlannerDrawer,
-    closePlannerDrawer,
-    progress,
-    editorSession,
-    nav,
-    planner,
-    mentor,
-    setIsRulesModalOpen,
-    setIsAbandonPromptOpen,
-  });
-
-  const handlers = useWorkbenchHandlers({
-    activeLesson,
-    activeTaskMeta,
-    activeDrill,
-    nextTaskInLesson: derived.nextTaskInLesson,
-    latestCodeRef,
-    lastPassingCodeForActiveContext: derived.lastPassingCodeForActiveContext,
-    setCodeByLesson,
-    setCodeByTaskId,
-    setDrillResponse,
-    setMobilePane: nav.setMobilePane,
-    setJumpRequest,
-    setIsRulesModalOpen,
-    setIsMentorOpen,
-    setMasteryNavRequest: nav.setMasteryNavRequest,
-    setEditorResetEpoch,
-    setQuirkError: coach.setQuirkError,
-    clearExecution: runner.clearExecution,
-    clearTransientCoachState,
-    resetAllRunTracking: verifier.resetAllRunTracking,
-    warmSnippetsOnServer: runner.warmSnippetsOnServer,
-    abortAllTutor: coach.abortAllTutor,
-    callTutorStream: coach.callTutorStream,
-    sendMentorMessage: mentor.sendMessage,
-    clearMentorHistory: mentor.clearHistory,
-    replaceMentorHistory: mentor.replaceHistory,
-    applyImportedProgress,
-    applyImportedCourseState,
-    restorePlannerFromBackup: planner.restorePlannerFromBackup,
-    resetAllStoredProgress: actions.handleResetAllStoredProgressWithPlanner,
-    handleLoadMiniTask: actions.handleLoadMiniTask,
-    onResetActiveBuffer: editorSession.resetActiveBuffer,
-    onLoadLessonStarter: editorSession.loadLessonStarter,
-    onLoadDrillCode: editorSession.loadDrillCode,
-    onEnsureSplitVisible: layout.ensureSplitVisible,
-  });
-
-  const ui = useMemo(
+  const ui = useMemo<WorkbenchRootState['ui']>(
     () => ({
-      rustRuntime,
+      rustRuntime: liveRust?.rustUi.rustRuntime ?? LIGHT_DEFAULT_RUST_RUNTIME,
       isRulesModalOpen,
       isMentorOpen,
       activateMentorEngine,
+      requestRustRuntime,
+      requestPlannerRuntime,
       isAbandonPromptOpen,
-      jumpRequest,
-      editorResetEpoch,
-      diagnostics,
-      isOutputStale,
+      jumpRequest: liveRust?.rustUi.jumpRequest ?? null,
+      editorResetEpoch: liveRust?.rustUi.editorResetEpoch ?? 0,
+      diagnostics: liveRust?.rustUi.diagnostics ?? EMPTY_DIAGNOSTICS,
+      isOutputStale: liveRust?.rustUi.isOutputStale ?? false,
     }),
     [
       activateMentorEngine,
-      diagnostics,
-      editorResetEpoch,
       isAbandonPromptOpen,
       isMentorOpen,
-      isOutputStale,
       isRulesModalOpen,
-      jumpRequest,
-      rustRuntime,
+      liveRust?.rustUi,
+      requestPlannerRuntime,
+      requestRustRuntime,
     ]
   );
 
   const rootState = useMemo<WorkbenchRootState>(
     () => ({
-      progress,
+      progress: activeProgress,
       cloud,
       layout,
-      nav,
-      verifier,
-      runner,
-      coach,
-      mentor,
-      planner,
-      handlers,
-      derived,
-      actions,
+      nav: liveRust?.nav ?? lightRustDomains.nav,
+      verifier: liveRust?.verifier ?? lightRustDomains.verifier,
+      runner: liveRust?.runner ?? lightRustDomains.runner,
+      coach: liveRust?.coach ?? lightRustDomains.coach,
+      mentor: liveRust?.mentor ?? lightRustDomains.mentor,
+      planner: activePlanner,
+      handlers: mergedHandlers,
+      derived: liveRust?.derived ?? lightRustDomains.derived,
+      actions: mergedActions,
       ui,
     }),
     [
-      actions,
+      activePlanner,
+      activeProgress,
       cloud,
-      coach,
-      derived,
-      handlers,
       layout,
-      mentor,
-      nav,
-      planner,
-      progress,
-      runner,
+      lightRustDomains,
+      liveRust,
+      mergedActions,
+      mergedHandlers,
       ui,
-      verifier,
     ]
   );
 
@@ -454,6 +418,57 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   return (
     <WorkbenchStoreContext.Provider value={store}>
+      {shouldMountPlannerRuntime && (
+        <Suspense fallback={null}>
+          <StudyPlannerRuntime
+            activeCourseId={activeCourseId}
+            activeLessonId={activeProgress.activeLesson.id}
+            activeLessonShortLabel={activeProgress.activeLesson.shortLabel}
+            mathProgressByCourse={mathProgressByCourse}
+            completedLessons={activeProgress.completedLessons}
+            completedTaskIds={activeProgress.completedTaskIds}
+            staleTaskIds={activeProgress.staleTaskIds}
+            masteryStats={activeProgress.masteryStats}
+            gateSnapshot={activeProgress.gateSnapshot}
+            selectCourse={selectCourse}
+            launchMathModuleItem={launchMathModuleItem}
+            openPlannerDrawer={openPlannerDrawer}
+            closePlannerDrawer={closePlannerDrawer}
+            requestRustRuntime={requestRustRuntime}
+            pendingBackup={pendingCloudPlannerBackup}
+            onConsumePendingBackup={consumePendingCloudPlannerBackup}
+            onPublish={handlePublishPlanner}
+          />
+        </Suspense>
+      )}
+      {shouldMountRustRuntime && (
+        <Suspense fallback={null}>
+          <RustWorkbenchRuntime
+            activeCourseId={activeCourseId}
+            activeCourseLabMode={activeCourse.labMode}
+            mathProgressByCourse={mathProgressByCourse}
+            selectCourse={selectCourse}
+            selectMathModule={selectMathModule}
+            launchMathModuleItem={launchMathModuleItem}
+            applyImportedCourseState={applyImportedCourseState}
+            resetMathProgress={resetMathProgress}
+            openPlannerDrawer={openPlannerDrawer}
+            closePlannerDrawer={closePlannerDrawer}
+            planner={activePlanner}
+            cloud={cloud}
+            layout={layout}
+            isRulesModalOpen={isRulesModalOpen}
+            setIsRulesModalOpen={setIsRulesModalOpen}
+            isMentorOpen={isMentorOpen}
+            setIsMentorOpen={setIsMentorOpen}
+            isMentorRequested={isMentorRequested}
+            setIsAbandonPromptOpen={setIsAbandonPromptOpen}
+            pendingCloudMerge={pendingCloudRustMerge}
+            onConsumePendingCloudMerge={consumePendingCloudRustMerge}
+            onPublish={handlePublishRust}
+          />
+        </Suspense>
+      )}
       {children}
     </WorkbenchStoreContext.Provider>
   );

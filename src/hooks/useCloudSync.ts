@@ -3,18 +3,8 @@ import {
   loadCloudPersistenceAdapter,
   type CloudPersistenceAdapter,
 } from '../utils/storage/cloudPersistenceAdapter';
-import {
-  CLOUD_SCHEMA_VERSION,
-  type CloudCodeDraftRecord,
-  type CloudUserInfo,
-  type CloudWorkbenchPayload,
-} from '../utils/cloudSyncMerge';
-import {
-  LAST_CLOUD_OWNER_UID_KEY,
-  readLastCloudOwnerUid,
-  resolveAccountScopedHydration,
-  writeLastCloudOwnerUid,
-} from '../utils/storage/cloudAccountIsolation';
+import { CLOUD_SCHEMA_VERSION, LAST_CLOUD_OWNER_UID_KEY } from '../utils/cloudSyncPrimitives';
+import type { CloudCodeDraftRecord, CloudUserInfo, CloudWorkbenchPayload } from '../utils/cloudSyncMerge';
 import {
   writeDeletedCustomProblemIds,
   writeStoredCustomProblems,
@@ -28,8 +18,6 @@ import {
   toCloudMathProgressBundle,
   type CloudMathProgressBundle,
 } from '../utils/math/mathProgressMerge';
-import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
-import { replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
 import { loadCramBktStore, saveCramBktStore } from '../utils/math/cramBktMastery';
 import {
   FOCUS_AUDIO_PRESETS_CHANGED_EVENT,
@@ -162,6 +150,12 @@ export function useCloudSync(params: UseCloudSyncParams) {
         const cur = paramsRef.current;
         const resolvedMath = resolveMathByCourse(cur);
         const localFocusAudioPresets = loadFocusAudioPresets();
+        const [{ loadFsrsDeckFromStorage }, { replaceFsrsDeck }, isolation] = await Promise.all([
+          import('../utils/fsrs/fsrsStorage'),
+          import('../utils/fsrs/fsrsRuntime'),
+          import('../utils/storage/cloudAccountIsolation'),
+        ]);
+        const { readLastCloudOwnerUid, resolveAccountScopedHydration, writeLastCloudOwnerUid } = isolation;
         const localPayload: CloudWorkbenchPayload = {
           schemaVersion: CLOUD_SCHEMA_VERSION,
           activeCourseId: cur.activeCourseId,
@@ -421,27 +415,29 @@ export function useCloudSync(params: UseCloudSyncParams) {
         : undefined;
 
       const curDeletedCustomIds = deletedCustomIdsRef.current;
-      const payload: CloudWorkbenchPayload = {
-        schemaVersion: CLOUD_SCHEMA_VERSION,
-        activeCourseId: cur.activeCourseId,
-        activeLessonId: cur.activeLessonId,
-        completedLessons: cur.completedLessons,
-        completedTaskIds: cur.completedTaskIds,
-        staleTaskIds: cur.staleTaskIds,
-        deletedCustomProblemIds: curDeletedCustomIds.length > 0 ? curDeletedCustomIds : undefined,
-        masteryStats: cur.masteryStats,
-        campFrontier: cur.campFrontier,
-        plannerState: syncablePlannerState,
-        mathProgress: toCloudMathProgressBundle(cleanMathByCourse),
-        fsrsDeck: loadFsrsDeckFromStorage(),
-        cramBkt: loadCramBktStore(),
-        focusAudioPresets: loadFocusAudioPresets(),
-      };
-      const nextHash = JSON.stringify(payload);
-      if (nextHash === lastSavedHashRef.current) return;
-
-      void cloudSyncLoader.load().then(async (mod) => {
+      void Promise.all([
+        cloudSyncLoader.load(),
+        import('../utils/fsrs/fsrsStorage'),
+      ]).then(async ([mod, { loadFsrsDeckFromStorage }]) => {
         try {
+          const payload: CloudWorkbenchPayload = {
+            schemaVersion: CLOUD_SCHEMA_VERSION,
+            activeCourseId: cur.activeCourseId,
+            activeLessonId: cur.activeLessonId,
+            completedLessons: cur.completedLessons,
+            completedTaskIds: cur.completedTaskIds,
+            staleTaskIds: cur.staleTaskIds,
+            deletedCustomProblemIds: curDeletedCustomIds.length > 0 ? curDeletedCustomIds : undefined,
+            masteryStats: cur.masteryStats,
+            campFrontier: cur.campFrontier,
+            plannerState: syncablePlannerState,
+            mathProgress: toCloudMathProgressBundle(cleanMathByCourse),
+            fsrsDeck: loadFsrsDeckFromStorage(),
+            cramBkt: loadCramBktStore(),
+            focusAudioPresets: loadFocusAudioPresets(),
+          };
+          const nextHash = JSON.stringify(payload);
+          if (nextHash === lastSavedHashRef.current) return;
           await mod.saveCloudWorkbenchState(user, payload);
           lastSavedHashRef.current = nextHash;
         } catch {

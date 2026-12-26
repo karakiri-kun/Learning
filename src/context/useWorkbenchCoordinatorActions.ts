@@ -12,7 +12,6 @@ import {
   getCoursePlannerSummary,
   normalizeBlockCourseId,
 } from '../utils/planner/coursePlannerAdapter';
-import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
 import { loadCramBktStore } from '../utils/math/cramBktMastery';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
@@ -419,9 +418,10 @@ export function useWorkbenchCoordinatorActions({
   }, [nav, progress, setIsRulesModalOpen]);
 
   const exportProgressWithMentor = useCallback(async (): Promise<WorkbenchProgressBackup> => {
-    const [base, { extractPlannerBackupSnapshot }] = await Promise.all([
+    const [base, { extractPlannerBackupSnapshot }, { loadFsrsDeckFromStorage }] = await Promise.all([
       exportProgress(),
       import('../utils/plannerBackup'),
+      import('../utils/fsrs/fsrsStorage'),
     ]);
     const plannerSnapshot = extractPlannerBackupSnapshot(planner.state);
     const fsrsDeck = loadFsrsDeckFromStorage();

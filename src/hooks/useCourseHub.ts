@@ -10,8 +10,6 @@ import type {
   MathMasteryTier,
 } from '../types/course';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
-import { deriveMathFsrsRating } from '../utils/fsrs/fsrsGradeMapper';
-import { recordFsrsReviewEvent } from '../utils/fsrs/fsrsRuntime';
 import {
   MATH_COURSE_PROGRESS_SPECS,
   MATH_PROGRESS_SPEC_BY_COURSE,
@@ -149,11 +147,18 @@ export function useCourseHub() {
 
   const markMathProblemPassed = useCallback(
     (courseId: ActiveMathCourseId, problemId: string, tier: MathMasteryTier = 'verified') => {
-      recordFsrsReviewEvent({
-        courseId,
-        itemId: problemId,
-        rating: deriveMathFsrsRating({ passed: true, tier }),
-      });
+      void Promise.all([
+        import('../utils/fsrs/fsrsGradeMapper'),
+        import('../utils/fsrs/fsrsRuntime'),
+      ])
+        .then(([{ deriveMathFsrsRating }, { recordFsrsReviewEvent }]) => {
+          recordFsrsReviewEvent({
+            courseId,
+            itemId: problemId,
+            rating: deriveMathFsrsRating({ passed: true, tier }),
+          });
+        })
+        .catch(() => {});
       updateMathCourse(courseId, (prev) => {
         const alreadyCompleted = prev.completedProblemIds.includes(problemId);
         const existingTier = prev.masteryTierByItemId?.[problemId];
@@ -178,11 +183,18 @@ export function useCourseHub() {
 
   const markMathTrapPassed = useCallback(
     (courseId: ActiveMathCourseId, trapId: string, tier: MathMasteryTier = 'verified') => {
-      recordFsrsReviewEvent({
-        courseId,
-        itemId: trapId,
-        rating: deriveMathFsrsRating({ passed: true, tier }),
-      });
+      void Promise.all([
+        import('../utils/fsrs/fsrsGradeMapper'),
+        import('../utils/fsrs/fsrsRuntime'),
+      ])
+        .then(([{ deriveMathFsrsRating }, { recordFsrsReviewEvent }]) => {
+          recordFsrsReviewEvent({
+            courseId,
+            itemId: trapId,
+            rating: deriveMathFsrsRating({ passed: true, tier }),
+          });
+        })
+        .catch(() => {});
       updateMathCourse(courseId, (prev) => {
         const alreadyPassed = prev.passedTrapIds.includes(trapId);
         const existingTier = prev.masteryTierByItemId?.[trapId];
@@ -206,12 +218,19 @@ export function useCourseHub() {
     (courseId: ActiveMathCourseId, itemId: string, rating: MathConfidenceRating) => {
       updateMathCourse(courseId, (prev) => {
         const tier = prev.masteryTierByItemId?.[itemId];
-        recordFsrsReviewEvent({
-          courseId,
-          itemId,
-          rating: deriveMathFsrsRating({ passed: true, tier, confidence: rating }),
-          force: true,
-        });
+        void Promise.all([
+          import('../utils/fsrs/fsrsGradeMapper'),
+          import('../utils/fsrs/fsrsRuntime'),
+        ])
+          .then(([{ deriveMathFsrsRating }, { recordFsrsReviewEvent }]) => {
+            recordFsrsReviewEvent({
+              courseId,
+              itemId,
+              rating: deriveMathFsrsRating({ passed: true, tier, confidence: rating }),
+              force: true,
+            });
+          })
+          .catch(() => {});
         return {
           ...prev,
           confidenceByItemId: {

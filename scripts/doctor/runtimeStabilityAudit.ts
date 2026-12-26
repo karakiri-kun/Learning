@@ -10,9 +10,15 @@ export const CORE_MEMOIZED_PROVIDER_HOOKS = [
   'src/hooks/planner/usePlannerNotifications.ts',
   'src/hooks/planner/usePlannerSchedule.ts',
   'src/hooks/planner/useFocusTimer.ts',
+  'src/hooks/planner/useGoogleCalendarSync.ts',
+  'src/hooks/progress/useCodeBuffers.ts',
+  'src/hooks/progress/useLearningTelemetry.ts',
+  'src/hooks/progress/useProgressImportExport.ts',
+  'src/hooks/useEditorSessionController.ts',
   'src/hooks/useMasteryMentor.ts',
   'src/hooks/usePostRunVerifier.ts',
   'src/hooks/useRustRunner.ts',
+  'src/hooks/useTutorCoach.ts',
   'src/hooks/useWorkbenchNavigation.ts',
 ] as const;
 

@@ -10,7 +10,7 @@ import {
 import type { CourseCatalogEntry, CourseId } from '../../types/course';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
-import { formatSecondsClock } from '../../utils/studyPlannerEngine';
+import { formatSecondsClock } from '../../utils/formatClock';
 import { Button } from '../ui/Button';
 import { CourseSpecimenArt } from './CourseSpecimenArt';
 

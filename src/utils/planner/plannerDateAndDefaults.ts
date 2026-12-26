@@ -39,12 +39,7 @@ export function formatMinutesAsDuration(minutes: number): string {
   return rem === 0 ? `${hrs}h` : `${hrs}h ${rem}m`;
 }
 
-export function formatSecondsClock(totalSeconds: number): string {
-  const clamped = Math.max(0, Math.floor(totalSeconds));
-  const mins = Math.floor(clamped / 60);
-  const secs = clamped % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
+export { formatSecondsClock } from '../formatClock.ts';
 
 export function addMinutesToTimeString(hhmm: string, addMinutes: number): string {
   const [rawH, rawM] = hhmm.split(':').map(Number);

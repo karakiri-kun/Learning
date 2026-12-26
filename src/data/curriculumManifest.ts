@@ -23,9 +23,8 @@ import type {
  *       Predict recall, rustc drill) + Combined 1..K Synthesis (>= 85% exam + combined drill for K >= 2).
  *       Unverified completions from earlier versions are retracted while preserving all mastery metrics.
  */
-export const CURRICULUM_VERSION = 4;
-
-export const CURRICULUM_VERSION_LABEL = 'v4 · Mandatory Mastery Gates';
+import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from './curriculumVersion.ts';
+export { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL };
 
 /**
  * Legacy v2 -> v3 numeric lesson ID shift map (when L9–10 bit foundations were inserted before IEEE 754).

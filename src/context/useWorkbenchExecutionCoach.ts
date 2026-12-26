@@ -86,6 +86,19 @@ export function useWorkbenchExecutionCoach({
     clearCoachUiOnRun: () => {},
   });
 
+  const onPrefetchScratchDrill = useCallback(() => {
+    coachDispatchRef.current.prefetchScratch();
+  }, []);
+  const onSetDrillCheckResult = useCallback((resp: TutorResponse | null) => {
+    coachDispatchRef.current.setDrillCheckResult(resp);
+  }, []);
+  const onCheckDrillAfterRun = useCallback(
+    (codeRan: string, result: RustExecuteResult, drill: ActiveDrillContext) => {
+      coachDispatchRef.current.checkDrillAfterRun(codeRan, result, drill);
+    },
+    []
+  );
+
   const verifier = usePostRunVerifier({
     activeLesson,
     activeTaskId: activeTaskMeta.id,
@@ -99,10 +112,9 @@ export function useWorkbenchExecutionCoach({
     recordDiagnosticsForAdaptiveDrills,
     decayResolvedErrorCounts,
     markTaskAndLessonPassed,
-    onPrefetchScratchDrill: () => coachDispatchRef.current.prefetchScratch(),
-    onSetDrillCheckResult: (resp) => coachDispatchRef.current.setDrillCheckResult(resp),
-    onCheckDrillAfterRun: (codeRan, result, drill) =>
-      coachDispatchRef.current.checkDrillAfterRun(codeRan, result, drill),
+    onPrefetchScratchDrill,
+    onSetDrillCheckResult,
+    onCheckDrillAfterRun,
   });
 
   const handleBeforeRustRun = useCallback(() => {

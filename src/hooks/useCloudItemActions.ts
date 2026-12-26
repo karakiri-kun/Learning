@@ -7,17 +7,16 @@ import {
   writeStoredCustomProblems,
   writeStoredRecentAttempts,
 } from '../utils/cloudSyncLocalStore';
-import {
-  sanitizeCloudId,
-  type CloudCodeDraftRecord,
-  type CloudCustomProblemRecord,
-  type CloudProblemAttemptInput,
-  type CloudProblemAttemptRecord,
-  type CloudUserInfo,
+import { sanitizeCloudId } from '../utils/cloudSyncPrimitives';
+import type {
+  CloudCodeDraftRecord,
+  CloudCustomProblemRecord,
+  CloudProblemAttemptInput,
+  CloudProblemAttemptRecord,
+  CloudUserInfo,
 } from '../utils/cloudSyncMerge';
 import type { CourseId } from '../types/course';
 import type { PredictQuestion } from '../types/workbench';
-import { recordFsrsFromAttempt } from '../utils/fsrs/fsrsRuntime';
 
 import type { CloudPersistenceAdapter } from '../utils/storage/cloudPersistenceAdapter';
 
@@ -151,7 +150,9 @@ export function useCloudItemActions(params: {
         writeStoredRecentAttempts(next);
         return next;
       });
-      recordFsrsFromAttempt(attempt);
+      void import('../utils/fsrs/fsrsRuntime')
+        .then(({ recordFsrsFromAttempt }) => recordFsrsFromAttempt(attempt))
+        .catch(() => {});
       if (!user) return;
       void loadCloudSync().then((mod) =>
         mod.logAttemptToCloud(user.uid, attempt).catch(() => {})

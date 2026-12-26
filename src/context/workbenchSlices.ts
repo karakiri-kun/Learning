@@ -1,6 +1,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
 } from 'react';
@@ -32,6 +33,8 @@ export interface WorkbenchUiSliceState {
   isRulesModalOpen: boolean;
   isMentorOpen: boolean;
   activateMentorEngine: () => void;
+  requestRustRuntime: () => void;
+  requestPlannerRuntime: () => void;
   isAbandonPromptOpen: boolean;
   jumpRequest: { line: number; seq: number } | null;
   editorResetEpoch: number;
@@ -350,8 +353,20 @@ export const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
 
 const createRequiredSliceHook = <S extends object>(
   hookName: string,
-  selector: (state: WorkbenchRootState) => S
-): (() => S) => () => useRequiredSlice(hookName, selector);
+  selector: (state: WorkbenchRootState) => S,
+  runtimeTrigger?: 'rust' | 'planner'
+): (() => S) => () => {
+  const store = useContext(WorkbenchStoreContext);
+  useEffect(() => {
+    if (!store || !runtimeTrigger) return;
+    if (runtimeTrigger === 'rust') {
+      store.getState().ui.requestRustRuntime();
+    } else {
+      store.getState().ui.requestPlannerRuntime();
+    }
+  }, [store]);
+  return useRequiredSlice(hookName, selector);
+};
 
 const createOptionalSliceHook = <S extends object>(
   selector: (state: WorkbenchRootState) => S,
@@ -359,12 +374,12 @@ const createOptionalSliceHook = <S extends object>(
 ): (() => S) => () => useOptionalSlice(selector, fallback);
 
 export const useShellState = createRequiredSliceHook('useShellState', selectShellState);
-export const useLessonPaneState = createRequiredSliceHook('useLessonPaneState', selectLessonPaneState);
-export const useMasteryPaneState = createRequiredSliceHook('useMasteryPaneState', selectMasteryPaneState);
-export const useQuirkPaneState = createRequiredSliceHook('useQuirkPaneState', selectQuirkPaneState);
-export const useEditorPaneState = createRequiredSliceHook('useEditorPaneState', selectEditorPaneState);
-export const useCoachOutputState = createRequiredSliceHook('useCoachOutputState', selectCoachOutputState);
-export const useMentorDrawerState = createRequiredSliceHook('useMentorDrawerState', selectMentorDrawerState);
+export const useLessonPaneState = createRequiredSliceHook('useLessonPaneState', selectLessonPaneState, 'rust');
+export const useMasteryPaneState = createRequiredSliceHook('useMasteryPaneState', selectMasteryPaneState, 'rust');
+export const useQuirkPaneState = createRequiredSliceHook('useQuirkPaneState', selectQuirkPaneState, 'rust');
+export const useEditorPaneState = createRequiredSliceHook('useEditorPaneState', selectEditorPaneState, 'rust');
+export const useCoachOutputState = createRequiredSliceHook('useCoachOutputState', selectCoachOutputState, 'rust');
+export const useMentorDrawerState = createRequiredSliceHook('useMentorDrawerState', selectMentorDrawerState, 'rust');
 export const useRulesModalState = createRequiredSliceHook('useRulesModalState', selectRulesModalState);
 export const useWorkbenchUrlRouteSlice = createRequiredSliceHook(
   'useWorkbenchUrlRouteSlice',
@@ -374,8 +389,8 @@ export const usePlannerBlocksForGovernance = createRequiredSliceHook(
   'usePlannerBlocksForGovernance',
   selectPlannerBlocksForGovernance
 );
-export const usePlannerState = createRequiredSliceHook('usePlannerState', selectPlannerState);
-export const useGoogleCalendarSlice = createRequiredSliceHook('useGoogleCalendarSlice', selectGoogleCalendarState);
+export const usePlannerState = createRequiredSliceHook('usePlannerState', selectPlannerState, 'planner');
+export const useGoogleCalendarSlice = createRequiredSliceHook('useGoogleCalendarSlice', selectGoogleCalendarState, 'planner');
 export const usePlannerTopBarState = createRequiredSliceHook('usePlannerTopBarState', selectPlannerTopBarState);
 export const usePlannerOverlayState = createRequiredSliceHook('usePlannerOverlayState', selectPlannerOverlayState);
 export const useCloudAccountState = createRequiredSliceHook('useCloudAccountState', selectCloudAccountState);

@@ -13,7 +13,8 @@ import { DEFAULT_CAMP_FRONTIER } from '../mastery/camp/campTypes.ts';
 import { DEFAULT_MASTERY_STATS } from '../mastery/masteryModel.ts';
 import type { PredictQuestion } from '../../types/workbench.ts';
 
-export const LAST_CLOUD_OWNER_UID_KEY = 'rbw_last_cloud_owner_uid_v1';
+import { LAST_CLOUD_OWNER_UID_KEY } from '../cloudSyncPrimitives.ts';
+export { LAST_CLOUD_OWNER_UID_KEY };
 
 export function readLastCloudOwnerUid(): string | null {
   if (typeof window === 'undefined') return null;

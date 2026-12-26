@@ -1,4 +1,4 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { LESSON_META_INDEX } from '../../data/lessonMetaIndex';
 import { DEFAULT_CAMP_FRONTIER } from '../../utils/mastery/camp/campTypes';
 import { DEFAULT_MASTERY_STATS } from '../../utils/mastery/masteryModel';
@@ -211,10 +211,13 @@ export function useProgressImportExport({
     ]
   );
 
-  return {
-    exportProgress,
-    applyImportedProgress,
-    resetAllStoredProgress,
-    applyMergedCloudState,
-  };
+  return useMemo(
+    () => ({
+      exportProgress,
+      applyImportedProgress,
+      resetAllStoredProgress,
+      applyMergedCloudState,
+    }),
+    [exportProgress, applyImportedProgress, resetAllStoredProgress, applyMergedCloudState]
+  );
 }

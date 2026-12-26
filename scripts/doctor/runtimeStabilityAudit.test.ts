@@ -57,7 +57,7 @@ test('findMissingDepEffects flags missing dependency arrays and allows explicit 
 });
 
 test('auditCoreProviderHookMemoization passes on the real repo and catches unmemoized fixture hooks', () => {
-  assert.equal(CORE_MEMOIZED_PROVIDER_HOOKS.length, 12);
+  assert.equal(CORE_MEMOIZED_PROVIDER_HOOKS.length, 18);
   assert.deepEqual(auditCoreProviderHookMemoization(REPO_ROOT), []);
   assert.deepEqual(auditRuntimeStability(REPO_ROOT), []);
 
