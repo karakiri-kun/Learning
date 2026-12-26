@@ -1,5 +1,5 @@
 import type { DrillSkillFocus, TutorResponse } from '../../../types/workbench.ts';
-import type { MicroSkillId } from '../../microSkillGraph.ts';
+import type { MicroSkillId } from '../../rustKcIndex.ts';
 
 export interface CampCuratedCodingDrill {
   id: string;

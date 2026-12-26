@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, Copy, Plus, Trophy, UserPlus, Users } from 'lucide-react';
-import { COURSE_CATALOG } from '../../data/courseCatalog';
+import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import type { CloudUserInfo } from '../../utils/cloudSyncMerge';
 import {
   createStudyGroup,

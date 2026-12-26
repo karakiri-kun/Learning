@@ -13,12 +13,12 @@ import {
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
+  FIRST_MATH_MODULE_SUMMARY,
   getCourseById,
   getMathCourseTotalItems,
-  getMathCuratedItemIdSet,
-  getMathPlannerModules,
   hasMathCramPack,
-} from '../../data/courseCatalog';
+} from '../../data/courseSummaryCatalog';
+import { useLazyMathModuleCatalog } from '../../hooks/useLazyMathModuleCatalog';
 import type { CourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsReviewQueueItem } from '../../types/fsrs';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
@@ -158,10 +158,14 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     }
   };
 
+  const moduleCatalog = useLazyMathModuleCatalog(mathProgressByCourse);
+
   const courseCards = useMemo(() => {
-    const countDone = (prog: MathCourseProgress, idSet: ReadonlySet<string>) =>
-      prog.completedProblemIds.filter((id) => idSet.has(id)).length +
-      prog.passedTrapIds.filter((id) => idSet.has(id)).length;
+    const countDone = (prog: MathCourseProgress, idSet: ReadonlySet<string> | null, total: number) =>
+      idSet
+        ? prog.completedProblemIds.filter((id) => idSet.has(id)).length +
+          prog.passedTrapIds.filter((id) => idSet.has(id)).length
+        : Math.min(total, prog.completedProblemIds.length + prog.passedTrapIds.length);
 
     return COURSE_CATALOG.filter(
       (c) => c.status === 'active' && isCourseVisibleInSwitcher(c.id, gov.config, gov.isMaintainer)
@@ -186,14 +190,16 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         };
       }
 
-      const idSet = getMathCuratedItemIdSet(course.id);
-      const modules = getMathPlannerModules(course.id);
+      const idSet = moduleCatalog ? moduleCatalog.getMathCuratedItemIdSet(course.id) : null;
+      const modules = moduleCatalog ? moduleCatalog.getMathPlannerModules(course.id) : null;
       const prog = mathProgressByCourse[course.id];
-      const done = countDone(prog, idSet);
       const total = getMathCourseTotalItems(course.id);
+      const done = countDone(prog, idSet, total);
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      const activeMod =
-        modules.find((m) => m.id === prog.activeModuleId) ?? modules[0];
+      const fallbackMod = FIRST_MATH_MODULE_SUMMARY[course.id];
+      const activeMod = modules
+        ? modules.find((m) => m.id === prog.activeModuleId) ?? modules[0]
+        : fallbackMod;
       const localized = getLocalizedCourseText(course, lang);
 
       return {
@@ -218,6 +224,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     gov.isMaintainer,
     lang,
     mathProgressByCourse,
+    moduleCatalog,
     pick,
     rustActiveLessonNumber,
     rustActiveLessonTitle,

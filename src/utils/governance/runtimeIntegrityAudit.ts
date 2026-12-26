@@ -2,9 +2,9 @@ import {
   COURSE_CATALOG,
   getCourseById,
   getMathCourseTotalItems,
-  getMathPlannerModules,
   IEEE_STANDALONE_LESSON_IDS,
-} from '../../data/courseCatalog.ts';
+} from '../../data/courseSummaryCatalog.ts';
+import { getMathPlannerModules } from '../../data/courseModuleCatalog.ts';
 import { MATH_CRAM_PACK_LIST } from '../../data/courses/mathCramPacks.ts';
 import {
   ALL_MATH_MODULES,

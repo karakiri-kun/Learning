@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../../data/masteryBank';
-import { getMicroSkillsForLesson } from '../../data/microSkillGraph';
+import { getMicroSkillsForLesson } from '../../data/rustKcGraphData';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import type {
   DrillDifficulty,

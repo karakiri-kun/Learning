@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { BookMarked, Radar } from 'lucide-react';
-import { getCourseById } from '../../data/courseCatalog';
+import { getCourseById } from '../../data/courseSummaryCatalog';
 import {
   MISTAKE_PATTERN_META,
   MISTAKE_PATTERN_ORDER,

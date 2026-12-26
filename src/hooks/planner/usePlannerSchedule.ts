@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { getCourseById } from '../../data/courseCatalog';
+import { getCourseById } from '../../data/courseSummaryCatalog';
 import { isMathCourseId } from '../../data/courses/mathCourseMeta';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData';
 import { getCachedFullLessons } from '../../data/curriculumLoader';

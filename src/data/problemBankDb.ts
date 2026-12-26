@@ -18,12 +18,12 @@ import {
   inferMicroSkillForItem,
   MICRO_SKILL_GRAPH,
   type MicroSkillId,
-} from './microSkillGraph.ts';
+} from './rustKcGraphData.ts';
 export {
   evaluateLessonMicroSkills,
   type LessonMicroSkillDiagnostic,
   type MicroSkillVerificationItem,
-} from './microSkillGraph.ts';
+} from './rustKcGraphData.ts';
 export { isCodingDrillRecordSolved } from './mastery/problemBankIndex.ts';
 
 export type ProblemBankModality =

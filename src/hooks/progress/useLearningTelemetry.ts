@@ -54,7 +54,7 @@ export function useLearningTelemetry(params: {
 
   const [errorCountsByLesson, setErrorCountsByLesson] = useDebouncedLocalStorage<
     Record<number, Record<string, number>>
-  >(STORAGE_KEYS.errorCounts, {});
+  >(STORAGE_KEYS.errorCounts, {}, { delayMs: 200 });
 
   const [quirkHistoryByLesson, setQuirkHistoryByLesson] = useDebouncedLocalStorage<
     Record<number, QuirkQAItem[]>
@@ -127,6 +127,7 @@ export function useLearningTelemetry(params: {
     STORAGE_KEYS.syntaxHintUsedTasks,
     [],
     {
+      delayMs: 150,
       parse: (raw) =>
         Array.isArray(raw)
           ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && VALID_TASK_IDS.has(x)))]
@@ -138,6 +139,7 @@ export function useLearningTelemetry(params: {
     STORAGE_KEYS.taskAttemptsById,
     {},
     {
+      delayMs: 200,
       parse: (raw) => {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
         const clean: Record<string, number> = {};

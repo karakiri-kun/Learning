@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, ShieldCheck } from 'lucide-react';
-import type { MicroSkillNode } from '../../data/microSkillGraph';
+import type { MicroSkillNode } from '../../data/rustKcGraphData';
 import { formatCourseDisplayKcCode } from '../../hooks/progress/courseLessonScope';
 import type { CourseId } from '../../types/course';
 import type { DrillSkillFocus, LessonMasteryGateStatus } from '../../types/workbench';

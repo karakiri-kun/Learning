@@ -1,4 +1,4 @@
-import { getMicroSkillForTask } from '../../data/microSkillGraph.ts';
+import { getMicroSkillForTask } from '../../data/rustKcIndex.ts';
 import type {
   ActiveDrillContext,
   CumulativeSprintRecord,

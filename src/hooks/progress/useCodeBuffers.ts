@@ -81,6 +81,7 @@ export function useCodeBuffers(params: {
   const [activeTaskByLesson, setActiveTaskByLesson] = useDebouncedLocalStorage<
     Record<number, { id: string | null; label: string }>
   >(STORAGE_KEYS.activeTaskByLesson, buildInitialActiveTaskMap(), {
+    delayMs: 150,
     parse: (raw) => {
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
       return {
@@ -92,11 +93,11 @@ export function useCodeBuffers(params: {
 
   const [activeDrillByLesson, setActiveDrillByLesson] = useDebouncedLocalStorage<
     Record<number, ActiveDrillContext | null>
-  >(STORAGE_KEYS.activeDrillByLesson, {});
+  >(STORAGE_KEYS.activeDrillByLesson, {}, { delayMs: 200 });
 
   const [drillResponseByLesson, setDrillResponseByLesson] = useDebouncedLocalStorage<
     Record<number, TutorResponse | null>
-  >(STORAGE_KEYS.drillResponseByLesson, {});
+  >(STORAGE_KEYS.drillResponseByLesson, {}, { delayMs: 200 });
 
   const activeTaskMeta = activeTaskByLesson[activeLesson.id] ?? {
     id: null,

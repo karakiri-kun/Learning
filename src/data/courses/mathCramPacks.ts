@@ -1,4 +1,4 @@
-import { hasMathCramPack } from '../courseCatalog.ts';
+import { hasMathCramPack } from '../courseSummaryCatalog.ts';
 import type { MathCramCourseId, MathCramPack } from '../../types/mathCramPack.ts';
 import type { MathCourseId } from './mathCourses.ts';
 import {

@@ -1,7 +1,7 @@
 import { getCachedFullLessons } from '../data/curriculumCache.ts';
 import { PLACEHOLDER_LESSON_SPECS } from '../data/lessonMetaIndex.ts';
 import { isMathCourseId } from '../data/courses/mathCourseMeta.ts';
-import { getMicroSkillById } from '../data/microSkillGraph.ts';
+import { getMicroSkillById } from '../data/rustKcIndex.ts';
 import type { MathCourseId, MathCourseProgress } from '../types/course.ts';
 import type {
   CurriculumGateSnapshot,

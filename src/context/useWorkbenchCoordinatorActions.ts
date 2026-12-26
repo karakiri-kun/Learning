@@ -1,5 +1,6 @@
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
-import { getCourseById, getMathPlannerModules } from '../data/courseCatalog';
+import { getCourseById, type MathPlannerModuleMeta } from '../data/courseSummaryCatalog';
+import { getCachedCourseModuleCatalog, loadCourseModuleCatalog } from '../data/courseModuleCatalogLoader';
 import { isMathCourseId } from '../data/courses/mathCourseMeta';
 import { getCachedFullLessons } from '../data/curriculumLoader';
 import { PLACEHOLDER_LESSON_SPEC_BY_ID } from '../data/lessonMetaIndex';
@@ -149,31 +150,18 @@ export function useWorkbenchCoordinatorActions({
 
       if (isMathCourseId(targetCourseId)) {
         const mathProgress = mathProgressByCourse[targetCourseId];
-        const modules = getMathPlannerModules(targetCourseId);
-        const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
-        const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
-
-        if (block.kind === 'mastery-gate' || block.kind === 'synthesis-sprint') {
-          const targetTrapId =
-            block.taskIds?.find((id) => !passedTraps.has(id)) ?? block.taskIds?.[0];
+        const launchWithModules = (modules: readonly MathPlannerModuleMeta[]) => {
+          const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
+          const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
+          const isTrapBlock = block.kind === 'mastery-gate' || block.kind === 'synthesis-sprint';
+          const targetId = isTrapBlock
+            ? block.taskIds?.find((id) => !passedTraps.has(id)) ?? block.taskIds?.[0]
+            : block.taskIds?.find((id) => !completedProblems.has(id)) ?? block.taskIds?.[0];
           const owningModule =
-            (targetTrapId ? modules.find((m) => m.trapIds.includes(targetTrapId)) : undefined) ??
-            modules.find((m) => m.id === block.moduleId) ??
-            modules[0];
-          if (owningModule) {
-            launchMathModuleItem({
-              courseId: targetCourseId,
-              moduleId: owningModule.id,
-              ...(targetTrapId ? { itemId: targetTrapId } : {}),
-              itemKind: 'trap',
-            });
-          }
-        } else {
-          const targetProblemId =
-            block.taskIds?.find((id) => !completedProblems.has(id)) ?? block.taskIds?.[0];
-          const owningModule =
-            (targetProblemId
-              ? modules.find((m) => m.problemIds.includes(targetProblemId))
+            (targetId
+              ? modules.find((m) =>
+                  isTrapBlock ? m.trapIds.includes(targetId) : m.problemIds.includes(targetId)
+                )
               : undefined) ??
             modules.find((m) => m.id === block.moduleId) ??
             modules[0];
@@ -181,10 +169,18 @@ export function useWorkbenchCoordinatorActions({
             launchMathModuleItem({
               courseId: targetCourseId,
               moduleId: owningModule.id,
-              ...(targetProblemId ? { itemId: targetProblemId } : {}),
-              itemKind: 'problem',
+              ...(targetId ? { itemId: targetId } : {}),
+              itemKind: isTrapBlock ? 'trap' : 'problem',
             });
           }
+        };
+        const cached = getCachedCourseModuleCatalog();
+        if (cached) {
+          launchWithModules(cached.getMathPlannerModules(targetCourseId));
+        } else {
+          void loadCourseModuleCatalog().then((api) =>
+            launchWithModules(api.getMathPlannerModules(targetCourseId))
+          );
         }
         planner.startFocusBlock(block);
         return;
@@ -265,10 +261,16 @@ export function useWorkbenchCoordinatorActions({
       let resolvedLessonId = activeLesson.id;
       if (isMathCourseId(activeCourseId)) {
         const mathProgress = mathProgressByCourse[activeCourseId];
-        const modules = getMathPlannerModules(activeCourseId);
-        const activeMod =
-          modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0];
-        if (activeMod) resolvedLessonId = activeMod.number;
+        const modules = getCachedCourseModuleCatalog()?.getMathPlannerModules(activeCourseId);
+        const activeMod = modules
+          ? modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0]
+          : null;
+        if (activeMod) {
+          resolvedLessonId = activeMod.number;
+        } else {
+          const m = /-m(\d+)$/.exec(mathProgress?.activeModuleId ?? '');
+          resolvedLessonId = m ? Number(m[1]) : 1;
+        }
       }
       closePlannerDrawer();
       planner.startFocusBlock({

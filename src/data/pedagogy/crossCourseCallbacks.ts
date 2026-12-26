@@ -1,4 +1,4 @@
-import { getMathPlannerModules } from '../courseCatalog.ts';
+import { getMathPlannerModules } from '../courseModuleCatalog.ts';
 import type { MathCourseId, MathCourseProgress } from '../../types/course.ts';
 
 export interface CrossCourseCallbackSpec {

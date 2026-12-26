@@ -1,4 +1,4 @@
-import { getMicroSkillsForLesson } from '../../data/microSkillGraph.ts';
+import { getMicroSkillsForLesson } from '../../data/rustKcGraphData.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../mastery/masteryModel.ts';
 import type {
   DrillDifficulty,

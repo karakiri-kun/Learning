@@ -1,8 +1,12 @@
 import { useEffect, useRef } from 'react';
 import {
+  FIRST_MATH_MODULE_SUMMARY,
   getCourseById,
-  getMathPlannerModuleById,
-} from '../data/courseCatalog';
+} from '../data/courseSummaryCatalog';
+import {
+  getCachedCourseModuleCatalog,
+  loadCourseModuleCatalog,
+} from '../data/courseModuleCatalogLoader';
 import {
   getDefaultMathModuleId,
   isMathCourseId,
@@ -237,12 +241,31 @@ export function useWorkbenchUrlSync({
         displayLessonNumber: getCourseDisplayLessonNumber(activeLessonId, activeCourseId),
       });
     } else if (course.labMode === 'math' && isMathCourseId(activeCourseId)) {
-      const activeMod = getMathPlannerModuleById(activeCourseId, activeMathModuleId);
-      document.title = buildWorkbenchDocumentTitle({
-        courseId: activeCourseId,
-        moduleNumber: activeMod.number,
-        moduleTitle: activeMod.shortTitle,
-      });
+      const cachedCatalog = getCachedCourseModuleCatalog();
+      if (cachedCatalog) {
+        const activeMod = cachedCatalog.getMathPlannerModuleById(activeCourseId, activeMathModuleId);
+        document.title = buildWorkbenchDocumentTitle({
+          courseId: activeCourseId,
+          moduleNumber: activeMod.number,
+          moduleTitle: activeMod.shortTitle,
+        });
+      } else {
+        const fallbackMod = FIRST_MATH_MODULE_SUMMARY[activeCourseId];
+        document.title = buildWorkbenchDocumentTitle({
+          courseId: activeCourseId,
+          moduleNumber: fallbackMod.number,
+          moduleTitle: fallbackMod.shortTitle,
+        });
+        void loadCourseModuleCatalog().then((api) => {
+          if (/^\[\d{2}:\d{2}/.test(document.title)) return;
+          const activeMod = api.getMathPlannerModuleById(activeCourseId, activeMathModuleId);
+          document.title = buildWorkbenchDocumentTitle({
+            courseId: activeCourseId,
+            moduleNumber: activeMod.number,
+            moduleTitle: activeMod.shortTitle,
+          });
+        });
+      }
     } else {
       document.title = buildWorkbenchDocumentTitle({ courseId: activeCourseId });
     }

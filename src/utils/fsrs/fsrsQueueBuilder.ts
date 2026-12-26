@@ -1,4 +1,4 @@
-import { getCourseById } from '../../data/courseCatalog.ts';
+import { getCourseById } from '../../data/courseSummaryCatalog.ts';
 import type { CourseId } from '../../types/course.ts';
 import type {
   FsrsCourseHealthSummary,

@@ -5,7 +5,7 @@
  * (`src/utils/mentor/mathMentorFallback.ts`) across all 4 active math courses:
  * `probability`, `signals-systems`, `linear-algebra`, and `ieee754`.
  */
-import { COURSE_CATALOG } from '../src/data/courseCatalog.ts';
+import { COURSE_CATALOG } from '../src/data/courseSummaryCatalog.ts';
 import { getMathCourseSpec } from '../src/data/courses/mathCourses.ts';
 import type { MathCourseId, MathModuleSpec } from '../src/types/course.ts';
 

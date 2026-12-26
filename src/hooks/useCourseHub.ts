@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getCourseById, isValidCourseId } from '../data/courseCatalog';
+import { getCourseById, isValidCourseId } from '../data/courseSummaryCatalog';
 import { MATH_COURSE_IDS } from '../data/courses/mathCourseMeta';
 import type {
   CourseId,
@@ -73,7 +73,7 @@ export function useCourseHub() {
   const [activeCourseId, setActiveCourseId] = useDebouncedLocalStorage<CourseId>(
     COURSE_HUB_STORAGE_KEYS.activeCourseId,
     'rust',
-    { delayMs: 80, parse: parseStoredCourseId }
+    { delayMs: 150, parse: parseStoredCourseId }
   );
 
   const [mathProgressByCourse, setMathProgressByCourse] = useState<

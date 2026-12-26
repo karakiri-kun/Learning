@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Activity, BookOpenCheck, Shield, Sliders, X } from 'lucide-react';
-import { COURSE_CATALOG } from '../../data/courseCatalog';
+import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { handleTablistKeyDown } from '../../utils/tablistKeyboard';
 import type { GovernanceConsoleTab } from '../../hooks/useGovernanceRuntime';

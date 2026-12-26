@@ -6,7 +6,7 @@ import type {
   PlannerState,
   PredictQuestion,
 } from '../types/workbench.ts';
-import { isValidCourseId } from '../data/courseCatalog.ts';
+import { isValidCourseId } from '../data/courseSummaryCatalog.ts';
 import type { CampFrontierProgress } from './mastery/camp/campTypes.ts';
 import { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
 import {

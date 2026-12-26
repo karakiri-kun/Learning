@@ -12,7 +12,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
-import { CATALOG_MATH_COURSE_IDS, getCourseById } from '../../data/courseCatalog';
+import { CATALOG_MATH_COURSE_IDS, getCourseById } from '../../data/courseSummaryCatalog';
 import type { MathCourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsDeck, FsrsReviewQueueItem } from '../../types/fsrs';
 import { readStoredRecentAttempts } from '../../utils/cloudSyncLocalStore';

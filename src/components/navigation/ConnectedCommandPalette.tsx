@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useState } from 'react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useShellState } from '../../context/WorkbenchContext';
-import { isCatalogMathCourseId } from '../../data/courseCatalog';
+import { isCatalogMathCourseId } from '../../data/courseSummaryCatalog';
 import type { CourseId } from '../../types/course';
 import type { CommandPaletteItem } from '../../utils/commandPaletteIndex';
 import { toggleUiLanguage } from '../../utils/i18n';

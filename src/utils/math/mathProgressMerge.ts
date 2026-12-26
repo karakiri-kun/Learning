@@ -12,7 +12,7 @@ import {
   MICROPROCESSOR_MODULE_IDS,
   PROBABILITY_MODULE_IDS,
   SIGNALS_MODULE_IDS,
-} from '../../data/courseCatalog.ts';
+} from '../../data/courseSummaryCatalog.ts';
 
 export type MathProgressBundleKey =
   | 'probability'

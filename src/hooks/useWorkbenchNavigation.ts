@@ -5,7 +5,7 @@ import {
   PLACEHOLDER_LESSON_SPECS,
 } from '../data/lessonMetaIndex';
 import { SKILL_FOCUS_META } from '../data/mastery/metadata';
-import { evaluateLessonMicroSkills, getMicroSkillById } from '../data/microSkillGraph';
+import { evaluateLessonMicroSkills, getMicroSkillById } from '../data/rustKcIndex';
 import type { LeftPaneTab } from '../components/LessonPane';
 import { buildCumulativeLessonRange } from '../utils/mastery/masteryGate';
 import { reconcileDrillConfigForLessons } from '../utils/mastery/predictFilters';

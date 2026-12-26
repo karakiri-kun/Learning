@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Flame, TrendingDown } from 'lucide-react';
-import { COURSE_CATALOG } from '../../data/courseCatalog';
+import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import { useLanguage } from '../../hooks/useLanguage';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeck, FsrsRating, FsrsReviewQueueItem } from '../../types/fsrs';
