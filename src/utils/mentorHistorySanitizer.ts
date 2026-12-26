@@ -7,7 +7,11 @@ import { DIFFICULTY_META, SKILL_FOCUS_META } from '../data/mastery/metadata.ts';
 import { formatRustCode } from './rustFormatter.ts';
 import { detectForbiddenRustConcepts, hasBalancedRustDelimiters } from './specGuard.ts';
 import type { DrillDifficulty, DrillSkillFocus } from '../types/workbench.ts';
-import type { MentorAction, MentorMessage } from './mentor/mentorSnapshot.ts';
+import type {
+  MentorAction,
+  MentorImageAttachmentMeta,
+  MentorMessage,
+} from './mentor/mentorSnapshot.ts';
 
 const VALID_SKILL_KEYS = new Set<string>(Object.keys(SKILL_FOCUS_META));
 const VALID_DIFFICULTIES = new Set<DrillDifficulty>(
@@ -165,6 +169,49 @@ export function normalizeMentorCitations(raw: unknown): string[] {
   return normalized.slice(0, 4);
 }
 
+function sanitizeAttachmentMeta(raw: unknown): MentorImageAttachmentMeta | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const rawLabel = typeof obj.label === 'string' ? obj.label.trim() : '';
+  if (!rawLabel || rawLabel.startsWith('data:image/')) return undefined;
+  const label = rawLabel.slice(0, 80);
+  const width =
+    typeof obj.width === 'number' && Number.isFinite(obj.width) && obj.width > 0
+      ? Math.round(obj.width)
+      : undefined;
+  const height =
+    typeof obj.height === 'number' && Number.isFinite(obj.height) && obj.height > 0
+      ? Math.round(obj.height)
+      : undefined;
+  const byteSize =
+    typeof obj.byteSize === 'number' && Number.isFinite(obj.byteSize) && obj.byteSize > 0
+      ? Math.round(obj.byteSize)
+      : undefined;
+  return {
+    label,
+    ...(width !== undefined ? { width } : {}),
+    ...(height !== undefined ? { height } : {}),
+    ...(byteSize !== undefined ? { byteSize } : {}),
+  };
+}
+
+/**
+ * Strips session-only base64 image data URLs before persisting mentor history
+ * to localStorage so storage quota is never exhausted.
+ */
+export function stripTransientMentorAttachments(
+  messages: readonly MentorMessage[]
+): MentorMessage[] {
+  return messages.map((msg) => {
+    const cleanAttachment = sanitizeAttachmentMeta(msg.attachment);
+    if (!msg.transientImageDataUrl && msg.attachment === cleanAttachment) {
+      return msg;
+    }
+    const { transientImageDataUrl: _stripped, attachment: _rawAtt, ...rest } = msg;
+    return cleanAttachment ? { ...rest, attachment: cleanAttachment } : rest;
+  });
+}
+
 export function sanitizeStoredMentorMessages(
   raw: unknown,
   maxMessages = 30
@@ -191,7 +238,14 @@ export function sanitizeStoredMentorMessages(
         : Date.now();
 
     if (role === 'user') {
-      sanitized.push({ id, role: 'user', content, createdAt });
+      const attachment = sanitizeAttachmentMeta(obj.attachment);
+      sanitized.push({
+        id,
+        role: 'user',
+        content,
+        ...(attachment ? { attachment } : {}),
+        createdAt,
+      });
       continue;
     }
 

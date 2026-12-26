@@ -115,9 +115,31 @@ export async function testLocalLlmConnection(
   }
 }
 
+export type LocalChatContentPart =
+  | { readonly type: 'text'; readonly text: string }
+  | { readonly type: 'image_url'; readonly image_url: { readonly url: string } };
+
 export interface LocalChatMessage {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  content: string | readonly LocalChatContentPart[];
+}
+
+function hasImageContentParts(messages: readonly LocalChatMessage[]): boolean {
+  return messages.some(
+    (msg) =>
+      Array.isArray(msg.content) &&
+      msg.content.some((part) => part.type === 'image_url')
+  );
+}
+
+function isLocalhostBaseUrl(baseUrl: string): boolean {
+  try {
+    const parsed = new URL(baseUrl);
+    const host = parsed.hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+  } catch {
+    return false;
+  }
 }
 
 const LOCAL_LLM_CONNECT_TIMEOUT_MS = 3_000;
@@ -171,6 +193,12 @@ export async function streamLocalLlmChat(params: {
     onThinking,
   } = params;
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  if (hasImageContentParts(messages) && !isLocalhostBaseUrl(config.baseUrl)) {
+    return {
+      ok: false,
+      error: 'Image attachments are restricted to localhost LLM endpoints for privacy.',
+    };
+  }
   const linked = createLinkedTimeoutSignal(connectTimeoutMs, signal);
   const thinkingOff = config.thinkingMode === 'off';
 
@@ -232,6 +260,12 @@ export async function requestLocalLlmJson<T>(params: {
 }): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   const { config, messages, signal, timeoutMs = LOCAL_LLM_JSON_TIMEOUT_MS } = params;
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  if (hasImageContentParts(messages) && !isLocalhostBaseUrl(config.baseUrl)) {
+    return {
+      ok: false,
+      error: 'Image attachments are restricted to localhost LLM endpoints for privacy.',
+    };
+  }
   const linked = createLinkedTimeoutSignal(timeoutMs, signal);
   try {
     const res = await fetch(endpoint, {
