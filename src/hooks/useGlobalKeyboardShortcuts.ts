@@ -5,6 +5,7 @@ export const GLOBAL_CHORD_TIMEOUT_MS = 900;
 export type GlobalChordActionId =
   | 'go-home'
   | 'open-knowledge-graph'
+  | 'open-observatory'
   | 'open-planner'
   | 'toggle-mentor'
   | 'open-rules';
@@ -42,6 +43,7 @@ export const GLOBAL_SHORTCUT_GROUPS: readonly GlobalShortcutGroup[] = [
     shortcuts: [
       { id: 'nav-home', keys: ['G', 'H'], separator: 'then', label: 'Go Home', description: 'Return to the all-courses dashboard and daily study queue', binding: { type: 'chord', prefix: 'g', key: 'h', action: 'go-home' } },
       { id: 'nav-knowledge-graph', keys: ['G', 'K'], separator: 'then', label: 'Open Knowledge Graph', description: 'Inspect cross-course prerequisites, mastery, and conceptual bridges', binding: { type: 'chord', prefix: 'g', key: 'k', action: 'open-knowledge-graph' } },
+      { id: 'nav-observatory', keys: ['G', 'A'], separator: 'then', label: 'Open Mastery Observatory', description: 'Inspect 30-day activity heatmap, circadian peak accuracy, and exam readiness', binding: { type: 'chord', prefix: 'g', key: 'a', action: 'open-observatory' } },
       { id: 'nav-planner', keys: ['G', 'P'], separator: 'then', label: 'Open Study Planner', description: 'Open daily schedule blocks, focus timer, and study targets', binding: { type: 'chord', prefix: 'g', key: 'p', action: 'open-planner' } },
       { id: 'nav-mentor', keys: ['G', 'M'], separator: 'then', label: 'Toggle AI Mentor', description: 'Open or close the contextual AI Mentor drawer', binding: { type: 'chord', prefix: 'g', key: 'm', action: 'toggle-mentor' } },
       { id: 'nav-preferences', keys: ['G', ','], separator: 'then', label: 'Open Preferences', description: 'Open Settings, progress backup, curriculum rules, and release notes', binding: { type: 'chord', prefix: 'g', key: ',', action: 'open-rules' } },
@@ -107,6 +109,7 @@ export interface GlobalShortcutHandlers {
   onToggleShortcutsModal: () => void;
   onGoHome: () => void;
   onOpenKnowledgeGraph: () => void;
+  onOpenObservatory: () => void;
   onOpenPlanner: () => void;
   onToggleMentor: () => void;
   onOpenRules: () => void;
@@ -131,6 +134,7 @@ function invokeShortcutAction(
   else if (action === 'toggle-shortcuts-modal') handlers.onToggleShortcutsModal();
   else if (action === 'go-home') handlers.onGoHome();
   else if (action === 'open-knowledge-graph') handlers.onOpenKnowledgeGraph();
+  else if (action === 'open-observatory') handlers.onOpenObservatory();
   else if (action === 'open-planner') handlers.onOpenPlanner();
   else if (action === 'toggle-mentor') handlers.onToggleMentor();
   else if (action === 'open-rules') handlers.onOpenRules();

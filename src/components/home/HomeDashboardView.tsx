@@ -28,6 +28,7 @@ const ReviewQueueDrawer = lazy(() => import('../retention/ReviewQueueDrawer').th
 const SurgicalDrillModal = lazy(() => import('../retention/SurgicalDrillModal').then((m) => ({ default: m.SurgicalDrillModal })));
 const KnowledgeGraphModal = lazy(() => import('../navigation/KnowledgeGraphModal').then((m) => ({ default: m.KnowledgeGraphModal })));
 const MethodDiscriminationModal = lazy(() => import('../mastery/MethodDiscriminationModal'));
+const MasteryObservatoryModal = lazy(() => import('../diagnostics/MasteryObservatoryModal'));
 
 interface HomeDashboardViewProps {
   rustCompletedCount: number;
@@ -91,6 +92,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const [surgicalItems, setSurgicalItems] = useState<SurgicalDrillItem[] | null>(null);
   const [graphOpen, setGraphOpen] = useState(false);
   const [methodDrillOpen, setMethodDrillOpen] = useState(false);
+  const [observatoryOpen, setObservatoryOpen] = useState(false);
   const [lastSession, setLastSession] = useState<LastActiveSessionCheckpoint | null>(() =>
     loadLastActiveSession()
   );
@@ -393,6 +395,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenPlanner={onOpenPlanner}
           onOpenKnowledgeGraph={() => setGraphOpen(true)}
           onOpenMethodDrill={() => setMethodDrillOpen(true)}
+          onOpenObservatory={() => setObservatoryOpen(true)}
         />
         </div>
 
@@ -478,6 +481,11 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         {methodDrillOpen && (
           <Suspense fallback={null}>
             <MethodDiscriminationModal isOpen onClose={() => setMethodDrillOpen(false)} />
+          </Suspense>
+        )}
+        {observatoryOpen && (
+          <Suspense fallback={null}>
+            <MasteryObservatoryModal isOpen onClose={() => setObservatoryOpen(false)} completedLessons={completedLessons} mathProgressByCourse={mathProgressByCourse} onOpenCourse={(id) => { setObservatoryOpen(false); onOpenCourse(id); }} />
           </Suspense>
         )}
       </div>

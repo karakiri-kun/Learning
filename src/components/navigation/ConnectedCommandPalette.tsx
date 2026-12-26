@@ -26,6 +26,9 @@ const KeyboardShortcutsModal = lazy(() =>
 const MethodDiscriminationModal = lazy(() =>
   import('../mastery/MethodDiscriminationModal')
 );
+const MasteryObservatoryModal = lazy(() =>
+  import('../diagnostics/MasteryObservatoryModal')
+);
 
 export interface ConnectedCommandPaletteProps {
   onGoHome: () => void;
@@ -51,6 +54,7 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isMethodDrillOpen, setIsMethodDrillOpen] = useState(false);
+  const [isObservatoryOpen, setIsObservatoryOpen] = useState(false);
 
   const handleTogglePalette = useCallback(() => {
     setIsOpen((prev) => !prev);
@@ -64,11 +68,16 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
     setIsGraphOpen(true);
   }, []);
 
+  const handleOpenObservatory = useCallback(() => {
+    setIsObservatoryOpen(true);
+  }, []);
+
   useGlobalKeyboardShortcuts({
     onToggleCommandPalette: handleTogglePalette,
     onToggleShortcutsModal: handleToggleShortcuts,
     onGoHome,
     onOpenKnowledgeGraph: handleOpenGraph,
+    onOpenObservatory: handleOpenObservatory,
     onOpenPlanner: openPlannerDrawer,
     onToggleMentor: handleToggleMentor,
     onOpenRules: handleOpenRulesModal,
@@ -115,6 +124,9 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           case 'open-knowledge-graph':
             setIsGraphOpen(true);
             return;
+          case 'open-observatory':
+            setIsObservatoryOpen(true);
+            return;
           case 'open-method-discrimination':
             setIsMethodDrillOpen(true);
             return;
@@ -159,7 +171,7 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
     [onGuardedSelectMathModule, onLaunchRustLesson, onOpenCourse]
   );
 
-  if (!isOpen && !isGraphOpen && !isShortcutsOpen && !isMethodDrillOpen) return null;
+  if (!isOpen && !isGraphOpen && !isShortcutsOpen && !isMethodDrillOpen && !isObservatoryOpen) return null;
 
   return (
     <>
@@ -196,6 +208,20 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           <MethodDiscriminationModal
             isOpen={isMethodDrillOpen}
             onClose={() => setIsMethodDrillOpen(false)}
+          />
+        </Suspense>
+      )}
+      {isObservatoryOpen && (
+        <Suspense fallback={null}>
+          <MasteryObservatoryModal
+            isOpen={isObservatoryOpen}
+            onClose={() => setIsObservatoryOpen(false)}
+            completedLessons={completedLessons}
+            mathProgressByCourse={mathProgressByCourse}
+            onOpenCourse={(courseId) => {
+              setIsObservatoryOpen(false);
+              onOpenCourse(courseId);
+            }}
           />
         </Suspense>
       )}
