@@ -122,6 +122,27 @@ export function validateMentorActions(rawActions: unknown): MentorAction[] {
         codeTitle,
         ...(compilerVerified ? { compilerVerified: true } : {}),
       });
+    } else if (kind === 'schedule-review-block') {
+      const courseId =
+        typeof obj.courseId === 'string' && obj.courseId.trim().length > 0
+          ? obj.courseId.trim().slice(0, 40)
+          : 'rust';
+      const topicTitle =
+        typeof obj.topicTitle === 'string' && obj.topicTitle.trim().length > 0
+          ? obj.topicTitle.trim().slice(0, 80)
+          : 'Focused Review';
+      const rawMinutes = Number(obj.minutes);
+      const minutes = Number.isFinite(rawMinutes)
+        ? Math.min(120, Math.max(5, Math.round(rawMinutes)))
+        : 25;
+      valid.push({
+        kind: 'schedule-review-block',
+        label,
+        reason,
+        courseId,
+        topicTitle,
+        minutes,
+      });
     }
 
     if (valid.length >= 3) break;
@@ -254,6 +275,13 @@ export function sanitizeStoredMentorMessages(
         ? obj.title.trim().slice(0, 90)
         : 'Mastery Guidance';
     const specCitations = normalizeMentorCitations(obj.specCitations);
+    const toolBadges = Array.isArray(obj.toolBadges)
+      ? obj.toolBadges
+          .filter((b): b is string => typeof b === 'string')
+          .map((b) => b.trim().slice(0, 48))
+          .filter((b) => b.length >= 2)
+          .slice(0, 4)
+      : [];
     const actions = Array.isArray(obj.actions) ? validateMentorActions(obj.actions) : [];
     const followUpPrompts = Array.isArray(obj.followUpPrompts)
       ? obj.followUpPrompts
@@ -269,6 +297,7 @@ export function sanitizeStoredMentorMessages(
       title,
       content,
       ...(specCitations.length > 0 ? { specCitations } : {}),
+      ...(toolBadges.length > 0 ? { toolBadges } : {}),
       ...(actions.length > 0 ? { actions } : {}),
       ...(followUpPrompts.length > 0 ? { followUpPrompts } : {}),
       ...(obj.fallback === true ? { fallback: true } : {}),

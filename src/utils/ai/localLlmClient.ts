@@ -119,10 +119,35 @@ export type LocalChatContentPart =
   | { readonly type: 'text'; readonly text: string }
   | { readonly type: 'image_url'; readonly image_url: { readonly url: string } };
 
-export interface LocalChatMessage {
-  role: 'system' | 'user' | 'assistant';
-  content: string | readonly LocalChatContentPart[];
+export interface LocalToolDefinition {
+  readonly type: 'function';
+  readonly function: { readonly name: string; readonly description: string; readonly parameters: Record<string, unknown> };
 }
+
+export interface LocalToolCall {
+  readonly id: string;
+  readonly type?: 'function';
+  readonly function: { readonly name: string; readonly arguments: string };
+}
+
+export interface LocalLlmToolTrace {
+  readonly name: string;
+  readonly args: Record<string, unknown>;
+  readonly result: unknown;
+}
+
+export type LocalChatMessage =
+  | {
+      role: 'system' | 'user' | 'assistant';
+      content: string | readonly LocalChatContentPart[];
+      tool_calls?: readonly LocalToolCall[];
+    }
+  | {
+      role: 'tool';
+      tool_call_id: string;
+      name?: string;
+      content: string;
+    };
 
 function hasImageContentParts(messages: readonly LocalChatMessage[]): boolean {
   return messages.some(
@@ -297,4 +322,125 @@ export async function requestLocalLlmJson<T>(params: {
   } finally {
     linked.cleanup();
   }
+}
+
+function parseToolArguments(raw: string | Record<string, unknown> | undefined): Record<string, unknown> {
+  if (!raw) return {};
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  if (typeof raw !== 'string') return {};
+  try {
+    const p = JSON.parse(raw) as unknown;
+    return p && typeof p === 'object' && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+interface ToolCompletionChoice {
+  message?: {
+    content?: string | null;
+    tool_calls?: Array<{ id?: string; type?: 'function'; function?: { name?: string; arguments?: string | Record<string, unknown> } }>;
+  };
+}
+
+/**
+ * Bounded OpenAI-compatible tool-calling helper (max 2 tool rounds).
+ * Signals `fallbackToStream: true` when the server returns HTTP 400 for `tools`.
+ */
+export async function requestLocalLlmWithTools(params: {
+  config: LocalAiConfig;
+  messages: readonly LocalChatMessage[];
+  tools: readonly LocalToolDefinition[];
+  executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+  maxRounds?: number;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  onToolStart?: (toolName: string) => void;
+}): Promise<
+  | { ok: true; text: string; toolTraces: LocalLlmToolTrace[] }
+  | { ok: false; error: string; fallbackToStream?: boolean }
+> {
+  const { config, messages, tools, executeTool, signal, timeoutMs = LOCAL_LLM_JSON_TIMEOUT_MS, onToolStart } = params;
+  const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  if (hasImageContentParts(messages) && !isLocalhostBaseUrl(config.baseUrl)) {
+    return { ok: false, error: 'Image attachments are restricted to localhost LLM endpoints for privacy.' };
+  }
+
+  const maxToolRounds = Math.min(2, Math.max(1, Math.floor(params.maxRounds ?? 2)));
+  const thinkingOff = config.thinkingMode === 'off';
+  const convo: LocalChatMessage[] = [...messages];
+  const toolTraces: LocalLlmToolTrace[] = [];
+
+  for (let round = 0; round <= maxToolRounds; round += 1) {
+    const allowTools = round < maxToolRounds && tools.length > 0;
+    const linked = createLinkedTimeoutSignal(timeoutMs, signal);
+    let json: { choices?: ToolCompletionChoice[] };
+
+    try {
+      const payload: Record<string, unknown> = {
+        model: config.model,
+        stream: false,
+        temperature: 0.3,
+        max_tokens: thinkingOff ? 800 : 1536,
+        reasoning_effort: thinkingOff ? 'low' : 'medium',
+        messages: convo,
+        ...(allowTools ? { tools, tool_choice: 'auto' } : {}),
+      };
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: linked.signal,
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        if (res.status === 400 && toolTraces.length === 0) {
+          return { ok: false, error: 'Local model does not support tool calling (HTTP 400).', fallbackToStream: true };
+        }
+        return { ok: false, error: `Local model returned HTTP ${res.status}` };
+      }
+      json = (await res.json()) as { choices?: ToolCompletionChoice[] };
+    } catch (err) {
+      if (linked.didTimeout()) return { ok: false, error: 'Local LLM tool request timed out.' };
+      if (err instanceof Error && err.name === 'AbortError') throw err;
+      return { ok: false, error: err instanceof Error ? err.message : 'Local LLM tool request failed.' };
+    } finally {
+      linked.cleanup();
+    }
+
+    const msg = json.choices?.[0]?.message;
+    const validCalls: LocalToolCall[] = (Array.isArray(msg?.tool_calls) ? msg.tool_calls : [])
+      .filter((c) => typeof c?.function?.name === 'string' && c.function.name.trim().length > 0)
+      .slice(0, 3)
+      .map((c, idx) => ({
+        id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : `call_${round}_${idx}`,
+        type: 'function',
+        function: {
+          name: c.function!.name!.trim(),
+          arguments: typeof c.function!.arguments === 'string' ? c.function!.arguments : JSON.stringify(c.function!.arguments ?? {}),
+        },
+      }));
+
+    if (validCalls.length === 0 || !allowTools) {
+      const finalText = stripThinkingTags(msg?.content ?? '').trim();
+      if (!finalText) return { ok: false, error: 'Local model returned an empty response.', fallbackToStream: toolTraces.length === 0 };
+      return { ok: true, text: finalText, toolTraces };
+    }
+
+    convo.push({ role: 'assistant', content: typeof msg?.content === 'string' ? msg.content : '', tool_calls: validCalls });
+
+    for (const call of validCalls) {
+      const parsedArgs = parseToolArguments(call.function.arguments);
+      onToolStart?.(call.function.name);
+      let result: unknown;
+      try {
+        result = await executeTool(call.function.name, parsedArgs);
+      } catch (toolErr) {
+        result = { ok: false, error: toolErr instanceof Error ? toolErr.message : 'Tool execution failed.' };
+      }
+      toolTraces.push({ name: call.function.name, args: parsedArgs, result });
+      convo.push({ role: 'tool', tool_call_id: call.id, name: call.function.name, content: JSON.stringify(result) });
+    }
+  }
+
+  return { ok: false, error: 'Local LLM exceeded maximum tool rounds.' };
 }

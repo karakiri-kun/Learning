@@ -1,6 +1,7 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
+  Brain,
   Compass,
   Image as ImageIcon,
   Loader2,
@@ -15,9 +16,12 @@ import { useMentorDrawerState, useMentorStream } from '../../context/WorkbenchCo
 import type { MentorImageAttachmentInput } from '../../hooks/useMasteryMentor';
 import type { LessonSpec, MiniTask } from '../../types/workbench';
 import { normalizeCourseScopedLessonCopy } from '../../utils/guideCalmCopy';
-import { buildMentorQuickPrompts, type MentorAction } from '../../utils/mentorEngine';
+import { buildMentorQuickPrompts, type MentorAction, type MentorMessage } from '../../utils/mentorEngine';
 import { GuideChatMessageText } from './GuideChatMessageText';
 import { GuidePromptComposer } from './GuidePromptComposer';
+import { MentorMessageCard } from './MentorMessageCard';
+
+const MentorMemoryPanel = lazy(() => import('./MentorMemoryPanel'));
 
 export interface GuideChatQuickPrompt {
   label: string;
@@ -79,8 +83,28 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   const { mentorStreamingText: streamingText, mentorStatusText: statusText } = useMentorStream();
   const [input, setInput] = useState<string>('');
   const [executedActionKey, setExecutedActionKey] = useState<string | null>(null);
+  const [showMemories, setShowMemories] = useState<boolean>(false);
+  const [memoryRefreshSeq, setMemoryRefreshSeq] = useState<number>(0);
+  const [savedMemoryMsgIds, setSavedMemoryMsgIds] = useState<Record<string, boolean>>({});
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastHandledSeqRef = useRef<number>(0);
+
+  const handleRememberInsight = useCallback(
+    async (msg: MentorMessage) => {
+      const memMod = await import('../../utils/mentor/mentorMemoryStore');
+      const distilled = memMod.distillMentorInsight(msg.content);
+      if (distilled.length < 4) return;
+      const saved = memMod.saveMentorMemory({
+        courseId: activeCourseId || 'rust',
+        topicTag: lesson?.title?.slice(0, 32) || courseTitle?.slice(0, 32) || activeCourseId || 'general',
+        summary: distilled,
+      });
+      setSavedMemoryMsgIds((prev) => ({ ...prev, [msg.id]: true }));
+      setMemoryRefreshSeq((n) => n + 1);
+      void memMod.saveCloudMentorMemory(saved).catch(() => {});
+    },
+    [activeCourseId, courseTitle, lesson?.title]
+  );
 
   const dispatchMessage = (
     rawText: string,
@@ -178,6 +202,19 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
       ? `Ask your Guide about Step ${activeStep.stepNumber} ("${activeStep.title}") or paste a question...`
       : 'Ask your Guide for a walkthrough, a hint, or an edge-case challenge...');
 
+  const memoriesToggleBtn = (compactBtn: boolean) => (
+    <button
+      type="button"
+      onClick={() => setShowMemories((prev) => !prev)}
+      aria-expanded={showMemories}
+      aria-label="Toggle Mentor Memories"
+      className={`px-2 ${compactBtn ? 'py-0.5 rounded' : 'py-1 rounded-[4px]'} text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors`}
+    >
+      <Brain className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
+      <span>Memories</span>
+    </button>
+  );
+
   return (
     <section
       aria-label={courseTitle ? `Talk with Your Guide about ${courseTitle}` : 'Talk with Your Rust Guide'}
@@ -204,6 +241,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
             </h2>
           </div>
           <div className="flex items-center gap-1 shrink-0">
+            {memoriesToggleBtn(false)}
             {messages.length > 0 && (
               <button
                 type="button"
@@ -240,18 +278,30 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               : 'p-3.5 space-y-3'
         }
       >
-        {hideHeader && messages.length > 0 && (
-          <div className="flex justify-end shrink-0 -mb-1">
-            <button
-              type="button"
-              onClick={onClearHistory}
-              aria-label="Clear guide conversation"
-              className="px-2 py-0.5 text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] rounded inline-flex items-center gap-1 transition-colors"
-            >
-              <Trash2 className="w-3 h-3" aria-hidden="true" />
-              <span>Clear chat</span>
-            </button>
+        {hideHeader && (
+          <div className="flex items-center justify-end gap-1.5 shrink-0 -mb-1">
+            {memoriesToggleBtn(true)}
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearHistory}
+                aria-label="Clear guide conversation"
+                className="px-2 py-0.5 text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] rounded inline-flex items-center gap-1 transition-colors"
+              >
+                <Trash2 className="w-3 h-3" aria-hidden="true" />
+                <span>Clear chat</span>
+              </button>
+            )}
           </div>
+        )}
+        {showMemories && (
+          <Suspense fallback={null}>
+            <MentorMemoryPanel
+              activeCourseId={activeCourseId}
+              refreshSeq={memoryRefreshSeq}
+              onClose={() => setShowMemories(false)}
+            />
+          </Suspense>
         )}
         {/* Proactive Mastery Signal Nudge (code-lab tracks) */}
         {!courseContextPrefix && nudge && messages.length === 0 && (
@@ -358,68 +408,18 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                   </div>
                 </div>
               ) : (
-                <article
+                <MentorMessageCard
                   key={msg.id}
-                  className="p-3 rounded-md bg-surface-canvas border border-subtle space-y-2 min-w-0"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-xs font-semibold text-ink-primary">
-                      {msg.title || 'Your Guide'}
-                    </h3>
-                    {msg.specCitations && msg.specCitations.length > 0 && (
-                      <span className="text-[11px] font-mono text-[var(--course-accent)]">
-                        {msg.specCitations.join(' · ')}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="text-xs text-ink-secondary leading-relaxed space-y-1.5">
-                    {msg.content.split(/\n{2,}/).map((para, idx) => (
-                      <p key={idx}>
-                        <GuideChatMessageText text={para} />
-                      </p>
-                    ))}
-                  </div>
-
-                  {msg.actions && msg.actions.length > 0 && (
-                    <div className="pt-1.5 border-t border-subtle flex flex-wrap gap-1.5">
-                      {msg.actions.map((action, idx) => {
-                        const actionKey = `${msg.id}-act-${idx}`;
-                        const wasTriggered = executedActionKey === actionKey;
-                        return (
-                          <button
-                            key={actionKey}
-                            type="button"
-                            onClick={() => handleTriggerAction(action, actionKey)}
-                            className="px-2.5 py-1.5 rounded-[4px] bg-surface-interactive hover:bg-white/[0.08] border border-strong hover:border-[var(--course-accent)]/60 text-xs font-medium text-ink-primary inline-flex items-center gap-1.5 transition-colors"
-                          >
-                            <span>{wasTriggered ? `${action.label} · Loaded` : action.label}</span>
-                            <ArrowUpRight
-                              className="w-3 h-3 text-[var(--course-accent)]"
-                              aria-hidden="true"
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {msg.followUpPrompts && msg.followUpPrompts.length > 0 && (
-                    <div className="pt-1.5 flex flex-wrap gap-1.5">
-                      {msg.followUpPrompts.map((prompt) => (
-                        <button
-                          key={prompt}
-                          type="button"
-                          disabled={isLoading}
-                          onClick={() => dispatchMessage(prompt)}
-                          className="px-2 py-1 text-[11px] text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-subtle rounded-[4px] transition-colors"
-                        >
-                          {prompt}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </article>
+                  msg={msg}
+                  isLoading={isLoading}
+                  executedActionKey={executedActionKey}
+                  isSavedMemory={Boolean(savedMemoryMsgIds[msg.id])}
+                  onTriggerAction={handleTriggerAction}
+                  onDispatchFollowUp={(prompt) => dispatchMessage(prompt)}
+                  onRememberInsight={(m) => {
+                    void handleRememberInsight(m);
+                  }}
+                />
               )
             )}
           </div>
