@@ -1,5 +1,5 @@
-import { memo, useMemo } from 'react';
-import { AlertCircle, CheckCircle2, Circle, Loader2 } from 'lucide-react';
+import { lazy, memo, Suspense, useMemo, useState } from 'react';
+import { AlertCircle, CheckCircle2, Circle, Layers, Loader2 } from 'lucide-react';
 import { getQuickErrorCard } from '../data/rustcQuickCards';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
 import { resolveDrillSkillFocus } from '../utils/masteryEngine';
@@ -17,6 +17,7 @@ import type {
 
 interface CompilerOutputViewProps {
   lessonId?: number;
+  code?: string;
   rustRuntime?: RustRuntimeInfo;
   isRunningRust: boolean;
   runSeq?: number;
@@ -42,8 +43,15 @@ interface CompilerOutputViewProps {
   onJumpToLine: (line: number) => void;
 }
 
+const LazyRustTraceInspectorPanel = lazy(() =>
+  import('./code/RustTraceInspectorPanel').then((m) => ({
+    default: m.RustTraceInspectorPanel,
+  }))
+);
+
 export const CompilerOutputView = memo(function CompilerOutputView({
   lessonId,
+  code,
   rustRuntime = { rustEdition: '2021', executionBackend: 'rust-playground' },
   isRunningRust,
   runSeq = 0,
@@ -96,6 +104,46 @@ export const CompilerOutputView = memo(function CompilerOutputView({
   };
 
   const isCheckingDrill = isTutorLoading && tutorLoadingMode === 'check-code';
+  const [isTraceOpen, setIsTraceOpen] = useState(false);
+  const hasTraceableCode = Boolean(code && code.trim().length > 0);
+
+  const traceToggleButton = hasTraceableCode ? (
+    <button
+      type="button"
+      data-testid="rust-trace-toggle-btn"
+      aria-pressed={isTraceOpen}
+      onClick={() => setIsTraceOpen((open) => !open)}
+      className={`tactile-surface min-h-7 px-2.5 py-1 text-xs font-medium rounded border inline-flex items-center gap-1.5 whitespace-nowrap ${
+        isTraceOpen
+          ? 'text-tone-info bg-tone-info/15 border-tone-info/40'
+          : 'text-ink-secondary hover:text-ink-primary bg-surface-interactive hover:bg-surface-overlay border-strong'
+      }`}
+    >
+      <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span>Step Trace</span>
+    </button>
+  ) : null;
+
+  const tracePanelNode =
+    isTraceOpen && hasTraceableCode ? (
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            className="p-3 rounded-md bg-surface-elevated border border-subtle text-xs text-ink-muted flex items-center gap-2"
+          >
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-tone-info" aria-hidden="true" />
+            <span>Loading Step Trace inspector...</span>
+          </div>
+        }
+      >
+        <LazyRustTraceInspectorPanel
+          code={code!}
+          onJumpToLine={onJumpToLine}
+          onClose={() => setIsTraceOpen(false)}
+        />
+      </Suspense>
+    ) : null;
   const activeDrillSkillLabel = useMemo(() => {
     if (!activeDrill) return null;
     const skill = resolveDrillSkillFocus(activeDrill);
@@ -140,52 +188,61 @@ export const CompilerOutputView = memo(function CompilerOutputView({
 
       {/* Empty / Ready State */}
       {!isRunningRust && !isCheckingDrill && !executeResult && (
-        <div className="p-5 rounded-md bg-[var(--surface-editor)] border border-strong space-y-2.5">
-          {activeDrill ? (
-            <>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs text-[var(--course-accent)]">
-                  {activeDrill.mode === 'fix-bug' ? 'Active Bug Drill' : 'Active Scratch Drill'}
-                  {activeDrill.verificationHarness ? ' · rustc assertions' : ''}
-                </span>
-                <span className="text-sm font-semibold text-ink-primary">{activeDrill.title}</span>
-              </div>
-              <p className="text-[13px] leading-relaxed text-ink-muted">
-                Click <strong className="text-ink-primary font-medium">Run with rustc</strong> (or
-                press <code className="font-mono text-xs text-ink-secondary">Ctrl+Enter</code>) to
-                compile and automatically grade your solution against the drill spec—passing counts
-                as coding proof for{' '}
-                <strong className="text-emerald-300 font-medium">
-                  {activeDrillSkillLabel ?? 'Mastery'}
-                </strong>
-                .
-              </p>
-              {activeDrill.requirements && activeDrill.requirements.length > 0 && (
-                <ul className="pt-2 border-t border-subtle space-y-1 text-xs text-ink-secondary">
-                  {activeDrill.requirements.map((req, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <Circle
-                        className="w-3 h-3 text-ink-muted shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <span>{req}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          ) : (
-            <>
-              <h2 className="text-sm font-semibold text-ink-primary">Ready to compile with rustc</h2>
-              <p className="text-[13px] leading-relaxed text-ink-muted">
-                Click <strong className="text-ink-primary font-medium">Run with rustc</strong> (or
-                press <code className="font-mono text-xs text-ink-secondary">Ctrl+Enter</code>) to
-                compile your code on the real Rust compiler and inspect{' '}
-                <code className="font-mono text-xs text-ink-secondary">stdout</code> and{' '}
-                <code className="font-mono text-xs text-ink-secondary">stderr</code>.
-              </p>
-            </>
-          )}
+        <div className="space-y-3">
+          <div className="p-5 rounded-md bg-[var(--surface-editor)] border border-strong space-y-2.5">
+            {activeDrill ? (
+              <>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-xs text-[var(--course-accent)]">
+                      {activeDrill.mode === 'fix-bug' ? 'Active Bug Drill' : 'Active Scratch Drill'}
+                      {activeDrill.verificationHarness ? ' · rustc assertions' : ''}
+                    </span>
+                    <span className="text-sm font-semibold text-ink-primary">{activeDrill.title}</span>
+                  </div>
+                  {traceToggleButton}
+                </div>
+                <p className="text-[13px] leading-relaxed text-ink-muted">
+                  Click <strong className="text-ink-primary font-medium">Run with rustc</strong> (or
+                  press <code className="font-mono text-xs text-ink-secondary">Ctrl+Enter</code>) to
+                  compile and automatically grade your solution against the drill spec—passing counts
+                  as coding proof for{' '}
+                  <strong className="text-emerald-300 font-medium">
+                    {activeDrillSkillLabel ?? 'Mastery'}
+                  </strong>
+                  .
+                </p>
+                {activeDrill.requirements && activeDrill.requirements.length > 0 && (
+                  <ul className="pt-2 border-t border-subtle space-y-1 text-xs text-ink-secondary">
+                    {activeDrill.requirements.map((req, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <Circle
+                          className="w-3 h-3 text-ink-muted shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{req}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 className="text-sm font-semibold text-ink-primary">Ready to compile with rustc</h2>
+                  {traceToggleButton}
+                </div>
+                <p className="text-[13px] leading-relaxed text-ink-muted">
+                  Click <strong className="text-ink-primary font-medium">Run with rustc</strong> (or
+                  press <code className="font-mono text-xs text-ink-secondary">Ctrl+Enter</code>) to
+                  compile your code on the real Rust compiler and inspect{' '}
+                  <code className="font-mono text-xs text-ink-secondary">stdout</code> and{' '}
+                  <code className="font-mono text-xs text-ink-secondary">stderr</code>.
+                </p>
+              </>
+            )}
+          </div>
+          {tracePanelNode}
         </div>
       )}
 
@@ -233,6 +290,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                   ? `${executeResult.durationMs} ms · cached`
                   : `${executeResult.durationMs} ms`}
               </span>
+              {traceToggleButton}
               <button
                 type="button"
                 onClick={handleAskWhyClick}
@@ -242,6 +300,8 @@ export const CompilerOutputView = memo(function CompilerOutputView({
               </button>
             </div>
           </div>
+
+          {tracePanelNode}
 
           <CompilerVerificationBanners
             lessonId={lessonId}
