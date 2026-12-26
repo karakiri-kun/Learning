@@ -56,6 +56,7 @@ const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: PROBLEM_DRAFTS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
   { key: LESSON_PROGRESS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
   { key: LAST_ACTIVE_SESSION_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  { key: 'rbw.lastAutoRestorePointDay.v1', backend: 'localStorage', category: 'progress', owner: 'restorePointDb' },
   { key: 'rbw.germanCustomPassages.v1', backend: 'localStorage', category: 'progress', owner: 'customPassageStore' },
   { key: 'rbw.mentorMemories.v1', backend: 'localStorage', category: 'progress', owner: 'mentorMemoryStore' },
 

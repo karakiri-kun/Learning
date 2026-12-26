@@ -1,7 +1,9 @@
-import { lazy, Suspense, useState, type ChangeEvent } from 'react';
-import { ChevronDown, ChevronRight, Copy, Download, FileText, Layers, Plane, Sparkles, Trash2, Upload } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState, type ChangeEvent } from 'react';
+import { ChevronDown, ChevronRight, Copy, Download, FileText, History, Layers, Plane, Sparkles, Trash2, Upload } from 'lucide-react';
+import type { WorkbenchProgressBackup } from '../../utils/progressBackup.ts';
 
 const OfflineCoursePacksPanel = lazy(() => import('./OfflineCoursePacksPanel.tsx'));
+const TimeTravelSnapshotsPanel = lazy(() => import('./TimeTravelSnapshotsPanel.tsx'));
 
 interface ProgressBackupTabProps {
   progressSummary: {
@@ -28,6 +30,9 @@ interface ProgressBackupTabProps {
   onProgressFileUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onApplyPastedProgress: () => void;
   onConfirmedResetProgress: () => void;
+  onExportProgress?: () => WorkbenchProgressBackup | Promise<WorkbenchProgressBackup>;
+  onRestoreBackupJson?: (rawJson: string) => void | Promise<void>;
+  snapshotRefreshToken?: number;
   onOpenWhatsNew?: () => void;
 }
 
@@ -45,9 +50,24 @@ export function ProgressBackupTab({
   onProgressFileUpload,
   onApplyPastedProgress,
   onConfirmedResetProgress,
+  onExportProgress,
+  onRestoreBackupJson,
+  snapshotRefreshToken = 0,
   onOpenWhatsNew,
 }: ProgressBackupTabProps) {
   const [offlinePacksOpen, setOfflinePacksOpen] = useState(false);
+  const [restorePointsOpen, setRestorePointsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!onExportProgress) return;
+    let cancelled = false;
+    void import('../../utils/storage/restorePointDb.ts')
+      .then((mod) => (cancelled ? null : mod.maybeCaptureDailyRestorePoint(onExportProgress)))
+      .catch(() => { /* best-effort daily snapshot */ });
+    return () => {
+      cancelled = true;
+    };
+  }, [onExportProgress]);
 
   return (
     <div className="space-y-4">
@@ -162,6 +182,52 @@ export function ProgressBackupTab({
           </label>
         </div>
       </div>
+
+      {/* Collapsible Time-Travel Restore Points & Backup Diff Inspector (lazy-loaded) */}
+      {onExportProgress && onRestoreBackupJson && (
+        <div className="rounded-md bg-surface-canvas border border-subtle overflow-hidden">
+          <button
+            type="button"
+            data-testid="toggle-time-travel-snapshots-btn"
+            aria-expanded={restorePointsOpen}
+            onClick={() => setRestorePointsOpen((prev) => !prev)}
+            className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-panel/60 transition-colors"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <History className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-ink-primary">
+                  Time-Travel Restore Points &amp; Diff Inspector
+                </div>
+                <div className="text-[11px] text-ink-muted truncate">
+                  Inspect automatic daily, pre-import, and pre-reset snapshots and roll back in one click.
+                </div>
+              </div>
+            </div>
+            {restorePointsOpen ? (
+              <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+            )}
+          </button>
+
+          {restorePointsOpen && (
+            <div className="px-4 pb-4 pt-1 border-t border-subtle">
+              <Suspense
+                fallback={
+                  <div className="py-3 text-xs text-ink-muted">Loading restore points…</div>
+                }
+              >
+                <TimeTravelSnapshotsPanel
+                  onExportProgress={onExportProgress}
+                  onRestoreBackupJson={onRestoreBackupJson}
+                  refreshToken={snapshotRefreshToken}
+                />
+              </Suspense>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Collapsible Airplane Mode Offline Course Packs (lazy-loaded) */}
       <div className="rounded-md bg-surface-canvas border border-subtle overflow-hidden">

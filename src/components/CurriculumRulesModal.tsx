@@ -74,6 +74,7 @@ export function CurriculumRulesModal({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmResetProgress, setConfirmResetProgress] = useState(false);
+  const [snapshotRefreshToken, setSnapshotRefreshToken] = useState(0);
   const dialogRef = useModalFocusTrap<HTMLDivElement>(isOpen, onClose);
 
   useEffect(() => {
@@ -107,25 +108,13 @@ export function CurriculumRulesModal({
   const handleSave = () => {
     if (activeTab === 'json') {
       const validated = validateCurriculumImport(importJsonText);
-      if (!validated.ok) {
-        setErrorMsg(validated.error);
-        return;
-      }
+      if (!validated.ok) return setErrorMsg(validated.error);
       onSave(validated.rules);
-      onClose();
-      return;
+      return onClose();
     }
-
     const draft = buildDraftRules();
-    if (draft.allowedSyntax.length === 0) {
-      setErrorMsg('Please keep at least one allowed syntax rule.');
-      return;
-    }
-    if (draft.forbiddenConcepts.length === 0) {
-      setErrorMsg('Please keep at least one forbidden concept rule.');
-      return;
-    }
-
+    if (draft.allowedSyntax.length === 0) return setErrorMsg('Please keep at least one allowed syntax rule.');
+    if (draft.forbiddenConcepts.length === 0) return setErrorMsg('Please keep at least one forbidden concept rule.');
     setErrorMsg(null);
     onSave(draft);
     onClose();
@@ -238,6 +227,17 @@ export function CurriculumRulesModal({
     }
   };
 
+  const captureSafetySnapshot = async (reason: 'pre-import' | 'pre-reset') => {
+    try {
+      const [{ captureRestorePoint }, currentBackup] = await Promise.all([
+        import('../utils/storage/restorePointDb'),
+        onExportProgress(),
+      ]);
+      await captureRestorePoint(reason, currentBackup);
+      setSnapshotRefreshToken((n) => n + 1);
+    } catch { /* best-effort safety snapshot; never block user action */ }
+  };
+
   const applyValidatedProgress = async (rawJson: string) => {
     const { validateProgressBackup } = await import('../utils/progressBackup');
     const validated = validateProgressBackup(rawJson);
@@ -246,18 +246,16 @@ export function CurriculumRulesModal({
       setStatusMsg(null);
       return;
     }
+    await captureSafetySnapshot('pre-import');
     onImportProgress(validated.data);
     setErrorMsg(null);
-    const migratedNote =
-      validated.data.upgradeReport && validated.data.upgradeReport.migratedLessonIds.length > 0
-        ? ` Legacy IEEE 754 progress was automatically shifted to Lessons ${validated.data.upgradeReport.migratedLessonIds.join(', ')}.`
-        : '';
+    const migratedNote = validated.data.upgradeReport?.migratedLessonIds.length
+      ? ` Legacy IEEE 754 progress was automatically shifted to Lessons ${validated.data.upgradeReport.migratedLessonIds.join(', ')}.`
+      : '';
     const plannerNote = validated.data.plannerState?.isConfigured
       ? ` Study Planner (${validated.data.plannerState.config.dailyMinutes}m/day) restored & reconciled.`
       : '';
-    setStatusMsg(
-      `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.${plannerNote}${migratedNote}`
-    );
+    setStatusMsg(`Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.${plannerNote}${migratedNote}`);
   };
 
   const handleProgressFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -286,7 +284,8 @@ export function CurriculumRulesModal({
     void applyValidatedProgress(progressJsonText);
   };
 
-  const handleConfirmedResetProgress = () => {
+  const handleConfirmedResetProgress = async () => {
+    await captureSafetySnapshot('pre-reset');
     onResetAllProgress();
     setConfirmResetProgress(false);
     setProgressJsonText('');
@@ -307,9 +306,7 @@ export function CurriculumRulesModal({
   ];
 
   const effectiveTab =
-    !isMaintainer && (activeTab === 'rules' || activeTab === 'notes' || activeTab === 'json')
-      ? 'progress'
-      : activeTab;
+    !isMaintainer && (activeTab === 'rules' || activeTab === 'notes' || activeTab === 'json') ? 'progress' : activeTab;
 
   return (
     <div
@@ -317,9 +314,7 @@ export function CurriculumRulesModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="curriculum-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
     >
       <div className="w-full max-w-3xl max-h-[88vh] bg-surface-panel border border-strong rounded-lg flex flex-col overflow-hidden shadow-2xl">
@@ -438,7 +433,10 @@ export function CurriculumRulesModal({
               onCopyProgressBackup={handleCopyProgressBackup}
               onProgressFileUpload={handleProgressFileUpload}
               onApplyPastedProgress={handleApplyPastedProgress}
-              onConfirmedResetProgress={handleConfirmedResetProgress}
+              onConfirmedResetProgress={() => { void handleConfirmedResetProgress(); }}
+              onExportProgress={onExportProgress}
+              onRestoreBackupJson={applyValidatedProgress}
+              snapshotRefreshToken={snapshotRefreshToken}
               onOpenWhatsNew={onOpenWhatsNew}
             />
           ) : (
