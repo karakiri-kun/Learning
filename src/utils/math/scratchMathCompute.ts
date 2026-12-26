@@ -4,6 +4,18 @@
  * IEEE-754 f32bits/fromf32bits, 2x2 & 3x3 vector/matrix helpers, and smart display.
  */
 
+import {
+  MATH_CONSTANTS,
+  SCIENTIFIC_BINARY_NAMES,
+  SCIENTIFIC_UNARY_NAMES,
+  evalScientificBinary,
+  evalScientificUnary,
+  formatSimpleRationalHint,
+  safeFactorial,
+} from './mathComputePrimitives.ts';
+
+export { formatSimpleRationalHint as approximateFraction };
+
 export interface TaggedValue {
   readonly kind: 'tagged'; readonly display: string; readonly copyValue: string;
   readonly hint?: string; readonly numValue?: number;
@@ -24,14 +36,12 @@ type Token =
 
 const MAX_EXPR_LEN = 320;
 const MAX_DEPTH = 48;
-const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E, tau: Math.PI * 2, inf: Infinity };
 const BITWISE_FNS = new Set(['band', 'bor', 'bxor', 'shl', 'shr', 'hex', 'bin']);
 const SPECIAL_FNS = new Set(['log', 'min', 'max', 'hex', 'bin', 'f32bits', 'dot', 'norm', 'det', 'trace']);
 
-function factorial(n: number): number {
-  if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('fact() requires an integer in [0, 170].');
-  let res = 1;
-  for (let i = 2; i <= n; i++) res *= i;
+function checkedFactorial(n: number): number {
+  const res = safeFactorial(n);
+  if (!Number.isFinite(res)) throw new Error('fact() requires an integer in [0, 170].');
   return res;
 }
 
@@ -47,35 +57,18 @@ export function fromF32Bits(u32: number): number {
   const view = new DataView(new ArrayBuffer(4)); view.setUint32(0, u32 >>> 0, false); return view.getFloat32(0, false);
 }
 
-const UNARY_FNS: Record<string, (x: number) => number> = {
-  sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
-  sqrt: Math.sqrt, abs: Math.abs, ln: Math.log, log2: Math.log2, log10: Math.log10,
-  exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round,
-  fact: factorial, factorial, fromf32bits: fromF32Bits,
-};
-
-const BINARY_FNS: Record<string, (a: number, b: number) => number> = {
-  pow: Math.pow,
+const BITWISE_BINARY_FNS: Record<string, (a: number, b: number) => number> = {
   band: (a, b) => ((a | 0) & (b | 0)) >>> 0, bor: (a, b) => ((a | 0) | (b | 0)) >>> 0,
   bxor: (a, b) => ((a | 0) ^ (b | 0)) >>> 0, shl: (a, b) => ((a | 0) << (b | 0)) >>> 0,
   shr: (a, b) => (a >>> (b | 0)) >>> 0,
 };
-
-export function approximateFraction(x: number, maxDenom = 64): string | null {
-  if (!Number.isFinite(x) || Math.abs(x) > 1e6 || Math.abs(x - Math.round(x)) < 1e-9) return null;
-  for (let d = 2; d <= maxDenom; d++) {
-    const n = Math.round(x * d);
-    if (Math.abs(x - n / d) < 1e-9) return `${n}/${d}`;
-  }
-  return null;
-}
 
 export function formatSmartNumber(n: number): { display: string; copyValue: string; fractionHint?: string } {
   if (Number.isNaN(n)) return { display: 'NaN', copyValue: 'NaN' };
   if (!Number.isFinite(n)) return { display: n > 0 ? '∞' : '-∞', copyValue: n > 0 ? 'inf' : '-inf' };
   const cleaned = Math.abs(n) < 1e-12 ? 0 : Number(n.toPrecision(10));
   const str = Object.is(cleaned, -0) ? '0' : String(cleaned);
-  return { display: str, copyValue: str, fractionHint: approximateFraction(cleaned, 64) ?? undefined };
+  return { display: str, copyValue: str, fractionHint: formatSimpleRationalHint(cleaned, 64) ?? undefined };
 }
 
 function asNum(v: ComputeValue, ctx: string): number {
@@ -149,16 +142,21 @@ function evalFunction(rawName: string, args: ComputeValue[]): ComputeValue {
   const fn = rawName.toLowerCase();
   const n = (idx: number) => asNum(args[idx], `${fn}()`);
   const need = (c: number) => { if (args.length !== c) throw new Error(`${fn}() expects ${c} arg${c === 1 ? '' : 's'}.`); };
-  if (Object.prototype.hasOwnProperty.call(UNARY_FNS, fn)) { need(1); return UNARY_FNS[fn](n(0)); }
-  if (Object.prototype.hasOwnProperty.call(BINARY_FNS, fn)) { need(2); return BINARY_FNS[fn](n(0), n(1)); }
   if (fn === 'log') {
-    if (args.length === 1) return Math.log(n(0));
+    if (args.length === 1) return evalScientificUnary('log', n(0))!;
     if (args.length === 2) return Math.log(n(0)) / Math.log(n(1));
     throw new Error('log() expects 1 or 2 args.');
   }
+  if (fn === 'fact' || fn === 'factorial') { need(1); return checkedFactorial(n(0)); }
+  if (SCIENTIFIC_UNARY_NAMES.has(fn)) { need(1); return evalScientificUnary(fn, n(0))!; }
+  if (fn === 'fromf32bits') { need(1); return fromF32Bits(n(0)); }
+  if (fn === 'pow') { need(2); return evalScientificBinary('pow', n(0), n(1))!; }
+  if (Object.prototype.hasOwnProperty.call(BITWISE_BINARY_FNS, fn)) { need(2); return BITWISE_BINARY_FNS[fn](n(0), n(1)); }
   if (fn === 'min' || fn === 'max') {
     if (!args.length) throw new Error(`${fn}() needs args.`);
-    return fn === 'min' ? Math.min(...args.map((_, i) => n(i))) : Math.max(...args.map((_, i) => n(i)));
+    let acc = n(0);
+    for (let i = 1; i < args.length; i++) acc = evalScientificBinary(fn, acc, n(i))!;
+    return acc;
   }
   if (fn === 'hex' || fn === 'bin') {
     need(1);
@@ -229,7 +227,7 @@ function parseTokens(tokens: Token[], vars: Record<string, ComputeValue>): Compu
   });
   const parsePow = (): ComputeValue => guard(() => {
     let base = parsePrimary();
-    while (peek()?.kind === 'op' && (peek() as { op: string }).op === '!') { pos++; base = factorial(asNum(base, '!')); }
+    while (peek()?.kind === 'op' && (peek() as { op: string }).op === '!') { pos++; base = checkedFactorial(asNum(base, '!')); }
     if (peek()?.kind === 'op' && (peek() as { op: string }).op === '^') { pos++; return Math.pow(asNum(base, '^'), asNum(parseUnary(), '^')); }
     return base;
   });
@@ -251,7 +249,7 @@ function parseTokens(tokens: Token[], vars: Record<string, ComputeValue>): Compu
       if (peek()?.kind === 'lparen') { pos++; return evalFunction(tok.name, parseList('rparen', ')')); }
       if (Object.prototype.hasOwnProperty.call(vars, tok.name)) return vars[tok.name];
       const lower = tok.name.toLowerCase();
-      if (Object.prototype.hasOwnProperty.call(CONSTANTS, lower)) return CONSTANTS[lower];
+      if (Object.prototype.hasOwnProperty.call(MATH_CONSTANTS, lower)) return MATH_CONSTANTS[lower];
       throw new Error(`Unknown identifier "${tok.name}".`);
     }
     throw new Error('Unexpected token.');
@@ -297,7 +295,11 @@ export function evaluateScratchText(text: string): ScratchComputeLine[] {
     if ('error' in tokRes) { if (explicit) results.push({ lineIndex, raw, expression: expr, variable, status: 'error', display: 'Error', copyValue: '', error: tokRes.error }); continue; }
     const { tokens, hasRadixOrBitwise } = tokRes;
     if (!explicit && tokens.length === 1 && tokens[0].kind === 'num' && !tokens[0].isRadix) continue;
-    const hasKnownFn = tokens.some((t, i) => t.kind === 'ident' && tokens[i + 1]?.kind === 'lparen' && (Object.prototype.hasOwnProperty.call(UNARY_FNS, t.name.toLowerCase()) || Object.prototype.hasOwnProperty.call(BINARY_FNS, t.name.toLowerCase()) || SPECIAL_FNS.has(t.name.toLowerCase())));
+    const hasKnownFn = tokens.some((t, i) => {
+      if (t.kind !== 'ident' || tokens[i + 1]?.kind !== 'lparen') return false;
+      const lower = t.name.toLowerCase();
+      return SCIENTIFIC_UNARY_NAMES.has(lower) || SCIENTIFIC_BINARY_NAMES.has(lower) || lower === 'fromf32bits' || Object.prototype.hasOwnProperty.call(BITWISE_BINARY_FNS, lower) || SPECIAL_FNS.has(lower);
+    });
     try {
       const val = parseTokens(tokens, vars);
       if (variable) vars[variable] = val;

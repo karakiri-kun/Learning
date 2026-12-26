@@ -3,6 +3,7 @@ import type { MathCourseId, MathCourseProgress, MathFormulaItem, MathModuleSpec 
 import type { FsrsDeck } from '../../types/fsrs.ts';
 import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
 import { mathExpressionToLatex } from '../math/mathExpressionLatex.ts';
+import { escapeHtml, printHtmlViaHiddenIframe } from '../export/iframePrintPipeline.ts';
 import { evaluateMathItemHealth } from './mathItemHealth.ts';
 
 export type CribSheetCourseFilter = 'all' | MathCourseId;
@@ -31,14 +32,6 @@ export interface PersonalizedCribSheet {
   totalFormulas: number;
   totalTrapRules: number;
   sections: CribSheetModuleSection[];
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 /**
@@ -303,51 +296,5 @@ export function openPrintableCribSheet(sheet: PersonalizedCribSheet): boolean {
     .filter(Boolean)
     .join('\n');
   const html = buildPrintableCribSheetHtml(sheet, katexLinks);
-
-  const iframe = document.createElement('iframe');
-  iframe.setAttribute('aria-hidden', 'true');
-  iframe.setAttribute('data-testid', 'crib-sheet-print-frame');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  iframe.style.opacity = '0';
-  iframe.style.pointerEvents = 'none';
-
-  let cleanedUp = false;
-  let fallbackTimer: number | null = null;
-  const cleanup = () => {
-    if (cleanedUp) return;
-    cleanedUp = true;
-    if (fallbackTimer !== null) {
-      window.clearTimeout(fallbackTimer);
-      fallbackTimer = null;
-    }
-    iframe.remove();
-  };
-
-  iframe.onload = () => {
-    try {
-      const frameWin = iframe.contentWindow;
-      if (!frameWin) {
-        cleanup();
-        return;
-      }
-      frameWin.addEventListener?.('afterprint', cleanup, { once: true });
-      frameWin.focus();
-      frameWin.print();
-    } catch {
-      cleanup();
-    } finally {
-      if (!cleanedUp) {
-        fallbackTimer = window.setTimeout(cleanup, 60_000);
-      }
-    }
-  };
-
-  iframe.srcdoc = html;
-  document.body.appendChild(iframe);
-  return true;
+  return printHtmlViaHiddenIframe(html, { testId: 'crib-sheet-print-frame' });
 }

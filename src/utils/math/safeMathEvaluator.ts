@@ -10,6 +10,14 @@
  */
 
 import {
+  MATH_CONSTANTS,
+  SCIENTIFIC_BINARY_NAMES,
+  SCIENTIFIC_UNARY_NAMES,
+  evalScientificBinary,
+  evalScientificUnary,
+  safeFactorial,
+} from './mathComputePrimitives.ts';
+import {
   aliasedFrequency,
   binomialCdf,
   binomialPmf,
@@ -163,11 +171,6 @@ function tokenize(raw: string): Token[] | { error: string } {
   return tokens;
 }
 
-const CONSTANTS: Readonly<Record<string, number>> = {
-  pi: Math.PI,
-  e: Math.E,
-};
-
 function callFunction(rawName: string, args: number[]): number | { error: string } {
   const name = rawName.toLowerCase();
   const requireArgs = (expected: number): { error: string } | null =>
@@ -175,17 +178,29 @@ function callFunction(rawName: string, args: number[]): number | { error: string
       ? null
       : { error: `${rawName}() expects ${expected} argument${expected === 1 ? '' : 's'}.` };
 
+  if (name === 'round') {
+    if (args.length === 1) return evalScientificUnary('round', args[0])!;
+    if (args.length === 2) {
+      const factor = Math.pow(10, Math.min(10, Math.max(0, Math.round(args[1]))));
+      return Math.round(args[0] * factor) / factor;
+    }
+    return { error: 'round() expects 1 or 2 arguments.' };
+  }
+
+  if (SCIENTIFIC_UNARY_NAMES.has(name)) {
+    return requireArgs(1) ?? evalScientificUnary(name, args[0])!;
+  }
+  if (SCIENTIFIC_BINARY_NAMES.has(name)) {
+    return requireArgs(2) ?? evalScientificBinary(name, args[0], args[1])!;
+  }
+
   switch (name) {
-    case 'sqrt': return requireArgs(1) ?? Math.sqrt(args[0]);
-    case 'cbrt': return requireArgs(1) ?? Math.cbrt(args[0]);
     case 'hypot': return requireArgs(2) ?? Math.hypot(args[0], args[1]);
     case 'bitand': return requireArgs(2) ?? (((args[0] >>> 0) & (args[1] >>> 0)) >>> 0);
     case 'bitor': return requireArgs(2) ?? (((args[0] >>> 0) | (args[1] >>> 0)) >>> 0);
     case 'bitxor': return requireArgs(2) ?? (((args[0] >>> 0) ^ (args[1] >>> 0)) >>> 0);
     case 'shl': return requireArgs(2) ?? ((args[0] * Math.pow(2, args[1])) >>> 0);
     case 'shr': return requireArgs(2) ?? ((args[0] >>> 0) >>> (args[1] & 31));
-    case 'abs': return requireArgs(1) ?? Math.abs(args[0]);
-    case 'exp': return requireArgs(1) ?? Math.exp(args[0]);
     case 'exp2': return requireArgs(1) ?? Math.pow(2, args[0]);
     case 'bias': {
       const err = requireArgs(1);
@@ -199,21 +214,9 @@ function callFunction(rawName: string, args: number[]): number | { error: string
     }
     case 'ulp32': return requireArgs(1) ?? Math.pow(2, args[0] - 23);
     case 'ulp64': return requireArgs(1) ?? Math.pow(2, args[0] - 52);
-    case 'ln':
-    case 'log': return requireArgs(1) ?? Math.log(args[0]);
-    case 'log10': return requireArgs(1) ?? Math.log10(args[0]);
-    case 'log2': return requireArgs(1) ?? Math.log2(args[0]);
-    case 'sin': return requireArgs(1) ?? Math.sin(args[0]);
-    case 'cos': return requireArgs(1) ?? Math.cos(args[0]);
-    case 'tan': return requireArgs(1) ?? Math.tan(args[0]);
-    case 'asin': return requireArgs(1) ?? Math.asin(args[0]);
-    case 'acos': return requireArgs(1) ?? Math.acos(args[0]);
-    case 'atan': return requireArgs(1) ?? Math.atan(args[0]);
     case 'atan2': return requireArgs(2) ?? Math.atan2(args[0], args[1]);
     case 'sinh': return requireArgs(1) ?? Math.sinh(args[0]);
     case 'cosh': return requireArgs(1) ?? Math.cosh(args[0]);
-    case 'floor': return requireArgs(1) ?? Math.floor(args[0]);
-    case 'ceil': return requireArgs(1) ?? Math.ceil(args[0]);
     case 'db': {
       const err = requireArgs(1);
       if (err) return err;
@@ -246,9 +249,6 @@ function callFunction(rawName: string, args: number[]): number | { error: string
       const x = Math.PI * args[0];
       return Math.abs(x) < 1e-12 ? 1 : Math.sin(x) / x;
     }
-    case 'pow': return requireArgs(2) ?? Math.pow(args[0], args[1]);
-    case 'fact':
-    case 'factorial': return requireArgs(1) ?? factorial(args[0]);
     case 'comb':
     case 'c':
     case 'ncr': return requireArgs(2) ?? combination(args[0], args[1]);
@@ -275,14 +275,6 @@ function callFunction(rawName: string, args: number[]): number | { error: string
     case 'geomcdf': return requireArgs(2) ?? geometricCdf(args[0], args[1]);
     case 'erlang_cdf':
     case 'erlangcdf': return requireArgs(3) ?? erlangCdf(args[0], args[1], args[2]);
-    case 'round': {
-      if (args.length === 1) return Math.round(args[0]);
-      if (args.length === 2) {
-        const factor = Math.pow(10, Math.min(10, Math.max(0, Math.round(args[1]))));
-        return Math.round(args[0] * factor) / factor;
-      }
-      return { error: 'round() expects 1 or 2 arguments.' };
-    }
     default:
       return { error: `Unknown function "${rawName}".` };
   }
@@ -407,7 +399,7 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
         value = value / 100;
       } else if (next?.kind === 'bang') {
         consume();
-        value = factorial(value);
+        value = safeFactorial(value);
         if (!Number.isFinite(value)) return { error: 'Factorial requires a non-negative integer ≤ 170.' };
       } else {
         break;
@@ -449,8 +441,8 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
         return callFunction(tok.name, args);
       }
       const lowerIdent = tok.name.toLowerCase();
-      if (Object.prototype.hasOwnProperty.call(CONSTANTS, lowerIdent)) {
-        return CONSTANTS[lowerIdent];
+      if (Object.prototype.hasOwnProperty.call(MATH_CONSTANTS, lowerIdent)) {
+        return MATH_CONSTANTS[lowerIdent];
       }
       return { error: `Unknown identifier "${tok.name}".` };
     }
