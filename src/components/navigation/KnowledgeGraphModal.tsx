@@ -1,8 +1,15 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Compass, GitBranch, LayoutGrid, Maximize2, Minus, Network, Plus, Search, X } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
 import { buildKnowledgeGraphLayout, type KnowledgeGraphLayoutMode, type KnowledgeGraphNode } from '../../utils/pedagogy/knowledgeGraphLayout';
+import {
+  applyGraphPinchGesture,
+  applyGraphWheelEvent,
+  clampGraphScale,
+  zoomViewportAtPoint,
+  type GraphViewport,
+} from '../../utils/pedagogy/knowledgeGraphViewport';
 import { OverlayShell } from '../ui/OverlayShell';
 import { KnowledgeGraphCanvas } from './KnowledgeGraphCanvas';
 import { KnowledgeGraphInspector, STATUS_STYLE } from './KnowledgeGraphInspector';
@@ -22,8 +29,6 @@ export interface KnowledgeGraphModalProps {
   onJumpToTarget: (target: KnowledgeGraphJumpTarget) => void;
 }
 
-const clampScale = (v: number) => Math.min(2.1, Math.max(0.45, v));
-
 export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
   isOpen,
   onClose,
@@ -38,9 +43,11 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
-  const [viewport, setViewport] = useState({ x: 24, y: 16, scale: 0.86 });
+  const [viewport, setViewport] = useState<GraphViewport>({ x: 24, y: 16, scale: 0.86 });
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{ dist: number; midX: number; midY: number } | null>(null);
 
   const layout = useMemo(
     () => buildKnowledgeGraphLayout({ completedLessons, mathProgressByCourse, fsrsDueItemIds, courseFilter, includeBridges: showBridges, layoutMode }),
@@ -86,7 +93,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     const rect = el.getBoundingClientRect();
     const availW = Math.max(320, rect.width - 36);
     const availH = Math.max(240, rect.height - 36);
-    const scale = clampScale(Math.min(availW / layout.bounds.width, availH / layout.bounds.height, layout.mode === 'track' ? 1.06 : 1.12));
+    const scale = clampGraphScale(Math.min(availW / layout.bounds.width, availH / layout.bounds.height, layout.mode === 'track' ? 1.06 : 1.12));
     setViewport({
       x: Math.round((rect.width - layout.bounds.width * scale) / 2),
       y: Math.round(Math.max(12, (rect.height - layout.bounds.height * scale) / 2)),
@@ -99,7 +106,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     setViewport((prev) => {
-      const nextScale = clampScale(Math.max(prev.scale, layout.mode === 'constellation' ? 1.08 : 1.0));
+      const nextScale = clampGraphScale(Math.max(prev.scale, layout.mode === 'constellation' ? 1.08 : 1.0));
       return { x: Math.round(rect.width / 2 - node.cx * nextScale), y: Math.round(rect.height / 2 - node.cy * nextScale), scale: nextScale };
     });
   }, [layout.mode]);
@@ -117,6 +124,68 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     };
   }, [fitToView, isOpen, onClose]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const el = viewportRef.current;
+    if (!el) return;
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = el.getBoundingClientRect();
+      setViewport((prev) =>
+        applyGraphWheelEvent(prev, {
+          deltaX: event.deltaX,
+          deltaY: event.deltaY,
+          deltaMode: event.deltaMode,
+          ctrlKey: event.ctrlKey,
+          cursorX: event.clientX - rect.left,
+          cursorY: event.clientY - rect.top,
+        })
+      );
+    };
+
+    let lastGestureScale = 1;
+    const onGestureStart = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const scale = (event as Event & { scale?: number }).scale;
+      lastGestureScale = typeof scale === 'number' && scale > 0 ? scale : 1;
+    };
+    const onGestureChange = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const gesture = event as Event & { scale?: number; clientX?: number; clientY?: number };
+      const scale = typeof gesture.scale === 'number' && gesture.scale > 0 ? gesture.scale : lastGestureScale;
+      const scaleFactor = scale / (lastGestureScale || 1);
+      lastGestureScale = scale;
+      if (!Number.isFinite(scaleFactor) || scaleFactor === 1) return;
+      const rect = el.getBoundingClientRect();
+      const centerX = typeof gesture.clientX === 'number' ? gesture.clientX - rect.left : rect.width / 2;
+      const centerY = typeof gesture.clientY === 'number' ? gesture.clientY - rect.top : rect.height / 2;
+      setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY }));
+    };
+    const onGestureEnd = (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      lastGestureScale = 1;
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('gesturestart', onGestureStart, { passive: false });
+    el.addEventListener('gesturechange', onGestureChange, { passive: false });
+    el.addEventListener('gestureend', onGestureEnd, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', onGestureStart);
+      el.removeEventListener('gesturechange', onGestureChange);
+      el.removeEventListener('gestureend', onGestureEnd);
+      activePointersRef.current.clear();
+      dragRef.current = null;
+      pinchRef.current = null;
+    };
+  }, [isOpen, layout.mode]);
+
   const handleSelectCourseFilter = useCallback((next: CourseId | 'all') => {
     setCourseFilter(next);
     setLayoutMode(next === 'all' ? 'constellation' : 'track');
@@ -127,37 +196,67 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
   const handleZoomBy = useCallback((delta: number) => {
     const el = viewportRef.current;
     setViewport((prev) => {
-      const nextScale = clampScale(Number((prev.scale + delta).toFixed(2)));
+      const nextScale = clampGraphScale(Number((prev.scale + delta).toFixed(2)));
       if (!el) return { ...prev, scale: nextScale };
-      const rect = el.getBoundingClientRect(), cx = rect.width / 2, cy = rect.height / 2;
-      return { x: Math.round(cx - ((cx - prev.x) / prev.scale) * nextScale), y: Math.round(cy - ((cy - prev.y) / prev.scale) * nextScale), scale: nextScale };
-    });
-  }, []);
-
-  const handleWheel = useCallback((event: WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const el = viewportRef.current, delta = event.deltaY < 0 ? 0.12 : -0.12;
-    setViewport((prev) => {
-      const nextScale = clampScale(Number((prev.scale + delta).toFixed(2)));
-      if (!el) return { ...prev, scale: nextScale };
-      const rect = el.getBoundingClientRect(), mx = event.clientX - rect.left, my = event.clientY - rect.top;
-      return { x: Math.round(mx - ((mx - prev.x) / prev.scale) * nextScale), y: Math.round(my - ((my - prev.y) / prev.scale) * nextScale), scale: nextScale };
+      const rect = el.getBoundingClientRect();
+      return zoomViewportAtPoint(prev, rect.width / 2, rect.height / 2, nextScale);
     });
   }, []);
 
   const handlePointerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest('[data-graph-node="true"], [data-graph-cluster="true"]')) return;
+    const pointers = activePointersRef.current;
+    if (pointers.size === 0 && (event.target as HTMLElement).closest('[data-graph-node="true"], [data-graph-cluster="true"]')) {
+      return;
+    }
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origX: viewport.x, origY: viewport.y };
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.size === 1) {
+      pinchRef.current = null;
+      dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, origX: viewport.x, origY: viewport.y };
+    } else if (pointers.size >= 2) {
+      dragRef.current = null;
+      const [p1, p2] = Array.from(pointers.values());
+      pinchRef.current = {
+        dist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+        midX: (p1.x + p2.x) / 2,
+        midY: (p1.y + p2.y) / 2,
+      };
+    }
   }, [viewport.x, viewport.y]);
 
   const handlePointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    const pointers = activePointersRef.current;
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+    if (pointers.size >= 2) {
+      const [p1, p2] = Array.from(pointers.values());
+      const nextDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const nextMidX = (p1.x + p2.x) / 2;
+      const nextMidY = (p1.y + p2.y) / 2;
+      const prevPinch = pinchRef.current;
+      if (prevPinch && prevPinch.dist > 0 && nextDist > 0) {
+        const rect = viewportRef.current?.getBoundingClientRect();
+        const centerX = rect ? nextMidX - rect.left : nextMidX;
+        const centerY = rect ? nextMidY - rect.top : nextMidY;
+        const scaleFactor = nextDist / prevPinch.dist;
+        const panDeltaX = nextMidX - prevPinch.midX;
+        const panDeltaY = nextMidY - prevPinch.midY;
+        setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY, panDeltaX, panDeltaY }));
+      }
+      pinchRef.current = { dist: nextDist, midX: nextMidX, midY: nextMidY };
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     setViewport((prev) => ({ ...prev, x: drag.origX + (event.clientX - drag.startX), y: drag.origY + (event.clientY - drag.startY) }));
   }, []);
 
   const handlePointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(event.pointerId);
+    if (activePointersRef.current.size < 2) pinchRef.current = null;
     if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
   }, []);
 
@@ -198,7 +297,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     <div
       role="dialog" aria-modal="true" aria-label="Interactive Cross-Course Knowledge Graph"
       data-testid="knowledge-graph-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-sm overscroll-contain"
       onClick={onClose}
     >
       <div className="w-full max-w-6xl h-[89vh]" onClick={(e) => e.stopPropagation()}>
@@ -290,10 +389,10 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
 
           <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden bg-surface-canvas">
             <div
-              ref={viewportRef} onWheel={handleWheel} onPointerDown={handlePointerDown}
+              ref={viewportRef} onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
               data-testid="knowledge-graph-canvas"
-              className="relative flex-1 min-h-0 overflow-hidden cursor-grab active:cursor-grabbing select-none"
+              className="relative flex-1 min-h-0 overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none overscroll-contain"
             >
               <KnowledgeGraphCanvas
                 layout={layout} viewport={viewport} selectedNodeId={selectedNodeId} hoveredNodeId={hoveredNodeId}
