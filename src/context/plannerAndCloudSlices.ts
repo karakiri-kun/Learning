@@ -11,6 +11,7 @@ export const selectPlannerState = (s: WorkbenchRootState) => ({
   onResetPlanner: s.planner.resetPlanner,
   onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
   onRebalanceOverdue: s.planner.rebalanceOverdue,
+  onReplaceBlocks: s.planner.replaceScheduleBlocks,
   onLaunchBlock: s.actions.handleLaunchPlannedBlock,
   onStartQuickSprint: s.actions.handleStartQuickSprint,
   onStartFocusBlock: s.planner.startFocusBlock,

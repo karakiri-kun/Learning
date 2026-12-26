@@ -8,18 +8,11 @@ import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/cou
 import { createPlannerNotification } from '../../utils/notificationEngine';
 import { buildCourseStudyUnits, getUnverifiedBlockNotice, isSelfCheckableStudyBlock, loadCramStagesForCourse, normalizeBlockCourseId } from '../../utils/planner/coursePlannerAdapter';
 import {
-  buildMaxVelocityNotificationPrefs,
-  buildMaxVelocityStudyPlanConfig,
-  computePlannerMetrics,
-  exportStudyPlanToIcs,
-  exportStudyPlanToJson,
-  exportStudyPlanToMarkdown,
-  generateAdaptiveStudyPlan,
-  isStudyBlockVerifiedByProgress,
-  rebalanceOverdueBlocks,
-  toLocalDateKey,
+  buildMaxVelocityNotificationPrefs, buildMaxVelocityStudyPlanConfig, computePlannerMetrics,
+  exportStudyPlanToIcs, exportStudyPlanToJson, exportStudyPlanToMarkdown,
+  generateAdaptiveStudyPlan, isStudyBlockVerifiedByProgress, rebalanceOverdueBlocks, toLocalDateKey,
 } from '../../utils/studyPlannerEngine';
-import type { CurriculumGateSnapshot, MasteryStats, NotificationPreferences, PlannerNotification, PlannerState, StudyPlanConfig } from '../../types/workbench';
+import type { CurriculumGateSnapshot, MasteryStats, NotificationPreferences, PlannerNotification, PlannerState, ScheduledStudyBlock, StudyPlanConfig } from '../../types/workbench';
 import { triggerTextFileDownload } from '../../utils/downloadTextFile';
 import { MAX_NOTIFICATIONS } from './plannerStorage';
 import type { PushNotificationParams } from './usePlannerNotifications';
@@ -142,13 +135,9 @@ export function usePlannerSchedule({
 
   const applyMaxVelocityAutopilot = useCallback(() => {
     const today = toLocalDateKey(new Date());
-    const maxConfig = buildMaxVelocityStudyPlanConfig(today);
     const maxPrefs = buildMaxVelocityNotificationPrefs();
-    setState((prev) => ({
-      ...prev,
-      notificationPrefs: { ...maxPrefs, browserNotifications: prev.notificationPrefs.browserNotifications },
-    }));
-    createOrUpdatePlan(maxConfig);
+    setState((prev) => ({ ...prev, notificationPrefs: { ...maxPrefs, browserNotifications: prev.notificationPrefs.browserNotifications } }));
+    createOrUpdatePlan(buildMaxVelocityStudyPlanConfig(today));
   }, [createOrUpdatePlan, setState]);
 
   const rebalanceOverdue = useCallback(() => {
@@ -243,12 +232,27 @@ export function usePlannerSchedule({
     [pushNotification, stateRef]
   );
 
+  const replaceScheduleBlocks = useCallback(
+    (nextBlocks: ScheduledStudyBlock[], title?: string, message?: string) => {
+      const nowMs = Date.now();
+      const notification = title
+        ? createPlannerNotification({ category: 'schedule', severity: 'info', title, message: message ?? 'Study schedule updated from telemetry.', nowMs })
+        : null;
+      setState((prev) => ({
+        ...prev, isConfigured: prev.isConfigured || nextBlocks.length > 0, createdAt: prev.createdAt ?? nowMs, updatedAt: nowMs, blocks: nextBlocks,
+        notifications: notification ? [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS) : prev.notifications,
+      }));
+      if (notification) deliverChannels(notification, stateRef.current.notificationPrefs);
+    },
+    [deliverChannels, setState, stateRef]
+  );
+
   const downloadIcsCalendar = useCallback(() => exportScheduleFile('ics'), [exportScheduleFile]);
   const downloadMarkdownChecklist = useCallback(() => exportScheduleFile('md'), [exportScheduleFile]);
   const downloadJsonSchedule = useCallback(() => exportScheduleFile('json'), [exportScheduleFile]);
 
   return useMemo(
-    () => ({ createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, toggleBlockComplete, downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule }),
-    [createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, toggleBlockComplete, downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule]
+    () => ({ createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, replaceScheduleBlocks, toggleBlockComplete, downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule }),
+    [createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, replaceScheduleBlocks, toggleBlockComplete, downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule]
   );
 }
