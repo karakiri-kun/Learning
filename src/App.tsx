@@ -465,11 +465,7 @@ function WorkbenchShell() {
         />
       </div>
 
-      {isPlannerDrawerOpen && (
-        <Suspense fallback={null}>
-          <AppPlannerDrawer />
-        </Suspense>
-      )}
+      {isPlannerDrawerOpen && <Suspense fallback={null}><AppPlannerDrawer /></Suspense>}
       <ConnectedRulesModal />
       <ConnectedGovernanceModal />
       <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />
@@ -481,11 +477,7 @@ function WorkbenchShell() {
       />
       {hasOpenedAudio && (
         <Suspense fallback={null}>
-          <FocusAudioDock
-            isOpen={isAudioOpen}
-            onClose={handleCloseAudio}
-            onActiveChange={setIsAudioActive}
-          />
+          <FocusAudioDock isOpen={isAudioOpen} onClose={handleCloseAudio} onActiveChange={setIsAudioActive} />
         </Suspense>
       )}
       <PwaUpdateBanner />
