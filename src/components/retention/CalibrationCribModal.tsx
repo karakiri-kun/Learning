@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BookMarked,
   CheckCircle2,
   Crosshair,
   FileText,
@@ -14,7 +15,15 @@ import {
 import { CATALOG_MATH_COURSE_IDS, getCourseById } from '../../data/courseCatalog';
 import type { MathCourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsDeck, FsrsReviewQueueItem } from '../../types/fsrs';
+import { readStoredRecentAttempts } from '../../utils/cloudSyncLocalStore';
+import type { CloudProblemAttemptRecord } from '../../utils/cloudSyncMerge';
 import { buildMetacognitiveDiagnostics } from '../../utils/diagnostics/metacognitiveDiagnostics';
+import {
+  buildMistakeNotebookSummary,
+  loadMistakeNotes,
+  loadStoredRustErrorCounts,
+  saveMistakeNote,
+} from '../../utils/diagnostics/mistakeNotebook';
 import { computeCalibrationMatrix, type CalibrationItemRecord } from '../../utils/fsrs/fsrsCalibration';
 import {
   buildPersonalizedCribSheet,
@@ -24,16 +33,19 @@ import {
 import { MathInlineText } from '../math/MathInlineText';
 import { ModalDialog } from '../ui/ModalDialog';
 import { DiagnosticsInsightsStrip } from './DiagnosticsInsightsStrip';
+import { MistakeNotebookTab } from './MistakeNotebookTab';
 
 interface CalibrationCribModalProps {
   isOpen: boolean;
-  initialTab?: 'calibration' | 'crib';
+  initialTab?: 'calibration' | 'crib' | 'mistakes';
   deck: FsrsDeck;
   mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   linalgProgress?: MathCourseProgress;
   ieee754Progress?: MathCourseProgress;
+  recentAttempts?: readonly CloudProblemAttemptRecord[];
+  errorCountsByLesson?: Readonly<Record<number, Record<string, number>>>;
   onClose: () => void;
   onLaunchReviewItem: (item: FsrsReviewQueueItem) => void;
   onLaunchSurgicalDrill?: () => void;
@@ -48,16 +60,26 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
   signalsProgress,
   linalgProgress,
   ieee754Progress,
+  recentAttempts,
+  errorCountsByLesson,
   onClose,
   onLaunchReviewItem,
   onLaunchSurgicalDrill,
 }: CalibrationCribModalProps) {
-  const [tab, setTab] = useState<'calibration' | 'crib'>(initialTab);
+  const [tab, setTab] = useState<'calibration' | 'crib' | 'mistakes'>(initialTab);
   const [courseFilter, setCourseFilter] = useState<CribSheetCourseFilter>('all');
+  const [mistakeNotes, setMistakeNotes] = useState<Record<string, string>>(() => loadMistakeNotes());
 
   useEffect(() => {
-    if (isOpen) setTab(initialTab);
+    if (isOpen) {
+      setTab(initialTab);
+      setMistakeNotes(loadMistakeNotes());
+    }
   }, [initialTab, isOpen]);
+
+  const handleSaveMistakeNote = useCallback((key: string, note: string) => {
+    setMistakeNotes(saveMistakeNote(key, note));
+  }, []);
 
   const resolvedProgressByCourse = useMemo<Partial<Record<MathCourseId, MathCourseProgress>>>(
     () => ({
@@ -81,6 +103,18 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
   const diagnosticsSnapshot = useMemo(
     () => (isOpen ? buildMetacognitiveDiagnostics() : null),
     [isOpen]
+  );
+
+  const mistakeSummary = useMemo(
+    () =>
+      isOpen
+        ? buildMistakeNotebookSummary({
+            recentAttempts: recentAttempts ?? readStoredRecentAttempts(),
+            errorCountsByLesson: errorCountsByLesson ?? loadStoredRustErrorCounts(),
+            notesByKey: mistakeNotes,
+          })
+        : { totalMisses: 0, entries: [], patternRadar: [] },
+    [errorCountsByLesson, isOpen, mistakeNotes, recentAttempts]
   );
 
   const calibration = useMemo(
@@ -206,6 +240,24 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
               <span className="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-white/[0.08] text-ink-secondary">
                 {cribSheet.totalFormulas}
               </span>
+            </button>
+            <button
+              type="button"
+              data-testid="mistake-notebook-tab-btn"
+              onClick={() => setTab('mistakes')}
+              className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors inline-flex items-center gap-1.5 ${
+                tab === 'mistakes'
+                  ? 'border-violet-400 text-white'
+                  : 'border-transparent text-ink-muted hover:text-ink-secondary'
+              }`}
+            >
+              <BookMarked className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Mistakes</span>
+              {mistakeSummary.entries.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/20 text-amber-200">
+                  {mistakeSummary.entries.length}
+                </span>
+              )}
             </button>
           </div>
 
@@ -349,6 +401,11 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                 </p>
               )}
             </>
+          ) : tab === 'mistakes' ? (
+            <MistakeNotebookTab
+              summary={mistakeSummary}
+              onSaveNote={handleSaveMistakeNote}
+            />
           ) : cribSheet.sections.length === 0 ? (
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-6 text-center space-y-1.5">
               <div className="text-sm font-semibold text-emerald-200">
