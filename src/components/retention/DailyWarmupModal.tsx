@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, CheckCircle2, Flame, TrendingDown } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Flame, Headphones, TrendingDown } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import { useLanguage } from '../../hooks/useLanguage';
 import type { CourseId } from '../../types/course';
@@ -19,6 +19,10 @@ const COURSE_BY_ID = new Map(COURSE_CATALOG.map((c) => [c.id, c]));
 
 const FsrsCalibrationCard = lazy(() =>
   import('./FsrsCalibrationCard').then((m) => ({ default: m.FsrsCalibrationCard }))
+);
+
+const AudioFsrsReviewModal = lazy(() =>
+  import('./AudioFsrsReviewModal').then((m) => ({ default: m.AudioFsrsReviewModal }))
 );
 
 export interface DailyWarmupModalProps {
@@ -135,15 +139,20 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
   const [sessionCards, setSessionCards] = useState<FsrsReviewQueueItem[]>(initialCards);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [reviewedCount, setReviewedCount] = useState(0);
+  const [audioModeOpen, setAudioModeOpen] = useState(false);
   const [baselineDay7Pct, setBaselineDay7Pct] = useState<number>(
     () => buildSevenDayRetentionForecast(deck, effectiveNowMs, visibleCourseIds).at(-1)?.avgRetentionPct ?? 100
   );
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setAudioModeOpen(false);
+      return;
+    }
     setSessionCards(initialCards);
     setCurrentIndex(0);
     setReviewedCount(0);
+    setAudioModeOpen(false);
     const pts = buildSevenDayRetentionForecast(deck, effectiveNowMs, visibleCourseIds);
     setBaselineDay7Pct(pts[pts.length - 1]?.avgRetentionPct ?? 100);
     // Snapshot once on open so live deck updates do not shift cards mid-session.
@@ -151,13 +160,13 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || audioModeOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [audioModeOpen, isOpen, onClose]);
 
   const forecast = useMemo(
     () => buildSevenDayRetentionForecast(deck, effectiveNowMs, visibleCourseIds),
@@ -165,6 +174,22 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
   );
 
   if (!isOpen) return null;
+
+  if (audioModeOpen) {
+    return (
+      <Suspense fallback={null}>
+        <AudioFsrsReviewModal
+          isOpen={audioModeOpen}
+          cards={sessionCards.slice(currentIndex)}
+          onCardRated={() => {
+            setReviewedCount((c) => c + 1);
+            setCurrentIndex((i) => i + 1);
+          }}
+          onClose={() => setAudioModeOpen(false)}
+        />
+      </Suspense>
+    );
+  }
 
   const totalCards = sessionCards.length;
   const currentCard = sessionCards[currentIndex];
@@ -199,7 +224,20 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
         icon={<Flame className="w-4 h-4 text-amber-300" aria-hidden="true" />}
         headerExtra={
           totalCards > 0 ? (
-            <span className="text-xs font-mono text-ink-muted tabular-nums">~{estimateMin}m</span>
+            <div className="flex items-center gap-2">
+              {!isComplete && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-testid="daily-warmup-audio-commute-btn"
+                  onClick={() => setAudioModeOpen(true)}
+                >
+                  <Headphones className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+                  <span>{pick('Audio Commute Mode', 'Mode Audio')}</span>
+                </Button>
+              )}
+              <span className="text-xs font-mono text-ink-muted tabular-nums">~{estimateMin}m</span>
+            </div>
           ) : undefined
         }
         onClose={onClose}
