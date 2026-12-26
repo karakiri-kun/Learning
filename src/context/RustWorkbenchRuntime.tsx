@@ -328,7 +328,6 @@ export function RustWorkbenchRuntime({
     nav,
     planner,
     mentor,
-    setIsRulesModalOpen,
     setIsAbandonPromptOpen,
   });
 

@@ -6,7 +6,6 @@ import {
   Lock,
   Pause,
   Play,
-  ShieldAlert,
   SlidersHorizontal,
   Timer,
 } from 'lucide-react';
@@ -184,10 +183,8 @@ export const TopBar = memo(function TopBar({
   completedCount,
   rustCompletedCount = completedCount,
   ieeeCompletedCount = 0,
-  pendingUpgradeCount = 0,
   onGoHome,
   onSelectCourse,
-  onOpenUpgradeChecklist,
   onOpenRulesModal,
   onPrefetchRulesModal,
   isAudioOpen = false,
@@ -198,10 +195,6 @@ export const TopBar = memo(function TopBar({
   const { onGuardedSelectCourse } = useShellState();
   const pwa = usePwaInstallUpdate();
   const { t } = useLanguage();
-
-  const isCodeLab = activeCourse.labMode === 'rustc';
-  const showUpgradeCheck =
-    isCodeLab && pendingUpgradeCount > 0 && completedCount > 0 && onOpenUpgradeChecklist;
 
   const { progressByCourse } = selectCourseProgressViewModel({
     activeCourseId,
@@ -271,22 +264,6 @@ export const TopBar = memo(function TopBar({
 
       {/* Right Global Utility Compartment */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
-        {showUpgradeCheck && (
-          <button
-            type="button"
-            data-testid="topbar-upgrade-indicator"
-            onClick={onOpenUpgradeChecklist}
-            title={t('nav.updatedStepsTitle')}
-            aria-label={`${pendingUpgradeCount} ${pendingUpgradeCount === 1 ? t('nav.updatedStep') : t('nav.updatedSteps')}`}
-            className="h-8 px-2.5 text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
-          >
-            <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              {pendingUpgradeCount} {pendingUpgradeCount === 1 ? t('nav.updatedStep') : t('nav.updatedSteps')}
-            </span>
-          </button>
-        )}
-
         <TopBarPlannerControls isHomeView={isHomeView} />
 
         {pwa.canInstall && (
