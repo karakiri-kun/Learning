@@ -1,6 +1,7 @@
-import { memo, useRef, useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { memo, useMemo, useRef, useState } from 'react';
+import { Calculator, Check, Copy, Sparkles } from 'lucide-react';
 import type { MathCourseId } from '../../../data/courses/mathCourses';
+import { evaluateScratchText } from '../../../utils/math/scratchMathCompute';
 import { MathInlineText } from '../MathInlineText';
 
 export const SOCRATIC_STEP_DRAFT_EVENT = 'rbw:math-socratic-step-draft';
@@ -95,6 +96,13 @@ const CHIPS_BY_COURSE: Record<MathCourseId, ReadonlyArray<{ readonly label: stri
   ],
 };
 
+const COMPUTE_QUICK_CHIPS = [
+  { label: 'det(...) =', snippet: 'det([[1, 2], [3, 4]]) =' },
+  { label: 'dot(...) =', snippet: 'dot([1, 2, 3], [4, 5, 6]) =' },
+  { label: 'f32bits(...) =', snippet: 'f32bits(1.5) =' },
+  { label: '0x... =', snippet: '0xFF + 0b1010 =' },
+] as const;
+
 interface ScratchLatexNotepadProps {
   courseId?: MathCourseId;
   notesText: string;
@@ -110,7 +118,9 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
 }: ScratchLatexNotepadProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [sentLineIdx, setSentLineIdx] = useState<number | null>(null);
+  const [copiedLineIdx, setCopiedLineIdx] = useState<number | null>(null);
   const chips = CHIPS_BY_COURSE[courseId];
+  const computeLines = useMemo(() => evaluateScratchText(notesText), [notesText]);
 
   const insertSnippet = (snippet: string) => {
     const el = textareaRef.current;
@@ -142,9 +152,18 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
     window.setTimeout(() => setSentLineIdx(null), 1400);
   };
 
+  const handleCopyResult = (value: string, lineIndex: number) => {
+    if (!value) return;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(value).catch(() => {});
+    }
+    setCopiedLineIdx(lineIndex);
+    window.setTimeout(() => setCopiedLineIdx(null), 1400);
+  };
+
   return (
     <div data-testid="scratch-latex-notepad" className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      {/* Quick LaTeX Snippet Chips */}
+      {/* Quick LaTeX + Live Compute Snippet Chips */}
       <div className="px-3.5 py-2 border-b border-subtle flex items-center gap-1.5 flex-wrap shrink-0 bg-surface-canvas/50">
         {chips.map((c) => (
           <button
@@ -156,10 +175,23 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
             + {c.label}
           </button>
         ))}
+        <span className="h-3.5 w-px bg-subtle mx-0.5" aria-hidden="true" />
+        {COMPUTE_QUICK_CHIPS.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            data-testid={`scratch-compute-chip-${c.label.split('(')[0].replace(/[^a-z0-9]/gi, '')}`}
+            onClick={() => insertSnippet(c.snippet)}
+            title="Insert live computational expression"
+            className="px-2 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] font-mono text-emerald-200 transition-colors"
+          >
+            {c.label}
+          </button>
+        ))}
       </div>
 
-      {/* Top: LaTeX Note Editor */}
-      <div className="h-[46%] min-h-[100px] border-b border-subtle bg-surface-canvas flex flex-col">
+      {/* Top: LaTeX & Live Compute Note Editor */}
+      <div className="h-[42%] min-h-[100px] border-b border-subtle bg-surface-canvas flex flex-col">
         <textarea
           ref={textareaRef}
           data-testid="scratch-notepad-input"
@@ -169,6 +201,70 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
           className="flex-1 w-full resize-none bg-transparent p-3 text-xs font-mono leading-5 text-ink-primary placeholder:text-ink-muted/70 focus:outline-none overflow-y-auto"
         />
       </div>
+
+      {/* Middle: Soulver-Style Live Compute Results Strip */}
+      {computeLines.length > 0 && (
+        <div
+          data-testid="scratch-live-compute"
+          className="max-h-[34%] overflow-y-auto px-3 py-2 border-b border-subtle bg-emerald-950/15 space-y-1.5 shrink-0"
+        >
+          <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-emerald-300/90">
+            <span className="inline-flex items-center gap-1.5">
+              <Calculator className="w-3 h-3" aria-hidden="true" />
+              <span>Live Compute</span>
+            </span>
+            <span className="text-ink-muted">{computeLines.length} {computeLines.length === 1 ? 'line' : 'lines'}</span>
+          </div>
+          <div className="space-y-1">
+            {computeLines.map((item) => (
+              <div
+                key={item.lineIndex}
+                data-testid={`scratch-compute-row-${item.lineIndex}`}
+                className="rounded-md bg-surface-elevated/90 border border-subtle px-2.5 py-1 flex items-center justify-between gap-2 text-xs font-mono"
+              >
+                <div className="min-w-0 flex-1 flex items-baseline gap-1.5 flex-wrap overflow-x-auto">
+                  <span className="text-[11px] text-ink-muted shrink-0">L{item.lineIndex + 1}</span>
+                  <span className="text-ink-secondary truncate max-w-[160px]" title={item.raw}>
+                    {item.variable ? `${item.variable} = ${item.expression}` : item.expression}
+                  </span>
+                  <span className="text-ink-muted">→</span>
+                  {item.status === 'ok' ? (
+                    <>
+                      <span className="text-emerald-300 font-semibold">{item.display}</span>
+                      {item.hint && (
+                        <span className="text-[11px] text-cyan-300/90">({item.hint})</span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-[11px] text-amber-300">{item.error}</span>
+                  )}
+                </div>
+                {item.status === 'ok' && (
+                  <button
+                    type="button"
+                    data-testid={`scratch-compute-copy-${item.lineIndex}`}
+                    onClick={() => handleCopyResult(item.copyValue, item.lineIndex)}
+                    title={`Copy ${item.copyValue}`}
+                    className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-sans font-medium text-emerald-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    {copiedLineIdx === item.lineIndex ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-300" aria-hidden="true" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" aria-hidden="true" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Bottom: Live KaTeX Typeset Preview + 1-Click Socratic Check */}
       <div
