@@ -121,9 +121,6 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           case 'open-observatory':
             setActiveOverlay('observatory');
             return;
-          case 'open-method-discrimination':
-            setActiveOverlay('method-discrimination');
-            return;
           case 'open-planner':
             openPlannerDrawer();
             return;

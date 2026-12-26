@@ -17,6 +17,7 @@ import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 export const ALLOWED_REPO_DOCS: ReadonlyArray<string> = [
   'README.md',
   'docs/ARCHITECTURE.md',
+  'docs/APP_CONSTITUTION.md',
   'AGENTS.md',
   'CONTRIBUTING.md',
   'GOVERNANCE.md',

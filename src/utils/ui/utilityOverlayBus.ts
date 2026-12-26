@@ -1,6 +1,5 @@
 export type UtilityOverlayId =
   | 'knowledge-graph'
-  | 'method-discrimination'
   | 'observatory'
   | 'shortcuts';
 

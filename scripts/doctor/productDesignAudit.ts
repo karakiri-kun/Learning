@@ -1,7 +1,7 @@
 /**
  * Product Design & Standards Audit (`scripts/doctor/productDesignAudit.ts`).
  *
- * Permanent Doctor Check [18] enforcing 4 product-design & governance invariants
+ * Permanent Doctor Check [18] enforcing 5 product-design & governance invariants
  * (separate from Check [17] Styling System Hygiene):
  *  1. Copy-to-State Coherence Guard — bans dangling meta-references and brittle
  *     directional layout copy in non-test `src/` files (ceiling: 0).
@@ -13,10 +13,24 @@
  *     (Pedagogy, Testing, Styling, Product Design) and every `### ... Standard` heading
  *     declare `Enforced by: Doctor Check [N]` pointing to a real Check ID in
  *     `scripts/curriculum-doctor.mjs`.
+ *  5. App Constitution Governance Guard — verifies `docs/APP_CONSTITUTION.md` declares
+ *     all 7 Articles (I–VII) and `HomeCourseBentoGrid.tsx` header utility action bar
+ *     stays within `MAX_HOME_HEADER_UTILITY_BUTTONS`.
  */
 import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repoSnapshot.ts';
 
 export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
+export const MAX_HOME_HEADER_UTILITY_BUTTONS = 4;
+
+const REQUIRED_CONSTITUTION_ARTICLES: readonly { id: string; headingRe: RegExp }[] = [
+  { id: 'Article I', headingRe: /^##\s+Article\s+I\b/m },
+  { id: 'Article II', headingRe: /^##\s+Article\s+II\b/m },
+  { id: 'Article III', headingRe: /^##\s+Article\s+III\b/m },
+  { id: 'Article IV', headingRe: /^##\s+Article\s+IV\b/m },
+  { id: 'Article V', headingRe: /^##\s+Article\s+V\b/m },
+  { id: 'Article VI', headingRe: /^##\s+Article\s+VI\b/m },
+  { id: 'Article VII', headingRe: /^##\s+Article\s+VII\b/m },
+];
 
 const COPY_LEAK_PATTERNS: readonly { label: string; regex: RegExp }[] = [
   { label: 'dangling meta-reference "our target"', regex: /\bour target\b/gi },
@@ -46,6 +60,7 @@ export interface ProductDesignAuditResult {
   overloadedCtaFileCount: number;
   boundStandardCount: number;
   brokenBindingCount: number;
+  homeHeaderUtilityButtonCount: number;
 }
 
 function extractOpeningTags(source: string, tagNames: readonly string[]): { tag: string; line: number }[] {
@@ -224,8 +239,45 @@ function auditAgentsStandardBindings(snapshot: RepoSnapshot): {
   return { issues, boundStandardCount, brokenBindingCount };
 }
 
+export function auditAppConstitution(snapshot: RepoSnapshot): {
+  issues: string[];
+  homeHeaderUtilityButtonCount: number;
+} {
+  const issues: string[] = [];
+  let homeHeaderUtilityButtonCount = 0;
+
+  const constitutionFile = snapshot.getFile('docs/APP_CONSTITUTION.md');
+  if (!constitutionFile) {
+    issues.push('docs/APP_CONSTITUTION.md not found for App Constitution governance check.');
+  } else {
+    for (const article of REQUIRED_CONSTITUTION_ARTICLES) {
+      if (!article.headingRe.test(constitutionFile.content)) {
+        issues.push(
+          `docs/APP_CONSTITUTION.md is missing required heading for "${article.id}" (## ${article.id} ...).`
+        );
+      }
+    }
+  }
+
+  const bentoFile = snapshot.getFile('src/components/home/HomeCourseBentoGrid.tsx');
+  if (bentoFile) {
+    const gridMarkerIdx = bentoFile.content.indexOf('data-testid="home-course-bento-grid"');
+    const headerSlice =
+      gridMarkerIdx >= 0 ? bentoFile.content.slice(0, gridMarkerIdx) : bentoFile.content;
+    const buttonMatches = headerSlice.match(/<button\b/g);
+    homeHeaderUtilityButtonCount = buttonMatches ? buttonMatches.length : 0;
+    if (homeHeaderUtilityButtonCount > MAX_HOME_HEADER_UTILITY_BUTTONS) {
+      issues.push(
+        `App Constitution Article III violation in src/components/home/HomeCourseBentoGrid.tsx: header utility action bar has ${homeHeaderUtilityButtonCount} buttons (max ${MAX_HOME_HEADER_UTILITY_BUTTONS}).`
+      );
+    }
+  }
+
+  return { issues, homeHeaderUtilityButtonCount };
+}
+
 /**
- * Runs all 4 permanent product-design & standard-binding invariants for Doctor Check [18].
+ * Runs all 5 permanent product-design & standard-binding invariants for Doctor Check [18].
  */
 export function runProductDesignAudit(
   rootDir: string,
@@ -242,13 +294,20 @@ export function runProductDesignAudit(
   const copyResult = auditCopyToStateCoherence(srcFiles);
   const uiResult = auditAffordanceHonestyAndCtas(componentFiles);
   const bindingResult = auditAgentsStandardBindings(snap);
+  const constitutionResult = auditAppConstitution(snap);
 
   return {
-    issues: [...copyResult.issues, ...uiResult.issues, ...bindingResult.issues],
+    issues: [
+      ...copyResult.issues,
+      ...uiResult.issues,
+      ...bindingResult.issues,
+      ...constitutionResult.issues,
+    ],
     copyLeakCount: copyResult.copyLeakCount,
     fakeAffordanceCount: uiResult.fakeAffordanceCount,
     overloadedCtaFileCount: uiResult.overloadedCtaFileCount,
     boundStandardCount: bindingResult.boundStandardCount,
     brokenBindingCount: bindingResult.brokenBindingCount,
+    homeHeaderUtilityButtonCount: constitutionResult.homeHeaderUtilityButtonCount,
   };
 }

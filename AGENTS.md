@@ -101,12 +101,13 @@ Governs visual tokens and CSS mechanics (`scripts/doctor/stylingAudit.ts`):
 
 Enforced by: Doctor Check [18]
 
-Governs learner comprehension, interaction honesty, hierarchy, and executable standards (`scripts/doctor/productDesignAudit.ts`):
-1. **Every Element Earns Its Pixels**: No decorative status boxes or redundant chrome.
-2. **Affordance Honesty**: No non-interactive `<div>`/`<span>` with `cursor-pointer` lacking `onClick` or interactive `role=`.
-3. **Copy-to-State Coherence**: Zero dangling meta-references or brittle directional layout copy.
-4. **Primary-CTA Discipline**: `<= 2` `tactile-primary` usages per component file.
-5. **Executable-Standard Binding**: Every standard section binds to a real check in `scripts/curriculum-doctor.mjs`.
+Governs learner comprehension, interaction honesty, hierarchy, and executable standards (`docs/APP_CONSTITUTION.md` + `scripts/doctor/productDesignAudit.ts`):
+1. **App Constitution (Articles I–VII)**: All 7 Articles in `docs/APP_CONSTITUTION.md` are binding and machine-checked (restraint, explicit enrollment, 3-tier hierarchy & Home header utility budget, lifecycle disclosure, one job/one surface, deterministic oracles, automated governance).
+2. **Every Element Earns Its Pixels**: No decorative status boxes or redundant chrome.
+3. **Affordance Honesty**: No non-interactive `<div>`/`<span>` with `cursor-pointer` lacking `onClick` or interactive `role=`.
+4. **Copy-to-State Coherence**: Zero dangling meta-references or brittle directional layout copy.
+5. **Primary-CTA Discipline**: `<= 2` `tactile-primary` usages per component file.
+6. **Executable-Standard Binding**: Every standard section binds to a real check in `scripts/curriculum-doctor.mjs`.
 
 ## 4. Version Control & Verification Gate
 

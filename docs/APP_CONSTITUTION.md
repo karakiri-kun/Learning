@@ -1,0 +1,73 @@
+# Mastery Workbench — App Constitution
+
+This Constitution is the binding product, pedagogical, and interaction design charter for **Mastery Workbench**. Every feature, screen, and control must satisfy these seven Articles. Violations are treated as build-breaking defects under Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`) and Doctor Check `[9]` (`scripts/doctor/docsStandardAudit.ts`).
+
+---
+
+## Article I — Identity & Restraint
+
+Mastery Workbench is a **calm, offline-first, single-focus mastery instrument** — not a cluttered portal, dashboard wall, or gamified feed.
+
+1. **Purposeful Pixels**: Every visible element must serve exactly one of three jobs: **Active Understanding**, **Verified Recall**, or **Deliberate Navigation**.
+2. **Earned Chrome**: Remove decorative status boxes, redundant badges, and speculative controls. Calm negative space is a feature, not wasted space.
+3. **Affordance Honesty**: Only genuinely interactive controls may look or behave as interactive; copy must describe live state without brittle directional references.
+
+---
+
+## Article II — Learner Sovereignty & Explicit Course Enrollment
+
+The learner owns their curriculum scope. The workbench never assumes a learner is studying all 8 catalog courses simultaneously.
+
+1. **`My Courses` vs. `Course Catalog`**: Separate active enrolled courses (`My Courses`) from the broader discoverable catalog (`Course Catalog`). Learners opt into courses explicitly and can enroll or unenroll without losing history.
+2. **Enrollment-Scoped Surfaces**: Home, Knowledge Graph, Mastery Observatory, Study Planner, and Daily Warm-Up scope to the learner's enrolled courses by default.
+3. **Zero Unsolicited Noise**: Unenrolled courses never inject due counts, drills, planner blocks, or analytics noise into the learner's active workspace.
+
+---
+
+## Article III — Three-Tier Spatial Hierarchy & Hard Action Budgets
+
+Every view belongs to one of three spatial tiers with strict visual and action budgets:
+
+1. **Tier 1 — Home (`/`)**: Orientation and re-entry. One primary continue/resume focal point, the learner's course grid, and a compact header utility bar strictly capped by hard button budgets (currently `<= 4` header utility buttons, ratcheting to `<= 3`).
+2. **Tier 2 — Course Lobby**: Course-level structure, topic map, syllabus progress, and exam/review entry points for a single selected course.
+3. **Tier 3 — Active Study Stage**: Distraction-free execution of one lesson, proof, derivation, or coding task. At most 1–2 primary CTAs (`tactile-primary`) per component; secondary tools stay tucked behind deliberate triggers.
+
+---
+
+## Article IV — Lifecycle-Gated Progressive Disclosure
+
+Surface complexity unlocks only as the learner's real state earns it:
+
+1. **0% Started (Onboarding)**: Present a clean, calm course selection surface with zero empty analytics, zero fake streaks, and zero review nags.
+2. **>= 1 Started Course (Returning)**: Promote the active course focus row (`Continue` / `Resume`) and reveal longitudinal tools (Knowledge Graph, Observatory, Study Planner) scoped to active progress.
+3. **>= 1 Due FSRS Card (Retention Active)**: Elevate a single slim review nudge strip only when cards are actually due; collapse to a quiet caught-up link when the queue is clear.
+
+---
+
+## Article V — One Job, One Surface
+
+Duplicate pedagogy surfaces fragment mental models and dilute mastery tracking.
+
+1. **Canonical Surfaces**: Each learning workflow has one canonical home (e.g., FSRS Review Queue & Surgical Drill for spaced retrieval; Course Study Stage for concept instruction and practice; Release Notes for version updates).
+2. **No Disconnected Trivia Modals**: Standalone MCQ trivia modals disconnected from course progression, enrollment, and verified mastery state are forbidden.
+3. **Single Root Utility Host**: Global utility overlays mount lazily through one shared bus and host rather than duplicating modal state across views.
+
+---
+
+## Article VI — Ground-Truth Verification & Local-First Sovereignty
+
+Mastery claims must be backed by deterministic verification and remain usable offline.
+
+1. **Deterministic Oracles**: Code execution and compiler diagnostics come from live `rustc`; symbolic/numeric math grading comes from `safeMathEvaluator` and hardware IEEE 754 checks; spaced repetition scheduling comes from `FSRS-6`.
+2. **Local AI as Coach Only**: Optional local AI coaching (e.g., Gemma 4 E4B/E2B via Ollama or WebGPU) is strictly a Socratic coach and hint assistant — never an unverified grading oracle and never a hard dependency for core study.
+3. **Local-First Persistence**: Progress, FSRS decks, and study plans work offline by default, with cloud sync treated as an optional merge layer.
+
+---
+
+## Article VII — Machine-Enforced Governance
+
+Design principles that are not checked in CI decay over time.
+
+1. **Executable Constitution**: This document is registered in `ALLOWED_REPO_DOCS` and checked for conciseness (`<= 220` lines) and real path truth by Doctor Check `[9]` (`scripts/doctor/docsStandardAudit.ts`).
+2. **Structural Invariants**: All 7 Articles, primary-CTA ceilings, affordance honesty, copy coherence, and Home header utility action budgets are mechanically enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`).
+3. **Binding Reference**: `AGENTS.md` binds every engineering and product standard to a live check in `scripts/curriculum-doctor.mjs`. Any constitutional amendment requires updating both this document and its corresponding automated audit.

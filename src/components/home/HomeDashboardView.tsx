@@ -386,7 +386,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
           onOpenPlanner={onOpenPlanner}
           onOpenKnowledgeGraph={() => openUtilityOverlay('knowledge-graph')}
-          onOpenMethodDrill={() => openUtilityOverlay('method-discrimination')}
           onOpenObservatory={() => openUtilityOverlay('observatory')}
         />
         </div>

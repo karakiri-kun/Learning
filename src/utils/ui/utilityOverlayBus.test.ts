@@ -15,7 +15,6 @@ test('openUtilityOverlay delivers every overlay id to active subscribers', () =>
   try {
     const ids: UtilityOverlayId[] = [
       'knowledge-graph',
-      'method-discrimination',
       'observatory',
       'shortcuts',
     ];
@@ -65,11 +64,11 @@ test('unsubscribing inside a listener does not disrupt sibling listeners', () =>
   });
 
   try {
-    openUtilityOverlay('method-discrimination');
+    openUtilityOverlay('observatory');
     openUtilityOverlay('shortcuts');
     assert.deepEqual(log, [
-      'self:method-discrimination',
-      'sibling:method-discrimination',
+      'self:observatory',
+      'sibling:observatory',
       'sibling:shortcuts',
     ]);
   } finally {
