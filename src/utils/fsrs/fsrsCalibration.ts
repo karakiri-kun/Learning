@@ -1,178 +1,217 @@
-import type { MathCourseId, MathCourseProgress } from '../../types/course.ts';
-import type { FsrsDeck } from '../../types/fsrs.ts';
-import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
-import { evaluateMathItemHealth, getMathItemMetaIndex } from './mathItemHealth.ts';
+import type { CompactFsrsCard } from '../../types/fsrs.ts';
 
-export type CalibrationQuadrant =
-  | 'illusion'
-  | 'calibrated-solid'
-  | 'underconfident'
-  | 'known-weak';
+export const FSRS_CALIBRATION_STORAGE_KEY = 'rbw.fsrsCalibration.v1';
+export const MIN_STABILITY_SCALE = 0.65;
+export const MAX_STABILITY_SCALE = 1.5;
+export const MIN_CALIBRATION_REVIEWS = 8;
 
-export interface CalibrationItemRecord {
-  courseId: MathCourseId;
-  moduleId: string;
-  itemId: string;
-  title: string;
-  subtitle: string;
-  quadrant: CalibrationQuadrant;
-  confidence: 'guessed' | 'shaky' | 'solid';
-  retrievabilityPct: number;
-  difficulty: number;
-  lapses: number;
-  reason: string;
+export type FsrsCalibrationSource = 'cloud' | 'local' | 'default';
+
+export type FsrsCard =
+  | CompactFsrsCard
+  | { readonly reps: number; readonly lapses: number; readonly stability?: number; readonly st?: number };
+
+export interface FsrsCalibrationProfile {
+  readonly targetRetention: number;
+  readonly empiricalPassRate: number;
+  readonly fittedStabilityScale: number;
+  readonly reviewCount: number;
+  readonly isCalibrated: boolean;
+  readonly source: FsrsCalibrationSource;
+  readonly updatedAt: number;
 }
 
-export interface CalibrationMatrixSummary {
-  totalRated: number;
-  calibrationScorePct: number;
-  counts: Record<CalibrationQuadrant, number>;
-  illusionItems: CalibrationItemRecord[];
-  knownWeakItems: CalibrationItemRecord[];
-  underconfidentItems: CalibrationItemRecord[];
+interface CloudFsrsProfileRow {
+  readonly target_retention?: number;
+  readonly empirical_pass_rate?: number;
+  readonly fitted_stability_scale?: number;
+  readonly review_count?: number;
+  readonly updated_at?: string;
 }
 
-export function computeCalibrationMatrix(params: {
-  deck: FsrsDeck;
-  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
-  probabilityProgress?: MathCourseProgress;
-  signalsProgress?: MathCourseProgress;
-  linalgProgress?: MathCourseProgress;
-  ieee754Progress?: MathCourseProgress;
-  nowMs?: number;
-}): CalibrationMatrixSummary {
-  const {
-    deck,
-    mathProgressByCourse,
-    probabilityProgress,
-    signalsProgress,
-    linalgProgress,
-    ieee754Progress,
-    nowMs = Date.now(),
-  } = params;
-  const metaMap = getMathItemMetaIndex();
+type CalibrationListener = (profile: FsrsCalibrationProfile) => void;
+const calibrationListeners = new Set<CalibrationListener>();
 
-  const progressByCourse: Partial<Record<MathCourseId, MathCourseProgress>> = {
-    ...mathProgressByCourse,
-    ...(probabilityProgress && !mathProgressByCourse?.probability
-      ? { probability: probabilityProgress }
-      : {}),
-    ...(signalsProgress && !mathProgressByCourse?.['signals-systems']
-      ? { 'signals-systems': signalsProgress }
-      : {}),
-    ...(linalgProgress && !mathProgressByCourse?.['linear-algebra']
-      ? { 'linear-algebra': linalgProgress }
-      : {}),
-    ...(ieee754Progress && !mathProgressByCourse?.ieee754
-      ? { ieee754: ieee754Progress }
-      : {}),
+const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const round2 = (v: number) => Math.round(v * 100) / 100;
+const round3 = (v: number) => Math.round(v * 1000) / 1000;
+export const clampStabilityScale = (scale: number): number =>
+  Number.isFinite(scale) ? round2(clamp(scale, MIN_STABILITY_SCALE, MAX_STABILITY_SCALE)) : 1.0;
+const clampTargetRetention = (r: number) => (Number.isFinite(r) ? round2(clamp(r, 0.75, 0.97)) : 0.9);
+
+function createDefaultProfile(targetRetention = 0.9): FsrsCalibrationProfile {
+  const target = clampTargetRetention(targetRetention);
+  return {
+    targetRetention: target,
+    empiricalPassRate: target,
+    fittedStabilityScale: 1.0,
+    reviewCount: 0,
+    isCalibrated: false,
+    source: 'default',
+    updatedAt: 0,
   };
+}
 
-  const counts: Record<CalibrationQuadrant, number> = {
-    illusion: 0,
-    'calibrated-solid': 0,
-    underconfident: 0,
-    'known-weak': 0,
-  };
-  const illusionItems: CalibrationItemRecord[] = [];
-  const knownWeakItems: CalibrationItemRecord[] = [];
-  const underconfidentItems: CalibrationItemRecord[] = [];
+function readCardStats(card: FsrsCard): { reps: number; lapses: number; stability: number } {
+  const rawReps = 'r' in card ? card.r : card.reps;
+  const rawLapses = 'l' in card ? card.l : card.lapses;
+  const rawStability = 's' in card ? card.s : (card.stability ?? 0);
+  const reps = Number.isFinite(rawReps) ? Math.max(0, Math.floor(rawReps)) : 0;
+  const lapses = Number.isFinite(rawLapses) ? Math.max(0, Math.min(reps, Math.floor(rawLapses))) : 0;
+  const stability = Number.isFinite(rawStability) ? Math.max(0, rawStability) : 0;
+  return { reps, lapses, stability };
+}
 
-  const inspectCourse = (
-    courseId: MathCourseId,
-    progress?: MathCourseProgress
-  ) => {
-    if (!progress?.confidenceByItemId) return;
-    const courseTitle = getMathCourseSpec(courseId).title;
-    for (const [itemId, confidence] of Object.entries(progress.confidenceByItemId)) {
-      const h = evaluateMathItemHealth({
-        courseId,
-        itemId,
-        deck,
-        progress,
-        nowMs,
-        defaultRetrievabilityWhenMissing: 0.9,
-      });
-      const r = h.retrievability;
-      const retrievabilityPct = h.retrievabilityPct;
-      const difficulty = h.difficulty;
-      const lapses = h.lapses;
-      const tier = h.tier;
-      const attempts = Math.max(1, h.attempts);
-      const meta = metaMap.get(`${courseId}:${itemId}`) ?? {
-        title: itemId,
-        subtitle: courseTitle,
-        moduleId: progress.activeModuleId,
-      };
+/**
+ * Offline/signed-out FSRS-6 calibration estimator from local card review history.
+ * Returns `fittedStabilityScale = 1.0` (`isCalibrated = false`) until >= 8 reviews accumulate.
+ */
+export function estimateLocalFsrsProfile(
+  cards: readonly FsrsCard[],
+  targetRetention = 0.9
+): FsrsCalibrationProfile {
+  const target = clampTargetRetention(targetRetention);
+  let totalReps = 0;
+  let totalLapses = 0;
+  let stabilityWeightedSum = 0;
 
-      const objectivelyWeak = h.isObjectivelyWeak;
-
-      let quadrant: CalibrationQuadrant;
-      let reason: string;
-      if (confidence === 'solid') {
-        if (objectivelyWeak) {
-          quadrant = 'illusion';
-          reason =
-            lapses > 0
-              ? `Rated Solid, but lapsed ${lapses}x`
-              : tier === 'assisted'
-                ? 'Rated Solid, but solved with hints'
-                : r < 0.78
-                  ? `Rated Solid, but recall faded to ${retrievabilityPct}%`
-                  : `Rated Solid after ${attempts} attempts`;
-        } else {
-          quadrant = 'calibrated-solid';
-          reason = 'Verified cold & strong recall';
-        }
-      } else {
-        if (!objectivelyWeak && tier === 'verified' && attempts <= 1 && r >= 0.85) {
-          quadrant = 'underconfident';
-          reason = `Rated ${confidence}, yet aced cold on 1st try`;
-        } else {
-          quadrant = 'known-weak';
-          reason = `Honest ${confidence} rating (${retrievabilityPct}% recall)`;
-        }
-      }
-
-      counts[quadrant] += 1;
-      const rec: CalibrationItemRecord = {
-        courseId,
-        moduleId: meta.moduleId,
-        itemId,
-        title: meta.title,
-        subtitle: meta.subtitle,
-        quadrant,
-        confidence,
-        retrievabilityPct,
-        difficulty,
-        lapses,
-        reason,
-      };
-      if (quadrant === 'illusion') illusionItems.push(rec);
-      else if (quadrant === 'known-weak') knownWeakItems.push(rec);
-      else if (quadrant === 'underconfident') underconfidentItems.push(rec);
-    }
-  };
-
-  for (const courseId of MATH_COURSE_IDS) {
-    inspectCourse(courseId, progressByCourse[courseId]);
+  for (const card of cards) {
+    if (card.st === 4) continue;
+    const { reps, lapses, stability } = readCardStats(card);
+    if (reps <= 0) continue;
+    totalReps += reps;
+    totalLapses += lapses;
+    stabilityWeightedSum += stability * reps;
   }
 
-  illusionItems.sort((a, b) => a.retrievabilityPct - b.retrievabilityPct || b.lapses - a.lapses);
-  knownWeakItems.sort((a, b) => a.retrievabilityPct - b.retrievabilityPct);
+  const isCalibrated = totalReps >= MIN_CALIBRATION_REVIEWS;
+  const empiricalPassRate =
+    totalReps > 0 ? round3(clamp((totalReps - totalLapses) / totalReps, 0, 1)) : target;
 
-  const totalRated =
-    counts.illusion + counts['calibrated-solid'] + counts.underconfident + counts['known-weak'];
-  const accurateCount = counts['calibrated-solid'] + counts['known-weak'];
-  const calibrationScorePct =
-    totalRated > 0 ? Math.round((accurateCount / totalRated) * 100) : 100;
+  let fittedStabilityScale = 1.0;
+  if (isCalibrated) {
+    const delta = empiricalPassRate - target;
+    const avgStability = stabilityWeightedSum / totalReps;
+    const stabilityBoost = delta > 0 && avgStability > 7 ? Math.min(0.15, (avgStability - 7) / 140) : 0;
+    fittedStabilityScale = clampStabilityScale(1.0 + delta * 1.6 + stabilityBoost);
+  }
 
   return {
-    totalRated,
-    calibrationScorePct,
-    counts,
-    illusionItems,
-    knownWeakItems,
-    underconfidentItems,
+    targetRetention: target,
+    empiricalPassRate,
+    fittedStabilityScale,
+    reviewCount: totalReps,
+    isCalibrated,
+    source: 'local',
+    updatedAt: Date.now(),
   };
+}
+
+function sanitizeProfile(raw: unknown): FsrsCalibrationProfile | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const targetRetention = clampTargetRetention(Number(obj.targetRetention));
+  const reviewCount =
+    typeof obj.reviewCount === 'number' && Number.isFinite(obj.reviewCount)
+      ? Math.max(0, Math.floor(obj.reviewCount))
+      : 0;
+  const isCalibrated = reviewCount >= MIN_CALIBRATION_REVIEWS;
+  const empiricalPassRate =
+    typeof obj.empiricalPassRate === 'number' && Number.isFinite(obj.empiricalPassRate)
+      ? round3(clamp(obj.empiricalPassRate, 0, 1))
+      : targetRetention;
+  const source: FsrsCalibrationSource =
+    obj.source === 'cloud' || obj.source === 'local' || obj.source === 'default' ? obj.source : 'default';
+  const updatedAt =
+    typeof obj.updatedAt === 'number' && Number.isFinite(obj.updatedAt) && obj.updatedAt >= 0
+      ? Math.round(obj.updatedAt)
+      : 0;
+  return {
+    targetRetention,
+    empiricalPassRate,
+    fittedStabilityScale: isCalibrated ? clampStabilityScale(Number(obj.fittedStabilityScale)) : 1.0,
+    reviewCount,
+    isCalibrated,
+    source,
+    updatedAt,
+  };
+}
+
+export function loadFsrsCalibrationProfile(): FsrsCalibrationProfile {
+  if (typeof window === 'undefined') return createDefaultProfile();
+  try {
+    const raw = window.localStorage.getItem(FSRS_CALIBRATION_STORAGE_KEY);
+    return raw ? (sanitizeProfile(JSON.parse(raw)) ?? createDefaultProfile()) : createDefaultProfile();
+  } catch {
+    return createDefaultProfile();
+  }
+}
+
+export function saveFsrsCalibrationProfile(profile: FsrsCalibrationProfile): FsrsCalibrationProfile {
+  const clean = sanitizeProfile(profile) ?? createDefaultProfile(profile.targetRetention);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(FSRS_CALIBRATION_STORAGE_KEY, JSON.stringify(clean));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  for (const listener of calibrationListeners) listener(clean);
+  return clean;
+}
+
+export function subscribeFsrsCalibration(listener: CalibrationListener): () => void {
+  calibrationListeners.add(listener);
+  return () => { calibrationListeners.delete(listener); };
+}
+
+/**
+ * Calls `POST /rest/v1/rpc/compute_my_fsrs_profile` when signed in with a valid Supabase session
+ * token (never sending the publishable key as Bearer), falling back to `estimateLocalFsrsProfile`.
+ */
+export async function fetchCloudFsrsProfile(options?: {
+  readonly targetRetention?: number;
+  readonly localCards?: readonly FsrsCard[];
+  readonly fetchImpl?: typeof fetch;
+}): Promise<FsrsCalibrationProfile> {
+  const target = clampTargetRetention(options?.targetRetention ?? 0.9);
+  const fetchFn = options?.fetchImpl ?? fetch;
+  const fallback = async (): Promise<FsrsCalibrationProfile> => {
+    const cards = options?.localCards ?? Object.values((await import('./fsrsStorage.ts')).loadFsrsDeckFromStorage());
+    return saveFsrsCalibrationProfile(estimateLocalFsrsProfile(cards, target));
+  };
+
+  try {
+    const { ensureFreshSupabaseSession, resolveSupabaseEnvConfig } = await import(
+      '../storage/supabaseRestPrimitives.ts'
+    );
+    const cfg = resolveSupabaseEnvConfig();
+    const session = cfg ? await ensureFreshSupabaseSession(120_000, fetchFn) : null;
+    if (!cfg || !session?.accessToken) return fallback();
+
+    const res = await fetchFn(`${cfg.url}/rest/v1/rpc/compute_my_fsrs_profile`, {
+      method: 'POST',
+      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${session.accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_target_retention: target }),
+    });
+    if (!res.ok) return fallback();
+
+    const payload = (await res.json()) as CloudFsrsProfileRow | CloudFsrsProfileRow[] | null;
+    const row = Array.isArray(payload) ? payload[0] : payload;
+    if (!row || typeof row !== 'object') return fallback();
+
+    const reviewCount = Math.max(0, Math.floor(Number(row.review_count ?? 0)));
+    const isCalibrated = reviewCount >= MIN_CALIBRATION_REVIEWS;
+    return saveFsrsCalibrationProfile({
+      targetRetention: clampTargetRetention(Number(row.target_retention ?? target)),
+      empiricalPassRate: round3(clamp(Number(row.empirical_pass_rate ?? target), 0, 1)),
+      fittedStabilityScale: isCalibrated ? clampStabilityScale(Number(row.fitted_stability_scale ?? 1.0)) : 1.0,
+      reviewCount,
+      isCalibrated,
+      source: 'cloud',
+      updatedAt: row.updated_at ? Date.parse(row.updated_at) || Date.now() : Date.now(),
+    });
+  } catch {
+    return fallback();
+  }
 }

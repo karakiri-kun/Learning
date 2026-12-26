@@ -24,7 +24,7 @@ import {
   loadStoredRustErrorCounts,
   saveMistakeNote,
 } from '../../utils/diagnostics/mistakeNotebook';
-import { computeCalibrationMatrix, type CalibrationItemRecord } from '../../utils/fsrs/fsrsCalibration';
+import { computeCalibrationMatrix, type CalibrationItemRecord } from '../../utils/fsrs/fsrsCalibrationMatrix';
 import {
   buildPersonalizedCribSheet,
   openPrintableCribSheet,

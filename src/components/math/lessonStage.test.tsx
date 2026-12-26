@@ -270,7 +270,7 @@ test('EL3012 Microprocessor Systems course renders all 4 visualizers, foundation
 test('Phase 2: Microprocessor sync, FSRS backfill/calibration/crib, procedural lab variations & Quick-ID Blitz work with zero Probability fallback', async () => {
   const { buildPerCourseProgressDocs } = await import('../../utils/cloudSyncLocalStore.ts');
   const { backfillFsrsDeckFromProgress } = await import('../../utils/fsrs/fsrsGradeMapper.ts');
-  const { computeCalibrationMatrix } = await import('../../utils/fsrs/fsrsCalibration.ts');
+  const { computeCalibrationMatrix } = await import('../../utils/fsrs/fsrsCalibrationMatrix.ts');
   const { buildPersonalizedCribSheet } = await import('../../utils/fsrs/fsrsCribSheet.ts');
   const { getProceduralFamiliesForLabItem } = await import('../../utils/math/proceduralCourseAdapter.ts');
   const { buildProceduralBlitzDeck } = await import('../../utils/math/proceduralBlitzGenerator.ts');

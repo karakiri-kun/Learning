@@ -101,7 +101,7 @@ test('Linear Algebra visualizer math matches VMLS worked examples', () => {
 });
 
 test('Phase 1 parity: FSRS Calibration, Crib Sheet, Planner Cram Mode, Mentor Fallback & Backup/Sync cover all 4 math courses', async () => {
-  const { computeCalibrationMatrix } = await import('../fsrs/fsrsCalibration.ts');
+  const { computeCalibrationMatrix } = await import('../fsrs/fsrsCalibrationMatrix.ts');
   const { buildPersonalizedCribSheet } = await import('../fsrs/fsrsCribSheet.ts');
   const { buildFsrsPlannerReviewBlocks } = await import('../fsrs/fsrsPlannerBridge.ts');
   const { buildCourseStudyUnits } = await import('../planner/coursePlannerAdapter.ts');

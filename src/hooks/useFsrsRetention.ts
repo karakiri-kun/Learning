@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { FsrsDeck, FsrsDeckSummary } from '../types/fsrs';
 import type { MasteryStats } from '../types/mastery';
+import {
+  loadFsrsCalibrationProfile,
+  subscribeFsrsCalibration,
+  type FsrsCalibrationProfile,
+} from '../utils/fsrs/fsrsCalibration';
 import { backfillFsrsDeckFromProgress } from '../utils/fsrs/fsrsGradeMapper';
 import { buildFsrsDeckSummary } from '../utils/fsrs/fsrsQueueBuilder';
 import { replaceFsrsDeck, subscribeFsrsDeck } from '../utils/fsrs/fsrsRuntime';
@@ -54,6 +59,7 @@ export function useFsrsRetention(params: {
 }): {
   deck: FsrsDeck;
   summary: FsrsDeckSummary;
+  calibrationProfile: FsrsCalibrationProfile;
 } {
   const {
     mathProgressByCourse,
@@ -65,14 +71,23 @@ export function useFsrsRetention(params: {
   } = params;
 
   const [deck, setDeck] = useState<FsrsDeck>(() => loadFsrsDeckFromStorage());
+  const [calibrationProfile, setCalibrationProfile] = useState<FsrsCalibrationProfile>(() =>
+    loadFsrsCalibrationProfile()
+  );
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
-    const unsub = subscribeFsrsDeck((next) => {
+    const unsubDeck = subscribeFsrsDeck((next) => {
       setDeck(next);
       setNowMs(Date.now());
     });
-    return unsub;
+    const unsubCal = subscribeFsrsCalibration((next) => {
+      setCalibrationProfile(next);
+    });
+    return () => {
+      unsubDeck();
+      unsubCal();
+    };
   }, []);
 
   // Cold-start backfill: defer non-blocking seeding to browser idle time so `/` Home first paint stays unobstructed
@@ -110,5 +125,5 @@ export function useFsrsRetention(params: {
     [deck, maxQueueItems, nowMs, visibleCourseIds]
   );
 
-  return { deck, summary };
+  return { deck, summary, calibrationProfile };
 }

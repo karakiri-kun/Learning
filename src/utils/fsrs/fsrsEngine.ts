@@ -19,6 +19,8 @@ const MIN_STABILITY = 0.01;
 const MAX_STABILITY = 365;
 const MIN_DIFFICULTY = 1;
 const MAX_DIFFICULTY = 10;
+const MIN_STABILITY_SCALE = 0.65;
+const MAX_STABILITY_SCALE = 1.5;
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
@@ -125,16 +127,23 @@ function nextForgetStability(
 
 /**
  * Schedules the next FSRS-6 state for a card given a review outcome at `nowMs`.
+ * Optional `stabilityScale` (clamped to `[0.65, 1.50]`, default `1.0`) applies
+ * a learner's personalized FSRS-6 calibration multiplier proportionally to stability.
  */
 export function scheduleFsrsCard(
   existing: CompactFsrsCard | undefined,
   rating: FsrsRating,
   nowMs: number,
-  desiredRetention = 0.9
+  desiredRetention = 0.9,
+  stabilityScale = 1.0
 ): CompactFsrsCard {
+  const scale = Number.isFinite(stabilityScale)
+    ? clamp(stabilityScale, MIN_STABILITY_SCALE, MAX_STABILITY_SCALE)
+    : 1.0;
+
   // First review ever (New card)
   if (!existing || existing.r === 0) {
-    const s = initialStability(rating);
+    const s = clamp(initialStability(rating) * scale, MIN_STABILITY, MAX_STABILITY);
     const d = initialDifficulty(rating);
     const nextState: FsrsCardState = rating === 1 ? 1 : 2;
     const intervalMs =
@@ -166,6 +175,9 @@ export function scheduleFsrsCard(
       rating === 1
         ? nextForgetStability(existing.d, existing.s, r)
         : nextRecallStability(existing.d, existing.s, r, rating);
+  }
+  if (scale !== 1.0) {
+    sNext = clamp(sNext * scale, MIN_STABILITY, MAX_STABILITY);
   }
 
   const isLapse = rating === 1;

@@ -21,7 +21,7 @@ import { getProceduralFamiliesForLabItem } from '../../src/utils/math/procedural
 import { buildProceduralBlitzDeck } from '../../src/utils/math/proceduralBlitzGenerator.ts';
 import { buildPerCourseProgressDocs } from '../../src/utils/cloudSyncLocalStore.ts';
 import { backfillFsrsDeckFromProgress } from '../../src/utils/fsrs/fsrsGradeMapper.ts';
-import { computeCalibrationMatrix } from '../../src/utils/fsrs/fsrsCalibration.ts';
+import { computeCalibrationMatrix } from '../../src/utils/fsrs/fsrsCalibrationMatrix.ts';
 import { buildPersonalizedCribSheet } from '../../src/utils/fsrs/fsrsCribSheet.ts';
 import { buildCourseStudyUnits } from '../../src/utils/planner/coursePlannerAdapter.ts';
 import { DEFAULT_MASTERY_STATS } from '../../src/utils/masteryEngine.ts';
