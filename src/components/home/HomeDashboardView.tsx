@@ -7,7 +7,7 @@ import type { FsrsReviewQueueItem } from '../../types/fsrs';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useGovernanceState } from '../../context/governanceContext';
-import { usePlannerTopBarState, useShellState } from '../../context/WorkbenchContext';
+import { usePlannerTopBarState } from '../../context/WorkbenchContext';
 import { useFsrsRetention } from '../../hooks/useFsrsRetention';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
@@ -15,6 +15,7 @@ import { loadMockExamHistory } from '../../utils/diagnostics/mockExamHistory';
 import type { SurgicalDrillItem } from '../../utils/diagnostics/surgicalDrillEngine';
 import { recordFsrsReviewEvent, restoreAllSuspendedFsrsCards, restoreCourseFsrsCards, snoozeFsrsCard, suspendCourseFsrsCards, suspendFsrsCard } from '../../utils/fsrs/fsrsRuntime';
 import { resolveHomeLayoutState } from '../../utils/ui/adaptiveShellState';
+import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import { clearLastActiveSession, loadLastActiveSession, type LastActiveSessionCheckpoint } from '../../utils/sessionContinuity';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
@@ -26,16 +27,12 @@ const CalibrationCribModal = lazy(() => import('../retention/CalibrationCribModa
 const DailyWarmupModal = lazy(() => import('../retention/DailyWarmupModal').then((m) => ({ default: m.DailyWarmupModal })));
 const ReviewQueueDrawer = lazy(() => import('../retention/ReviewQueueDrawer').then((m) => ({ default: m.ReviewQueueDrawer })));
 const SurgicalDrillModal = lazy(() => import('../retention/SurgicalDrillModal').then((m) => ({ default: m.SurgicalDrillModal })));
-const KnowledgeGraphModal = lazy(() => import('../navigation/KnowledgeGraphModal').then((m) => ({ default: m.KnowledgeGraphModal })));
-const MethodDiscriminationModal = lazy(() => import('../mastery/MethodDiscriminationModal'));
-const MasteryObservatoryModal = lazy(() => import('../diagnostics/MasteryObservatoryModal'));
 
 interface HomeDashboardViewProps {
   rustCompletedCount: number;
   rustActiveLessonNumber?: number;
   rustActiveLessonTitle?: string;
   onOpenCourse: (courseId: CourseId, options?: { mathTab?: 'today' | 'cram' }) => void;
-  onLaunchRustLesson?: (lessonId: number) => void;
   onOpenPlanner: () => void;
   onLaunchReviewItem?: (item: FsrsReviewQueueItem) => void;
 }
@@ -56,12 +53,10 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   rustActiveLessonNumber = 1,
   rustActiveLessonTitle = 'First Steps in Rust, Bindings & Booleans',
   onOpenCourse,
-  onLaunchRustLesson,
   onOpenPlanner,
   onLaunchReviewItem,
 }: HomeDashboardViewProps) {
   const planner = usePlannerTopBarState();
-  const { completedLessons, onGuardedSelectMathModule } = useShellState();
   const gov = useGovernanceState();
   const { lang, t, pick } = useLanguage();
   const {
@@ -90,9 +85,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [cribModalTab, setCribModalTab] = useState<'calibration' | 'crib' | null>(null);
   const [surgicalItems, setSurgicalItems] = useState<SurgicalDrillItem[] | null>(null);
-  const [graphOpen, setGraphOpen] = useState(false);
-  const [methodDrillOpen, setMethodDrillOpen] = useState(false);
-  const [observatoryOpen, setObservatoryOpen] = useState(false);
   const [lastSession, setLastSession] = useState<LastActiveSessionCheckpoint | null>(() =>
     loadLastActiveSession()
   );
@@ -393,9 +385,9 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenCourse={onOpenCourse}
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
           onOpenPlanner={onOpenPlanner}
-          onOpenKnowledgeGraph={() => setGraphOpen(true)}
-          onOpenMethodDrill={() => setMethodDrillOpen(true)}
-          onOpenObservatory={() => setObservatoryOpen(true)}
+          onOpenKnowledgeGraph={() => openUtilityOverlay('knowledge-graph')}
+          onOpenMethodDrill={() => openUtilityOverlay('method-discrimination')}
+          onOpenObservatory={() => openUtilityOverlay('observatory')}
         />
         </div>
 
@@ -460,32 +452,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
               onLaunchSurgicalDrill={openSurgicalDrill}
               onLaunchReviewItem={handleLaunchReview}
             />
-          </Suspense>
-        )}
-        {graphOpen && (
-          <Suspense fallback={null}>
-            <KnowledgeGraphModal
-              isOpen
-              onClose={() => setGraphOpen(false)}
-              completedLessons={completedLessons}
-              mathProgressByCourse={mathProgressByCourse}
-              fsrsDueItemIds={fsrsSummary.queue.filter((q) => q.isDue).map((q) => q.cardKey)}
-              onJumpToTarget={(target) => {
-                onOpenCourse(target.courseId);
-                if (target.courseId === 'rust' && target.lessonId) onLaunchRustLesson?.(target.lessonId);
-                else if (target.courseId !== 'rust' && target.moduleId) onGuardedSelectMathModule(target.courseId, target.moduleId);
-              }}
-            />
-          </Suspense>
-        )}
-        {methodDrillOpen && (
-          <Suspense fallback={null}>
-            <MethodDiscriminationModal isOpen onClose={() => setMethodDrillOpen(false)} />
-          </Suspense>
-        )}
-        {observatoryOpen && (
-          <Suspense fallback={null}>
-            <MasteryObservatoryModal isOpen onClose={() => setObservatoryOpen(false)} completedLessons={completedLessons} mathProgressByCourse={mathProgressByCourse} onOpenCourse={(id) => { setObservatoryOpen(false); onOpenCourse(id); }} />
           </Suspense>
         )}
       </div>

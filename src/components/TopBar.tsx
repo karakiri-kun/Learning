@@ -37,10 +37,8 @@ interface TopBarProps {
   completedCount: number;
   rustCompletedCount?: number;
   ieeeCompletedCount?: number;
-  pendingUpgradeCount?: number;
   onGoHome?: () => void;
   onSelectCourse?: (courseId: import('../types/course').CourseId) => void;
-  onOpenUpgradeChecklist?: () => void;
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
   isAudioOpen?: boolean;

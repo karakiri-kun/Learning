@@ -162,7 +162,6 @@ function WorkbenchShell() {
     rustCompletedLessonsCount,
     ieeeCompletedLessonsCount,
     pendingUpgradeCount,
-    onOpenUpgradeChecklist,
     isDesktop,
     handleOpenRulesModal,
     ensureFullCurriculumLoaded,
@@ -400,20 +399,12 @@ function WorkbenchShell() {
             completedCount={completedLessonsCount}
             rustCompletedCount={rustCompletedLessonsCount}
             ieeeCompletedCount={ieeeCompletedLessonsCount}
-            pendingUpgradeCount={pendingUpgradeCount}
             onGoHome={() => {
               clearLastActiveSession();
               setIsInFocusedSession(false);
               setIsHomeView(true);
             }}
             onSelectCourse={(courseId) => handleOpenCourseFromNav(courseId)}
-            onOpenUpgradeChecklist={() => {
-              if (!isHomeView && isCodeLab && !isRustLobby && pendingUpgradeCount > 0) {
-                onOpenUpgradeChecklist();
-              } else {
-                gov.openConsole('releases');
-              }
-            }}
             onOpenRulesModal={handleOpenRulesModal}
             onPrefetchRulesModal={handlePrefetchRulesModal}
             isAudioOpen={isAudioOpen}

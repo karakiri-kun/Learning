@@ -259,18 +259,12 @@ test('lazy-shell Rust & Planner slices replay all 6 dropped-click groups with ex
   ]);
 });
 
-test('App.tsx wires Preferences "What\'s New" and global Upgrade Checklist to GovernanceConsoleModal releases tab', () => {
+test('App.tsx wires Preferences "What\'s New" to GovernanceConsoleModal releases tab', () => {
   const appSource = fs.readFileSync(path.join(process.cwd(), 'src', 'App.tsx'), 'utf8');
 
   // Fix #1: ConnectedRulesModal closes modal and opens global releases console (works on Home/Math/German without Rust runtime)
   assert.match(
     appSource,
     /onOpenWhatsNew=\{\(\)\s*=>\s*\{\s*modal\.onClose\(\);\s*gov\.openConsole\('releases'\);\s*\}\}/
-  );
-
-  // Fix #7: TopBar upgrade indicator falls back to global releases console outside an active Rust lesson
-  assert.match(
-    appSource,
-    /onOpenUpgradeChecklist=\{\(\)\s*=>\s*\{[\s\S]*?!isHomeView\s*&&\s*isCodeLab\s*&&\s*!isRustLobby\s*&&\s*pendingUpgradeCount\s*>\s*0[\s\S]*?gov\.openConsole\('releases'\);[\s\S]*?\}\}/
   );
 });
