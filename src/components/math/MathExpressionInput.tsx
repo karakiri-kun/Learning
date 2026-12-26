@@ -1,11 +1,16 @@
-import { memo, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, ArrowRight, Delete } from 'lucide-react';
+import { memo, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Delete } from 'lucide-react';
 import {
   applyMathEdit,
   handleMathInputKeyDown,
   type MathEditOutcome,
   type MathEditSpec,
 } from '../../utils/math/mathInputEditor';
+import {
+  formatInputToPreviewLatex,
+  lintMathInputSyntax,
+} from '../../utils/math/mathInputPreview';
+import { MathFormula } from './MathFormula';
 
 interface MathExpressionInputProps {
   readonly id?: string;
@@ -68,6 +73,16 @@ export const MathExpressionInput = memo(function MathExpressionInput({
 }: MathExpressionInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [shiftActive, setShiftActive] = useState(false);
+
+  const hasInput = value.trim().length > 0;
+  const previewLatex = useMemo(
+    () => (hasInput ? formatInputToPreviewLatex(value) : null),
+    [hasInput, value]
+  );
+  const syntaxWarnings = useMemo(
+    () => (hasInput ? lintMathInputSyntax(value) : []),
+    [hasInput, value]
+  );
 
   const applyOutcome = (outcome: MathEditOutcome) => {
     onChange(outcome.value);
@@ -187,6 +202,34 @@ export const MathExpressionInput = memo(function MathExpressionInput({
           >
             <Delete className="w-3 h-3" aria-hidden="true" />
           </button>
+        </div>
+      )}
+
+      {hasInput && previewLatex && (
+        <div
+          data-testid="math-input-live-preview"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-white/[0.03] border border-white/[0.08] text-xs text-ink-secondary overflow-x-auto"
+        >
+          <span className="shrink-0 text-[11px] uppercase tracking-wider font-semibold text-ink-muted">
+            Preview
+          </span>
+          <MathFormula expression={previewLatex} className="text-ink-primary" />
+        </div>
+      )}
+
+      {!disabled && syntaxWarnings.length > 0 && (
+        <div
+          data-testid="math-input-syntax-warning"
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-1 px-2.5 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200"
+        >
+          {syntaxWarnings.map((warning) => (
+            <div key={`${warning.kind}-${warning.message}`} className="flex items-start gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" aria-hidden="true" />
+              <span>{warning.message}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
