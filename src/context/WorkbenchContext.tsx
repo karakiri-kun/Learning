@@ -28,6 +28,7 @@ import {
 } from './workbenchStore';
 import { WorkbenchStoreContext, type WorkbenchRootState } from './workbenchSlices';
 import { useCourseHubState } from './courseHubContext';
+import { useRuntimeActionQueue } from './runtimeActionQueue';
 import {
   createLightPlannerSlice,
   createLightProgressSlice,
@@ -123,6 +124,19 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const livePlannerRef = useRef<StudyPlannerRuntimePayload | null>(livePlanner);
   livePlannerRef.current = livePlanner;
 
+  const { enqueue: enqueueRustAction, waitFor: waitForRustRuntime } = useRuntimeActionQueue({
+    runtimeName: 'RustWorkbenchRuntime',
+    live: liveRust,
+    liveRef: liveRustRef,
+    onRequest: requestRustRuntime,
+  });
+  const { enqueue: enqueuePlannerAction } = useRuntimeActionQueue({
+    runtimeName: 'StudyPlannerRuntime',
+    live: livePlanner,
+    liveRef: livePlannerRef,
+    onRequest: requestPlannerRuntime,
+  });
+
   const setEditorSplitPct = useCallback(
     (next: number | ((prev: number) => number)) => {
       if (liveRustRef.current) {
@@ -148,8 +162,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         editorSplitPct: lightEditorSplitPct,
         setEditorSplitPct: setLightEditorSplitPct,
         ensureFullCurriculumLoaded: requestRustRuntime,
+        waitForRustRuntime,
       }),
-    [activeCourseId, initialRustSummary, lightEditorSplitPct, requestRustRuntime]
+    [activeCourseId, initialRustSummary, lightEditorSplitPct, requestRustRuntime, waitForRustRuntime]
   );
 
   const lightPlanner = useMemo(
@@ -157,8 +172,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       createLightPlannerSlice({
         summary: initialPlannerSummary,
         requestPlannerRuntime,
+        enqueuePlannerAction,
       }),
-    [initialPlannerSummary, requestPlannerRuntime]
+    [enqueuePlannerAction, initialPlannerSummary, requestPlannerRuntime]
   );
 
   const activeProgress = liveRust?.progress ?? lightProgress;
@@ -170,6 +186,12 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     setIsRulesModalOpen(true);
   }, []);
   const handleCloseRulesModal = useCallback(() => setIsRulesModalOpen(false), []);
+  const handleToggleMentor = useCallback(() => {
+    setIsMentorOpen((prev) => !prev);
+    setIsMentorRequested(true);
+    setRustRequested(true);
+  }, []);
+  const handleCloseMentor = useCallback(() => setIsMentorOpen(false), []);
   const handleOpenAbandonPrompt = useCallback(() => setIsAbandonPromptOpen(true), []);
   const handleStayFocused = useCallback(() => {
     setIsAbandonPromptOpen(false);
@@ -228,10 +250,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     () =>
       createLightRustDomains({
         activeLessonId: activeProgress.activeLesson.id,
-        requestRustRuntime,
-        requestPlannerRuntime,
+        enqueueRustAction,
+        waitForRustRuntime,
+        enqueuePlannerAction,
         openRulesModal: handleOpenRulesModal,
         closeRulesModal: handleCloseRulesModal,
+        toggleMentor: handleToggleMentor,
+        closeMentor: handleCloseMentor,
         openPlannerDrawer,
         openAbandonPrompt: handleOpenAbandonPrompt,
         stayFocused: handleStayFocused,
@@ -240,17 +265,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         guardedSelectMathModule: handleGuardedSelectMathModule,
       }),
     [
-      activeProgress.activeLesson.id,
-      handleCloseRulesModal,
-      handleConfirmBreakLockIn,
-      handleGuardedSelectCourse,
-      handleGuardedSelectMathModule,
-      handleOpenAbandonPrompt,
-      handleOpenRulesModal,
-      handleStayFocused,
-      openPlannerDrawer,
-      requestPlannerRuntime,
-      requestRustRuntime,
+      activeProgress.activeLesson.id, enqueuePlannerAction, enqueueRustAction,
+      handleCloseMentor, handleCloseRulesModal, handleConfirmBreakLockIn,
+      handleGuardedSelectCourse, handleGuardedSelectMathModule, handleOpenAbandonPrompt,
+      handleOpenRulesModal, handleStayFocused, handleToggleMentor,
+      openPlannerDrawer, waitForRustRuntime,
     ]
   );
 

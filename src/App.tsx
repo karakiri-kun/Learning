@@ -62,7 +62,10 @@ const ConnectedRulesModal = memo(function ConnectedRulesModal() {
         onExportProgress={modal.onExportProgress}
         onImportProgress={modal.onImportProgress}
         onResetAllProgress={modal.onResetAllProgress}
-        onOpenWhatsNew={modal.onOpenWhatsNew}
+        onOpenWhatsNew={() => {
+          modal.onClose();
+          gov.openConsole('releases');
+        }}
         onSave={modal.onSave}
         onClose={modal.onClose}
       />
@@ -406,7 +409,13 @@ function WorkbenchShell() {
               setIsHomeView(true);
             }}
             onSelectCourse={(courseId) => handleOpenCourseFromNav(courseId)}
-            onOpenUpgradeChecklist={onOpenUpgradeChecklist}
+            onOpenUpgradeChecklist={() => {
+              if (!isHomeView && isCodeLab && !isRustLobby && pendingUpgradeCount > 0) {
+                onOpenUpgradeChecklist();
+              } else {
+                gov.openConsole('releases');
+              }
+            }}
             onOpenRulesModal={handleOpenRulesModal}
             onPrefetchRulesModal={handlePrefetchRulesModal}
             isAudioOpen={isAudioOpen}
