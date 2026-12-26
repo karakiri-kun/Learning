@@ -7,6 +7,11 @@ import {
 } from './supabaseRestPrimitives.ts';
 import { buildCramBktRows, buildFsrsCardRows } from './supabaseCloudAdapter.ts';
 import {
+  FSRS_DECK_STORAGE_KEY,
+  saveFsrsDeckToStorage,
+} from '../fsrs/fsrsStorage.ts';
+import type { FsrsDeck } from '../../types/fsrs.ts';
+import {
   acknowledgeOutboxKeys,
   listDirtyOutboxKeys,
   loadLocalFirstRecord,
@@ -87,4 +92,77 @@ test('localFirstOutboxDb mirrors heavy local stores, deduplicates dirty keys, an
   );
 
   resetLocalFirstOutboxForTest();
+});
+
+test('saveFsrsDeckToStorage cloud source hydrates localStorage without dirtying outbox or echoing dirty event', () => {
+  resetLocalFirstOutboxForTest();
+
+  const store = new Map<string, string>();
+  const dispatchedEvents: string[] = [];
+  const originalWindow = (globalThis as { window?: unknown }).window;
+
+  (globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    },
+    dispatchEvent: (event: Event) => {
+      dispatchedEvents.push(event.type);
+      return true;
+    },
+  };
+
+  try {
+    const sampleDeck: FsrsDeck = {
+      'microprocessor:mp-m3-p1': {
+        s: 4.5,
+        d: 5.2,
+        due: 2000,
+        last: 1000,
+        r: 2,
+        l: 0,
+        st: 2,
+      },
+    };
+
+    // Local save enqueues fsrsDeck:deck and dispatches rbw:cloud-state-dirty
+    saveFsrsDeckToStorage(sampleDeck, 'local');
+    assert.ok(store.has(FSRS_DECK_STORAGE_KEY));
+    assert.deepEqual(
+      listDirtyOutboxKeys().map((e) => e.dirtyKey),
+      ['fsrsDeck:deck']
+    );
+    assert.deepEqual(dispatchedEvents, ['rbw:cloud-state-dirty']);
+
+    // Cloud hydration writes to localStorage, clears fsrsDeck:deck from outbox, and does NOT dispatch dirty event
+    const hydratedDeck: FsrsDeck = {
+      ...sampleDeck,
+      'signals-systems:ss-m1-p1': {
+        s: 6.0,
+        d: 4.8,
+        due: 5000,
+        last: 3000,
+        r: 3,
+        l: 0,
+        st: 2,
+      },
+    };
+    saveFsrsDeckToStorage(hydratedDeck, 'cloud');
+    const persisted = JSON.parse(store.get(FSRS_DECK_STORAGE_KEY) ?? '{}') as FsrsDeck;
+    assert.ok(persisted['signals-systems:ss-m1-p1']);
+    assert.deepEqual(listDirtyOutboxKeys(), []);
+    assert.deepEqual(dispatchedEvents, ['rbw:cloud-state-dirty']);
+  } finally {
+    if (originalWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = originalWindow;
+    }
+    resetLocalFirstOutboxForTest();
+  }
 });

@@ -199,7 +199,9 @@ export function useCloudSync(params: UseCloudSyncParams) {
           localAiPredictQuestions: cur.aiPredictQuestions,
         });
 
-        if (merged.fsrsDeck || isDifferentAccount) replaceFsrsDeck(merged.fsrsDeck ?? {});
+        if (merged.fsrsDeck || isDifferentAccount) {
+          replaceFsrsDeck(merged.fsrsDeck ?? {}, 'cloud');
+        }
         if (merged.cramBkt || isDifferentAccount) {
           saveCramBktStore(merged.cramBkt ?? { version: 1, byConceptId: {} });
         }

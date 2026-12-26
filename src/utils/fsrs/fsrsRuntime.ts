@@ -26,8 +26,11 @@ export function emitFsrsDeckUpdated(deck: FsrsDeck): void {
   }
 }
 
-export function replaceFsrsDeck(nextDeck: FsrsDeck): void {
-  saveFsrsDeckToStorage(nextDeck);
+export function replaceFsrsDeck(
+  nextDeck: FsrsDeck,
+  source: 'local' | 'cloud' = 'local'
+): void {
+  saveFsrsDeckToStorage(nextDeck, source);
   emitFsrsDeckUpdated(nextDeck);
 }
 
