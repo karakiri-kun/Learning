@@ -263,6 +263,7 @@ export function createLightPlannerSlice(params: {
     createOrUpdatePlan: (...args) => enqueuePlannerAction((live) => live.planner.createOrUpdatePlan(...args)),
     applyMaxVelocityAutopilot: (...args) => enqueuePlannerAction((live) => live.planner.applyMaxVelocityAutopilot(...args)),
     rebalanceOverdue: () => (enqueuePlannerAction((live) => { live.planner.rebalanceOverdue(); }), 0),
+    replaceScheduleBlocks: (...args) => enqueuePlannerAction((live) => live.planner.replaceScheduleBlocks(...args)),
     toggleBlockComplete: (...args) => enqueuePlannerAction((live) => live.planner.toggleBlockComplete(...args)),
     downloadIcsCalendar: () => (enqueuePlannerAction((live) => { live.planner.downloadIcsCalendar(); }), ''),
     downloadMarkdownChecklist: () => (enqueuePlannerAction((live) => { live.planner.downloadMarkdownChecklist(); }), ''),

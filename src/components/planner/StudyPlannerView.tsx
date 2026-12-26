@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Sliders, Timer } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useGoogleCalendarSlice, usePlannerState } from '../../context/WorkbenchContext';
@@ -14,6 +14,8 @@ import { PlanCuratorForm } from './PlanCuratorForm';
 import { PlannerCalendarPanel } from './PlannerCalendarPanel';
 import { StudyPlannerHeader } from './StudyPlannerHeader';
 import { TodayFocusPanel } from './TodayFocusPanel';
+
+const PlannerTelemetryOptimizerCard = lazy(() => import('./PlannerTelemetryOptimizerCard').then((m) => ({ default: m.PlannerTelemetryOptimizerCard })));
 
 const PLANNER_SUB_TABS = ['today', 'calendar', 'setup'] as const;
 type PlannerSubTab = (typeof PLANNER_SUB_TABS)[number];
@@ -147,6 +149,10 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         onConfigure={() => setSubTab('setup')}
         onDeleteSchedule={handleDeleteSchedule}
       />
+
+      <Suspense fallback={null}>
+        <PlannerTelemetryOptimizerCard blocks={blocks} config={state.config} todayKey={metrics.todayKey} onApplyBlocks={planner.onReplaceBlocks} />
+      </Suspense>
 
       <div data-primary-instrument="true">
       {subTab === 'today' && (
