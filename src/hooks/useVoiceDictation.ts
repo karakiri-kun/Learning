@@ -27,7 +27,7 @@ interface SpeechRecognitionErrorEventLike {
   readonly error: string;
 }
 
-interface SpeechRecognitionLike {
+export interface SpeechRecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
@@ -48,7 +48,7 @@ interface WindowWithSpeechRecognition extends Window {
   webkitSpeechRecognition?: SpeechRecognitionConstructor;
 }
 
-function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
+export function getSpeechRecognitionCtor(): SpeechRecognitionConstructor | null {
   if (typeof window === 'undefined') return null;
   const win = window as WindowWithSpeechRecognition;
   return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;

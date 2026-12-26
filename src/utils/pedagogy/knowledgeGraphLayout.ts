@@ -50,7 +50,7 @@ export interface BuildKnowledgeGraphInput {
   readonly includeBridges?: boolean;
 }
 
-export const NODE_WIDTH = 176, NODE_HEIGHT = 56;
+const NODE_WIDTH = 176, NODE_HEIGHT = 56;
 const COL_SPACING = 224, LANE_HEIGHT = 104, PAD_LEFT = 176, PAD_TOP = 32, PAD_RIGHT = 64, PAD_BOTTOM = 40;
 
 const CONCEPT_PREFIX_TO_COURSE: ReadonlyArray<readonly [string, CourseId]> = [
