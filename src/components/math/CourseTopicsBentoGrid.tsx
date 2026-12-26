@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { ArrowRight, CheckCircle2, Database, Flame, Lock } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Database, Flame, Lock } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveBentoColumnSpans } from '../../utils/ui/adaptiveShellState';
 import { TopicSpecimenArt } from './TopicSpecimenArt';
@@ -24,6 +24,7 @@ interface CourseTopicsBentoGridProps {
   onLaunchTopic: (module: MathModuleSpec) => void;
   onOpenCram: () => void;
   onOpenBank: () => void;
+  onOpenCustomGermanReader?: () => void;
 }
 
 const SPAN_CLASS: Record<2 | 3 | 6, string> = {
@@ -42,6 +43,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   onLaunchTopic,
   onOpenCram,
   onOpenBank,
+  onOpenCustomGermanReader,
 }: CourseTopicsBentoGridProps) {
   const spans = resolveBentoColumnSpans(topics.length);
 
@@ -58,8 +60,19 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
           </h2>
         )}
 
-        {(showCramLink || showBankLink) && (
-          <div className="flex items-center gap-4">
+        {(showCramLink || showBankLink || onOpenCustomGermanReader) && (
+          <div className="flex items-center gap-4 flex-wrap">
+            {onOpenCustomGermanReader && (
+              <button
+                type="button"
+                data-testid="german-custom-reader-btn"
+                onClick={onOpenCustomGermanReader}
+                className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                <span>Custom Reader &amp; Shadowing</span>
+              </button>
+            )}
             {showCramLink && (
               <button
                 type="button"
