@@ -1,7 +1,8 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useState } from 'react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useShellState } from '../../context/WorkbenchContext';
 import { isCatalogMathCourseId } from '../../data/courseSummaryCatalog';
+import { useGlobalKeyboardShortcuts } from '../../hooks/useGlobalKeyboardShortcuts';
 import type { CourseId } from '../../types/course';
 import type { CommandPaletteItem } from '../../utils/commandPaletteIndex';
 import { toggleUiLanguage } from '../../utils/i18n';
@@ -15,6 +16,11 @@ const CommandPaletteModal = lazy(() =>
 const KnowledgeGraphModal = lazy(() =>
   import('./KnowledgeGraphModal').then((m) => ({
     default: m.KnowledgeGraphModal,
+  }))
+);
+const KeyboardShortcutsModal = lazy(() =>
+  import('./KeyboardShortcutsModal').then((m) => ({
+    default: m.KeyboardShortcutsModal,
   }))
 );
 
@@ -31,25 +37,45 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
   onLaunchRustLesson,
   onToggleAudio,
 }: ConnectedCommandPaletteProps) {
-  const { completedLessons, handleOpenRulesModal, onGuardedSelectMathModule } = useShellState();
+  const {
+    completedLessons,
+    handleOpenRulesModal,
+    handleToggleMentor,
+    onGuardedSelectMathModule,
+  } = useShellState();
   const { openPlannerDrawer, mathProgressByCourse } = useCourseHubState();
   const [isOpen, setIsOpen] = useState(false);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setIsOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+  const handleTogglePalette = useCallback(() => {
+    setIsOpen((prev) => !prev);
   }, []);
+
+  const handleToggleShortcuts = useCallback(() => {
+    setIsShortcutsOpen((prev) => !prev);
+  }, []);
+
+  const handleOpenGraph = useCallback(() => {
+    setIsGraphOpen(true);
+  }, []);
+
+  useGlobalKeyboardShortcuts({
+    onToggleCommandPalette: handleTogglePalette,
+    onToggleShortcutsModal: handleToggleShortcuts,
+    onGoHome,
+    onOpenKnowledgeGraph: handleOpenGraph,
+    onOpenPlanner: openPlannerDrawer,
+    onToggleMentor: handleToggleMentor,
+    onOpenRules: handleOpenRulesModal,
+  });
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
+  }, []);
+
+  const handleCloseShortcuts = useCallback(() => {
+    setIsShortcutsOpen(false);
   }, []);
 
   const handleSelectItem = useCallback(
@@ -94,6 +120,9 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           case 'open-rules':
             handleOpenRulesModal();
             return;
+          case 'open-shortcuts':
+            setIsShortcutsOpen(true);
+            return;
           case 'toggle-language':
             toggleUiLanguage();
             return;
@@ -123,7 +152,7 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
     [onGuardedSelectMathModule, onLaunchRustLesson, onOpenCourse]
   );
 
-  if (!isOpen && !isGraphOpen) return null;
+  if (!isOpen && !isGraphOpen && !isShortcutsOpen) return null;
 
   return (
     <>
@@ -144,6 +173,14 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
             completedLessons={completedLessons}
             mathProgressByCourse={mathProgressByCourse}
             onJumpToTarget={handleJumpFromGraph}
+          />
+        </Suspense>
+      )}
+      {isShortcutsOpen && (
+        <Suspense fallback={null}>
+          <KeyboardShortcutsModal
+            isOpen={isShortcutsOpen}
+            onClose={handleCloseShortcuts}
           />
         </Suspense>
       )}
