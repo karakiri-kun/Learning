@@ -36,6 +36,7 @@ function createHarness(startTime = 1_000) {
     onToggleShortcutsModal: () => calls.push('shortcuts'),
     onGoHome: () => calls.push('home'),
     onOpenKnowledgeGraph: () => calls.push('graph'),
+    onOpenObservatory: () => calls.push('observatory'),
     onOpenPlanner: () => calls.push('planner'),
     onToggleMentor: () => calls.push('mentor'),
     onOpenRules: () => calls.push('rules'),
@@ -108,10 +109,11 @@ test('? and Shift+/ toggle the shortcuts modal, ignored in editable targets or w
   assert.deepEqual(calls, ['shortcuts', 'shortcuts']);
 });
 
-test('G chords dispatch H, K, P, M, and , within 900ms and ignore editable targets', () => {
+test('G chords dispatch H, K, A, P, M, and , within 900ms and ignore editable targets', () => {
   const chordExpectations: ReadonlyArray<readonly [string, string, string]> = [
     ['h', 'go-home', 'home'],
     ['k', 'open-knowledge-graph', 'graph'],
+    ['a', 'open-observatory', 'observatory'],
     ['p', 'open-planner', 'planner'],
     ['m', 'toggle-mentor', 'mentor'],
     [',', 'open-rules', 'rules'],

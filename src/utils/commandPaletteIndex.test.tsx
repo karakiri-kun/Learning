@@ -18,7 +18,7 @@ test('buildCommandPaletteItems covers all 8 courses, 88 topics, Rust errors, and
   assert.equal(courses.length, 8, 'Expected all 8 courses');
   assert.equal(topics.length, 88, 'Expected 74 Math/German topics + 14 Rust lessons = 88 topics');
   assert.equal(rustErrors.length, 8, 'Expected 8 Rust compiler error codes');
-  assert.equal(actions.length, 8, 'Expected 8 global quick actions');
+  assert.equal(actions.length, 9, 'Expected 9 global quick actions');
 
   const courseIds = new Set(courses.map((c) => c.courseId));
   for (const expectedId of [
@@ -73,6 +73,11 @@ test('filterCommandPaletteItems ranks exact Rust error codes, courses, topics, a
   assert.ok(methodDrill.length >= 1);
   assert.equal(methodDrill[0].kind, 'action');
   assert.equal(methodDrill[0].actionId, 'open-method-discrimination');
+
+  const observatory = filterCommandPaletteItems(items, 'observatory');
+  assert.ok(observatory.length >= 1);
+  assert.equal(observatory[0].kind, 'action');
+  assert.equal(observatory[0].actionId, 'open-observatory');
 });
 
 test('filterCommandPaletteItems handles empty and multi-word queries cleanly', () => {

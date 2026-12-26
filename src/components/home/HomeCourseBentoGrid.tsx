@@ -1,5 +1,5 @@
 import { memo, type ComponentType, type CSSProperties } from 'react';
-import { ArrowRight, CheckCircle2, Layers, Network, Timer } from 'lucide-react';
+import { ArrowRight, Activity, CheckCircle2, Layers, Network, Timer } from 'lucide-react';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -21,6 +21,7 @@ interface HomeCourseBentoGridProps {
   onOpenPlanner: () => void;
   onOpenKnowledgeGraph?: () => void;
   onOpenMethodDrill?: () => void;
+  onOpenObservatory?: () => void;
 }
 
 export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
@@ -36,6 +37,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   onOpenPlanner,
   onOpenKnowledgeGraph,
   onOpenMethodDrill,
+  onOpenObservatory,
 }: HomeCourseBentoGridProps) {
   const bentoSpans = resolveBentoColumnSpans(courses.length);
   const { lang, t } = useLanguage();
@@ -54,6 +56,18 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
         )}
 
         <div className="flex items-center gap-4">
+          {onOpenObservatory && (
+            <button
+              type="button"
+              data-testid="home-open-observatory-btn"
+              onClick={onOpenObservatory}
+              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Activity className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
+              <span>Observatory</span>
+            </button>
+          )}
+
           {onOpenMethodDrill && (
             <button
               type="button"
