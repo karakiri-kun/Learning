@@ -26,6 +26,10 @@ const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'outcome-grid',
   'transform-plot',
   'assembly-pipeline',
+  'pole-zero-step',
+  'eigen-svd-canvas',
+  'cpu-pipeline-cache',
+  'german-declension-matrix',
 ]);
 
 export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
@@ -35,6 +39,10 @@ export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> =
   'outcome-grid',
   'transform-plot',
   'assembly-pipeline',
+  'pole-zero-step',
+  'eigen-svd-canvas',
+  'cpu-pipeline-cache',
+  'german-declension-matrix',
 ]);
 
 export const MIN_MANIPULABLE_RATIO = 0.65;

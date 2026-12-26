@@ -209,6 +209,41 @@ export interface AssemblyPipelineSpec {
   readonly presets: readonly AssemblyPipelinePreset[];
 }
 
+export interface PoleZeroStepSpec {
+  readonly kind: 'pole-zero-step';
+  readonly promptLabel?: string;
+  readonly defaultDomain?: 's' | 'z';
+  readonly defaultSigma?: number;
+  readonly defaultOmegaD?: number;
+  readonly defaultRadius?: number;
+  readonly defaultThetaDeg?: number;
+  readonly focusCaption?: string;
+}
+
+export interface EigenSvdCanvasSpec {
+  readonly kind: 'eigen-svd-canvas';
+  readonly promptLabel?: string;
+  readonly defaultMatrix?: readonly [number, number, number, number];
+  readonly focusCaption?: string;
+}
+
+export interface CpuPipelineCacheSpec {
+  readonly kind: 'cpu-pipeline-cache';
+  readonly promptLabel?: string;
+  readonly defaultTab?: 'pipeline' | 'cache';
+  readonly defaultForwarding?: boolean;
+  readonly defaultCacheMode?: 'direct' | '2-way';
+  readonly focusCaption?: string;
+}
+
+export interface GermanDeclensionMatrixSpec {
+  readonly kind: 'german-declension-matrix';
+  readonly promptLabel?: string;
+  readonly defaultDeterminer?: 'der-word' | 'ein-word' | 'strong-adj';
+  readonly defaultHighlightForm?: string;
+  readonly focusCaption?: string;
+}
+
 export type ConceptVisualScene =
   | BitPartitionStripSpec
   | ZoneNumberLineSpec
@@ -217,7 +252,11 @@ export type ConceptVisualScene =
   | SymbolOverlaySpec
   | OutcomeGridSpec
   | TransformPlotSpec
-  | AssemblyPipelineSpec;
+  | AssemblyPipelineSpec
+  | PoleZeroStepSpec
+  | EigenSvdCanvasSpec
+  | CpuPipelineCacheSpec
+  | GermanDeclensionMatrixSpec;
 
 export interface ConceptStageSpec {
   readonly id: string;
