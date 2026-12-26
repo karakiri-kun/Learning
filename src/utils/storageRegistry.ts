@@ -66,6 +66,7 @@ const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw.fsrsCalibration.v1', backend: 'localStorage', category: 'preference', owner: 'fsrsCalibration' },
   { key: 'rbw_audio_muted_v1', backend: 'localStorage', category: 'preference', owner: 'audioChime' },
   { key: FOCUS_AUDIO_PRESETS_KEY, backend: 'localStorage', category: 'preference', owner: 'focusAudioYoutube' },
+  { key: 'rbw.discordIntegration.v1', backend: 'localStorage', category: 'preference', owner: 'discordIntegration' },
 ] as const;
 
 const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(

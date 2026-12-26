@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState, type ChangeEvent } from 'react';
-import { ChevronDown, ChevronRight, Copy, Download, FileText, History, Layers, Plane, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, Copy, Download, FileText, History, Layers, MessageSquare, Plane, Sparkles, Trash2, Upload } from 'lucide-react';
 import type { WorkbenchProgressBackup } from '../../utils/progressBackup.ts';
 
 const OfflineCoursePacksPanel = lazy(() => import('./OfflineCoursePacksPanel.tsx'));
 const TimeTravelSnapshotsPanel = lazy(() => import('./TimeTravelSnapshotsPanel.tsx'));
+const DiscordIntegrationPanel = lazy(() => import('../social/DiscordIntegrationPanel.tsx'));
 
 interface ProgressBackupTabProps {
   progressSummary: {
@@ -57,6 +58,7 @@ export function ProgressBackupTab({
 }: ProgressBackupTabProps) {
   const [offlinePacksOpen, setOfflinePacksOpen] = useState(false);
   const [restorePointsOpen, setRestorePointsOpen] = useState(false);
+  const [discordOpen, setDiscordOpen] = useState(false);
 
   useEffect(() => {
     if (!onExportProgress) return;
@@ -264,6 +266,55 @@ export function ProgressBackupTab({
               }
             >
               <OfflineCoursePacksPanel />
+            </Suspense>
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Discord Study Check-Ins & Study VC (lazy-loaded) */}
+      <div className="rounded-md bg-surface-canvas border border-subtle overflow-hidden">
+        <button
+          type="button"
+          data-testid="toggle-discord-integration-btn"
+          aria-expanded={discordOpen}
+          onClick={() => setDiscordOpen((prev) => !prev)}
+          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-panel/60 transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <MessageSquare className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-ink-primary">
+                Discord Study Check-Ins &amp; Study VC
+              </div>
+              <div className="text-[11px] text-ink-muted truncate">
+                Share progress embeds via an opt-in Discord webhook and quick-launch your Study VC.
+              </div>
+            </div>
+          </div>
+          {discordOpen ? (
+            <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+          )}
+        </button>
+
+        {discordOpen && (
+          <div className="px-4 pb-4 pt-1 border-t border-subtle">
+            <Suspense
+              fallback={
+                <div className="py-3 text-xs text-ink-muted">Loading Discord integration…</div>
+              }
+            >
+              <DiscordIntegrationPanel
+                compact
+                progressSnapshot={{
+                  completedLessons: progressSummary.completedLessons,
+                  totalLessons: progressSummary.totalLessons,
+                  completedTasks: progressSummary.completedTasks,
+                  totalTasks: progressSummary.totalTasks,
+                  totalFocusedMinutes: plannerSummary?.totalFocusedMinutes,
+                }}
+              />
             </Suspense>
           </div>
         )}
