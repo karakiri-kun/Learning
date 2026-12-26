@@ -195,6 +195,27 @@ export default defineConfig(({command}) => {
                 },
               },
               {
+                name: 'curriculum-meta',
+                priority: 16,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/data/lessonMetaIndex') ||
+                    id.includes('/src/data/curriculumCache') ||
+                    id.includes('/src/data/curriculumManifest') ||
+                    id.includes('/src/data/lessons/rules') ||
+                    id.includes('/src/data/lessons/forbiddenRules') ||
+                    id.includes('/src/data/mastery/metadata') ||
+                    id.includes('/src/data/mastery/problemBankIndex') ||
+                    id.includes('/src/data/microSkillGraph') ||
+                    id.includes('/src/utils/specGuard') ||
+                    id.includes('/src/utils/rustcParser') ||
+                    id.includes('/src/utils/mentorHistorySanitizer')
+                  );
+                },
+              },
+              {
                 name: 'curriculum-lessons',
                 priority: 15,
                 includeDependenciesRecursively: false,
@@ -204,16 +225,11 @@ export default defineConfig(({command}) => {
                     (id.includes('/src/data/lessons/') &&
                       !id.includes('/src/data/lessons/rustConceptRegistry') &&
                       !id.includes('/src/data/lessons/rust1To7Concepts') &&
-                      !id.includes('/src/data/lessons/rust8To14Concepts')) ||
-                    (id.includes('/src/data/curriculum') &&
-                      !id.includes('/src/data/curriculumBundles')) ||
-                    id.includes('/src/data/lessonRegistry') ||
-                    id.includes('/src/data/mastery/metadata') ||
-                    id.includes('/src/data/mastery/problemBankIndex') ||
-                    id.includes('/src/data/microSkillGraph') ||
-                    id.includes('/src/utils/specGuard') ||
-                    id.includes('/src/utils/rustcParser') ||
-                    id.includes('/src/utils/mentorHistorySanitizer')
+                      !id.includes('/src/data/lessons/rust8To14Concepts') &&
+                      !id.includes('/src/data/lessons/rules') &&
+                      !id.includes('/src/data/lessons/forbiddenRules')) ||
+                    id.endsWith('/src/data/curriculum.ts') ||
+                    id.endsWith('/src/data/lessonRegistry.ts')
                   );
                 },
               },

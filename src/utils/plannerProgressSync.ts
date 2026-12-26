@@ -1,4 +1,5 @@
-import { DEFAULT_LESSONS } from '../data/curriculum.ts';
+import { getCachedFullLessons } from '../data/curriculumCache.ts';
+import { PLACEHOLDER_LESSON_SPECS } from '../data/lessonMetaIndex.ts';
 import { isMathCourseId } from '../data/courses/mathCourseMeta.ts';
 import { getMicroSkillById } from '../data/microSkillGraph.ts';
 import type { MathCourseId, MathCourseProgress } from '../types/course.ts';
@@ -55,7 +56,7 @@ export function isStudyBlockVerifiedByProgress(
     return block.status === 'completed';
   }
 
-  const lessons = ctx.lessons ?? DEFAULT_LESSONS;
+  const lessons = ctx.lessons ?? getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
   const completedLessonSet = new Set(ctx.completedLessons);
   const completedTaskSet = new Set(ctx.completedTaskIds);
   const staleTaskSet = new Set(ctx.staleTaskIds ?? []);
@@ -117,7 +118,7 @@ export function buildLiveStudyBlockSubtitle(
     return nonRustSubtitle;
   }
 
-  const lessons = ctx.lessons ?? DEFAULT_LESSONS;
+  const lessons = ctx.lessons ?? getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
   const lesson = lessons.find((l) => l.id === block.lessonId);
   const completedTaskSet = new Set(ctx.completedTaskIds);
   const staleTaskSet = new Set(ctx.staleTaskIds ?? []);

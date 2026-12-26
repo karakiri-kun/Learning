@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_LESSONS } from '../data/curriculum';
+import { getCachedFullLessons } from '../data/curriculumLoader';
+import { PLACEHOLDER_LESSON_SPECS } from '../data/lessonMetaIndex';
 import {
   buildDefaultPlannerState,
   computePlannerMetrics,
@@ -83,7 +84,7 @@ export function useStudyPlanner({
   const reconciledBlocksResult = useMemo(
     () =>
       reconcileBlocksWithCurriculumProgress(state.blocks, {
-        lessons: DEFAULT_LESSONS,
+        lessons: getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS,
         completedLessons,
         completedTaskIds,
         staleTaskIds,

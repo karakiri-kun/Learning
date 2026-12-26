@@ -1,13 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
+import {
+  getCachedFullLessons,
+  getCachedFullRules,
+  loadFullCurriculum,
+  type LoadedCurriculumPayload,
+} from '../data/curriculumLoader';
 import {
   buildWhatsNewCatalogReport,
   reconcileUpgradeReportWithProgress,
 } from '../data/curriculumManifest';
-import { getDefaultLesson } from '../data/lessonRegistry';
+import {
+  LESSON_META_INDEX,
+  PLACEHOLDER_LESSON_SPECS,
+} from '../data/lessonMetaIndex';
 import { clampLessonIdToUnlocked } from '../utils/mastery/masteryGate';
 import { recordTaskCompletionEvidence } from '../utils/mastery/masteryScoring';
 import { computeTaskAndLessonCompletion } from '../utils/progressState';
+import { parseWorkbenchUrl } from '../utils/urlRouter';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import {
   evaluateCodeCourseGates,
@@ -27,6 +36,7 @@ import {
 } from './progress/storageKeys';
 import {
   evictDisposableLocalStorage,
+  LIGHT_DEFAULT_CURRICULUM_RULES,
   parseStoredActiveLessonId,
   parseStoredCurriculumRules,
   parseStoredEditorSplitPct,
@@ -42,6 +52,37 @@ import { useProgressImportExport } from './progress/useProgressImportExport';
 export { buildInitialActiveTaskMap, buildInitialCodeMap };
 
 export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
+  const [fullCurriculum, setFullCurriculum] = useState<LoadedCurriculumPayload | null>(() => {
+    const lessons = getCachedFullLessons();
+    const rules = getCachedFullRules();
+    return lessons && rules ? { lessons, rules } : null;
+  });
+
+  const ensureFullCurriculumLoaded = useCallback(() => {
+    if (fullCurriculum) return;
+    void loadFullCurriculum().then((payload) => {
+      setFullCurriculum(payload);
+    });
+  }, [fullCurriculum]);
+
+  useEffect(() => {
+    if (activeCourseId !== 'rust' && activeCourseId !== 'ieee754') return;
+    if (fullCurriculum) return;
+    if (typeof window !== 'undefined') {
+      const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      if (!parsed.courseId) return;
+    }
+    let cancelled = false;
+    void loadFullCurriculum().then((payload) => {
+      if (!cancelled) setFullCurriculum(payload);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCourseId, fullCurriculum]);
+
+  const allLessons = fullCurriculum?.lessons ?? PLACEHOLDER_LESSON_SPECS;
+
   const [rawUpgradeReport, setRawUpgradeReport] = useState<CurriculumUpgradeReport | null>(() =>
     runInitialBrowserCurriculumMigration()
   );
@@ -49,7 +90,7 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
 
   const [rawActiveLessonId, setRawActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,
-    getDefaultLesson().id,
+    LESSON_META_INDEX[0].id,
     { parse: parseStoredActiveLessonId }
   );
   const [completedLessons, setCompletedLessons] = useDebouncedLocalStorage<number[]>(
@@ -67,10 +108,23 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     [],
     { parse: parseStoredTaskIdList }
   );
-  const [rules, setRules] = useDebouncedLocalStorage<CurriculumRules>(
+  const [storedRules, setRules] = useDebouncedLocalStorage<CurriculumRules>(
     STORAGE_KEYS.rules,
-    DEFAULT_CURRICULUM_RULES,
+    getCachedFullRules() ?? LIGHT_DEFAULT_CURRICULUM_RULES,
     { parse: parseStoredCurriculumRules }
+  );
+  const rules = useMemo<CurriculumRules>(
+    () =>
+      fullCurriculum
+        ? {
+            ...storedRules,
+            lessonNotes: {
+              ...fullCurriculum.rules.lessonNotes,
+              ...storedRules.lessonNotes,
+            },
+          }
+        : storedRules,
+    [fullCurriculum, storedRules]
   );
   const [editorSplitPct, setEditorSplitPct] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.editorSplitPct,
@@ -85,8 +139,8 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
   }, []);
 
   const rawActiveLesson = useMemo(
-    () => DEFAULT_LESSONS.find((l) => l.id === rawActiveLessonId) ?? DEFAULT_LESSONS[0],
-    [rawActiveLessonId]
+    () => allLessons.find((l) => l.id === rawActiveLessonId) ?? allLessons[0],
+    [allLessons, rawActiveLessonId]
   );
 
   const rulesFingerprint = useMemo(() => JSON.stringify(rules), [rules]);
@@ -105,8 +159,8 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
   });
 
   const scopedLessons = useMemo(
-    () => getLessonsForCodeCourse(activeCourseId),
-    [activeCourseId]
+    () => getLessonsForCodeCourse(activeCourseId, allLessons),
+    [activeCourseId, allLessons]
   );
 
   const { fullGateSnapshot, ieeeGateSnapshot, activeGateSnapshot: gateSnapshot } = useMemo(
@@ -129,8 +183,8 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
   const ieeeCompletedLessonsCount = ieeeGateSnapshot.verifiedCompletedLessons.length;
   const activeLessonId = clampLessonIdToUnlocked(rawActiveLessonId, gateSnapshot);
   const activeLesson = useMemo(
-    () => scopedLessons.find((l) => l.id === activeLessonId) ?? scopedLessons[0] ?? DEFAULT_LESSONS[0],
-    [activeLessonId, scopedLessons]
+    () => scopedLessons.find((l) => l.id === activeLessonId) ?? scopedLessons[0] ?? allLessons[0],
+    [activeLessonId, allLessons, scopedLessons]
   );
   const activeLessonGateStatus =
     gateSnapshot.byLessonId[activeLesson.id] ?? fullGateSnapshot.byLessonId[activeLesson.id];
@@ -309,6 +363,7 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
 
   return useMemo(() => ({
     activeLessonId, setActiveLessonId, activeLesson, scopedLessons,
+    ensureFullCurriculumLoaded,
     completedLessons: courseCompletedLessons,
     rustCompletedLessonsCount: verifiedCompletedLessons.length,
     ieeeCompletedLessonsCount,
@@ -353,6 +408,7 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     exportProgress, applyImportedProgress, applyMergedCloudState, resetAllStoredProgress,
   }), [
     activeLessonId, setActiveLessonId, activeLesson, scopedLessons,
+    ensureFullCurriculumLoaded,
     courseCompletedLessons, verifiedCompletedLessons.length, ieeeCompletedLessonsCount,
     gateSnapshot, activeLessonGateStatus, completedTaskIds, staleTaskIds,
     buffers, telemetry, rules, setRules, rulesFingerprint, editorSplitPct, setEditorSplitPct,

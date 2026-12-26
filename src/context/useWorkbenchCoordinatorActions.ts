@@ -1,7 +1,8 @@
 import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { getCourseById, getMathPlannerModules } from '../data/courseCatalog';
 import { isMathCourseId } from '../data/courses/mathCourseMeta';
-import { LESSON_BY_ID } from '../data/lessonRegistry';
+import { getCachedFullLessons } from '../data/curriculumLoader';
+import { PLACEHOLDER_LESSON_SPEC_BY_ID } from '../data/lessonMetaIndex';
 import type { LeftPaneTab } from '../components/LessonPane';
 import type { CourseId, CourseLabMode, MathCourseId, MathCourseProgress } from '../types/course';
 import type { ActiveMathCourseId, MathLaunchIntent } from '../hooks/useCourseHub';
@@ -193,7 +194,10 @@ export function useWorkbenchCoordinatorActions({
       const targetLessonId = progress.gateSnapshot.unlockedLessonIds.includes(block.lessonId)
         ? block.lessonId
         : progress.gateSnapshot.maxUnlockedLessonId;
-      const targetLesson = LESSON_BY_ID.get(targetLessonId) ?? activeLesson;
+      const targetLesson =
+        getCachedFullLessons()?.find((l) => l.id === targetLessonId) ??
+        PLACEHOLDER_LESSON_SPEC_BY_ID.get(targetLessonId) ??
+        activeLesson;
 
       planner.startFocusBlock({ ...block, courseId: targetCourseId, lessonId: targetLesson.id });
 
@@ -366,7 +370,9 @@ export function useWorkbenchCoordinatorActions({
 
   const handleApplyUpgradeRecommendation = useCallback(
     (rec: CurriculumUpgradeRecommendation) => {
-      const targetLesson = LESSON_BY_ID.get(rec.lessonId);
+      const targetLesson =
+        getCachedFullLessons()?.find((l) => l.id === rec.lessonId) ??
+        PLACEHOLDER_LESSON_SPEC_BY_ID.get(rec.lessonId);
       if (!targetLesson) return;
       nav.handleLeftPaneTabChange('lesson');
       const isUnlocked = progress.gateSnapshot.unlockedLessonIds.includes(targetLesson.id);

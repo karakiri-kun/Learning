@@ -1,4 +1,4 @@
-import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
+import { getCachedFullLessons } from '../../data/curriculumCache.ts';
 import {
   CURRICULUM_VERSION,
   CURRENT_LESSON_REVISIONS,
@@ -8,12 +8,13 @@ import {
   UPGRADED_TASK_REVISIONS,
 } from '../../data/curriculumManifest.ts';
 import {
-  LESSON_BY_ID,
-  LESSON_BY_SLUG,
-  TASK_ID_BY_SLUG,
-  VALID_LESSON_IDS,
-  VALID_TASK_IDS,
-} from '../../data/lessonRegistry.ts';
+  LESSON_META_BY_ID as LESSON_BY_ID,
+  LESSON_META_BY_SLUG as LESSON_BY_SLUG,
+  LESSON_META_INDEX,
+  TASK_META_ID_BY_SLUG as TASK_ID_BY_SLUG,
+  VALID_LESSON_META_ID_SET as VALID_LESSON_IDS,
+  VALID_TASK_ID_SET as VALID_TASK_IDS,
+} from '../../data/lessonMetaIndex.ts';
 import type {
   CurriculumUpgradeReport,
   MasteryStats,
@@ -212,10 +213,13 @@ export function migrateProgressPayload(
 
   const codeByLesson = remapLessonKeyedRecord(rawSnapshot.codeByLesson, didShiftLegacyIeeeIds);
   if (codeByLesson && didShiftLegacyIeeeIds) {
+    const fullLessons = getCachedFullLessons();
     for (const freshId of [9, 10]) {
-      const freshLesson = LESSON_BY_ID.get(freshId);
-      if (freshLesson) {
-        codeByLesson[freshId] = freshLesson.starterCode;
+      const freshFull = fullLessons?.find((l) => l.id === freshId);
+      if (freshFull) {
+        codeByLesson[freshId] = freshFull.starterCode;
+      } else {
+        delete codeByLesson[freshId];
       }
     }
   }
@@ -242,7 +246,7 @@ export function migrateProgressPayload(
         entry.id && didShiftLegacyIeeeIds ? mapLegacyTaskId(entry.id) : entry.id;
       const validId = remappedTaskId && VALID_TASK_IDS.has(remappedTaskId) ? remappedTaskId : null;
       if (validId && lesson) {
-        const task = lesson.miniTasks.find((t) => t.id === validId);
+        const task = lesson.tasks.find((t) => t.id === validId);
         if (task) {
           return { id: validId, label: `Step ${task.stepNumber}: ${task.title}` };
         }
@@ -250,7 +254,7 @@ export function migrateProgressPayload(
       return {
         id: validId,
         label: lesson
-          ? `Lesson ${lesson.id} Example (${lesson.sections[0]})`
+          ? `Lesson ${lesson.id} Example (${lesson.sectionRef})`
           : entry.label,
       };
     }
@@ -261,7 +265,7 @@ export function migrateProgressPayload(
       if (freshLesson) {
         activeTaskByLesson[freshId] = {
           id: null,
-          label: `Lesson ${freshLesson.id} Example (${freshLesson.sections[0]})`,
+          label: `Lesson ${freshLesson.id} Example (${freshLesson.sectionRef})`,
         };
       }
     }
@@ -339,15 +343,24 @@ export function migrateProgressPayload(
           delete codeByTaskId[taskId];
         }
         if (codeByLesson) {
-          const upgradedTask = parentLesson.miniTasks.find((t) => t.id === taskId);
-          if (activeTaskByLesson?.[parentLesson.id]?.id === taskId && upgradedTask) {
-            codeByLesson[parentLesson.id] = upgradedTask.starterCode;
+          const fullParent = getCachedFullLessons()?.find((l) => l.id === parentLesson.id);
+          const upgradedTask = fullParent?.miniTasks.find((t) => t.id === taskId);
+          if (activeTaskByLesson?.[parentLesson.id]?.id === taskId) {
+            if (upgradedTask) {
+              codeByLesson[parentLesson.id] = upgradedTask.starterCode;
+            } else {
+              delete codeByLesson[parentLesson.id];
+            }
           } else if (
             taskId === 'l11-t1' &&
             typeof codeByLesson[parentLesson.id] === 'string' &&
             /\bexact_dyadic\b/.test(codeByLesson[parentLesson.id])
           ) {
-            codeByLesson[parentLesson.id] = parentLesson.starterCode;
+            if (fullParent) {
+              codeByLesson[parentLesson.id] = fullParent.starterCode;
+            } else {
+              delete codeByLesson[parentLesson.id];
+            }
           }
         }
       }
@@ -362,8 +375,8 @@ export function migrateProgressPayload(
     if (completedTaskIds.length !== prevTaskLen) didInvalidateStaleTasks = true;
 
     const lessonsWithStaleTasks = new Set<number>();
-    for (const lesson of DEFAULT_LESSONS) {
-      if (lesson.miniTasks.some((t) => staleTaskSet.has(t.id))) {
+    for (const lesson of LESSON_META_INDEX) {
+      if (lesson.tasks.some((t) => staleTaskSet.has(t.id))) {
         lessonsWithStaleTasks.add(lesson.id);
       }
     }

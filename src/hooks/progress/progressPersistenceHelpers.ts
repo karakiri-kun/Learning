@@ -1,4 +1,8 @@
-import { DEFAULT_CURRICULUM_RULES } from '../../data/curriculum';
+import { getCachedFullRules } from '../../data/curriculumLoader';
+import {
+  DEFAULT_ALLOWED_SYNTAX,
+  DEFAULT_FORBIDDEN_CONCEPTS,
+} from '../../data/lessons/rules';
 import {
   clampValidLessonId,
   sanitizeEditorSplitPct,
@@ -38,6 +42,13 @@ export const parseStoredTaskIdList = (raw: unknown): string[] | null =>
 export const parseStoredEditorSplitPct = (raw: unknown): number | null =>
   sanitizeEditorSplitPct(raw);
 
+export const LIGHT_DEFAULT_CURRICULUM_RULES: CurriculumRules = {
+  version: 1,
+  allowedSyntax: DEFAULT_ALLOWED_SYNTAX,
+  forbiddenConcepts: DEFAULT_FORBIDDEN_CONCEPTS,
+  lessonNotes: {},
+};
+
 export function parseStoredCurriculumRules(raw: unknown): CurriculumRules | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Partial<CurriculumRules>;
@@ -47,7 +58,7 @@ export function parseStoredCurriculumRules(raw: unknown): CurriculumRules | null
     allowedSyntax: obj.allowedSyntax,
     forbiddenConcepts: obj.forbiddenConcepts,
     lessonNotes: {
-      ...DEFAULT_CURRICULUM_RULES.lessonNotes,
+      ...(getCachedFullRules()?.lessonNotes ?? {}),
       ...(obj.lessonNotes ?? {}),
     },
   };

@@ -1,4 +1,4 @@
-import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
+import { LESSON_META_INDEX } from '../../data/lessonMetaIndex.ts';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
 import { normalizeRustCacheKey, simpleHash } from '../codeCacheKey.ts';
 import { stripRustComments } from '../specGuard.ts';
@@ -65,7 +65,7 @@ export const VALID_SKILL_FOCUS_KEYS = new Set<Exclude<DrillSkillFocus, 'auto'>>(
  */
 export const LESSON_TO_PRIMARY_SKILL: Readonly<Record<number, Exclude<DrillSkillFocus, 'auto'>>> =
   Object.freeze(
-    Object.fromEntries(DEFAULT_LESSONS.map((lesson) => [lesson.id, lesson.primarySkill])) as Record<
+    Object.fromEntries(LESSON_META_INDEX.map((lesson) => [lesson.id, lesson.primarySkill])) as Record<
       number,
       Exclude<DrillSkillFocus, 'auto'>
     >

@@ -1,4 +1,3 @@
-import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import {
   CURRICULUM_UPGRADE_CATALOG,
   CURRICULUM_VERSION,
@@ -6,9 +5,10 @@ import {
   UPGRADED_TASK_LESSON_MAP,
 } from '../../data/curriculumManifest.ts';
 import {
-  LESSON_BY_ID,
-  LESSON_BY_SLUG,
-} from '../../data/lessonRegistry.ts';
+  LESSON_META_BY_ID as LESSON_BY_ID,
+  LESSON_META_BY_SLUG as LESSON_BY_SLUG,
+  LESSON_META_INDEX,
+} from '../../data/lessonMetaIndex.ts';
 import type {
   CurriculumUpgradeRecommendation,
   CurriculumUpgradeReport,
@@ -58,7 +58,7 @@ export function buildPersonalizedUpgradeReport(params: {
 
   const hasRetraction =
     retractedLessonIds.length > 0 || typeof retractedFromLessonId === 'number';
-  const hasRevisionDrift = DEFAULT_LESSONS.some(
+  const hasRevisionDrift = LESSON_META_INDEX.some(
     (lesson) => (storedRevisions[lesson.slug] ?? 1) < lesson.contentRevision
   );
   const needsUpgradeCheck =
@@ -88,7 +88,7 @@ export function buildPersonalizedUpgradeReport(params: {
   const recommendations: CurriculumUpgradeRecommendation[] = [];
 
   if (hasRetraction) {
-    const gateLesson = LESSON_BY_ID.get(maxUnlockedLessonId) ?? DEFAULT_LESSONS[0];
+    const gateLesson = LESSON_BY_ID.get(maxUnlockedLessonId) ?? LESSON_META_INDEX[0];
     const isSynthesisGate = gateLesson.id >= 2;
     const kcId = nextTargetMicroSkillId ?? `kc-l${gateLesson.id}-1`;
     const kcCode = nextTargetMicroSkillCode ?? `KC ${gateLesson.id}.1`;
@@ -126,7 +126,7 @@ export function buildPersonalizedUpgradeReport(params: {
       const hasTouchedLesson =
         hasCompletedTaskOrLesson ||
         migratedLessonIds.includes(lesson.id) ||
-        lesson.miniTasks.some((t) => completedTaskSet.has(t.id)) ||
+        lesson.tasks.some((t) => completedTaskSet.has(t.id)) ||
         (desc.allowReviewFallbackWhenLessonTouched
           ? highestTouchedLesson > lesson.id
           : false);
@@ -179,22 +179,17 @@ export function buildPersonalizedUpgradeReport(params: {
     if (coveredTaskIds.has(staleTaskId)) continue;
     const lessonId = UPGRADED_TASK_LESSON_MAP[staleTaskId];
     const lesson = typeof lessonId === 'number' ? LESSON_BY_ID.get(lessonId) : undefined;
-    const task = lesson?.miniTasks.find((t) => t.id === staleTaskId);
+    const task = lesson?.tasks.find((t) => t.id === staleTaskId);
     if (!lesson || !task) continue;
     recommendations.push({
-      id: task.upgradeNote?.id ?? `upgrade-${task.id}-redo`,
+      id: `upgrade-${task.id}-redo`,
       kind: 'redo-step',
       lessonId: lesson.id,
       lessonSlug: lesson.slug,
       taskId: task.id,
-      title:
-        task.upgradeNote?.title ??
-        `Lesson ${lesson.id} Step ${task.stepNumber} upgraded: ${task.title}`,
-      reason:
-        task.upgradeNote?.reason ??
-        `Step ${task.stepNumber} (${task.title}) has updated verification criteria. Compile & pass it with rustc to re-verify your mastery.`,
-      actionLabel:
-        task.upgradeNote?.actionLabel ?? `Redo L${lesson.id} Step ${task.stepNumber}`,
+      title: `Lesson ${lesson.id} Step ${task.stepNumber} upgraded: ${task.title}`,
+      reason: `Step ${task.stepNumber} (${task.title}) has updated verification criteria. Compile & pass it with rustc to re-verify your mastery.`,
+      actionLabel: `Redo L${lesson.id} Step ${task.stepNumber}`,
     });
     coveredTaskIds.add(staleTaskId);
   }

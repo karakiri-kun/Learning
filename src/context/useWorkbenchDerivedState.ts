@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_LESSONS } from '../data/curriculum';
-import { getAdjacentLessons, getLessonTrack, TRACK_META } from '../data/lessonRegistry';
+import { getCachedFullLessons } from '../data/curriculumLoader';
+import {
+  getAdjacentLessonMeta,
+  getLessonMetaTrack,
+  PLACEHOLDER_LESSON_SPECS,
+  TRACK_SHORT_TITLES,
+} from '../data/lessonMetaIndex';
 import { detectForbiddenRustConcepts } from '../utils/specGuard';
 import { buildDrillPassingKey, normalizeRustCacheKey } from '../utils/codeCacheKey';
 import type { MentorLearnerSnapshot, MentorNudge } from '../utils/mentorEngine';
@@ -79,8 +84,10 @@ export function useWorkbenchDerivedState({
 
   const modifiedLessonIdsKey = useMemo(() => {
     if (!isCodeCourseActive) return '';
+    const fullLessons = getCachedFullLessons();
+    if (!fullLessons) return '';
     const ids: number[] = [];
-    for (const lesson of DEFAULT_LESSONS) {
+    for (const lesson of fullLessons) {
       const candidate = lesson.id === activeLesson.id ? deferredCode : codeByLesson[lesson.id];
       if (
         typeof candidate === 'string' &&
@@ -126,11 +133,11 @@ export function useWorkbenchDerivedState({
   }, [activeLesson, activeTaskMeta.id]);
 
   const nextLessonLabel = useMemo(() => {
-    const { next, crossesTrackBoundary } = getAdjacentLessons(activeLesson.id);
+    const { next, crossesTrackBoundary } = getAdjacentLessonMeta(activeLesson.id);
     if (!next) return null;
     if (crossesTrackBoundary) {
-      const nextTrackMeta = TRACK_META[getLessonTrack(next)];
-      return `${nextTrackMeta.shortTitle} · Topic ${next.id}: ${next.title}`;
+      const nextTrackTitle = TRACK_SHORT_TITLES[getLessonMetaTrack(next)];
+      return `${nextTrackTitle} · Topic ${next.id}: ${next.title}`;
     }
     return `Topic ${next.id}: ${next.title}`;
   }, [activeLesson.id]);
@@ -153,7 +160,7 @@ export function useWorkbenchDerivedState({
   const buildMentorSnapshotWithEngine = useCallback(
     (mod: MentorEngineModule): MentorLearnerSnapshot =>
       mod.buildMentorLearnerSnapshot({
-        lessons: DEFAULT_LESSONS,
+        lessons: getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS,
         activeLesson,
         completedLessons,
         completedTaskIds,

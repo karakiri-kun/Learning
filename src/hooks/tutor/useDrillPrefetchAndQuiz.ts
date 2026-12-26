@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { formatRustCode } from '../../utils/rustFormatter';
-import { sanitizeLessonIdList } from '../../data/lessonRegistry';
+import { sanitizeLessonMetaIdList as sanitizeLessonIdList } from '../../data/lessonMetaIndex';
 import type {
   CurriculumRules,
   DrillConfig,

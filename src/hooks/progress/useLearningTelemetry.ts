@@ -1,6 +1,9 @@
 import { useCallback, useMemo, type MutableRefObject } from 'react';
-import { DEFAULT_LESSONS } from '../../data/curriculum';
-import { VALID_TASK_IDS } from '../../data/lessonRegistry';
+import {
+  TOTAL_LESSONS_META,
+  TOTAL_MINI_TASKS_META,
+  VALID_TASK_ID_SET as VALID_TASK_IDS,
+} from '../../data/lessonMetaIndex';
 import { PREDICT_BANK_INDEX } from '../../data/mastery/problemBankIndex';
 import {
   AI_PREDICT_QUESTIONS_STORAGE_KEY,
@@ -254,16 +257,15 @@ export function useLearningTelemetry(params: {
   ]);
 
   const progressSummary = useMemo(() => {
-    const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
     const savedQuirks = Object.values(quirkHistoryByLesson).reduce(
       (sum, list) => sum + list.length,
       0
     );
     return {
       completedLessons: completedLessons.length,
-      totalLessons: DEFAULT_LESSONS.length,
+      totalLessons: TOTAL_LESSONS_META,
       completedTasks: completedTaskIds.length,
-      totalTasks,
+      totalTasks: TOTAL_MINI_TASKS_META,
       savedQuirks,
     };
   }, [completedLessons.length, completedTaskIds.length, quirkHistoryByLesson]);
