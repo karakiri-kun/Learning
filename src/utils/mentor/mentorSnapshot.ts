@@ -40,6 +40,13 @@ export interface MentorAction {
   compilerVerified?: boolean;
 }
 
+export interface MentorImageAttachmentMeta {
+  readonly label: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly byteSize?: number;
+}
+
 export interface MentorMessage {
   id: string;
   role: 'user' | 'mentor';
@@ -49,6 +56,10 @@ export interface MentorMessage {
   actions?: MentorAction[];
   followUpPrompts?: string[];
   fallback?: boolean;
+  /** Lightweight metadata persisted in localStorage (never stores raw base64). */
+  attachment?: MentorImageAttachmentMeta;
+  /** Session-only preview data URL; stripped before localStorage persistence. */
+  transientImageDataUrl?: string;
   createdAt: number;
 }
 

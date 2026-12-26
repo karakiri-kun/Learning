@@ -1,21 +1,23 @@
-import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Compass,
+  Image as ImageIcon,
   Loader2,
   MessageSquare,
   RefreshCw,
-  Send,
   Square,
   Trash2,
   X,
 } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useMentorDrawerState, useMentorStream } from '../../context/WorkbenchContext';
+import type { MentorImageAttachmentInput } from '../../hooks/useMasteryMentor';
 import type { LessonSpec, MiniTask } from '../../types/workbench';
 import { normalizeCourseScopedLessonCopy } from '../../utils/guideCalmCopy';
 import { buildMentorQuickPrompts, type MentorAction } from '../../utils/mentorEngine';
 import { GuideChatMessageText } from './GuideChatMessageText';
+import { GuidePromptComposer } from './GuidePromptComposer';
 
 export interface GuideChatQuickPrompt {
   label: string;
@@ -80,14 +82,21 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastHandledSeqRef = useRef<number>(0);
 
-  const dispatchMessage = (rawText: string) => {
+  const dispatchMessage = (
+    rawText: string,
+    attachment?: MentorImageAttachmentInput | null
+  ) => {
     const trimmed = rawText.trim();
-    if (trimmed.length < 2 || isLoading) return;
-    if (courseContextPrefix && !trimmed.startsWith('[Course:')) {
-      onSendMessage(`[Course: ${courseContextPrefix}] ${trimmed}`);
-      return;
-    }
-    onSendMessage(trimmed);
+    if ((trimmed.length < 2 && !attachment) || isLoading) return;
+    const effectiveText =
+      trimmed.length >= 2
+        ? trimmed
+        : 'Please inspect this attached image step-by-step and guide me.';
+    const payloadText =
+      courseContextPrefix && !effectiveText.startsWith('[Course:')
+        ? `[Course: ${courseContextPrefix}] ${effectiveText}`
+        : effectiveText;
+    onSendMessage(payloadText, attachment ? { attachment } : undefined);
   };
 
   useEffect(() => {
@@ -125,18 +134,11 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
       : `Walk me through Lesson ${lesson.id} ("${lesson.title}") and tell me what to focus on first.`
     : null;
 
-  const handleSubmit = () => {
+  const handleComposerSubmit = (attachment: MentorImageAttachmentInput | null) => {
     const trimmed = input.trim();
-    if (trimmed.length < 2 || isLoading) return;
+    if ((trimmed.length < 2 && !attachment) || isLoading) return;
     setInput('');
-    dispatchMessage(trimmed);
-  };
-
-  const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      handleSubmit();
-    }
+    dispatchMessage(trimmed, attachment);
   };
 
   const actionTimerRef = useRef<number | null>(null);
@@ -333,8 +335,26 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
             {messages.map((msg) =>
               msg.role === 'user' ? (
                 <div key={msg.id} className="flex justify-end min-w-0">
-                  <div className="max-w-[88%] px-3 py-2 rounded-md bg-surface-interactive border border-strong text-xs text-ink-primary leading-relaxed whitespace-pre-wrap break-words">
-                    {msg.content.replace(/^\[Course:[^\]]+\]\s*/, '')}
+                  <div className="max-w-[88%] px-3 py-2 rounded-md bg-surface-interactive border border-strong text-xs text-ink-primary leading-relaxed whitespace-pre-wrap break-words space-y-1.5">
+                    {msg.transientImageDataUrl && (
+                      <img
+                        src={msg.transientImageDataUrl}
+                        alt={msg.attachment?.label ?? 'Attached image'}
+                        className="max-h-36 max-w-full rounded-[3px] border border-subtle object-contain"
+                      />
+                    )}
+                    {msg.attachment && (
+                      <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-canvas border border-subtle text-[11px] text-ink-secondary">
+                        <ImageIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate max-w-[180px]">{msg.attachment.label}</span>
+                        {msg.attachment.width && msg.attachment.height && (
+                          <span className="text-ink-muted">
+                            ({msg.attachment.width}×{msg.attachment.height})
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div>{msg.content.replace(/^\[Course:[^\]]+\]\s*/, '')}</div>
                   </div>
                 </div>
               ) : (
@@ -463,30 +483,16 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
           </div>
         )}
 
-        {/* Always-Present Message Composer */}
-        <div className="flex items-end gap-2 pt-1 shrink-0">
-          <textarea
-            id="unified-guide-composer-input"
-            ref={inputRef}
-            rows={2}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleInputKeyDown}
-            placeholder={resolvedPlaceholder}
-            aria-label={courseTitle ? `Ask your ${courseTitle} Guide` : 'Ask your Rust Guide'}
-            className="flex-1 resize-none px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted bg-surface-canvas border border-strong focus:border-[var(--course-accent)] rounded-[4px] focus:outline-none leading-relaxed"
-          />
-          <button
-            type="button"
-            disabled={isLoading || input.trim().length < 2}
-            onClick={handleSubmit}
-            aria-label="Send message to Guide"
-            className="h-[52px] px-3.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:bg-surface-interactive disabled:text-ink-muted rounded-[4px] transition-colors flex items-center justify-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-          >
-            <Send className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Ask</span>
-          </button>
-        </div>
+        {/* Always-Present Message Composer with Local Vision Attachment */}
+        <GuidePromptComposer
+          input={input}
+          onInputChange={setInput}
+          inputRef={inputRef}
+          placeholder={resolvedPlaceholder}
+          ariaLabel={courseTitle ? `Ask your ${courseTitle} Guide` : 'Ask your Rust Guide'}
+          isLoading={isLoading}
+          onSubmit={handleComposerSubmit}
+        />
       </div>
     </section>
   );

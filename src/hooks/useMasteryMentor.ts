@@ -6,14 +6,29 @@ import { createRafTextFlusher } from '../utils/sseParser';
 import {
   normalizeMentorCitations,
   sanitizeStoredMentorMessages,
+  stripTransientMentorAttachments,
 } from '../utils/mentorHistorySanitizer';
 import type {
   MentorAction,
+  MentorImageAttachmentMeta,
   MentorLearnerSnapshot,
   MentorMessage,
   ParsedMentorResponse,
 } from '../utils/mentorEngine';
 import type { CurriculumRules } from '../types/workbench';
+
+export interface MentorImageAttachmentInput {
+  readonly dataUrl: string;
+  readonly label: string;
+  readonly width: number;
+  readonly height: number;
+  readonly byteSize: number;
+}
+
+const DEFAULT_VISION_PROMPT =
+  'Please inspect this attached image step-by-step and guide me.';
+const VISION_SOCRATIC_INSTRUCTION =
+  'Inspect the attached image step-by-step; pinpoint the exact line or step where reasoning drifts without giving away the full answer.';
 
 const MENTOR_HISTORY_KEY = 'rbw.mentorHistory.v1';
 const MAX_STORED_MESSAGES = 30;
@@ -33,7 +48,7 @@ export function loadStoredMentorMessages(): MentorMessage[] {
 export function persistMentorMessages(messages: MentorMessage[]): void {
   if (typeof window === 'undefined') return;
   try {
-    const trimmed = messages.slice(-MAX_STORED_MESSAGES);
+    const trimmed = stripTransientMentorAttachments(messages.slice(-MAX_STORED_MESSAGES));
     if (trimmed.length === 0) {
       window.localStorage.removeItem(MENTOR_HISTORY_KEY);
     } else {
@@ -127,8 +142,18 @@ export function useMasteryMentor({
   );
 
   const sendMessage = useCallback(
-    async (rawText: string, options?: { isRetry?: boolean }) => {
-      const trimmed = rawText.trim();
+    async (
+      rawText: string,
+      options?: { isRetry?: boolean; attachment?: MentorImageAttachmentInput | null }
+    ) => {
+      const attachment = options?.attachment ?? null;
+      const rawTrimmed = rawText.trim();
+      const trimmed =
+        rawTrimmed.length >= 2
+          ? rawTrimmed
+          : attachment
+            ? DEFAULT_VISION_PROMPT
+            : '';
       if (trimmed.length < 2) return;
 
       // Cancel any previous in-flight mentor turn cleanly
@@ -146,15 +171,28 @@ export function useMasteryMentor({
         isRetry && lastMsg?.role === 'user' && lastMsg.content === trimmed;
 
       const historyBase = reuseTrailingUserBubble ? existing.slice(0, -1) : existing;
-      const priorHistory = historyBase
-        .slice(-8)
-        .map((m) => ({ role: m.role, content: m.content }));
+      const priorHistory = historyBase.slice(-8).map((m) => ({
+        role: m.role,
+        content: m.attachment
+          ? `[Attached image: ${m.attachment.label}] ${m.content}`
+          : m.content,
+      }));
 
       if (!reuseTrailingUserBubble) {
+        const attachmentMeta: MentorImageAttachmentMeta | undefined = attachment
+          ? {
+              label: attachment.label,
+              width: attachment.width,
+              height: attachment.height,
+              byteSize: attachment.byteSize,
+            }
+          : undefined;
         const userMsg: MentorMessage = {
           id: `user-${now}-${Math.random().toString(36).slice(2, 6)}`,
           role: 'user',
           content: trimmed,
+          ...(attachmentMeta ? { attachment: attachmentMeta } : {}),
+          ...(attachment ? { transientImageDataUrl: attachment.dataUrl } : {}),
           createdAt: now,
         };
         setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), userMsg]);
@@ -204,14 +242,21 @@ export function useMasteryMentor({
           'You are a concise, Socratic STEM & Rust mastery coach.',
           'Never spoil the final numeric answer unprompted; explain intuition in 2-4 crisp sentences using inline LaTeX ($...$) for math, highlight the #1 exam trap, and ask 1 short guiding question.',
           'If asked for a 3-question recap, ask ONE question at a time and wait for the student’s reply. Reply in the student’s language (English or Bahasa Indonesia).',
+          ...(attachment ? [VISION_SOCRATIC_INSTRUCTION] : []),
         ].join('\n') + getAiLanguageDirective();
+        const userContent: LocalChatMessage['content'] = attachment
+          ? [
+              { type: 'text', text: trimmed },
+              { type: 'image_url', image_url: { url: attachment.dataUrl } },
+            ]
+          : trimmed;
         const localMessages: LocalChatMessage[] = [
           { role: 'system', content: systemPrompt },
           ...priorHistory.slice(-6).map((m) => ({
             role: (m.role === 'mentor' ? 'assistant' : 'user') as 'user' | 'assistant',
             content: m.content,
           })),
-          { role: 'user', content: trimmed },
+          { role: 'user', content: userContent },
         ];
         const result = await streamLocalLlmChat({
           config: aiCfg,

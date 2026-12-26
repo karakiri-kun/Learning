@@ -4,6 +4,7 @@ export {
   computeMentorNudge,
   type MentorAction,
   type MentorActionKind,
+  type MentorImageAttachmentMeta,
   type MentorLearnerSnapshot,
   type MentorMessage,
   type MentorNudge,
