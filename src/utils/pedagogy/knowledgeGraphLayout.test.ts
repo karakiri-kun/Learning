@@ -6,32 +6,81 @@ import { buildCommandPaletteItems, filterCommandPaletteItems } from '../commandP
 import { KnowledgeGraphModal } from '../../components/navigation/KnowledgeGraphModal.tsx';
 import { buildKnowledgeGraphLayout } from './knowledgeGraphLayout.ts';
 
-test('buildKnowledgeGraphLayout builds all 8 courses with valid topological layers and Bezier paths', () => {
+test('buildKnowledgeGraphLayout constellation mode produces balanced 16:10 canvas with 8 clusters and zero overlapping nodes', () => {
   const layout = buildKnowledgeGraphLayout();
+  assert.equal(layout.mode, 'constellation');
+  assert.equal(layout.clusters.length, 8);
   assert.equal(layout.lanes.length, 8);
   assert.ok(layout.nodes.length >= 80, `expected >= 80 nodes, got ${layout.nodes.length}`);
-  assert.ok(layout.bounds.width > 1000);
-  assert.ok(layout.bounds.height > 700);
+
+  const aspect = layout.bounds.width / layout.bounds.height;
+  assert.ok(aspect >= 1.2 && aspect <= 2.2, `expected balanced aspect ratio <= 2.2, got ${aspect.toFixed(2)}`);
+  assert.ok(layout.bounds.width <= 1500, `expected compact width <= 1500, got ${layout.bounds.width}`);
+  assert.ok(layout.bounds.height >= 700 && layout.bounds.height <= 960, `unexpected height ${layout.bounds.height}`);
+
+  // Zero clipped nodes & zero overlapping nodes across the entire canvas
+  for (const n of layout.nodes) {
+    assert.ok(n.cx - n.radius >= 0 && n.cx + n.radius <= layout.bounds.width, `clipped x on ${n.id}`);
+    assert.ok(n.cy - n.radius >= 0 && n.cy + n.radius <= layout.bounds.height, `clipped y on ${n.id}`);
+  }
+  for (let i = 0; i < layout.nodes.length; i += 1) {
+    for (let j = i + 1; j < layout.nodes.length; j += 1) {
+      const a = layout.nodes[i];
+      const b = layout.nodes[j];
+      const dist = Math.hypot(a.cx - b.cx, a.cy - b.cy);
+      const minAllowed = a.radius + b.radius + 4;
+      assert.ok(
+        dist >= minAllowed,
+        `overlapping nodes ${a.id} & ${b.id}: dist=${dist.toFixed(1)} < ${minAllowed}`
+      );
+    }
+  }
 
   const nodeById = new Map(layout.nodes.map((n) => [n.id, n]));
   const prereqEdges = layout.edges.filter((e) => e.kind === 'prerequisite');
   assert.ok(prereqEdges.length >= 70);
-
   for (const edge of prereqEdges) {
     const src = nodeById.get(edge.sourceId);
     const dst = nodeById.get(edge.targetId);
     assert.ok(src && dst, `missing endpoints for ${edge.id}`);
     assert.ok(src.layer < dst.layer, `expected ${src.id} (layer ${src.layer}) < ${dst.id} (layer ${dst.layer})`);
-    assert.ok(src.x < dst.x, `expected ${src.id}.x < ${dst.id}.x`);
     assert.match(edge.path, /^M [\d.-]+ [\d.-]+ C /);
   }
 
   // Deterministic across repeated calls
   const layout2 = buildKnowledgeGraphLayout();
   assert.deepEqual(
-    layout.nodes.map((n) => [n.id, n.layer, n.x, n.y]),
-    layout2.nodes.map((n) => [n.id, n.layer, n.x, n.y])
+    layout.nodes.map((n) => [n.id, n.layer, n.cx, n.cy]),
+    layout2.nodes.map((n) => [n.id, n.layer, n.cx, n.cy])
   );
+});
+
+test('buildKnowledgeGraphLayout track mode wraps into <= 4 serpentine columns with compact width', () => {
+  const rustTrack = buildKnowledgeGraphLayout({ courseFilter: 'rust' });
+  assert.equal(rustTrack.mode, 'track');
+  assert.equal(rustTrack.lanes.length, 1);
+  assert.equal(rustTrack.nodes.length, 14);
+  assert.ok(rustTrack.bounds.width <= 1150, `expected width <= 1150, got ${rustTrack.bounds.width}`);
+  assert.ok(rustTrack.bounds.height <= 680, `expected compact height <= 680, got ${rustTrack.bounds.height}`);
+
+  for (const n of rustTrack.nodes) {
+    assert.ok(n.col >= 0 && n.col < 4, `expected col in 0..3 for ${n.id}, got ${n.col}`);
+    assert.ok(n.x >= 0 && n.x + n.width <= rustTrack.bounds.width, `clipped card x on ${n.id}`);
+  }
+
+  // Serpentine turn: L4 (idx 3 -> row 0, col 3) connects vertically to L5 (idx 4 -> row 1, col 3)
+  const byId = new Map(rustTrack.nodes.map((n) => [n.id, n]));
+  assert.equal(byId.get('rust-l1')?.col, 0);
+  assert.equal(byId.get('rust-l4')?.col, 3);
+  assert.equal(byId.get('rust-l5')?.row, 1);
+  assert.equal(byId.get('rust-l5')?.col, 3);
+  assert.equal(byId.get('rust-l8')?.col, 0);
+
+  // Explicit track mode for all courses stays narrow (<= 1150px)
+  const allTrack = buildKnowledgeGraphLayout({ courseFilter: 'all', layoutMode: 'track' });
+  assert.equal(allTrack.mode, 'track');
+  assert.equal(allTrack.lanes.length, 8);
+  assert.ok(allTrack.bounds.width <= 1150);
 });
 
 test('buildKnowledgeGraphLayout generates cross-course bridges from callbacks and curated specs', () => {
@@ -42,11 +91,9 @@ test('buildKnowledgeGraphLayout generates cross-course bridges from callbacks an
   const pairKeys = new Set(
     bridges.map((b) => (b.sourceId < b.targetId ? `${b.sourceId}<->${b.targetId}` : `${b.targetId}<->${b.sourceId}`))
   );
-  // From CROSS_COURSE_CALLBACKS
   assert.ok(pairKeys.has('em-m5<->la-m3'), 'expected Linear Algebra <-> Eng Math bridge');
   assert.ok(pairKeys.has('mp-m4<->sns-m6'), 'expected Signals <-> Microprocessor ADC bridge');
   assert.ok(pairKeys.has('ieee-m6<->mp-m7'), 'expected IEEE 754 <-> Microprocessor DSP bridge');
-  // From CURATED_BRIDGES
   assert.ok(pairKeys.has('ieee-m2<->rust-l10'), 'expected Rust .to_bits() <-> IEEE 754 binary32 bridge');
   assert.ok(pairKeys.has('mp-m2<->rust-l10'), 'expected Rust bitmasks <-> Microprocessor GPIO bridge');
   assert.ok(pairKeys.has('la-m3<->prob-m6'), 'expected Linear Algebra <-> Probability correlation bridge');
@@ -54,6 +101,9 @@ test('buildKnowledgeGraphLayout generates cross-course bridges from callbacks an
   for (const bridge of bridges) {
     assert.match(bridge.path, /^M [\d.-]+ [\d.-]+ C /);
   }
+
+  const hubNode = withBridges.nodes.find((n) => n.id === 'rust-l10');
+  assert.ok(hubNode && hubNode.isBridgeHub && hubNode.radius > 13);
 
   const withoutBridges = buildKnowledgeGraphLayout({ includeBridges: false });
   assert.equal(withoutBridges.edges.filter((e) => e.kind === 'bridge').length, 0);
@@ -79,12 +129,10 @@ test('buildKnowledgeGraphLayout classifies mastered, ready, locked, and fading s
   assert.equal(byId.get('rust-l3')?.status, 'ready');
   assert.equal(byId.get('rust-l4')?.status, 'locked');
 
-  // ieee-m1 has all items done AND a due FSRS card -> fading, while ieee-m2 unlocks as ready
   assert.equal(byId.get('ieee-m1')?.status, 'fading');
   assert.equal(byId.get('ieee-m2')?.status, 'ready');
   assert.equal(byId.get('ieee-m3')?.status, 'locked');
 
-  // Untouched course starts with module 1 ready and module 2 locked
   assert.equal(byId.get('prob-m1')?.status, 'ready');
   assert.equal(byId.get('prob-m2')?.status, 'locked');
 
@@ -118,7 +166,7 @@ test('command palette exposes open-knowledge-graph action', () => {
   assert.ok(skillTreeMatches.some((item) => item.actionId === 'open-knowledge-graph'));
 });
 
-test('KnowledgeGraphModal SSR smoke renders interactive SVG skill tree when open and empty when closed', () => {
+test('KnowledgeGraphModal SSR smoke renders interactive constellation SVG when open and empty when closed', () => {
   const closedHtml = renderToStaticMarkup(
     createElement(KnowledgeGraphModal, {
       isOpen: false,
@@ -139,9 +187,13 @@ test('KnowledgeGraphModal SSR smoke renders interactive SVG skill tree when open
   );
   assert.ok(openHtml.includes('data-testid="knowledge-graph-modal"'));
   assert.ok(openHtml.includes('data-testid="knowledge-graph-canvas"'));
+  assert.ok(openHtml.includes('data-testid="knowledge-graph-search"'));
+  assert.ok(openHtml.includes('data-testid="knowledge-graph-mode-constellation"'));
+  assert.ok(openHtml.includes('data-testid="knowledge-graph-mode-track"'));
   assert.ok(openHtml.includes('data-testid="knowledge-graph-filter-all"'));
   assert.ok(openHtml.includes('data-testid="knowledge-graph-node-rust-l1"'));
   assert.ok(openHtml.includes('data-testid="knowledge-graph-node-ieee-m1"'));
+  assert.ok(openHtml.includes('kg-nebula-rust'));
   assert.ok(openHtml.includes('Mastered'));
   assert.ok(openHtml.includes('Fading / Due'));
 });

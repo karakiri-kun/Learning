@@ -7,6 +7,7 @@ import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/cou
 
 export type KnowledgeNodeStatus = 'mastered' | 'fading' | 'ready' | 'locked';
 export type KnowledgeEdgeKind = 'prerequisite' | 'bridge';
+export type KnowledgeGraphLayoutMode = 'constellation' | 'track';
 
 export interface KnowledgeCrossCourseLink {
   readonly targetNodeId: string; readonly targetCourseId: CourseId; readonly targetTitle: string;
@@ -15,18 +16,20 @@ export interface KnowledgeCrossCourseLink {
 
 export interface KnowledgeGraphNode {
   readonly id: string; readonly courseId: CourseId; readonly courseTitle: string; readonly accentColor: string;
-  readonly title: string; readonly shortTitle: string; readonly subtitle: string;
+  readonly code: string; readonly title: string; readonly shortTitle: string; readonly shortLabel: string; readonly subtitle: string;
   readonly moduleId?: string; readonly lessonId?: number;
   readonly status: KnowledgeNodeStatus; readonly completedCount: number; readonly totalCount: number;
   readonly prerequisites: readonly string[]; readonly conceptIds: readonly PedagogyConceptId[];
-  readonly conceptLabels: readonly string[]; readonly isFoundation: boolean;
+  readonly conceptLabels: readonly string[]; readonly isFoundation: boolean; readonly isBridgeHub: boolean;
   readonly crossCourseLinks: readonly KnowledgeCrossCourseLink[];
-  readonly layer: number; readonly lane: number; readonly x: number; readonly y: number; readonly width: number; readonly height: number;
+  readonly layer: number; readonly lane: number; readonly row: number; readonly col: number;
+  readonly cx: number; readonly cy: number; readonly radius: number;
+  readonly x: number; readonly y: number; readonly width: number; readonly height: number;
 }
 
 export interface KnowledgeGraphEdge {
   readonly id: string; readonly sourceId: string; readonly targetId: string;
-  readonly kind: KnowledgeEdgeKind; readonly label?: string; readonly path: string;
+  readonly kind: KnowledgeEdgeKind; readonly label?: string; readonly reason?: string; readonly path: string;
 }
 
 export interface KnowledgeCourseLane {
@@ -34,10 +37,18 @@ export interface KnowledgeCourseLane {
   readonly lane: number; readonly y: number; readonly height: number; readonly masteredCount: number; readonly totalNodes: number;
 }
 
+export interface KnowledgeCourseCluster {
+  readonly courseId: CourseId; readonly title: string; readonly shortTitle: string; readonly accentColor: string;
+  readonly cx: number; readonly cy: number; readonly radius: number; readonly labelY: number;
+  readonly masteredCount: number; readonly totalNodes: number;
+}
+
 export interface KnowledgeGraphLayout {
+  readonly mode: KnowledgeGraphLayoutMode;
   readonly nodes: readonly KnowledgeGraphNode[];
   readonly edges: readonly KnowledgeGraphEdge[];
   readonly lanes: readonly KnowledgeCourseLane[];
+  readonly clusters: readonly KnowledgeCourseCluster[];
   readonly bounds: { readonly width: number; readonly height: number };
   readonly counts: Readonly<Record<KnowledgeNodeStatus, number>>;
 }
@@ -48,10 +59,23 @@ export interface BuildKnowledgeGraphInput {
   readonly fsrsDueItemIds?: ReadonlySet<string> | readonly string[];
   readonly courseFilter?: CourseId | 'all';
   readonly includeBridges?: boolean;
+  readonly layoutMode?: KnowledgeGraphLayoutMode;
 }
 
-const NODE_WIDTH = 176, NODE_HEIGHT = 56;
-const COL_SPACING = 224, LANE_HEIGHT = 104, PAD_LEFT = 176, PAD_TOP = 32, PAD_RIGHT = 64, PAD_BOTTOM = 40;
+const CONSTELLATION_W = 1360, CONSTELLATION_H = 850;
+const TRACK_COLS = 4, TRACK_CARD_W = 210, TRACK_CARD_H = 76;
+const TRACK_COL_GAP = 36, TRACK_ROW_GAP = 42, TRACK_PAD_X = 48, TRACK_PAD_TOP = 64, TRACK_PAD_BOTTOM = 44, TRACK_SECTION_GAP = 68;
+
+const CLUSTER_ANCHORS: Readonly<Record<CourseId, { cx: number; cy: number; radius: number }>> = {
+  rust: { cx: 220, cy: 205, radius: 126 },
+  ieee754: { cx: 415, cy: 445, radius: 106 },
+  microprocessor: { cx: 195, cy: 660, radius: 104 },
+  probability: { cx: 665, cy: 175, radius: 108 },
+  'linear-algebra': { cx: 775, cy: 430, radius: 112 },
+  'signals-systems': { cx: 595, cy: 695, radius: 112 },
+  'engineering-math': { cx: 1140, cy: 235, radius: 120 },
+  'german-reading': { cx: 1145, cy: 650, radius: 118 },
+};
 
 const CONCEPT_PREFIX_TO_COURSE: ReadonlyArray<readonly [string, CourseId]> = [
   ['ieee-', 'ieee754'], ['prob-', 'probability'], ['la-', 'linear-algebra'],
@@ -73,6 +97,7 @@ const CURATED_BRIDGES: ReadonlyArray<readonly [string, string, string, string]> 
 const FOUNDATION_CONCEPTS = new Set<PedagogyConceptId>(
   Object.values(FOUNDATION_CONCEPT_META).flatMap((m) => m.teachesConcepts)
 );
+const round1 = (v: number) => Math.round(v * 10) / 10;
 
 function conceptsForCourse(courseId: CourseId): PedagogyConceptId[] {
   const pair = CONCEPT_PREFIX_TO_COURSE.find(([, cid]) => cid === courseId);
@@ -106,17 +131,62 @@ function computeLayers(ids: readonly string[], prereqMap: ReadonlyMap<string, re
   return memo;
 }
 
-function edgePath(src: KnowledgeGraphNode, dst: KnowledgeGraphNode, kind: KnowledgeEdgeKind): string {
-  if (kind === 'prerequisite') {
-    const x1 = src.x + src.width, y1 = src.y + src.height / 2, x2 = dst.x, y2 = dst.y + dst.height / 2;
-    const dx = Math.max(28, (x2 - x1) * 0.5);
-    return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+function orbitalPosition(index: number, total: number, anchor: { cx: number; cy: number; radius: number }): { cx: number; cy: number } {
+  const innerCount = total <= 10 ? 3 : 4;
+  const outerCount = Math.max(1, total - innerCount);
+  const rIn = total <= 10 ? 36 : 42;
+  const rOut = anchor.radius - 14;
+  const startAngle = -Math.PI * 0.72;
+  if (index < innerCount) {
+    const angle = startAngle + (index / innerCount) * Math.PI * 2;
+    return { cx: round1(anchor.cx + Math.cos(angle) * rIn), cy: round1(anchor.cy + Math.sin(angle) * rIn) };
   }
-  const down = dst.y >= src.y;
-  const sx = src.x + src.width / 2, sy = down ? src.y + src.height : src.y;
-  const tx = dst.x + dst.width / 2, ty = down ? dst.y : dst.y + dst.height;
-  const dy = Math.max(36, Math.abs(ty - sy) * 0.45);
-  return `M ${sx} ${sy} C ${sx} ${down ? sy + dy : sy - dy}, ${tx} ${down ? ty - dy : ty + dy}, ${tx} ${ty}`;
+  const outerStart = startAngle + ((innerCount - 0.5) / innerCount) * Math.PI * 2;
+  const angle = outerStart + ((index - innerCount) / outerCount) * Math.PI * 2;
+  return { cx: round1(anchor.cx + Math.cos(angle) * rOut), cy: round1(anchor.cy + Math.sin(angle) * rOut) };
+}
+
+function constellationPrereqPath(src: KnowledgeGraphNode, dst: KnowledgeGraphNode, cluster?: KnowledgeCourseCluster): string {
+  const dx = dst.cx - src.cx, dy = dst.cy - src.cy, dist = Math.hypot(dx, dy) || 1;
+  const ux = dx / dist, uy = dy / dist;
+  const x1 = round1(src.cx + ux * (src.radius + 2)), y1 = round1(src.cy + uy * (src.radius + 2));
+  const x2 = round1(dst.cx - ux * (dst.radius + 4)), y2 = round1(dst.cy - uy * (dst.radius + 4));
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const outX = cluster ? mx - cluster.cx : -uy, outY = cluster ? my - cluster.cy : ux;
+  const outLen = Math.hypot(outX, outY) || 1, bow = Math.min(18, dist * 0.22);
+  const cx = round1(mx + (outX / outLen) * bow), cy = round1(my + (outY / outLen) * bow);
+  return `M ${x1} ${y1} C ${cx} ${cy}, ${cx} ${cy}, ${x2} ${y2}`;
+}
+
+function constellationBridgePath(src: KnowledgeGraphNode, dst: KnowledgeGraphNode, pairOrdinal: number): string {
+  const dx = dst.cx - src.cx, dy = dst.cy - src.cy, dist = Math.hypot(dx, dy) || 1;
+  const ux = dx / dist, uy = dy / dist;
+  const x1 = round1(src.cx + ux * (src.radius + 3)), y1 = round1(src.cy + uy * (src.radius + 3));
+  const x2 = round1(dst.cx - ux * (dst.radius + 4)), y2 = round1(dst.cy - uy * (dst.radius + 4));
+  const sign = pairOrdinal % 2 === 0 ? 1 : -1;
+  const bend = Math.min(82, Math.max(26, dist * 0.15)) * sign * (1 + Math.floor(pairOrdinal / 2) * 0.42);
+  const c1x = round1(x1 + dx * 0.32 - uy * bend), c1y = round1(y1 + dy * 0.32 + ux * bend);
+  const c2x = round1(x1 + dx * 0.68 - uy * bend), c2y = round1(y1 + dy * 0.68 + ux * bend);
+  return `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+}
+
+function trackEdgePath(src: KnowledgeGraphNode, dst: KnowledgeGraphNode, kind: KnowledgeEdgeKind): string {
+  if (kind === 'prerequisite') {
+    if (src.row === dst.row) {
+      const ltr = dst.cx >= src.cx;
+      const x1 = ltr ? src.x + src.width : src.x, x2 = ltr ? dst.x : dst.x + dst.width;
+      const dx = Math.max(18, Math.abs(x2 - x1) * 0.5) * (ltr ? 1 : -1);
+      return `M ${round1(x1)} ${round1(src.cy)} C ${round1(x1 + dx)} ${round1(src.cy)}, ${round1(x2 - dx)} ${round1(dst.cy)}, ${round1(x2)} ${round1(dst.cy)}`;
+    }
+    const x1 = round1(src.cx), y1 = round1(src.y + src.height), x2 = round1(dst.cx), y2 = round1(dst.y);
+    const dy = Math.max(20, Math.abs(y2 - y1) * 0.5);
+    return `M ${x1} ${y1} C ${x1} ${round1(y1 + dy)}, ${x2} ${round1(y2 - dy)}, ${x2} ${y2}`;
+  }
+  const down = dst.cy >= src.cy;
+  const sx = round1(src.cx), sy = round1(down ? src.y + src.height : src.y);
+  const tx = round1(dst.cx), ty = round1(down ? dst.y : dst.y + dst.height);
+  const dy = Math.max(36, Math.abs(ty - sy) * 0.42);
+  return `M ${sx} ${sy} C ${sx} ${round1(down ? sy + dy : sy - dy)}, ${tx} ${round1(down ? ty - dy : ty + dy)}, ${tx} ${ty}`;
 }
 
 export function buildKnowledgeGraphLayout(input: BuildKnowledgeGraphInput = {}): KnowledgeGraphLayout {
@@ -127,20 +197,22 @@ export function buildKnowledgeGraphLayout(input: BuildKnowledgeGraphInput = {}):
     : new Set<string>();
   const courseFilter = input.courseFilter ?? 'all';
   const includeBridges = input.includeBridges ?? true;
+  const mode: KnowledgeGraphLayoutMode = input.layoutMode ?? (courseFilter === 'all' ? 'constellation' : 'track');
 
   const rawNodes = COURSE_CATALOG.flatMap((course) => {
     if (course.id === 'rust') {
       return LESSON_META_INDEX.map((lesson, idx) => {
-        const id = `rust-l${lesson.id}`;
-        const done = completedLessons.has(lesson.id);
+        const id = `rust-l${lesson.id}`, done = completedLessons.has(lesson.id);
         return {
           id, courseId: 'rust' as CourseId, courseTitle: course.shortTitle, accentColor: course.accentColor,
-          title: lesson.title, shortTitle: `L${lesson.id} · ${lesson.shortLabel}`, subtitle: `${lesson.sectionRef} · Lesson ${lesson.id}`,
+          code: `L${lesson.id}`, title: lesson.title, shortTitle: `L${lesson.id} · ${lesson.shortLabel}`,
+          shortLabel: lesson.shortLabel, subtitle: `${lesson.sectionRef} · Lesson ${lesson.id}`,
           lessonId: lesson.id as number | undefined, moduleId: undefined as string | undefined,
-          completedCount: done ? lesson.tasks.length : 0, totalCount: lesson.tasks.length,
-          isCompleted: done, isFading: hasDueItem(dueSet, 'rust', id, [String(lesson.id), ...lesson.tasks.map((t) => t.id)]),
+          completedCount: done ? lesson.tasks.length : 0, totalCount: lesson.tasks.length, isCompleted: done,
+          isFading: hasDueItem(dueSet, 'rust', id, [String(lesson.id), ...lesson.tasks.map((t) => t.id)]),
           prerequisites: idx > 0 ? [`rust-l${LESSON_META_INDEX[idx - 1].id}`] : [],
           conceptIds: [] as PedagogyConceptId[], isFoundation: idx === 0,
+          courseIndex: idx, courseTotal: LESSON_META_INDEX.length,
         };
       });
     }
@@ -155,13 +227,14 @@ export function buildKnowledgeGraphLayout(input: BuildKnowledgeGraphInput = {}):
       const slice = perMod > 0 ? cConcepts.slice(idx * perMod, (idx + 1) * perMod) : [];
       return {
         id: mod.id, courseId: course.id as CourseId, courseTitle: course.shortTitle, accentColor: course.accentColor,
-        title: mod.title, shortTitle: `M${mod.number} · ${mod.shortTitle}`, subtitle: `${course.courseCode} · ${mod.weekLabel}`,
+        code: `M${mod.number}`, title: mod.title, shortTitle: `M${mod.number} · ${mod.shortTitle}`,
+        shortLabel: mod.shortTitle, subtitle: `${course.courseCode} · ${mod.weekLabel}`,
         lessonId: undefined as number | undefined, moduleId: mod.id as string | undefined,
-        completedCount, totalCount: items.length,
-        isCompleted: items.length > 0 && completedCount >= items.length,
+        completedCount, totalCount: items.length, isCompleted: items.length > 0 && completedCount >= items.length,
         isFading: hasDueItem(dueSet, course.id, mod.id, items),
         prerequisites: idx > 0 ? [mods[idx - 1].id] : [],
         conceptIds: slice, isFoundation: idx === 0 || slice.some((cid) => FOUNDATION_CONCEPTS.has(cid)),
+        courseIndex: idx, courseTotal: mods.length,
       };
     });
   });
@@ -204,19 +277,65 @@ export function buildKnowledgeGraphLayout(input: BuildKnowledgeGraphInput = {}):
   const activeCourses = COURSE_CATALOG.filter((c) => courseFilter === 'all' || c.id === courseFilter);
   const laneMap = new Map<CourseId, number>(activeCourses.map((c, i) => [c.id, i]));
 
+  const trackSectionTop = new Map<CourseId, number>();
+  const trackSectionHeight = new Map<CourseId, number>();
+  let cursorY = TRACK_PAD_TOP;
+  for (const c of activeCourses) {
+    const count = visibleRaw.filter((r) => r.courseId === c.id).length;
+    const rows = Math.max(1, Math.ceil(count / TRACK_COLS));
+    const secH = rows * TRACK_CARD_H + Math.max(0, rows - 1) * TRACK_ROW_GAP;
+    trackSectionTop.set(c.id, cursorY);
+    trackSectionHeight.set(c.id, secH);
+    cursorY += secH + TRACK_SECTION_GAP;
+  }
+
+  const singleConstellation = mode === 'constellation' && activeCourses.length === 1;
+  const clusterAnchorFor = (courseId: CourseId) => {
+    const base = CLUSTER_ANCHORS[courseId];
+    return singleConstellation ? { cx: 280, cy: 235, radius: Math.max(122, base.radius) } : base;
+  };
+
   const nodes: KnowledgeGraphNode[] = visibleRaw.map((r) => {
-    const layer = layers.get(r.id) ?? 0;
-    const lane = laneMap.get(r.courseId) ?? 0;
-    return {
+    const layer = layers.get(r.id) ?? 0, lane = laneMap.get(r.courseId) ?? 0;
+    const crossCourseLinks = linksByNode.get(r.id) ?? [], isBridgeHub = crossCourseLinks.length > 0;
+    const row = Math.floor(r.courseIndex / TRACK_COLS), rawCol = r.courseIndex % TRACK_COLS;
+    const col = row % 2 === 0 ? rawCol : TRACK_COLS - 1 - rawCol;
+    const base = {
       id: r.id, courseId: r.courseId, courseTitle: r.courseTitle, accentColor: r.accentColor,
-      title: r.title, shortTitle: r.shortTitle, subtitle: r.subtitle,
+      code: r.code, title: r.title, shortTitle: r.shortTitle, shortLabel: r.shortLabel, subtitle: r.subtitle,
       ...(r.moduleId ? { moduleId: r.moduleId } : {}), ...(r.lessonId !== undefined ? { lessonId: r.lessonId } : {}),
       status: statusById.get(r.id) ?? 'locked', completedCount: r.completedCount, totalCount: r.totalCount,
       prerequisites: r.prerequisites, conceptIds: r.conceptIds,
       conceptLabels: r.conceptIds.map((cid) => CONCEPT_DAG[cid]?.label ?? cid),
-      isFoundation: r.isFoundation, crossCourseLinks: linksByNode.get(r.id) ?? [],
-      layer, lane, x: PAD_LEFT + layer * COL_SPACING, y: PAD_TOP + lane * LANE_HEIGHT + (LANE_HEIGHT - NODE_HEIGHT) / 2,
-      width: NODE_WIDTH, height: NODE_HEIGHT,
+      isFoundation: r.isFoundation, isBridgeHub, crossCourseLinks, layer, lane, row, col,
+    };
+    if (mode === 'constellation') {
+      const pos = orbitalPosition(r.courseIndex, r.courseTotal, clusterAnchorFor(r.courseId));
+      const radius = isBridgeHub ? 17 : 13;
+      return { ...base, cx: pos.cx, cy: pos.cy, radius, x: round1(pos.cx - radius), y: round1(pos.cy - radius), width: radius * 2, height: radius * 2 };
+    }
+    const x = TRACK_PAD_X + col * (TRACK_CARD_W + TRACK_COL_GAP);
+    const y = (trackSectionTop.get(r.courseId) ?? TRACK_PAD_TOP) + row * (TRACK_CARD_H + TRACK_ROW_GAP);
+    return { ...base, cx: round1(x + TRACK_CARD_W / 2), cy: round1(y + TRACK_CARD_H / 2), radius: 16, x, y, width: TRACK_CARD_W, height: TRACK_CARD_H };
+  });
+
+  const clusters: KnowledgeCourseCluster[] = activeCourses.map((c) => {
+    const anchor = clusterAnchorFor(c.id), cNodes = nodes.filter((n) => n.courseId === c.id);
+    return {
+      courseId: c.id, title: c.title, shortTitle: c.shortTitle, accentColor: c.accentColor,
+      cx: anchor.cx, cy: anchor.cy, radius: anchor.radius, labelY: anchor.cy - anchor.radius - 28,
+      masteredCount: cNodes.filter((n) => n.status === 'mastered' || n.status === 'fading').length, totalNodes: cNodes.length,
+    };
+  });
+  const clusterByCourse = new Map(clusters.map((cl) => [cl.courseId, cl]));
+
+  const lanes: KnowledgeCourseLane[] = activeCourses.map((c, lane) => {
+    const laneNodes = nodes.filter((n) => n.courseId === c.id);
+    return {
+      courseId: c.id, title: c.title, shortTitle: c.shortTitle, accentColor: c.accentColor, lane,
+      y: (trackSectionTop.get(c.id) ?? TRACK_PAD_TOP) - 40,
+      height: (trackSectionHeight.get(c.id) ?? TRACK_CARD_H) + 56,
+      masteredCount: laneNodes.filter((n) => n.status === 'mastered' || n.status === 'fading').length, totalNodes: laneNodes.length,
     };
   });
 
@@ -225,32 +344,32 @@ export function buildKnowledgeGraphLayout(input: BuildKnowledgeGraphInput = {}):
   for (const n of nodes) {
     for (const pid of n.prerequisites) {
       const src = nodeById.get(pid);
-      if (src) edges.push({ id: `prereq-${src.id}-${n.id}`, sourceId: src.id, targetId: n.id, kind: 'prerequisite', path: edgePath(src, n, 'prerequisite') });
+      if (!src) continue;
+      const path = mode === 'constellation' ? constellationPrereqPath(src, n, clusterByCourse.get(n.courseId)) : trackEdgePath(src, n, 'prerequisite');
+      edges.push({ id: `prereq-${src.id}-${n.id}`, sourceId: src.id, targetId: n.id, kind: 'prerequisite', path });
     }
   }
   if (includeBridges) {
+    const coursePairCount = new Map<string, number>();
     for (const b of bridges) {
       const src = nodeById.get(b.sourceId), dst = nodeById.get(b.targetId);
-      if (src && dst) edges.push({ id: b.id, sourceId: src.id, targetId: dst.id, kind: 'bridge', label: b.label, path: edgePath(src, dst, 'bridge') });
+      if (!src || !dst) continue;
+      const pairKey = src.courseId < dst.courseId ? `${src.courseId}|${dst.courseId}` : `${dst.courseId}|${src.courseId}`;
+      const ordinal = coursePairCount.get(pairKey) ?? 0;
+      coursePairCount.set(pairKey, ordinal + 1);
+      const path = mode === 'constellation' ? constellationBridgePath(src, dst, ordinal) : trackEdgePath(src, dst, 'bridge');
+      edges.push({ id: b.id, sourceId: src.id, targetId: dst.id, kind: 'bridge', label: b.label, reason: b.reason, path });
     }
   }
 
-  const lanes: KnowledgeCourseLane[] = activeCourses.map((c, lane) => {
-    const laneNodes = nodes.filter((n) => n.courseId === c.id);
-    return {
-      courseId: c.id, title: c.title, shortTitle: c.shortTitle, accentColor: c.accentColor, lane,
-      y: PAD_TOP + lane * LANE_HEIGHT, height: LANE_HEIGHT,
-      masteredCount: laneNodes.filter((n) => n.status === 'mastered' || n.status === 'fading').length,
-      totalNodes: laneNodes.length,
-    };
-  });
-
-  const maxLayer = nodes.reduce((m, n) => Math.max(m, n.layer), 0);
   const counts: Record<KnowledgeNodeStatus, number> = { mastered: 0, fading: 0, ready: 0, locked: 0 };
   nodes.forEach((n) => { counts[n.status] += 1; });
 
-  return {
-    nodes, edges, lanes, counts,
-    bounds: { width: PAD_LEFT + (maxLayer + 1) * COL_SPACING + PAD_RIGHT, height: PAD_TOP + activeCourses.length * LANE_HEIGHT + PAD_BOTTOM },
-  };
+  const trackWidth = TRACK_PAD_X * 2 + TRACK_COLS * TRACK_CARD_W + (TRACK_COLS - 1) * TRACK_COL_GAP;
+  const trackHeight = Math.max(360, cursorY - TRACK_SECTION_GAP + TRACK_PAD_BOTTOM);
+  const bounds = mode === 'constellation'
+    ? singleConstellation ? { width: 560, height: 460 } : { width: CONSTELLATION_W, height: CONSTELLATION_H }
+    : { width: trackWidth, height: trackHeight };
+
+  return { mode, nodes, edges, lanes, clusters, bounds, counts };
 }
