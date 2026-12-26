@@ -5,27 +5,27 @@
  */
 
 export type AiProviderMode = 'local' | 'offline';
+export type LocalThinkingMode = 'auto' | 'off';
 
 export interface LocalAiConfig {
   mode: AiProviderMode;
   baseUrl: string;
   model: string;
+  thinkingMode: LocalThinkingMode;
 }
 
 export const LOCAL_AI_STORAGE_KEY = 'rbw.aiProviderConfig.v1';
 
 export const RECOMMENDED_LOCAL_MODELS = [
-  { id: 'phi4', label: 'Phi-4 (14B · Crisp STEM & Math, fast)' },
-  { id: 'qwen2.5-math:7b', label: 'Qwen2.5-Math 7B (8 GB RAM · Dedicated Math)' },
-  { id: 'qwen2.5-coder:7b', label: 'Qwen2.5-Coder 7B (8 GB RAM · Rust & Code)' },
-  { id: 'deepseek-r1:14b', label: 'DeepSeek-R1 14B (16 GB RAM · Deep Proofs)' },
-  { id: 'qwen2.5-coder:14b', label: 'Qwen2.5-Coder 14B (16 GB RAM · Heavy Rust)' },
+  { id: 'gemma4:e4b', label: 'Gemma 4 E4B (8 GB RAM · STEM, Rust & German, Thinking)' },
+  { id: 'gemma4:e2b', label: 'Gemma 4 E2B (4 GB RAM · Ultra-fast Edge & Laptops)' },
 ] as const;
 
 export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
   mode: 'local',
   baseUrl: 'http://localhost:11434/v1',
-  model: 'phi4',
+  model: 'gemma4:e4b',
+  thinkingMode: 'auto',
 };
 
 export function loadLocalAiConfig(): LocalAiConfig {
@@ -44,17 +44,21 @@ export function loadLocalAiConfig(): LocalAiConfig {
       typeof parsed.model === 'string' && parsed.model.trim().length > 0
         ? parsed.model.trim()
         : DEFAULT_LOCAL_AI_CONFIG.model;
-    return { mode, baseUrl, model };
+    const thinkingMode: LocalThinkingMode = parsed.thinkingMode === 'off' ? 'off' : 'auto';
+    return { mode, baseUrl, model, thinkingMode };
   } catch {
     return DEFAULT_LOCAL_AI_CONFIG;
   }
 }
 
-export function saveLocalAiConfig(next: LocalAiConfig): LocalAiConfig {
+export function saveLocalAiConfig(
+  next: Omit<LocalAiConfig, 'thinkingMode'> & { thinkingMode?: LocalThinkingMode }
+): LocalAiConfig {
   const clean: LocalAiConfig = {
     mode: next.mode,
     baseUrl: next.baseUrl.trim().replace(/\/+$/, '') || DEFAULT_LOCAL_AI_CONFIG.baseUrl,
     model: next.model.trim() || DEFAULT_LOCAL_AI_CONFIG.model,
+    thinkingMode: next.thinkingMode === 'off' ? 'off' : 'auto',
   };
   if (typeof window !== 'undefined') {
     try {
@@ -106,7 +110,7 @@ export interface LocalChatMessage {
 }
 
 export const LOCAL_LLM_CONNECT_TIMEOUT_MS = 3_000;
-export const LOCAL_LLM_JSON_TIMEOUT_MS = 6_000;
+export const LOCAL_LLM_JSON_TIMEOUT_MS = 15_000;
 
 function createLinkedTimeoutSignal(
   timeoutMs: number,
@@ -145,10 +149,19 @@ export async function streamLocalLlmChat(params: {
   signal?: AbortSignal;
   connectTimeoutMs?: number;
   onToken: (visibleAccumulatedText: string) => void;
+  onThinking?: () => void;
 }): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
-  const { config, messages, signal, connectTimeoutMs = LOCAL_LLM_CONNECT_TIMEOUT_MS, onToken } = params;
+  const {
+    config,
+    messages,
+    signal,
+    connectTimeoutMs = LOCAL_LLM_CONNECT_TIMEOUT_MS,
+    onToken,
+    onThinking,
+  } = params;
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   const linked = createLinkedTimeoutSignal(connectTimeoutMs, signal);
+  const thinkingOff = config.thinkingMode === 'off';
 
   try {
     const res = await fetch(endpoint, {
@@ -159,7 +172,8 @@ export async function streamLocalLlmChat(params: {
         model: config.model,
         stream: true,
         temperature: 0.35,
-        max_tokens: 700,
+        max_tokens: thinkingOff ? 800 : 2048,
+        reasoning_effort: thinkingOff ? 'low' : 'medium',
         messages,
       }),
     });
@@ -170,9 +184,18 @@ export async function streamLocalLlmChat(params: {
       return { ok: false, error: `Local model returned HTTP ${res.status}` };
     }
 
-    const finalText = await readOpenAiSseStream(res.body, ({ visibleAccumulated }) => {
-      onToken(visibleAccumulated);
-    });
+    const finalText = await readOpenAiSseStream(
+      res.body,
+      ({ visibleAccumulated, isThinking }) => {
+        if (isThinking && !visibleAccumulated) {
+          onThinking?.();
+          return;
+        }
+        if (visibleAccumulated) {
+          onToken(visibleAccumulated);
+        }
+      }
+    );
     if (!finalText) {
       return { ok: false, error: 'Local model returned an empty response.' };
     }
@@ -208,7 +231,8 @@ export async function requestLocalLlmJson<T>(params: {
         model: config.model,
         stream: false,
         temperature: 0.2,
-        max_tokens: 400,
+        max_tokens: 1024,
+        reasoning_effort: 'low',
         response_format: { type: 'json_object' },
         messages,
       }),

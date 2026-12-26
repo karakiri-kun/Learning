@@ -217,6 +217,9 @@ export function useMasteryMentor({
           config: aiCfg,
           messages: localMessages,
           signal: controller.signal,
+          onThinking: () => {
+            setStatusText(`Thinking with local ${aiCfg.model}...`);
+          },
           onToken: (visible) => {
             setStatusText(`Streaming from local ${aiCfg.model}...`);
             streamFlusher.flushNow(visible);

@@ -1,30 +1,53 @@
 /**
- * Shared OpenAI-Compatible SSE Stream Parser & `<think>` Tag Stripper (`/shared/openAiStream.ts`).
+ * Shared OpenAI-Compatible SSE Stream Parser & Thinking Tag Stripper (`/shared/openAiStream.ts`).
  *
- * Consumed by both client (`src/utils/ai/localLlmClient.ts`) and server
- * (`server/ai/localOpenAiStream.ts`) so DeepSeek-R1 / Qwen3 thinking-tag stripping
- * and SSE delta extraction stay 100% identical across client and server.
+ * Strips DeepSeek-R1 / Qwen3 `<think>...</think>` blocks and Google Gemma 4 native
+ * `<|channel>thought...<channel|>` blocks (including unclosed in-progress blocks),
+ * and surfaces Ollama / OpenAI-compatible `reasoning` / `reasoning_content` deltas
+ * so streaming UIs can show a live thinking indicator instead of appearing frozen.
  */
 
 export interface OpenAiSseDelta {
   readonly delta: string;
   readonly rawAccumulated: string;
   readonly visibleAccumulated: string;
+  readonly isThinking: boolean;
+}
+
+const COMPLETE_THINK_RE = /<think>[\s\S]*?<\/think>|<\|channel>thought[\s\S]*?<channel\|>/gi;
+const OPEN_THINK_RE = /<think>|<\|channel>thought/i;
+
+function hasUnclosedThinkingTag(raw: string): boolean {
+  const withoutComplete = raw.replace(COMPLETE_THINK_RE, '');
+  return OPEN_THINK_RE.test(withoutComplete);
 }
 
 /**
- * Strips `<think>...</think>` reasoning blocks (including unclosed in-progress
- * `<think>` blocks during streaming) emitted by DeepSeek-R1 / Qwen3 models.
+ * Strips `<think>...</think>` (DeepSeek-R1 / Qwen3) and `<|channel>thought...<channel|>`
+ * (Gemma 4) reasoning blocks, including unclosed in-progress blocks during streaming.
  */
 export function stripThinkingTags(raw: string): string {
-  const withoutComplete = raw.replace(/<think>[\s\S]*?<\/think>/gi, '');
-  const openIdx = withoutComplete.toLowerCase().indexOf('<think>');
-  return (openIdx >= 0 ? withoutComplete.slice(0, openIdx) : withoutComplete).trimStart();
+  const withoutComplete = raw.replace(COMPLETE_THINK_RE, '');
+  const openMatch = OPEN_THINK_RE.exec(withoutComplete);
+  return (openMatch ? withoutComplete.slice(0, openMatch.index) : withoutComplete).trimStart();
+}
+
+interface OpenAiStreamChoice {
+  delta?: {
+    content?: string;
+    reasoning?: string;
+    reasoning_content?: string;
+  };
+  message?: {
+    content?: string;
+    reasoning?: string;
+    reasoning_content?: string;
+  };
 }
 
 /**
  * Reads an OpenAI-compatible `text/event-stream` response body, invoking `onDelta`
- * for each extracted content delta and returning the final cleaned text.
+ * for each extracted content or reasoning delta and returning the final cleaned text.
  */
 export async function readOpenAiSseStream(
   body: ReadableStream<Uint8Array>,
@@ -49,16 +72,29 @@ export async function readOpenAiSseStream(
       if (!payload || payload === '[DONE]') continue;
       try {
         const parsed = JSON.parse(payload) as {
-          choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
+          choices?: OpenAiStreamChoice[];
         };
-        const delta =
-          parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? '';
-        if (delta) {
-          rawAccumulated += delta;
+        const choice = parsed.choices?.[0];
+        const contentDelta = choice?.delta?.content ?? choice?.message?.content ?? '';
+        const reasoningDelta =
+          choice?.delta?.reasoning ??
+          choice?.delta?.reasoning_content ??
+          choice?.message?.reasoning ??
+          choice?.message?.reasoning_content ??
+          '';
+
+        if (contentDelta || reasoningDelta) {
+          if (contentDelta) {
+            rawAccumulated += contentDelta;
+          }
+          const visibleAccumulated = stripThinkingTags(rawAccumulated);
+          const isThinking =
+            (Boolean(reasoningDelta) && !contentDelta) || hasUnclosedThinkingTag(rawAccumulated);
           onDelta({
-            delta,
+            delta: contentDelta,
             rawAccumulated,
-            visibleAccumulated: stripThinkingTags(rawAccumulated),
+            visibleAccumulated,
+            isThinking,
           });
         }
       } catch {
