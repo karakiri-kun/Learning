@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {
+  isStaleChunkLoadError,
+  tryRecoverStaleChunkReload,
+} from './chunkLoadRecovery.ts';
+
+function createMemoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear() {
+      map.clear();
+    },
+    getItem(key: string) {
+      return map.has(key) ? map.get(key)! : null;
+    },
+    key(index: number) {
+      return Array.from(map.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      map.delete(key);
+    },
+    setItem(key: string, value: string) {
+      map.set(key, String(value));
+    },
+  };
+}
+
+test('isStaleChunkLoadError detects Chrome, Safari, Firefox, bundler, and CSS preload chunk failures', () => {
+  assert.equal(
+    isStaleChunkLoadError(
+      new TypeError('Failed to fetch dynamically imported module: https://app.example/assets/Foo-abc123.js')
+    ),
+    true
+  );
+  assert.equal(
+    isStaleChunkLoadError(new TypeError('Importing a module script failed.')),
+    true
+  );
+  assert.equal(
+    isStaleChunkLoadError(
+      new TypeError('error loading dynamically imported module: https://app.example/assets/Bar-def456.js')
+    ),
+    true
+  );
+  assert.equal(
+    isStaleChunkLoadError(new Error('Unable to preload CSS for /assets/style-123456.css')),
+    true
+  );
+
+  const chunkErr = new Error('Loading chunk 42 failed.');
+  chunkErr.name = 'ChunkLoadError';
+  assert.equal(isStaleChunkLoadError(chunkErr), true);
+  assert.equal(isStaleChunkLoadError({ name: 'ChunkLoadError', message: 'timeout' }), true);
+});
+
+test('isStaleChunkLoadError returns false for unrelated runtime errors and non-errors', () => {
+  assert.equal(isStaleChunkLoadError(new TypeError("Cannot read properties of undefined (reading 'id')")), false);
+  assert.equal(isStaleChunkLoadError(new SyntaxError('Unexpected token < in JSON at position 0')), false);
+  assert.equal(isStaleChunkLoadError(new ReferenceError('foo is not defined')), false);
+  assert.equal(isStaleChunkLoadError(null), false);
+  assert.equal(isStaleChunkLoadError(undefined), false);
+  assert.equal(isStaleChunkLoadError({}), false);
+});
+
+test('tryRecoverStaleChunkReload reloads once, blocks within 15s cooldown, and allows reload after 15s', () => {
+  const storage = createMemoryStorage();
+  let reloadCount = 0;
+  const triggerReload = () => {
+    reloadCount += 1;
+  };
+
+  assert.equal(tryRecoverStaleChunkReload(storage, 100_000, triggerReload), true);
+  assert.equal(reloadCount, 1);
+  assert.equal(storage.getItem('rbw.staleChunkReloadAt'), '100000');
+
+  // Blocked immediately and right before the 15s cooldown expires
+  assert.equal(tryRecoverStaleChunkReload(storage, 100_001, triggerReload), false);
+  assert.equal(tryRecoverStaleChunkReload(storage, 114_999, triggerReload), false);
+  assert.equal(reloadCount, 1);
+
+  // Allowed again once 15s has elapsed
+  assert.equal(tryRecoverStaleChunkReload(storage, 115_000, triggerReload), true);
+  assert.equal(reloadCount, 2);
+  assert.equal(storage.getItem('rbw.staleChunkReloadAt'), '115000');
+});
+
+test('tryRecoverStaleChunkReload returns false safely when storage is unavailable', () => {
+  let reloadCount = 0;
+  assert.equal(
+    tryRecoverStaleChunkReload(undefined, 100_000, () => {
+      reloadCount += 1;
+    }),
+    false
+  );
+  assert.equal(reloadCount, 0);
+});
+
+test('public/sw.js guards /assets/ against text/html SPA fallback poisoning on both cache hits and network fetches', () => {
+  const swPath = path.join(process.cwd(), 'public', 'sw.js');
+  const sw = fs.readFileSync(swPath, 'utf8');
+
+  assert.match(sw, /const contentType = \(res\.headers\.get\('content-type'\) \|\| ''\)\.toLowerCase\(\);/);
+  assert.match(sw, /url\.pathname\.startsWith\('\/assets\/'\)\s*&&\s*contentType\.includes\('text\/html'\)/);
+  assert.match(sw, /new Response\('Stale asset not found',\s*\{[\s\S]*status:\s*404/);
+  assert.match(sw, /cachedContentType\.includes\('text\/html'\)/);
+  assert.match(sw, /cache\.delete\(request\)/);
+});

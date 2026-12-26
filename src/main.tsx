@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { initPwaServiceWorker } from './hooks/usePwaInstallUpdate.ts';
+import { installVitePreloadErrorRecovery } from './utils/chunkLoadRecovery.ts';
 import './index.css';
 
+installVitePreloadErrorRecovery();
 initPwaServiceWorker();
 
 const googleFontsLink = document.getElementById('google-fonts-css');

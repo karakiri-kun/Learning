@@ -138,17 +138,37 @@ self.addEventListener('fetch', (event) => {
     PRECACHE_ASSETS.includes(url.pathname)
   ) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return res;
-          })
-      )
+      caches.match(request).then(async (cached) => {
+        if (cached) {
+          const cachedContentType = (cached.headers.get('content-type') || '').toLowerCase();
+          if (url.pathname.startsWith('/assets/') && cachedContentType.includes('text/html')) {
+            await caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.delete(request))
+              .catch(() => undefined);
+          } else {
+            return cached;
+          }
+        }
+
+        const res = await fetch(request);
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (url.pathname.startsWith('/assets/') && contentType.includes('text/html')) {
+          return new Response('Stale asset not found', {
+            status: 404,
+            statusText: 'Not Found',
+            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          });
+        }
+        if (res.ok) {
+          const copy = res.clone();
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(request, copy))
+            .catch(() => undefined);
+        }
+        return res;
+      })
     );
   }
 });
