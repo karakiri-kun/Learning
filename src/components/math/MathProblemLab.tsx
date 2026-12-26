@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useMathProblemLabController } from '../../hooks/math/useMathProblemLabController';
@@ -7,10 +7,15 @@ import {
   formatIrtDifficultyBadge,
   type ItemIrtStat,
 } from '../../utils/storage/supabaseCommunityClient';
+import {
+  generateFreshVariantForModule,
+  hasFreshVariantSupport,
+} from '../../utils/math/freshVariantLoader';
 import type {
   MathConfidenceRating,
   MathMasteryTier,
   MathModuleSpec,
+  MathProblem,
 } from '../../types/course';
 import {
   getActiveItemStepLabel,
@@ -74,20 +79,72 @@ export const MathProblemLab = memo(function MathProblemLab({
   onBack,
   onOpenLesson,
 }: MathProblemLabProps) {
+  const { activeCourseId } = useCourseHubState();
+  const [variantProblem, setVariantProblem] = useState<MathProblem | null>(null);
+  const [isGeneratingVariant, setIsGeneratingVariant] = useState(false);
+  const variantSeedRef = useRef(0);
+  const variantReqRef = useRef(0);
+
+  useEffect(() => {
+    variantReqRef.current += 1;
+    setVariantProblem(null);
+    setIsGeneratingVariant(false);
+  }, [activeItem, module.id]);
+
+  const effectiveActiveItem: ActiveMathLabItem = variantProblem
+    ? { kind: 'problem', problem: variantProblem }
+    : activeItem;
+
+  const handleMarkProblemPassed = useCallback(
+    (problemId: string, tier?: MathMasteryTier) => {
+      if (variantProblem && problemId === variantProblem.id) return;
+      onMarkProblemPassed(problemId, tier);
+    },
+    [onMarkProblemPassed, variantProblem]
+  );
+
   const lab = useMathProblemLabController({
     module,
-    activeItem,
-    isSolved,
+    activeItem: effectiveActiveItem,
+    isSolved: variantProblem ? false : isSolved,
     externalDraftValue,
     hasNextItem,
-    onMarkProblemPassed,
+    onMarkProblemPassed: handleMarkProblemPassed,
     onMarkTrapPassed,
     onSetConfidence,
     onRecordAttempt,
     onNextItem,
   });
 
-  const { activeCourseId } = useCourseHubState();
+  const canGenerateVariant = hasFreshVariantSupport(activeCourseId);
+
+  const handleGenerateFreshVariant = useCallback(async () => {
+    if (!hasFreshVariantSupport(activeCourseId)) return;
+    const reqId = ++variantReqRef.current;
+    const nextSeed = ++variantSeedRef.current;
+    setIsGeneratingVariant(true);
+    try {
+      const nextProblem = await generateFreshVariantForModule(
+        activeCourseId,
+        module.id,
+        nextSeed
+      );
+      if (variantReqRef.current === reqId && nextProblem) {
+        setVariantProblem(nextProblem);
+      }
+    } finally {
+      if (variantReqRef.current === reqId) {
+        setIsGeneratingVariant(false);
+      }
+    }
+  }, [activeCourseId, module.id]);
+
+  const handleResetToCurated = useCallback(() => {
+    variantReqRef.current += 1;
+    setVariantProblem(null);
+    setIsGeneratingVariant(false);
+  }, []);
+
   const [irtStatsByProblemId, setIrtStatsByProblemId] = useState<Record<string, ItemIrtStat>>({});
 
   useEffect(() => {
@@ -117,9 +174,13 @@ export const MathProblemLab = memo(function MathProblemLab({
         topicLabel={topicLabel}
         progressLabel={progressLabel}
         backLabel={backLabel}
-        isSolved={isSolved}
+        isSolved={variantProblem ? false : isSolved}
         showVisualizer={lab.showVisualizer}
-        irtBadge={irtBadge}
+        irtBadge={variantProblem ? null : irtBadge}
+        isFreshVariant={Boolean(variantProblem)}
+        isGeneratingVariant={isGeneratingVariant}
+        onGenerateFreshVariant={canGenerateVariant ? handleGenerateFreshVariant : undefined}
+        onResetToCurated={variantProblem ? handleResetToCurated : undefined}
         onBack={onBack}
         onOpenLesson={onOpenLesson}
         onToggleVisualizer={() => lab.setShowVisualizer((v) => !v)}
@@ -159,6 +220,29 @@ export const MathProblemLab = memo(function MathProblemLab({
           )}
 
           <div className="space-y-6 min-w-0">
+            {variantProblem && (
+              <div
+                data-testid="math-fresh-variant-banner"
+                className="flex items-center justify-between gap-3 rounded-lg border border-subtle bg-surface-panel px-3 py-2 text-xs"
+              >
+                <span className="inline-flex items-center gap-2 text-ink-secondary">
+                  <span className="px-2 py-0.5 rounded-full border border-subtle bg-surface-elevated font-medium text-ink-primary">
+                    Fresh Variant
+                  </span>
+                  <span className="text-ink-muted">Isomorphic practice · fresh parameters</span>
+                </span>
+                <button
+                  type="button"
+                  data-testid="math-back-to-curated-btn"
+                  onClick={handleResetToCurated}
+                  className="inline-flex items-center gap-1 text-ink-secondary hover:text-ink-primary transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Back to Curated</span>
+                </button>
+              </div>
+            )}
+
             {lab.isProceduralActive && (
               <div className="flex items-center justify-between gap-3 text-xs font-mono text-ink-muted">
                 <span className="text-emerald-300">
