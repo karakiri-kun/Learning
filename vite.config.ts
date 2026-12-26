@@ -396,6 +396,7 @@ export default defineConfig(({command}) => {
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
+                    id.includes('/src/utils/math/mathComputePrimitives') ||
                     id.includes('/src/utils/math/mathFunctions') ||
                     id.includes('/src/utils/math/safeMathEvaluator') ||
                     id.includes('/src/utils/math/complexMathEvaluator')

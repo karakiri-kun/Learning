@@ -2,6 +2,9 @@ import type { MathCourseProgress, MathCourseSpec, MathFormulaItem } from '../../
 import type { FsrsDeck } from '../../types/fsrs.ts';
 import { getCardRetrievability } from '../fsrs/fsrsEngine.ts';
 import { mathExpressionToLatex } from '../math/mathExpressionLatex.ts';
+import { escapeHtml, printHtmlViaHiddenIframe } from './iframePrintPipeline.ts';
+
+export { escapeHtml };
 
 export type FormulaSheetMode = 'full' | 'weak-only';
 
@@ -44,10 +47,6 @@ export interface CourseFormulaSheetModel {
   readonly totalTraps: number;
   readonly totalWeakItems: number;
   readonly fallbackNote: string | null;
-}
-
-export function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 export function collectFsrsDueOrFadingIdsForCourse(courseId: string, deck: FsrsDeck, nowMs = Date.now()): string[] {
@@ -226,33 +225,5 @@ export function renderFormulaSheetMarkdown(model: CourseFormulaSheetModel): stri
 }
 
 export function printFormulaSheetViaIframe(html: string): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return false;
-  const iframe = document.createElement('iframe');
-  iframe.setAttribute('aria-hidden', 'true');
-  iframe.setAttribute('data-testid', 'formula-sheet-print-frame');
-  Object.assign(iframe.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0', opacity: '0', pointerEvents: 'none' });
-  let cleanedUp = false;
-  let fallbackTimer: number | null = null;
-  const cleanup = () => {
-    if (cleanedUp) return;
-    cleanedUp = true;
-    if (fallbackTimer !== null) { window.clearTimeout(fallbackTimer); fallbackTimer = null; }
-    iframe.remove();
-  };
-  iframe.onload = () => {
-    try {
-      const frameWin = iframe.contentWindow;
-      if (!frameWin) { cleanup(); return; }
-      frameWin.addEventListener?.('afterprint', cleanup, { once: true });
-      frameWin.focus();
-      frameWin.print();
-    } catch {
-      cleanup();
-    } finally {
-      if (!cleanedUp) fallbackTimer = window.setTimeout(cleanup, 60_000);
-    }
-  };
-  iframe.srcdoc = html;
-  document.body.appendChild(iframe);
-  return true;
+  return printHtmlViaHiddenIframe(html, { testId: 'formula-sheet-print-frame' });
 }
