@@ -263,7 +263,18 @@ export default defineConfig(({command}) => {
                     id.includes('/src/utils/rustLexer') ||
                     id.includes('/src/utils/rustFormatter') ||
                     id.includes('/src/data/courses/mathCourseMeta') ||
-                    id.includes('/src/utils/i18n') ||
+                    id.includes('/src/utils/i18n')
+                  );
+                },
+              },
+              {
+                name: 'local-llm-client',
+                priority: 26,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
                     id.includes('/src/utils/ai/localLlmClient') ||
                     id.includes('/shared/openAiStream')
                   );
@@ -443,6 +454,30 @@ export default defineConfig(({command}) => {
                 test: (rawId) => rawId.replace(/\\/g, '/').includes('/src/components/mastery/camp/'),
               },
               {
+                name: 'gcal-sync-engine',
+                priority: 12,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/googleCalendarSync') ||
+                    id.includes('/src/utils/idempotentSyncEngine')
+                  );
+                },
+              },
+              {
+                name: 'progress-backup-engine',
+                priority: 12,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/progressBackup') ||
+                    id.includes('/src/utils/plannerBackup')
+                  );
+                },
+              },
+              {
                 name: 'planner-state',
                 priority: 12,
                 test: (rawId) => {
@@ -450,10 +485,7 @@ export default defineConfig(({command}) => {
                   return (
                     id.includes('/src/hooks/planner/') ||
                     id.includes('/src/utils/planner/') ||
-                    id.includes('/src/utils/studyPlannerEngine') ||
-                    id.includes('/src/utils/googleCalendarSync') ||
-                    id.includes('/src/utils/plannerBackup') ||
-                    id.includes('/src/utils/idempotentSyncEngine')
+                    id.includes('/src/utils/studyPlannerEngine')
                   );
                 },
               },

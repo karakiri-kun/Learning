@@ -49,7 +49,7 @@ export interface UseWorkbenchHandlersParams {
     activeCourseId?: WorkbenchProgressBackup['activeCourseId'];
     mathProgress?: WorkbenchProgressBackup['mathProgress'];
   }) => void;
-  restorePlannerFromBackup: (backup: WorkbenchProgressBackup) => void;
+  restorePlannerFromBackup: (backup: WorkbenchProgressBackup) => void | Promise<void>;
   resetAllStoredProgress: () => void;
   handleLoadMiniTask: (task: MiniTask) => void;
   onResetActiveBuffer: () => void;
@@ -250,7 +250,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
           mathProgress: backup.mathProgress,
         });
       }
-      restorePlannerFromBackup(backup);
+      void restorePlannerFromBackup(backup);
       if (backup.fsrsDeck) replaceFsrsDeck(backup.fsrsDeck);
       if (backup.cramBkt) saveCramBktStore(backup.cramBkt);
       clearTransientCoachState();

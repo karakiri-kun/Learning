@@ -3,7 +3,6 @@ import type { MutableRefObject } from 'react';
 import { buildQuirkCacheKey, simpleHash } from '../../utils/codeCacheKey';
 import { isContextDependentQuirk } from '../../utils/specGuard';
 import { LruCache } from '../../utils/lruCache';
-import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
 import { createRafTextFlusher } from '../../utils/sseParser';
 import type {
   ActiveDrillContext,
@@ -191,6 +190,9 @@ export function useQuirkCoach({
 
       try {
         // Local-first $0 Ollama/LM Studio model → instant deterministic offline reference
+        const { loadLocalAiConfig, streamLocalLlmChat } = await import(
+          '../../utils/ai/localLlmClient'
+        );
         const aiCfg = loadLocalAiConfig();
         if (aiCfg.mode === 'local') {
           setQuirkStatusText(`Answering with local ${aiCfg.model} ($0)...`);

@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
-import {
-  loadLocalAiConfig,
-  streamLocalLlmChat,
-  type LocalChatMessage,
-} from '../utils/ai/localLlmClient';
+import type { LocalChatMessage } from '../utils/ai/localLlmClient';
 import { getAiLanguageDirective } from '../utils/i18n';
 import { createRafTextFlusher } from '../utils/sseParser';
 import {
@@ -198,6 +194,9 @@ export function useMasteryMentor({
       };
 
       const tryLocalLlmStream = async (): Promise<boolean> => {
+        const { loadLocalAiConfig, streamLocalLlmChat } = await import(
+          '../utils/ai/localLlmClient'
+        );
         const aiCfg = loadLocalAiConfig();
         if (aiCfg.mode !== 'local') return false;
         setStatusText(`Connecting to local ${aiCfg.model}...`);
@@ -239,11 +238,8 @@ export function useMasteryMentor({
       };
 
       try {
-        const aiCfg = loadLocalAiConfig();
-        if (aiCfg.mode === 'local') {
-          const servedLocally = await tryLocalLlmStream();
-          if (servedLocally) return;
-        }
+        const servedLocally = await tryLocalLlmStream();
+        if (servedLocally) return;
         await deliverLocalFallback();
       } catch (err) {
         if (controller.signal.aborted) return;

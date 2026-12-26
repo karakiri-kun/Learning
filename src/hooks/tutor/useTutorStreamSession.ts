@@ -6,7 +6,6 @@ import {
   simpleHash,
 } from '../../utils/codeCacheKey';
 import { LruCache } from '../../utils/lruCache';
-import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
 import { executeRustWithFallback } from '../../utils/rustExecuteClient';
 import { createRafTextFlusher } from '../../utils/sseParser';
 import type {
@@ -187,6 +186,9 @@ export function useTutorStreamSession(params: {
       try {
         // Local-first $0 Ollama/LM Studio model → instant deterministic offline fallback
         if (mode === 'explain-error') {
+          const { loadLocalAiConfig, streamLocalLlmChat } = await import(
+            '../../utils/ai/localLlmClient'
+          );
           const aiCfg = loadLocalAiConfig();
           if (aiCfg.mode === 'local') {
             setTutorStatusText(`Explaining error with local ${aiCfg.model} ($0)...`);

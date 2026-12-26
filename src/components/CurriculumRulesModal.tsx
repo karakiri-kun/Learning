@@ -5,10 +5,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { LanguageToggleButton } from './navigation/LanguageToggleButton';
 import { validateCurriculumImport } from '../utils/specGuard';
-import {
-  validateProgressBackup,
-  type WorkbenchProgressBackup,
-} from '../utils/progressBackup';
+import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { CurriculumRules } from '../types/workbench';
 import { RulesEditorTabs } from './rules/RulesEditorTabs';
 import { ProgressBackupTab } from './rules/ProgressBackupTab';
@@ -43,7 +40,7 @@ interface CurriculumRulesModalProps {
     scheduledBlocks: number;
     totalFocusedMinutes: number;
   };
-  onExportProgress: () => WorkbenchProgressBackup;
+  onExportProgress: () => WorkbenchProgressBackup | Promise<WorkbenchProgressBackup>;
   onImportProgress: (backup: WorkbenchProgressBackup) => void;
   onResetAllProgress: () => void;
   onOpenWhatsNew?: () => void;
@@ -194,19 +191,21 @@ export function CurriculumRulesModal({
     setActiveTab(next);
   };
 
-  const handleDownloadProgressBackup = () => {
-    downloadJsonFile(JSON.stringify(onExportProgress(), null, 2), 'rust-workbench-progress-backup.json');
+  const handleDownloadProgressBackup = async () => {
+    const backup = await onExportProgress();
+    downloadJsonFile(JSON.stringify(backup, null, 2), 'rust-workbench-progress-backup.json');
     setErrorMsg(null);
     setStatusMsg('Progress backup JSON downloaded.');
   };
 
   const handleExportAnkiTsv = async () => {
-    const [exp, ger, store] = await Promise.all([
+    const [exp, ger, store, backup] = await Promise.all([
       import('../utils/export/knowledgeExporters'),
       import('../data/courses/germanReading/germanSyntaxLabData'),
       import('../utils/fsrs/fsrsStorage'),
+      onExportProgress(),
     ]);
-    const deck = onExportProgress().fsrsDeck ?? store.loadFsrsDeckFromStorage();
+    const deck = backup.fsrsDeck ?? store.loadFsrsDeckFromStorage();
     const { content, cardCount } = exp.buildAnkiTsvExport({ deck, germanSentences: ger.SYNTAX_SENTENCES });
     exp.triggerTextFileDownload('mastery-workbench-anki.tsv', content, 'text/tab-separated-values;charset=utf-8');
     setErrorMsg(null);
@@ -214,12 +213,12 @@ export function CurriculumRulesModal({
   };
 
   const handleExportObsidianMd = async () => {
-    const [exp, crib, store] = await Promise.all([
+    const [exp, crib, store, backup] = await Promise.all([
       import('../utils/export/knowledgeExporters'),
       import('../utils/fsrs/fsrsCribSheet'),
       import('../utils/fsrs/fsrsStorage'),
+      onExportProgress(),
     ]);
-    const backup = onExportProgress();
     const deck = backup.fsrsDeck ?? store.loadFsrsDeckFromStorage();
     const cribSheet = crib.buildPersonalizedCribSheet({ deck, mathProgressByCourse: backup.mathProgress });
     exp.triggerTextFileDownload('mastery-workbench-study-pack.md', exp.buildObsidianMarkdownStudyPack({ deck, cribSheet }), 'text/markdown;charset=utf-8');
@@ -228,7 +227,7 @@ export function CurriculumRulesModal({
   };
 
   const handleCopyProgressBackup = async () => {
-    const payload = JSON.stringify(onExportProgress(), null, 2);
+    const payload = JSON.stringify(await onExportProgress(), null, 2);
     try {
       await navigator.clipboard.writeText(payload);
       setErrorMsg(null);
@@ -239,7 +238,8 @@ export function CurriculumRulesModal({
     }
   };
 
-  const applyValidatedProgress = (rawJson: string) => {
+  const applyValidatedProgress = async (rawJson: string) => {
+    const { validateProgressBackup } = await import('../utils/progressBackup');
     const validated = validateProgressBackup(rawJson);
     if (!validated.ok) {
       setErrorMsg(validated.error);
@@ -273,7 +273,7 @@ export function CurriculumRulesModal({
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
       setProgressJsonText(content);
-      applyValidatedProgress(content);
+      void applyValidatedProgress(content);
     };
     reader.readAsText(file);
   };
@@ -283,7 +283,7 @@ export function CurriculumRulesModal({
       setErrorMsg('Paste a progress backup JSON payload first or upload a backup file.');
       return;
     }
-    applyValidatedProgress(progressJsonText);
+    void applyValidatedProgress(progressJsonText);
   };
 
   const handleConfirmedResetProgress = () => {
