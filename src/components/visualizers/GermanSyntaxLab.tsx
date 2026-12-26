@@ -1,8 +1,10 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   BookmarkCheck,
   BookmarkPlus,
+  BookOpen,
   FoldHorizontal,
+  Mic,
   Square,
   UnfoldHorizontal,
   Volume2,
@@ -22,6 +24,13 @@ import {
   speakGermanText,
   stopGermanSpeech,
 } from '../../utils/germanSpeech';
+
+const LazyGermanShadowingPanel = lazy(() =>
+  import('../german/GermanShadowingPanel').then((m) => ({ default: m.GermanShadowingPanel })),
+);
+const LazyGermanCustomReaderModal = lazy(() =>
+  import('../german/GermanCustomReaderModal').then((m) => ({ default: m.GermanCustomReaderModal })),
+);
 
 const TONE_CLASS_MAP: Readonly<Record<SyntaxToken['tone'], string>> = {
   sky: 'border-sky-500/40 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20',
@@ -46,6 +55,8 @@ export const GermanSyntaxLab = memo(function GermanSyntaxLab({ moduleId }: Germa
   const [speechSupported, setSpeechSupported] = useState<boolean>(false);
   const [speechMode, setSpeechMode] = useState<SpeechMode>('idle');
   const [fsrsDeck, setFsrsDeck] = useState<FsrsDeck>(() => loadFsrsDeckFromStorage());
+  const [showShadowing, setShowShadowing] = useState<boolean>(false);
+  const [customReaderOpen, setCustomReaderOpen] = useState<boolean>(false);
 
   useEffect(() => {
     setSpeechSupported(isGermanSpeechSupported());
@@ -193,6 +204,31 @@ export const GermanSyntaxLab = memo(function GermanSyntaxLab({ moduleId }: Germa
               </button>
             </div>
           )}
+
+          <button
+            type="button"
+            data-testid="german-shadowing-toggle-btn"
+            aria-pressed={showShadowing}
+            onClick={() => setShowShadowing((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+              showShadowing
+                ? 'border-amber-500/50 bg-amber-500/15 text-amber-200'
+                : 'bg-surface-elevated border-subtle text-ink-secondary hover:text-ink-primary'
+            }`}
+          >
+            <Mic className="w-3.5 h-3.5" />
+            Shadow
+          </button>
+
+          <button
+            type="button"
+            data-testid="german-open-custom-reader-btn"
+            onClick={() => setCustomReaderOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-surface-elevated border-subtle text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            BYO Passage
+          </button>
         </div>
       </div>
 
@@ -319,6 +355,18 @@ export const GermanSyntaxLab = memo(function GermanSyntaxLab({ moduleId }: Germa
           Translation: <span className="text-ink-primary font-medium">{activeSentence.translation}</span>
         </div>
       </div>
+
+      {showShadowing && (
+        <Suspense fallback={<div className="text-xs font-mono text-ink-muted py-2">Loading Shadowing Lab…</div>}>
+          <LazyGermanShadowingPanel targetSentence={sentenceText} compact />
+        </Suspense>
+      )}
+
+      {customReaderOpen && (
+        <Suspense fallback={null}>
+          <LazyGermanCustomReaderModal isOpen={customReaderOpen} onClose={() => setCustomReaderOpen(false)} />
+        </Suspense>
+      )}
     </SurfaceCard>
   );
 });

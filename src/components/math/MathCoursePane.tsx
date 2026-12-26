@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { MathCourseProgress, MathCourseSpec, MathModuleSpec } from '../../types/course';
 import {
@@ -25,6 +25,10 @@ import {
   loadTopicSessionMemory,
   resolveDefaultTopicEntryMode,
 } from '../../utils/topicFocusMode';
+
+const LazyGermanCustomReaderModal = lazy(() =>
+  import('../german/GermanCustomReaderModal').then((m) => ({ default: m.GermanCustomReaderModal })),
+);
 
 type MathPaneTab = 'today' | 'cram' | 'bank';
 
@@ -82,6 +86,7 @@ export const MathCoursePane = memo(function MathCoursePane({
     return 'today';
   });
   const [stepsDrawerOpen, setStepsDrawerOpen] = useState(false);
+  const [germanReaderOpen, setGermanReaderOpen] = useState(false);
   const [referenceDrawer, setReferenceDrawer] = useState<{
     open: boolean;
     tab: TopicReferenceTab;
@@ -364,8 +369,20 @@ export const MathCoursePane = memo(function MathCoursePane({
               onLaunchTopic={handleLaunchTopic}
               onOpenCram={() => setTab('cram')}
               onOpenBank={() => setTab('bank')}
+              onOpenCustomGermanReader={
+                course.courseId === 'german-reading' ? () => setGermanReaderOpen(true) : undefined
+              }
             />
           </div>
+
+          {course.courseId === 'german-reading' && germanReaderOpen && (
+            <Suspense fallback={null}>
+              <LazyGermanCustomReaderModal
+                isOpen={germanReaderOpen}
+                onClose={() => setGermanReaderOpen(false)}
+              />
+            </Suspense>
+          )}
 
           <TopicStepsDrawer
             isOpen={stepsDrawerOpen}
