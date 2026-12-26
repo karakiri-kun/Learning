@@ -100,6 +100,7 @@ function useOptionalSlice<S extends object>(
  */
 const selectShellState = (s: WorkbenchRootState) => ({
   totalLessons: s.progress.scopedLessons.length,
+  completedLessons: s.progress.completedLessons,
   completedLessonsCount: s.progress.completedLessons.length,
   rustCompletedLessonsCount: s.progress.rustCompletedLessonsCount,
   ieeeCompletedLessonsCount: s.progress.ieeeCompletedLessonsCount,

@@ -1,73 +1,39 @@
 import { lazy, memo, Suspense, useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Binary,
-  BookOpen,
-  Code2,
-  Compass,
-  Cpu,
-  Flame,
-  Sigma,
-  Waves,
-  X,
-} from 'lucide-react';
-import {
-  COURSE_CATALOG,
-  FIRST_MATH_MODULE_SUMMARY,
-  getCourseById,
-  getMathCourseTotalItems,
-  hasMathCramPack,
-} from '../../data/courseSummaryCatalog';
+import { ArrowRight, Binary, BookOpen, Code2, Compass, Cpu, Flame, Sigma, Waves, X } from 'lucide-react';
+import { COURSE_CATALOG, FIRST_MATH_MODULE_SUMMARY, getCourseById, getMathCourseTotalItems, hasMathCramPack } from '../../data/courseSummaryCatalog';
 import { useLazyMathModuleCatalog } from '../../hooks/useLazyMathModuleCatalog';
 import type { CourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsReviewQueueItem } from '../../types/fsrs';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useGovernanceState } from '../../context/governanceContext';
-import { usePlannerTopBarState } from '../../context/WorkbenchContext';
+import { usePlannerTopBarState, useShellState } from '../../context/WorkbenchContext';
 import { useFsrsRetention } from '../../hooks/useFsrsRetention';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import { loadMockExamHistory } from '../../utils/diagnostics/mockExamHistory';
 import type { SurgicalDrillItem } from '../../utils/diagnostics/surgicalDrillEngine';
-import {
-  recordFsrsReviewEvent,
-  restoreAllSuspendedFsrsCards,
-  restoreCourseFsrsCards,
-  snoozeFsrsCard,
-  suspendCourseFsrsCards,
-  suspendFsrsCard,
-} from '../../utils/fsrs/fsrsRuntime';
+import { recordFsrsReviewEvent, restoreAllSuspendedFsrsCards, restoreCourseFsrsCards, snoozeFsrsCard, suspendCourseFsrsCards, suspendFsrsCard } from '../../utils/fsrs/fsrsRuntime';
 import { resolveHomeLayoutState } from '../../utils/ui/adaptiveShellState';
-import {
-  clearLastActiveSession,
-  loadLastActiveSession,
-  type LastActiveSessionCheckpoint,
-} from '../../utils/sessionContinuity';
+import { clearLastActiveSession, loadLastActiveSession, type LastActiveSessionCheckpoint } from '../../utils/sessionContinuity';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ReviewNudgeStrip } from '../retention/ReviewNudgeStrip';
 
-const CalibrationCribModal = lazy(() =>
-  import('../retention/CalibrationCribModal').then((m) => ({ default: m.CalibrationCribModal }))
-);
-const DailyWarmupModal = lazy(() =>
-  import('../retention/DailyWarmupModal').then((m) => ({ default: m.DailyWarmupModal }))
-);
-const ReviewQueueDrawer = lazy(() =>
-  import('../retention/ReviewQueueDrawer').then((m) => ({ default: m.ReviewQueueDrawer }))
-);
-const SurgicalDrillModal = lazy(() =>
-  import('../retention/SurgicalDrillModal').then((m) => ({ default: m.SurgicalDrillModal }))
-);
+const CalibrationCribModal = lazy(() => import('../retention/CalibrationCribModal').then((m) => ({ default: m.CalibrationCribModal })));
+const DailyWarmupModal = lazy(() => import('../retention/DailyWarmupModal').then((m) => ({ default: m.DailyWarmupModal })));
+const ReviewQueueDrawer = lazy(() => import('../retention/ReviewQueueDrawer').then((m) => ({ default: m.ReviewQueueDrawer })));
+const SurgicalDrillModal = lazy(() => import('../retention/SurgicalDrillModal').then((m) => ({ default: m.SurgicalDrillModal })));
+const KnowledgeGraphModal = lazy(() => import('../navigation/KnowledgeGraphModal').then((m) => ({ default: m.KnowledgeGraphModal })));
 
 interface HomeDashboardViewProps {
   rustCompletedCount: number;
   rustActiveLessonNumber?: number;
   rustActiveLessonTitle?: string;
   onOpenCourse: (courseId: CourseId, options?: { mathTab?: 'today' | 'cram' }) => void;
+  onLaunchRustLesson?: (lessonId: number) => void;
   onOpenPlanner: () => void;
   onLaunchReviewItem?: (item: FsrsReviewQueueItem) => void;
 }
@@ -88,10 +54,12 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   rustActiveLessonNumber = 1,
   rustActiveLessonTitle = 'First Steps in Rust, Bindings & Booleans',
   onOpenCourse,
+  onLaunchRustLesson,
   onOpenPlanner,
   onLaunchReviewItem,
 }: HomeDashboardViewProps) {
   const planner = usePlannerTopBarState();
+  const { completedLessons, onGuardedSelectMathModule } = useShellState();
   const gov = useGovernanceState();
   const { lang, t, pick } = useLanguage();
   const {
@@ -120,6 +88,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const [warmupOpen, setWarmupOpen] = useState(false);
   const [cribModalTab, setCribModalTab] = useState<'calibration' | 'crib' | null>(null);
   const [surgicalItems, setSurgicalItems] = useState<SurgicalDrillItem[] | null>(null);
+  const [graphOpen, setGraphOpen] = useState(false);
   const [lastSession, setLastSession] = useState<LastActiveSessionCheckpoint | null>(() =>
     loadLastActiveSession()
   );
@@ -420,6 +389,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenCourse={onOpenCourse}
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
           onOpenPlanner={onOpenPlanner}
+          onOpenKnowledgeGraph={() => setGraphOpen(true)}
         />
         </div>
 
@@ -483,6 +453,22 @@ export const HomeDashboardView = memo(function HomeDashboardView({
               onClose={() => setCribModalTab(null)}
               onLaunchSurgicalDrill={openSurgicalDrill}
               onLaunchReviewItem={handleLaunchReview}
+            />
+          </Suspense>
+        )}
+        {graphOpen && (
+          <Suspense fallback={null}>
+            <KnowledgeGraphModal
+              isOpen
+              onClose={() => setGraphOpen(false)}
+              completedLessons={completedLessons}
+              mathProgressByCourse={mathProgressByCourse}
+              fsrsDueItemIds={fsrsSummary.queue.filter((q) => q.isDue).map((q) => q.cardKey)}
+              onJumpToTarget={(target) => {
+                onOpenCourse(target.courseId);
+                if (target.courseId === 'rust' && target.lessonId) onLaunchRustLesson?.(target.lessonId);
+                else if (target.courseId !== 'rust' && target.moduleId) onGuardedSelectMathModule(target.courseId, target.moduleId);
+              }}
             />
           </Suspense>
         )}

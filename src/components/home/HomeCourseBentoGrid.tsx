@@ -1,5 +1,5 @@
 import { memo, type ComponentType, type CSSProperties } from 'react';
-import { ArrowRight, CheckCircle2, Timer } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Network, Timer } from 'lucide-react';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -19,6 +19,7 @@ interface HomeCourseBentoGridProps {
   onOpenCourse: (courseId: CourseId) => void;
   onOpenReviewDrawer: () => void;
   onOpenPlanner: () => void;
+  onOpenKnowledgeGraph?: () => void;
 }
 
 export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
@@ -32,6 +33,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   onOpenCourse,
   onOpenReviewDrawer,
   onOpenPlanner,
+  onOpenKnowledgeGraph,
 }: HomeCourseBentoGridProps) {
   const bentoSpans = resolveBentoColumnSpans(courses.length);
   const { lang, t } = useLanguage();
@@ -50,6 +52,18 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
         )}
 
         <div className="flex items-center gap-4">
+          {onOpenKnowledgeGraph && (
+            <button
+              type="button"
+              data-testid="home-open-knowledge-graph-btn"
+              onClick={onOpenKnowledgeGraph}
+              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Network className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              <span>Knowledge Graph</span>
+            </button>
+          )}
+
           {showCaughtUpReviewsLink && (
             <button
               type="button"
