@@ -12,8 +12,8 @@
  *     audit: valid config, `governance_runtime` read grant for `anon`/`authenticated`, and zero PII.
  *  5. Root `AGENTS.md` maintainer playbook exists and documents required release workflows.
  */
-import fs from 'node:fs';
 import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 import { COURSE_CATALOG } from '../../src/data/courseCatalog.ts';
 import type { CourseCatalogEntry, CourseId } from '../../src/types/course.ts';
 import { DEFAULT_GOVERNANCE_CONFIG } from '../../src/utils/governance/governancePolicy.ts';
@@ -156,15 +156,19 @@ export function auditSupabaseSchemaAndConfig(input: SupabaseSchemaConfigInput): 
   return issues;
 }
 
-export function auditAgentsContract(repoRoot: string): string[] {
-  const agentsPath = path.join(repoRoot, 'AGENTS.md');
-  if (!fs.existsSync(agentsPath)) {
+export function auditAgentsContract(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const agentsFile = snap.getFile('AGENTS.md');
+  if (!agentsFile) {
     return [
       'AGENTS.md is missing at the repository root. Maintain AGENTS.md so AI and human developers follow release, schema, and governance playbooks.',
     ];
   }
 
-  const content = fs.readFileSync(agentsPath, 'utf8');
+  const content = agentsFile.content;
   const issues: string[] = [];
   const requiredTokens = [
     'npm run doctor',
@@ -189,15 +193,19 @@ export function auditAgentsContract(repoRoot: string): string[] {
 /**
  * Full governance & AI-developer contract audit executed by `npm run doctor`.
  */
-export function auditGovernanceAndDevContract(repoRoot: string): string[] {
+export function auditGovernanceAndDevContract(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
 
-  const pkgPath = path.join(repoRoot, 'package.json');
+  const pkgFile = snap.getFile('package.json');
   let packageVersion = '';
-  if (!fs.existsSync(pkgPath)) {
+  if (!pkgFile) {
     issues.push('package.json not found when auditing governance version parity.');
   } else {
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { version?: string };
+    const pkg = JSON.parse(pkgFile.content) as { version?: string };
     packageVersion = pkg.version ?? '';
   }
 
@@ -238,30 +246,26 @@ export function auditGovernanceAndDevContract(repoRoot: string): string[] {
   }
 
   // Verify Supabase public config, SQL migrations, governance_runtime grant & zero PII
-  const configPath = path.join(repoRoot, 'supabase-public-config.json');
-  const migrationsDir = path.join(repoRoot, 'supabase', 'migrations');
-  if (!fs.existsSync(configPath)) {
+  const configFile = snap.getFile('supabase-public-config.json');
+  const migrationFiles = snap.getFiles({ dir: 'supabase/migrations', exts: ['.sql'], shallow: true });
+  if (!configFile) {
     issues.push('supabase-public-config.json is missing at the repository root.');
-  } else if (!fs.existsSync(migrationsDir)) {
+  } else if (migrationFiles.length === 0) {
     issues.push('supabase/migrations/ directory is missing at the repository root.');
   } else {
-    const migrationSqlFiles = fs
-      .readdirSync(migrationsDir)
-      .filter((name) => name.endsWith('.sql'))
-      .sort()
-      .map((name) => ({
-        name,
-        content: fs.readFileSync(path.join(migrationsDir, name), 'utf8'),
-      }));
+    const migrationSqlFiles = migrationFiles.map((file) => ({
+      name: path.basename(file.relPath),
+      content: file.content,
+    }));
     issues.push(
       ...auditSupabaseSchemaAndConfig({
-        configRaw: fs.readFileSync(configPath, 'utf8'),
+        configRaw: configFile.content,
         migrationSqlFiles,
         defaultGovernanceConfig: DEFAULT_GOVERNANCE_CONFIG as unknown as Record<string, unknown>,
       })
     );
   }
 
-  issues.push(...auditAgentsContract(repoRoot));
+  issues.push(...auditAgentsContract(repoRoot, snap));
   return issues;
 }

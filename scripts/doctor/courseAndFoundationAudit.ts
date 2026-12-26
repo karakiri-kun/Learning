@@ -1,5 +1,5 @@
-import fs from 'node:fs';
 import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 import {
   COURSE_CATALOG,
   getMathPlannerModules,
@@ -30,7 +30,7 @@ function checkPlainTextNoBold(label: string, text: string, issues: string[]): vo
   }
 }
 
-function auditBinaryAndFractionMathInvariants(repoRoot: string, issues: string[]): void {
+function auditBinaryAndFractionMathInvariants(snapshot: RepoSnapshot, issues: string[]): void {
   for (const sample of [0, 1, 5, 13, 42, 127, 128, 170, 255]) {
     const decoded = decodeUint8Binary(sample);
     if (decoded.bits.length !== 8) {
@@ -97,18 +97,15 @@ function auditBinaryAndFractionMathInvariants(repoRoot: string, issues: string[]
     }
   }
 
-  const mathComponentsDir = path.join(repoRoot, 'src', 'components', 'math');
-  if (fs.existsSync(mathComponentsDir)) {
-    const files = fs
-      .readdirSync(mathComponentsDir)
-      .filter((name) => name.endsWith('FoundationsLab.tsx'));
-    for (const fileName of files) {
-      const content = fs.readFileSync(path.join(mathComponentsDir, fileName), 'utf8');
-      if (/<sup>[^<]*(?:7\s*-\s*bit\.index|bit\.index\s*\+\s*1)[^<]*<\/sup>/.test(content)) {
-        issues.push(
-          `${fileName} computes bit exponent inline inside <sup> instead of using canonical bit.exponent.`
-        );
-      }
+  const labFiles = snapshot
+    .getFiles({ dir: 'src/components/math', exts: ['.tsx'], includeTests: false, shallow: true })
+    .filter((f) => path.basename(f.relPath).endsWith('FoundationsLab.tsx'));
+  for (const file of labFiles) {
+    const fileName = path.basename(file.relPath);
+    if (/<sup>[^<]*(?:7\s*-\s*bit\.index|bit\.index\s*\+\s*1)[^<]*<\/sup>/.test(file.content)) {
+      issues.push(
+        `${fileName} computes bit exponent inline inside <sup> instead of using canonical bit.exponent.`
+      );
     }
   }
 }
@@ -191,15 +188,9 @@ function auditFoundationMissions(issues: string[]): void {
   }
 }
 
-function auditCourseRegistryAndParity(repoRoot: string, issues: string[]): void {
-  const homeDashboardPath = path.join(repoRoot, 'src', 'components', 'home', 'HomeDashboardView.tsx');
-  const specimenArtPath = path.join(repoRoot, 'src', 'components', 'home', 'CourseSpecimenArt.tsx');
-  const homeDashboardSource = fs.existsSync(homeDashboardPath)
-    ? fs.readFileSync(homeDashboardPath, 'utf8')
-    : '';
-  const specimenArtSource = fs.existsSync(specimenArtPath)
-    ? fs.readFileSync(specimenArtPath, 'utf8')
-    : '';
+function auditCourseRegistryAndParity(snapshot: RepoSnapshot, issues: string[]): void {
+  const homeDashboardSource = snapshot.getFile('src/components/home/HomeDashboardView.tsx')?.content ?? '';
+  const specimenArtSource = snapshot.getFile('src/components/home/CourseSpecimenArt.tsx')?.content ?? '';
 
   for (const course of COURSE_CATALOG) {
     const idLocalized = getLocalizedCourseText(course, 'id');
@@ -314,12 +305,16 @@ function auditPlainTextMarkupLeaks(issues: string[]): void {
   }
 }
 
-export function auditCourseAndFoundationInvariants(repoRoot: string): string[] {
+export function auditCourseAndFoundationInvariants(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
   const issues: string[] = [];
-  auditBinaryAndFractionMathInvariants(repoRoot, issues);
+  auditBinaryAndFractionMathInvariants(snap, issues);
   auditFoundationMissions(issues);
-  auditCourseRegistryAndParity(repoRoot, issues);
+  auditCourseRegistryAndParity(snap, issues);
   auditPlainTextMarkupLeaks(issues);
-  issues.push(...auditCourseParityGuards(repoRoot));
+  issues.push(...auditCourseParityGuards(repoRoot, snap));
   return issues;
 }

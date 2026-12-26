@@ -12,8 +12,7 @@
  *     `@theme` utility classes (`bg-surface-*`, `text-ink-*`, `border-subtle/strong`) instead
  *     of redundant arbitrary `[var(--...)]` syntax.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const MAX_LEGACY_UI_HEX_OCCURRENCES = 96;
 export const MAX_LEGACY_MICRO_TEXT_OCCURRENCES = 14;
@@ -27,6 +26,7 @@ const LEGACY_VAR_TOKEN_RE =
 export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
   maxLegacyMicroText?: number;
+  snapshot?: RepoSnapshot;
 }
 
 export interface StylingAuditResult {
@@ -40,45 +40,23 @@ export interface StylingAuditResult {
   legacyVarTokenFileCount: number;
 }
 
-function collectComponentTsxFiles(rootDir: string): string[] {
-  const baseDir = path.join(rootDir, 'src', 'components');
-  if (!fs.existsSync(baseDir)) return [];
-
-  const files: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(fullPath);
-      } else if (entry.isFile() && entry.name.endsWith('.tsx') && !entry.name.endsWith('.test.tsx')) {
-        files.push(fullPath);
-      }
-    }
-  };
-
-  walk(baseDir);
-  return files.sort((a, b) => a.localeCompare(b));
-}
-
 function normalizeHex(hex: string): string {
   return hex.trim().toUpperCase();
 }
 
-function auditCanvasTokenSync(rootDir: string): { issues: string[]; canvasHex: string | null } {
+function auditCanvasTokenSync(snapshot: RepoSnapshot): { issues: string[]; canvasHex: string | null } {
   const issues: string[] = [];
-  const cssPath = path.join(rootDir, 'src', 'index.css');
-  const htmlPath = path.join(rootDir, 'index.html');
+  const cssFile = snapshot.getFile('src/index.css');
+  const htmlFile = snapshot.getFile('index.html');
 
-  if (!fs.existsSync(cssPath)) {
+  if (!cssFile) {
     return { issues: ['src/index.css not found for canvas token sync check.'], canvasHex: null };
   }
-  if (!fs.existsSync(htmlPath)) {
+  if (!htmlFile) {
     return { issues: ['index.html not found for canvas token sync check.'], canvasHex: null };
   }
 
-  const cssSource = fs.readFileSync(cssPath, 'utf8');
-  const canvasMatch = cssSource.match(/--surface-canvas\s*:\s*(#[0-9a-fA-F]{6})\s*;/);
+  const canvasMatch = cssFile.content.match(/--surface-canvas\s*:\s*(#[0-9a-fA-F]{6})\s*;/);
   if (!canvasMatch) {
     return {
       issues: ['Could not parse --surface-canvas (#RRGGBB) from src/index.css.'],
@@ -87,7 +65,7 @@ function auditCanvasTokenSync(rootDir: string): { issues: string[]; canvasHex: s
   }
   const canvasHex = normalizeHex(canvasMatch[1]);
 
-  const htmlSource = fs.readFileSync(htmlPath, 'utf8');
+  const htmlSource = htmlFile.content;
   const metaMatch = htmlSource.match(/<meta\s+name="theme-color"\s+content="(#[0-9a-fA-F]{6})"/i);
   if (!metaMatch) {
     issues.push('index.html is missing <meta name="theme-color" content="#RRGGBB" />.');
@@ -117,13 +95,18 @@ export function runStylingAudit(
   rootDir: string,
   options: StylingAuditOptions = {}
 ): StylingAuditResult {
+  const snap = options.snapshot ?? createRepoSnapshot(rootDir);
   const maxHex = options.maxLegacyUiHex ?? MAX_LEGACY_UI_HEX_OCCURRENCES;
   const maxMicroText = options.maxLegacyMicroText ?? MAX_LEGACY_MICRO_TEXT_OCCURRENCES;
 
-  const canvasResult = auditCanvasTokenSync(rootDir);
+  const canvasResult = auditCanvasTokenSync(snap);
   const issues: string[] = [...canvasResult.issues];
 
-  const componentFiles = collectComponentTsxFiles(rootDir);
+  const componentFiles = snap.getFiles({
+    dir: 'src/components',
+    exts: ['.tsx'],
+    includeTests: false,
+  });
   let uiHexCount = 0;
   let uiHexFileCount = 0;
   let microTextCount = 0;
@@ -131,9 +114,9 @@ export function runStylingAudit(
   let legacyVarTokenCount = 0;
   let legacyVarTokenFileCount = 0;
 
-  for (const fullPath of componentFiles) {
-    const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
-    const source = fs.readFileSync(fullPath, 'utf8');
+  for (const file of componentFiles) {
+    const relPath = file.relPath;
+    const source = file.content;
 
     if (!DATA_VIZ_EXCLUDE_RE.test(relPath)) {
       const hexMatches = source.match(HEX_COLOR_RE);

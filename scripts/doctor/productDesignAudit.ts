@@ -14,8 +14,7 @@
  *     declare `Enforced by: Doctor Check [N]` pointing to a real Check ID in
  *     `scripts/curriculum-doctor.mjs`.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repoSnapshot.ts';
 
 export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
 
@@ -49,27 +48,6 @@ export interface ProductDesignAuditResult {
   brokenBindingCount: number;
 }
 
-function collectFiles(baseDir: string, exts: readonly string[]): string[] {
-  if (!fs.existsSync(baseDir)) return [];
-  const files: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(fullPath);
-      else if (entry.isFile() && exts.some((ext) => entry.name.endsWith(ext)) && !/\.test\.(?:ts|tsx|mjs)$/.test(entry.name)) {
-        files.push(fullPath);
-      }
-    }
-  };
-  walk(baseDir);
-  return files.sort((a, b) => a.localeCompare(b));
-}
-
-function relPosix(rootDir: string, fullPath: string): string {
-  return path.relative(rootDir, fullPath).replace(/\\/g, '/');
-}
-
 function extractOpeningTags(source: string, tagNames: readonly string[]): { tag: string; line: number }[] {
   const results: { tag: string; line: number }[] = [];
   const startRe = new RegExp(`<(${tagNames.join('|')})(?=[\\s>/])`, 'g');
@@ -97,16 +75,20 @@ function extractOpeningTags(source: string, tagNames: readonly string[]): { tag:
   return results;
 }
 
-function auditCopyToStateCoherence(rootDir: string, srcFiles: readonly string[]): {
+const COPY_LEAK_FAST_RE =
+  /\b(?:our target|later we will|in the banner|switches below|sliders below|buttons below|table below)\b/i;
+
+function auditCopyToStateCoherence(srcFiles: readonly SnapshotFile[]): {
   issues: string[];
   copyLeakCount: number;
 } {
   const issues: string[] = [];
   let copyLeakCount = 0;
 
-  for (const fullPath of srcFiles) {
-    const rel = relPosix(rootDir, fullPath);
-    const lines = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/);
+  for (const file of srcFiles) {
+    if (!COPY_LEAK_FAST_RE.test(file.content)) continue;
+    const rel = file.relPath;
+    const lines = file.lines;
     for (let idx = 0; idx < lines.length; idx += 1) {
       const line = lines[idx];
       for (const { label, regex } of COPY_LEAK_PATTERNS) {
@@ -124,8 +106,7 @@ function auditCopyToStateCoherence(rootDir: string, srcFiles: readonly string[])
 }
 
 function auditAffordanceHonestyAndCtas(
-  rootDir: string,
-  componentFiles: readonly string[]
+  componentFiles: readonly SnapshotFile[]
 ): {
   issues: string[];
   fakeAffordanceCount: number;
@@ -135,9 +116,9 @@ function auditAffordanceHonestyAndCtas(
   let fakeAffordanceCount = 0;
   let overloadedCtaFileCount = 0;
 
-  for (const fullPath of componentFiles) {
-    const rel = relPosix(rootDir, fullPath);
-    const source = fs.readFileSync(fullPath, 'utf8');
+  for (const file of componentFiles) {
+    const rel = file.relPath;
+    const source = file.content;
 
     for (const { tag, line } of extractOpeningTags(source, ['div', 'span'])) {
       if (!/\bcursor-pointer\b/.test(tag)) continue;
@@ -171,7 +152,7 @@ function parseRegisteredDoctorCheckIds(doctorSource: string): Set<number> {
   return ids;
 }
 
-function auditAgentsStandardBindings(rootDir: string): {
+function auditAgentsStandardBindings(snapshot: RepoSnapshot): {
   issues: string[];
   boundStandardCount: number;
   brokenBindingCount: number;
@@ -180,18 +161,18 @@ function auditAgentsStandardBindings(rootDir: string): {
   let boundStandardCount = 0;
   let brokenBindingCount = 0;
 
-  const agentsPath = path.join(rootDir, 'AGENTS.md');
-  const doctorPath = path.join(rootDir, 'scripts', 'curriculum-doctor.mjs');
-  if (!fs.existsSync(agentsPath)) {
+  const agentsFile = snapshot.getFile('AGENTS.md');
+  const doctorFile = snapshot.getFile('scripts/curriculum-doctor.mjs');
+  if (!agentsFile) {
     return { issues: ['AGENTS.md not found for executable-standard binding check.'], boundStandardCount, brokenBindingCount };
   }
-  if (!fs.existsSync(doctorPath)) {
+  if (!doctorFile) {
     return { issues: ['scripts/curriculum-doctor.mjs not found for executable-standard binding check.'], boundStandardCount, brokenBindingCount };
   }
 
-  const agentsSource = fs.readFileSync(agentsPath, 'utf8');
-  const registeredIds = parseRegisteredDoctorCheckIds(fs.readFileSync(doctorPath, 'utf8'));
-  const lines = agentsSource.split(/\r?\n/);
+  const agentsSource = agentsFile.content;
+  const registeredIds = parseRegisteredDoctorCheckIds(doctorFile.content);
+  const lines = agentsFile.lines;
 
   const headingIndices: { level: number; title: string; lineIndex: number }[] = [];
   for (let i = 0; i < lines.length; i += 1) {
@@ -246,13 +227,21 @@ function auditAgentsStandardBindings(rootDir: string): {
 /**
  * Runs all 4 permanent product-design & standard-binding invariants for Doctor Check [18].
  */
-export function runProductDesignAudit(rootDir: string): ProductDesignAuditResult {
-  const srcFiles = collectFiles(path.join(rootDir, 'src'), ['.ts', '.tsx']);
-  const componentFiles = collectFiles(path.join(rootDir, 'src', 'components'), ['.tsx']);
+export function runProductDesignAudit(
+  rootDir: string,
+  snapshot?: RepoSnapshot
+): ProductDesignAuditResult {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
+  const srcFiles = snap.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
+  const componentFiles = snap.getFiles({
+    dir: 'src/components',
+    exts: ['.tsx'],
+    includeTests: false,
+  });
 
-  const copyResult = auditCopyToStateCoherence(rootDir, srcFiles);
-  const uiResult = auditAffordanceHonestyAndCtas(rootDir, componentFiles);
-  const bindingResult = auditAgentsStandardBindings(rootDir);
+  const copyResult = auditCopyToStateCoherence(srcFiles);
+  const uiResult = auditAffordanceHonestyAndCtas(componentFiles);
+  const bindingResult = auditAgentsStandardBindings(snap);
 
   return {
     issues: [...copyResult.issues, ...uiResult.issues, ...bindingResult.issues],

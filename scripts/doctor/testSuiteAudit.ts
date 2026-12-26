@@ -10,10 +10,7 @@
  *  3. Stale Test Reference Guard — blocks stale `GEMINI_API_KEY` references and obsolete
  *     cloud-AI route hits outside explicit 404/negative-route contract assertions.
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { discoverTestFiles } from '../run-tests.mjs';
-import { stripComments } from './doctorFsUtils.ts';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const MAX_TEST_FILE_LINES = 600;
 
@@ -25,10 +22,10 @@ export const MAX_TEST_FILE_LINES = 600;
 export const LEGACY_OVERSIZED_TEST_ALLOWLIST: ReadonlySet<string> = new Set();
 
 const SOURCE_SCAN_DIRS = ['src', 'server', 'worker', 'scripts', 'shared'] as const;
+const TEST_SCAN_DIRS = ['src', 'server', 'worker', 'scripts'] as const;
 const ROOT_SCAN_FILES = ['server.ts', 'vite.config.ts', 'index.html', 'wrangler.jsonc'] as const;
-const IGNORED_DIRS = new Set(['node_modules', 'dist', '.git']);
-const NON_TEST_SOURCE_EXT_RE = /\.(?:ts|tsx|mjs|js|css)$/;
-const TEST_FILE_RE = /\.test\.(?:ts|tsx|mjs)$/;
+const NON_TEST_SOURCE_EXTS = ['.ts', '.tsx', '.mjs', '.js', '.css'] as const;
+const TEST_EXTS = ['.ts', '.tsx', '.mjs'] as const;
 
 const STALE_ROUTE_RE = /\/api\/(?:tutor|mentor|camp|telemetry|problem-bank)(?:[/"'`?#\s]|$)/g;
 const STALE_ENV_KEY = 'GEMINI_API_KEY';
@@ -37,6 +34,7 @@ const SELF_AUDIT_TEST = 'scripts/doctor/testSuiteAudit.test.ts';
 export interface TestSuiteAuditOptions {
   allowlist?: ReadonlySet<string>;
   maxTestFileLines?: number;
+  snapshot?: RepoSnapshot;
 }
 
 export interface TestSuiteAuditResult {
@@ -48,37 +46,6 @@ export interface TestSuiteAuditResult {
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function collectNonTestFiles(rootDir: string): string[] {
-  const files: string[] = [];
-
-  const walk = (dir: string) => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (IGNORED_DIRS.has(entry.name)) continue;
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(fullPath);
-      } else if (
-        entry.isFile() &&
-        NON_TEST_SOURCE_EXT_RE.test(entry.name) &&
-        !TEST_FILE_RE.test(entry.name)
-      ) {
-        files.push(fullPath);
-      }
-    }
-  };
-
-  for (const relDir of SOURCE_SCAN_DIRS) {
-    walk(path.join(rootDir, relDir));
-  }
-  for (const relFile of ROOT_SCAN_FILES) {
-    const fullPath = path.join(rootDir, relFile);
-    if (fs.existsSync(fullPath)) files.push(fullPath);
-  }
-
-  return files;
 }
 
 function isDependencyReferenced(pkgName: string, sourceCorpus: string, scriptsCorpus: string): boolean {
@@ -97,13 +64,13 @@ function isDependencyReferenced(pkgName: string, sourceCorpus: string, scriptsCo
   return false;
 }
 
-function auditUnusedDependencies(rootDir: string): { issues: string[]; checkedCount: number } {
-  const pkgPath = path.join(rootDir, 'package.json');
-  if (!fs.existsSync(pkgPath)) {
+function auditUnusedDependencies(snapshot: RepoSnapshot): { issues: string[]; checkedCount: number } {
+  const pkgFile = snapshot.getFile('package.json');
+  if (!pkgFile) {
     return { issues: ['package.json not found when auditing dependencies.'], checkedCount: 0 };
   }
 
-  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+  const pkg = JSON.parse(pkgFile.content) as {
     dependencies?: Record<string, string>;
     devDependencies?: Record<string, string>;
     scripts?: Record<string, string>;
@@ -118,11 +85,21 @@ function auditUnusedDependencies(rootDir: string): { issues: string[]; checkedCo
     .filter((dep) => !dep.startsWith('@types/') && dep !== 'typescript')
     .sort((a, b) => a.localeCompare(b));
 
-  const sourceFiles = collectNonTestFiles(rootDir);
-  const sourceCorpus = sourceFiles
-    .map((filePath) => {
-      const raw = fs.readFileSync(filePath, 'utf8');
-      return filePath.endsWith('.html') || filePath.endsWith('.jsonc') ? raw : stripComments(raw);
+  const sourceRels = [
+    ...snapshot.getRelPaths({
+      dirs: SOURCE_SCAN_DIRS,
+      exts: NON_TEST_SOURCE_EXTS,
+      includeTests: false,
+    }),
+    ...ROOT_SCAN_FILES.filter((rel) => snapshot.hasFile(rel)),
+  ];
+
+  const sourceCorpus = sourceRels
+    .map((relPath) => {
+      if (relPath.endsWith('.html') || relPath.endsWith('.jsonc')) {
+        return snapshot.getFile(relPath)?.content ?? '';
+      }
+      return snapshot.getStrippedContent(relPath) ?? '';
     })
     .join('\n');
   const scriptsCorpus = Object.values(pkg.scripts ?? {}).join('\n');
@@ -139,7 +116,7 @@ function auditUnusedDependencies(rootDir: string): { issues: string[]; checkedCo
   return { issues, checkedCount: toCheck.length };
 }
 
-function extractTestBlock(lines: string[], targetLineIndex: number): string {
+function extractTestBlock(lines: readonly string[], targetLineIndex: number): string {
   let start = 0;
   for (let i = targetLineIndex; i >= 0; i--) {
     if (/^\s*test\s*\(/.test(lines[i])) {
@@ -165,13 +142,14 @@ function isNegative404ContractBlock(block: string): boolean {
   return mentions404 && assertsMissing;
 }
 
-function auditStaleTestReferences(rootDir: string, testFiles: string[]): string[] {
+function auditStaleTestReferences(snapshot: RepoSnapshot, testFiles: string[]): string[] {
   const issues: string[] = [];
 
   for (const relPath of testFiles) {
     if (relPath === SELF_AUDIT_TEST) continue;
-    const fullPath = path.join(rootDir, relPath);
-    const lines = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/);
+    const file = snapshot.getFile(relPath);
+    if (!file) continue;
+    const lines = file.lines;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -199,7 +177,7 @@ function auditStaleTestReferences(rootDir: string, testFiles: string[]): string[
 }
 
 function auditTestFileSizeCeiling(
-  rootDir: string,
+  snapshot: RepoSnapshot,
   testFiles: string[],
   allowlist: ReadonlySet<string>,
   maxLines: number
@@ -208,7 +186,9 @@ function auditTestFileSizeCeiling(
   const lineCounts = new Map<string, number>();
 
   for (const relPath of testFiles) {
-    const lineCount = fs.readFileSync(path.join(rootDir, relPath), 'utf8').split(/\r?\n/).length;
+    const file = snapshot.getFile(relPath);
+    if (!file) continue;
+    const lineCount = file.lines.length;
     lineCounts.set(relPath, lineCount);
     if (lineCount > maxLines && !allowlist.has(relPath)) {
       issues.push(
@@ -240,13 +220,18 @@ export function runTestSuiteAudit(
   rootDir: string,
   options: TestSuiteAuditOptions = {}
 ): TestSuiteAuditResult {
+  const snap = options.snapshot ?? createRepoSnapshot(rootDir);
   const allowlist = options.allowlist ?? LEGACY_OVERSIZED_TEST_ALLOWLIST;
   const maxLines = options.maxTestFileLines ?? MAX_TEST_FILE_LINES;
-  const testFiles = discoverTestFiles(rootDir);
+  const testFiles = snap.getRelPaths({
+    dirs: TEST_SCAN_DIRS,
+    exts: TEST_EXTS,
+    onlyTests: true,
+  });
 
-  const depResult = auditUnusedDependencies(rootDir);
-  const sizeIssues = auditTestFileSizeCeiling(rootDir, testFiles, allowlist, maxLines);
-  const staleIssues = auditStaleTestReferences(rootDir, testFiles);
+  const depResult = auditUnusedDependencies(snap);
+  const sizeIssues = auditTestFileSizeCeiling(snap, testFiles, allowlist, maxLines);
+  const staleIssues = auditStaleTestReferences(snap, testFiles);
 
   return {
     issues: [...depResult.issues, ...sizeIssues, ...staleIssues],

@@ -51,17 +51,29 @@ export function discoverTestFiles(rootDir) {
 }
 
 /**
- * Resolves the local `tsx` executable cleanly across Windows and POSIX.
+ * Resolves the local `tsx` invocation cleanly across Windows and POSIX.
+ * Prefers invoking `node_modules/tsx/dist/cli.mjs` directly via `process.execPath`
+ * with `shell: false` so Node.js never emits `[DEP0190]` deprecation warnings.
  *
  * @param {string} rootDir
- * @returns {{ bin: string; shell: boolean }}
+ * @returns {{ bin: string; prefixArgs: string[]; shell: boolean }}
  */
-function resolveTsxExecutable(rootDir) {
+export function resolveTsxExecutable(rootDir) {
+  const cliEntry = path.join(rootDir, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+  if (fs.existsSync(cliEntry)) {
+    return {
+      bin: process.execPath,
+      prefixArgs: [cliEntry],
+      shell: false,
+    };
+  }
+
   const isWin = process.platform === 'win32';
   const binName = isWin ? 'tsx.cmd' : 'tsx';
   const binPath = path.join(rootDir, 'node_modules', '.bin', binName);
   return {
     bin: isWin && binPath.includes(' ') ? `"${binPath}"` : binPath,
+    prefixArgs: [],
     shell: isWin,
   };
 }
@@ -86,10 +98,10 @@ function main() {
     process.exit(1);
   }
 
-  const { bin, shell } = resolveTsxExecutable(repoRoot);
+  const { bin, prefixArgs, shell } = resolveTsxExecutable(repoRoot);
   console.log(`[run-tests] Running ${selected.length} of ${allTests.length} discovered test files...`);
 
-  const child = spawn(bin, ['--test', ...selected], {
+  const child = spawn(bin, [...prefixArgs, '--test', ...selected], {
     cwd: repoRoot,
     stdio: 'inherit',
     shell,

@@ -51,6 +51,29 @@ jobs:
       - name: Full unit, integration & SSR test suite
         run: npm test
 
+  rustc-oracle:
+    name: Rustc Ground-Truth Oracle (237 Snippets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Rust toolchain for ground-truth oracle
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rustc Ground-Truth Oracle (all 7 Rust banks)
+        run: npm run test:rustc-oracle
+
   browser-e2e:
     name: Browser E2E (Rustc, Planner, Multi-Course & Sliders)
     runs-on: ubuntu-latest
@@ -70,9 +93,6 @@ jobs:
 
       - name: Install Rust toolchain for compiler E2E
         uses: dtolnay/rust-toolchain@stable
-
-      - name: Rustc Ground-Truth Oracle (all 7 Rust banks)
-        run: npm run test:rustc-oracle
 
       - name: Install browser E2E dependencies
         run: |

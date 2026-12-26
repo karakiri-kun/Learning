@@ -1,6 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { stripComments, toPosix } from './doctorFsUtils.ts';
+import { stripComments } from './doctorFsUtils.ts';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const CORE_MEMOIZED_PROVIDER_HOOKS = [
   'src/context/useWorkbenchDerivedState.ts',
@@ -18,22 +17,6 @@ export const CORE_MEMOIZED_PROVIDER_HOOKS = [
 ] as const;
 
 const EFFECT_CALL_RE = /\b(useEffect|useLayoutEffect)\s*\(/g;
-const TEST_FILE_RE = /\.test\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-
-function walkNonTestSrcFiles(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
-  const results: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...walkNonTestSrcFiles(full));
-    } else if ((entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) && !TEST_FILE_RE.test(entry.name)) {
-      results.push(path.resolve(full));
-    }
-  }
-  return results;
-}
 
 function lineNumberAt(src: string, index: number): number {
   let line = 1;
@@ -108,9 +91,13 @@ function inspectCallArgs(
 }
 
 /** Flags any `useEffect`/`useLayoutEffect` call whose final argument is not a dependency array (`]`). */
-export function findMissingDepEffects(src: string, relPath: string): string[] {
+export function findMissingDepEffects(
+  src: string,
+  relPath: string,
+  alreadyStripped = false
+): string[] {
   const issues: string[] = [];
-  const cleaned = stripComments(src);
+  const cleaned = alreadyStripped ? src : stripComments(src);
 
   for (const match of cleaned.matchAll(EFFECT_CALL_RE)) {
     const hookName = match[1];
@@ -130,16 +117,19 @@ export function findMissingDepEffects(src: string, relPath: string): string[] {
 }
 
 /** Verifies each core provider/planner hook returns `useMemo(...)` rather than an unmemoized object literal. */
-export function auditCoreProviderHookMemoization(rootDir: string): string[] {
+export function auditCoreProviderHookMemoization(
+  rootDir: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
   const issues: string[] = [];
 
   for (const relPath of CORE_MEMOIZED_PROVIDER_HOOKS) {
-    const absPath = path.join(rootDir, relPath);
-    if (!fs.existsSync(absPath)) {
+    const cleaned = snap.getStrippedContent(relPath);
+    if (cleaned === null) {
       issues.push(`Core memoized provider hook missing: ${relPath}`);
       continue;
     }
-    const cleaned = stripComments(fs.readFileSync(absPath, 'utf8'));
     if (!/\breturn\s+useMemo\s*\(/.test(cleaned)) {
       issues.push(
         `Unmemoized provider hook return in ${relPath} — wrap the returned object in return useMemo(() => ({ ... }), [...]) to prevent WorkbenchProvider broadcast storms.`
@@ -150,11 +140,15 @@ export function auditCoreProviderHookMemoization(rootDir: string): string[] {
 }
 
 /** Runs both static runtime stability guards (missing-deps effects + core provider hook memoization). */
-export function auditRuntimeStability(rootDir: string): string[] {
+export function auditRuntimeStability(rootDir: string, snapshot?: RepoSnapshot): string[] {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
   const issues: string[] = [];
-  for (const file of walkNonTestSrcFiles(path.join(rootDir, 'src'))) {
-    issues.push(...findMissingDepEffects(fs.readFileSync(file, 'utf8'), toPosix(rootDir, file)));
+  for (const rel of snap.getRelPaths({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false })) {
+    const cleaned = snap.getStrippedContent(rel);
+    if (cleaned !== null) {
+      issues.push(...findMissingDepEffects(cleaned, rel, true));
+    }
   }
-  issues.push(...auditCoreProviderHookMemoization(rootDir));
+  issues.push(...auditCoreProviderHookMemoization(rootDir, snap));
   return issues.sort();
 }
