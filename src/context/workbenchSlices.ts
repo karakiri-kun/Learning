@@ -338,15 +338,15 @@ export type TutorStreamContextValue = ReturnType<typeof selectTutorStream>;
 export type QuirkStreamContextValue = ReturnType<typeof selectQuirkStream>;
 export type MentorStreamContextValue = ReturnType<typeof selectMentorStream>;
 
-export const DEFAULT_TUTOR_STREAM: TutorStreamContextValue = {
+const DEFAULT_TUTOR_STREAM: TutorStreamContextValue = {
   streamingText: '',
   tutorStatusText: '',
 };
-export const DEFAULT_QUIRK_STREAM: QuirkStreamContextValue = {
+const DEFAULT_QUIRK_STREAM: QuirkStreamContextValue = {
   quirkStreamingText: '',
   quirkStatusText: '',
 };
-export const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
+const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
   mentorStreamingText: '',
   mentorStatusText: '',
 };

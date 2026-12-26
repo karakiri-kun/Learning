@@ -95,7 +95,7 @@ function isAnchorComplete(anchor: CramStageAnchor, completedProblems: ReadonlySe
  * - Passed with hints/solution revealed ('assisted') -> 0.5 (requires a cold Solo Retry for 100%)
  * - Passed cold ('verified') or legacy save without tier -> 1
  */
-export function getMathItemMasteryWeight(
+function getMathItemMasteryWeight(
   itemId: string,
   completedSet: ReadonlySet<string>,
   masteryTierByItemId?: Readonly<Record<string, 'assisted' | 'verified'>>

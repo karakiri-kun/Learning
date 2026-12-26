@@ -203,6 +203,44 @@ test('localLlmClient uses Gemma 4 E4B/E2B defaults, persists thinkingMode, sends
   }
 });
 
+test('loadLocalAiConfig auto-migrates all retired local model presets to gemma4:e4b while preserving custom models', async () => {
+  await withMockLocalStorage(async (memStorage) => {
+    const retiredPresets = [
+      'phi4',
+      'qwen2.5-math:7b',
+      'qwen2.5-coder:7b',
+      'deepseek-r1:14b',
+      'qwen2.5-coder:14b',
+      '  Phi4  ',
+      'DEEPSEEK-R1:14B',
+    ];
+    for (const preset of retiredPresets) {
+      memStorage.setItem(
+        'rbw.aiProviderConfig.v1',
+        JSON.stringify({ mode: 'local', baseUrl: 'http://localhost:11434/v1', model: preset })
+      );
+      assert.equal(
+        loadLocalAiConfig().model,
+        DEFAULT_LOCAL_AI_CONFIG.model,
+        `Expected retired preset "${preset}" to migrate to ${DEFAULT_LOCAL_AI_CONFIG.model}`
+      );
+    }
+
+    const customModels = ['gemma4:e2b', 'gemma4:26b', 'gemma4:31b', 'my-custom-model:latest'];
+    for (const custom of customModels) {
+      memStorage.setItem(
+        'rbw.aiProviderConfig.v1',
+        JSON.stringify({ mode: 'local', baseUrl: 'http://localhost:11434/v1', model: custom })
+      );
+      assert.equal(
+        loadLocalAiConfig().model,
+        custom,
+        `Expected custom model "${custom}" to be preserved untouched`
+      );
+    }
+  });
+});
+
 test('buildMathMentorContext packs active problem/errors/calibration cleanly, containsLatexMath detects formulas, and localLlmClient times out cleanly', async () => {
   const { buildMathMentorContext } = await import('./mathMentorContext.ts');
   const { containsLatexMath } = await import('../../components/guide/GuideChatMessageText.tsx');

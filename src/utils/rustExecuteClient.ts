@@ -11,7 +11,7 @@ export const DEFAULT_RUST_RUNTIME: RustRuntimeInfo = {
   executionBackend: 'rust-playground',
 };
 
-export const MAX_CLIENT_CACHED_OUTPUT_CHARS = 16_384;
+const MAX_CLIENT_CACHED_OUTPUT_CHARS = 16_384;
 const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
 const TOTAL_EXEC_BUDGET_MS = 18_000;
 const PROXY_EXEC_BUDGET_MS = 10_000;
@@ -102,7 +102,7 @@ export async function fetchRustRuntimeInfo(
  * Calls the official Rust Playground API directly from the browser as a resilient fallback
  * when `/api/rust/execute` is unavailable, warming up, or intercepted by a proxy/SPA HTML response.
  */
-export async function executeDirectlyOnRustPlayground(
+async function executeDirectlyOnRustPlayground(
   code: string,
   externalSignal?: AbortSignal,
   fetchImpl: typeof fetch = fetch,

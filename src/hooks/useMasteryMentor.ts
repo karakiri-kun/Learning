@@ -15,7 +15,7 @@ import type {
 } from '../utils/mentorEngine';
 import type { CurriculumRules } from '../types/workbench';
 
-export const MENTOR_HISTORY_KEY = 'rbw.mentorHistory.v1';
+const MENTOR_HISTORY_KEY = 'rbw.mentorHistory.v1';
 const MAX_STORED_MESSAGES = 30;
 
 export function loadStoredMentorMessages(): MentorMessage[] {

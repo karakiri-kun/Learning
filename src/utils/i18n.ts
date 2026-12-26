@@ -8,7 +8,7 @@ import {
 
 export type { AppLanguage, TranslationKey };
 
-export const UI_LANGUAGE_STORAGE_KEY = 'mw_ui_language';
+const UI_LANGUAGE_STORAGE_KEY = 'mw_ui_language';
 
 type LanguageListener = () => void;
 

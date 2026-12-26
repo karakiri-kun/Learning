@@ -35,7 +35,7 @@ export function writeLastCloudOwnerUid(uid: string): void {
   }
 }
 
-export function buildCleanDefaultWorkbenchPayload(): CloudWorkbenchPayload {
+function buildCleanDefaultWorkbenchPayload(): CloudWorkbenchPayload {
   return {
     schemaVersion: CLOUD_SCHEMA_VERSION,
     activeCourseId: 'rust',

@@ -28,7 +28,7 @@ export interface MathLaunchIntent {
   seq: number;
 }
 
-export const COURSE_HUB_STORAGE_KEYS = {
+const COURSE_HUB_STORAGE_KEYS = {
   activeCourseId: 'rbw.activeCourseId.v1',
   probabilityProgress: MATH_PROGRESS_SPEC_BY_COURSE.probability.storageKey,
   signalsProgress: MATH_PROGRESS_SPEC_BY_COURSE['signals-systems'].storageKey,

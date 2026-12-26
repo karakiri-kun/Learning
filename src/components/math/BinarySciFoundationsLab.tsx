@@ -42,7 +42,7 @@ const SLIDE_STEPS = [
   },
 ] as const;
 
-export function evaluateBinarySci(state: BinarySciState): {
+function evaluateBinarySci(state: BinarySciState): {
   readonly significand: number;
   readonly scale: number;
   readonly value: number;

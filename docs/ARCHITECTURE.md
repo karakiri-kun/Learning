@@ -74,5 +74,5 @@ AI assistance uses **100% Local LLM (Ollama / LM Studio)** or deterministic offl
 
 - `src/utils/governance/releaseManifest.ts` holds `WORKBENCH_APP_VERSION`, `COURSE_RELEASE_MANIFEST`, and `RELEASE_CHANGELOG`; Doctor Check `[10]` verifies parity with `package.json` and live bank counts.
 - Tests are auto-discovered by `scripts/run-tests.mjs` across `src/`, `server/`, `worker/`, and `scripts/`.
-- Core verification commands: `npm test`, `npm run lint`, `npm run build`, `npm run doctor` (18 checks), and `npm run evolve -- --check`.
+- Core verification commands: `npm test`, `npm run lint`, `npm run build`, `npm run doctor` (19 checks), and `npm run evolve -- --check`.
 - CI (`.github/workflows/ci-quality-gate.yml`) gates every PR targeting `main`.

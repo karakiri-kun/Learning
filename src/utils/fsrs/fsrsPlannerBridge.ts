@@ -23,7 +23,7 @@ export interface FsrsPlannedReviewBlockSpec {
   durationMinutes: number;
 }
 
-export function computeDaysUntilDateKey(
+function computeDaysUntilDateKey(
   todayKey: string,
   targetDateKey?: string
 ): number | null {

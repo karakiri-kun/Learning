@@ -1,13 +1,13 @@
 import type { CompactFsrsCard, FsrsCardState, FsrsRating } from '../../types/fsrs.ts';
 
 export const MS_PER_DAY = 86_400_000;
-export const MS_PER_MINUTE = 60_000;
+const MS_PER_MINUTE = 60_000;
 
 /**
  * Official Open-Spaced-Repetition FSRS-6 default 21-parameter genome (w0..w20).
  * Includes native same-day review stability parameters (w17..w19) and power-law decay (w20).
  */
-export const FSRS6_DEFAULT_WEIGHTS: readonly number[] = [
+const FSRS6_DEFAULT_WEIGHTS: readonly number[] = [
   0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001,
   1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014,
   1.8729, 0.5425, 0.0912, 0.0658, 0.1542,

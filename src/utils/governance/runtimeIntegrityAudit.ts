@@ -127,7 +127,7 @@ export function readBrowserLocalStorageEntries(): { key: string; bytes: number }
   return entries;
 }
 
-export function buildCourseReadinessMatrix(
+function buildCourseReadinessMatrix(
   customProblems: readonly CloudCustomProblemRecord[],
   governanceConfig: GovernanceRuntimeConfig
 ): CourseReadinessRow[] {

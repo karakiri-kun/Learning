@@ -5,7 +5,7 @@ import {
 } from '../storage/localFirstOutboxDb.ts';
 
 export const FSRS_DECK_STORAGE_KEY = 'rbw.fsrsDeck.v1';
-export const MAX_FSRS_DECK_CARDS = 400;
+const MAX_FSRS_DECK_CARDS = 400;
 
 /** Minimum gap (ms) before recording another review on the exact same card. */
 export const FSRS_DEDUPE_WINDOW_MS = 3 * 60_000;
@@ -16,7 +16,7 @@ function isFinitePositive(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0;
 }
 
-export function sanitizeCompactFsrsCard(raw: unknown): CompactFsrsCard | undefined {
+function sanitizeCompactFsrsCard(raw: unknown): CompactFsrsCard | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
   if (

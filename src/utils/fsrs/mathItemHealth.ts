@@ -16,10 +16,10 @@ import type { FsrsDeck } from '../../types/fsrs.ts';
 import { getCardRetrievability } from './fsrsEngine.ts';
 import { makeFsrsCardKey } from './fsrsGradeMapper.ts';
 
-export const FADING_RETENTION_THRESHOLD = 0.85;
-export const ILLUSION_RETENTION_THRESHOLD = 0.78;
-export const HARD_DIFFICULTY_THRESHOLD = 7.0;
-export const ILLUSION_DIFFICULTY_THRESHOLD = 7.2;
+const FADING_RETENTION_THRESHOLD = 0.85;
+const ILLUSION_RETENTION_THRESHOLD = 0.78;
+const HARD_DIFFICULTY_THRESHOLD = 7.0;
+const ILLUSION_DIFFICULTY_THRESHOLD = 7.2;
 
 export interface MathItemMetaEntry {
   readonly title: string;

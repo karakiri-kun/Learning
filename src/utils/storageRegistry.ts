@@ -24,7 +24,7 @@ export interface StorageKeyDescriptor {
   readonly owner: string;
 }
 
-export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
+const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   // Non-essential caches (safe to evict without losing learner progress)
   { key: 'rbw.execCache.v2', backend: 'sessionStorage', category: 'cache', owner: 'useRustRunner' },
   { key: 'rbw.prefetchQueue.v3', backend: 'sessionStorage', category: 'cache', owner: 'useDrillPrefetchAndQuiz' },
@@ -63,7 +63,7 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: FOCUS_AUDIO_PRESETS_KEY, backend: 'localStorage', category: 'preference', owner: 'focusAudioYoutube' },
 ] as const;
 
-export const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(
+const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(
   (entry) => entry.category === 'cache'
 );
 

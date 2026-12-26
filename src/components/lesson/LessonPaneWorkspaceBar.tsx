@@ -17,7 +17,7 @@ import {
   type WorkspaceTabItem,
 } from '../navigation/WorkspacePaneTabBar';
 
-export const PRIMARY_PANE_TABS = ['lesson', 'courses', 'mastery', 'quirk'] as const;
+const PRIMARY_PANE_TABS = ['lesson', 'courses', 'mastery', 'quirk'] as const;
 export type PrimaryPaneTab = (typeof PRIMARY_PANE_TABS)[number];
 export type ReferenceSubTab = 'reference' | 'glossary' | 'quirk';
 

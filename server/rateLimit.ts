@@ -28,7 +28,7 @@ export interface RateLimitStore {
   ): RateLimitDecision | Promise<RateLimitDecision>;
 }
 
-export class InMemorySlidingWindowStore implements RateLimitStore {
+class InMemorySlidingWindowStore implements RateLimitStore {
   private readonly buckets = new Map<string, SlidingCounterBucket>();
   private readonly maxBuckets: number;
 

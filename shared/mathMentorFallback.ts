@@ -55,7 +55,7 @@ export function inferMathMentorCourseId(userMessage: string): MathCourseId | nul
   return null;
 }
 
-export function pickBestMathModuleForQuery(
+function pickBestMathModuleForQuery(
   modules: readonly MathModuleSpec[],
   message: string
 ): MathModuleSpec {

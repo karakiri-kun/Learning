@@ -1,10 +1,10 @@
 /**
  * Shared OpenAI-Compatible SSE Stream Parser & Thinking Tag Stripper (`/shared/openAiStream.ts`).
  *
- * Strips DeepSeek-R1 / Qwen3 `<think>...</think>` blocks and Google Gemma 4 native
- * `<|channel>thought...<channel|>` blocks (including unclosed in-progress blocks),
- * and surfaces Ollama / OpenAI-compatible `reasoning` / `reasoning_content` deltas
- * so streaming UIs can show a live thinking indicator instead of appearing frozen.
+ * Strips Google Gemma 4 native `<|channel>thought...<channel|>` channels as well as generic
+ * `<think>...</think>` reasoning blocks (including unclosed in-progress blocks), and surfaces
+ * Ollama / OpenAI-compatible `reasoning` / `reasoning_content` deltas so streaming UIs can
+ * show a live thinking indicator instead of appearing frozen.
  */
 
 export interface OpenAiSseDelta {
@@ -23,8 +23,8 @@ function hasUnclosedThinkingTag(raw: string): boolean {
 }
 
 /**
- * Strips `<think>...</think>` (DeepSeek-R1 / Qwen3) and `<|channel>thought...<channel|>`
- * (Gemma 4) reasoning blocks, including unclosed in-progress blocks during streaming.
+ * Strips Gemma 4 native `<|channel>thought...<channel|>` channels and generic
+ * `<think>...</think>` reasoning blocks, including unclosed in-progress blocks during streaming.
  */
 export function stripThinkingTags(raw: string): string {
   const withoutComplete = raw.replace(COMPLETE_THINK_RE, '');

@@ -13,7 +13,7 @@ import {
 } from './localRustcSandbox.ts';
 import type { ExecFileFn, LocalRustcResult } from './localRustc.ts';
 
-export const DEFAULT_RUST_SANDBOX_DOCKER_IMAGE = 'rust:1.85-slim';
+const DEFAULT_RUST_SANDBOX_DOCKER_IMAGE = 'rust:1.85-slim';
 
 const DOCKER_INFO_TIMEOUT_MS = 3_000;
 const DOCKER_SAFE_IMAGE_RE = /^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,127}$/;

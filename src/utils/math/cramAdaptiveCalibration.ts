@@ -21,7 +21,7 @@ import {
 export type { CramConceptCalibrationRecord };
 
 /** Legacy key migrated automatically into `mw_cram_bkt_v1` (CramBktStore). */
-export const CRAM_CALIBRATION_STORAGE_KEY = 'mw_cram_calibration_v1';
+const CRAM_CALIBRATION_STORAGE_KEY = 'mw_cram_calibration_v1';
 
 export interface CramCalibrationStore {
   readonly version: 1;
@@ -124,7 +124,7 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
   }
 }
 
-export function saveCramCalibrationStore(store: CramCalibrationStore): void {
+function saveCramCalibrationStore(store: CramCalibrationStore): void {
   const bkt = loadCramBktStore();
   saveCramBktStore({ ...bkt, calibrationByCourse: store.byCourse });
 }

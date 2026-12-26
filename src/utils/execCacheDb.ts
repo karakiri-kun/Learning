@@ -11,8 +11,8 @@ export interface PersistentExecRecord {
 const DB_NAME = 'rbw-exec-cache-v1';
 const STORE_NAME = 'runs';
 const DB_VERSION = 1;
-export const MAX_PERSISTENT_EXEC_CACHE = 120;
-export const PERSISTENT_EXEC_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const MAX_PERSISTENT_EXEC_CACHE = 120;
+const PERSISTENT_EXEC_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 export const EXEC_CACHE_PRUNE_EVERY_N_WRITES = 8;
 
 let sessionWritesSincePrune = 0;

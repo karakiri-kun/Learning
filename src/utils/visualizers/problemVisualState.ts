@@ -210,7 +210,7 @@ export interface LiveVisualBridgeSummary {
   subline: string | null;
 }
 
-export function deriveCourseFromProblemId(problem?: MathProblem): MathCourseId {
+function deriveCourseFromProblemId(problem?: MathProblem): MathCourseId {
   if (problem?.moduleId) {
     return resolveMathCourseIdForModule(problem.moduleId);
   }

@@ -14,7 +14,15 @@ export interface LocalAiConfig {
   thinkingMode: LocalThinkingMode;
 }
 
-export const LOCAL_AI_STORAGE_KEY = 'rbw.aiProviderConfig.v1';
+const LOCAL_AI_STORAGE_KEY = 'rbw.aiProviderConfig.v1';
+
+const RETIRED_LOCAL_MODELS = new Set([
+  'phi4',
+  'qwen2.5-math:7b',
+  'qwen2.5-coder:7b',
+  'deepseek-r1:14b',
+  'qwen2.5-coder:14b',
+]);
 
 export const RECOMMENDED_LOCAL_MODELS = [
   { id: 'gemma4:e4b', label: 'Gemma 4 E4B (8 GB RAM · STEM, Rust & German, Thinking)' },
@@ -40,10 +48,13 @@ export function loadLocalAiConfig(): LocalAiConfig {
       typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim().length > 0
         ? parsed.baseUrl.trim().replace(/\/+$/, '')
         : DEFAULT_LOCAL_AI_CONFIG.baseUrl;
-    const model =
+    const rawModel =
       typeof parsed.model === 'string' && parsed.model.trim().length > 0
         ? parsed.model.trim()
         : DEFAULT_LOCAL_AI_CONFIG.model;
+    const model = RETIRED_LOCAL_MODELS.has(rawModel.toLowerCase())
+      ? DEFAULT_LOCAL_AI_CONFIG.model
+      : rawModel;
     const thinkingMode: LocalThinkingMode = parsed.thinkingMode === 'off' ? 'off' : 'auto';
     return { mode, baseUrl, model, thinkingMode };
   } catch {
@@ -109,7 +120,7 @@ export interface LocalChatMessage {
   content: string;
 }
 
-export const LOCAL_LLM_CONNECT_TIMEOUT_MS = 3_000;
+const LOCAL_LLM_CONNECT_TIMEOUT_MS = 3_000;
 export const LOCAL_LLM_JSON_TIMEOUT_MS = 15_000;
 
 function createLinkedTimeoutSignal(
