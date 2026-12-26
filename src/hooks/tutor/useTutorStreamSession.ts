@@ -1,6 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import {
+  formatLocalAiCitation,
+  formatLocalAiProviderLabel,
+  useLocalAiStream,
+} from '../ai/useLocalAiStream';
+import {
   buildCheckCodeCacheKey,
   buildExplainCacheKey,
   simpleHash,
@@ -60,6 +65,10 @@ export function useTutorStreamSession(params: {
     setTutorStatusText,
     setTutorError,
   } = params;
+
+  const { abort: abortStream, beginRequest, finishRequest, runStream } = useLocalAiStream({
+    abortRef: tutorAbortRef,
+  });
 
   const [streamingText, setStreamingText] = useState<string>('');
   const [errorExplanation, setErrorExplanation] = useState<TutorResponse | null>(null);
@@ -122,8 +131,7 @@ export function useTutorStreamSession(params: {
       if (explainKey) {
         const cached = explainCacheRef.current?.get(explainKey);
         if (cached) {
-          tutorAbortRef.current?.abort();
-          tutorAbortRef.current = null;
+          abortStream();
           setIsTutorLoading(false);
           setTutorLoadingMode(null);
           setStreamingText('');
@@ -156,8 +164,7 @@ export function useTutorStreamSession(params: {
       if (checkKey) {
         const cachedCheck = checkCodeCacheRef.current?.get(checkKey);
         if (cachedCheck) {
-          tutorAbortRef.current?.abort();
-          tutorAbortRef.current = null;
+          abortStream();
           setIsTutorLoading(false);
           setTutorLoadingMode(null);
           setStreamingText('');
@@ -171,9 +178,7 @@ export function useTutorStreamSession(params: {
         }
       }
 
-      tutorAbortRef.current?.abort();
-      const controller = new AbortController();
-      tutorAbortRef.current = controller;
+      const controller = beginRequest();
 
       const streamFlusher = createRafTextFlusher(setStreamingText);
 
@@ -184,54 +189,49 @@ export function useTutorStreamSession(params: {
       setTutorStatusText('');
 
       try {
-        // Local-first $0 Ollama/LM Studio model → instant deterministic offline fallback
+        // Local-first $0 Ollama/LM Studio or Browser WebGPU model → instant deterministic offline fallback
         if (mode === 'explain-error') {
-          const { loadLocalAiConfig, streamLocalLlmChat } = await import(
-            '../../utils/ai/localLlmClient'
-          );
-          const aiCfg = loadLocalAiConfig();
-          if (aiCfg.mode === 'local') {
-            setTutorStatusText(`Explaining error with local ${aiCfg.model} ($0)...`);
-            const localRes = await streamLocalLlmChat({
-              config: aiCfg,
-              signal: controller.signal,
-              messages: [
-                {
-                  role: 'system',
-                  content:
-                    'You are a concise Rust compiler tutor. Explain why rustc rejected the code in 2-4 crisp sentences and give 1 concrete fix without rewriting the entire file.',
-                },
-                {
-                  role: 'user',
-                  content: `Lesson ${lesson.id} (${lesson.title})\n\nCode:\n\`\`\`rust\n${codeForRequest.slice(0, 2500)}\n\`\`\`\n\nCompiler stderr:\n${stderrForRequest.slice(0, 1500)}`,
-                },
-              ],
-              onThinking: () => {
-                setTutorStatusText(`Thinking with local ${aiCfg.model}...`);
+          const localRes = await runStream({
+            signal: controller.signal,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are a concise Rust compiler tutor. Explain why rustc rejected the code in 2-4 crisp sentences and give 1 concrete fix without rewriting the entire file.',
               },
-              onToken: (visible) => {
-                setTutorStatusText(`Explaining error with local ${aiCfg.model} ($0)...`);
-                streamFlusher.flushNow(visible);
+              {
+                role: 'user',
+                content: `Lesson ${lesson.id} (${lesson.title})\n\nCode:\n\`\`\`rust\n${codeForRequest.slice(0, 2500)}\n\`\`\`\n\nCompiler stderr:\n${stderrForRequest.slice(0, 1500)}`,
               },
-            });
-            if (localRes.ok) {
-              const localExplanation: TutorResponse = {
-                mode: 'explain-error',
-                title: `Local Rust Coach (${aiCfg.model})`,
-                explanation: localRes.text,
-                specCitations: [...lesson.sections.slice(0, 2), `Local · ${aiCfg.model} ($0)`],
-                hints: [],
-                fallback: false,
-              };
-              if (explainKey) {
-                explainCacheRef.current?.set(explainKey, localExplanation);
-              }
-              setErrorExplanation(localExplanation);
-              streamFlusher.flushNow('');
-              setTutorStatusText('');
-              return;
+            ],
+            connectingLabel: (cfg) =>
+              `Explaining error with ${formatLocalAiProviderLabel(cfg)} ($0)...`,
+            streamingLabel: (cfg) =>
+              `Explaining error with ${formatLocalAiProviderLabel(cfg)} ($0)...`,
+            onStatus: (status) => setTutorStatusText(status),
+            onToken: (visible) => streamFlusher.flushNow(visible),
+          });
+          if (localRes.ok) {
+            const localExplanation: TutorResponse = {
+              mode: 'explain-error',
+              title:
+                localRes.config.mode === 'webgpu'
+                  ? 'Browser WebGPU Rust Coach (Gemma 4 E2B)'
+                  : `Local Rust Coach (${localRes.config.model})`,
+              explanation: localRes.text,
+              specCitations: [...lesson.sections.slice(0, 2), formatLocalAiCitation(localRes.config)],
+              hints: [],
+              fallback: false,
+            };
+            if (explainKey) {
+              explainCacheRef.current?.set(explainKey, localExplanation);
             }
+            setErrorExplanation(localExplanation);
+            streamFlusher.flushNow('');
+            setTutorStatusText('');
+            return;
           }
+          if (localRes.aborted) return;
           const { buildClientOfflineExplainFallback } = await import(
             '../../utils/tutorClientResilience'
           );
@@ -299,6 +299,7 @@ export function useTutorStreamSession(params: {
         }
       } finally {
         streamFlusher.cancel();
+        finishRequest(controller);
         if (!controller.signal.aborted) {
           setIsTutorLoading(false);
           setTutorLoadingMode(null);
@@ -308,13 +309,16 @@ export function useTutorStreamSession(params: {
       }
     },
     [
+      abortStream,
+      beginRequest,
       ctxRef,
+      finishRequest,
       latestCodeRef,
+      runStream,
       setIsTutorLoading,
       setTutorError,
       setTutorLoadingMode,
       setTutorStatusText,
-      tutorAbortRef,
     ]
   );
 
