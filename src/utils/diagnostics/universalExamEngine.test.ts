@@ -176,6 +176,7 @@ test('UniversalTimedExamModal SSR smoke renders preset selector cleanly when ope
     React.createElement(UniversalTimedExamModal, {
       isOpen: true,
       course,
+      onRecordAttempt: () => undefined,
       onClose: () => undefined,
     }),
   );

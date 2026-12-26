@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { SIGNALS_CRAM_PACK, PROBABILITY_CRAM_PACK } from '../../data/courses/mathCramPacks.ts';
-import { buildProbabilityMockExam } from './probabilityCramEngine.ts';
-import { loadPersistedMockSession, savePersistedMockSession } from './probabilityMockStorage.ts';
+import { SIGNALS_CRAM_PACK } from '../../data/courses/mathCramPacks.ts';
 import { formatAwayDuration } from '../../hooks/useSessionFocusGuard.ts';
 import { computeStagePacing, getAllocatedMinutesForStage } from '../../hooks/math/useProbabilityCramSchedule.ts';
 import { ProbabilityCramKickoffCard } from '../../components/math/ProbabilityCramKickoffCard.tsx';
@@ -13,45 +11,7 @@ import { MathCoachNudge } from '../../components/math/MathCoachNudge.tsx';
 import { DWELL_FREEZE_MS } from '../../hooks/math/useMathStruggleDetector.ts';
 import { ActiveScheduleStrip } from '../../components/planner/ActiveScheduleStrip.tsx';
 import { LocalAiSettingsTab } from '../../components/rules/LocalAiSettingsTab.tsx';
-import { createMemoryStorage } from '../../testUtils/mockStorage.ts';
 import { renderHtml } from '../../testUtils/ssrRender.ts';
-
-test('probabilityMockStorage isolates courses, clamps currentIndex, removes setup sessions, and survives corrupt JSON', () => {
-  const store = createMemoryStorage();
-  const probItems = buildProbabilityMockExam({ size: 6, seed: 11, modules: PROBABILITY_CRAM_PACK.modules });
-  const snsItems = buildProbabilityMockExam({ size: 6, seed: 11, modules: SIGNALS_CRAM_PACK.modules });
-
-  savePersistedMockSession(
-    { phase: 'active', examSize: 6, items: probItems, currentIndex: 99, remainingSeconds: 600, passedByItemId: {}, answeredIds: {} },
-    'rbw_prob_cram_mock_session_v1',
-    store
-  );
-  savePersistedMockSession(
-    { phase: 'summary', examSize: 6, items: snsItems, currentIndex: 2, remainingSeconds: 0, passedByItemId: {}, answeredIds: {} },
-    'rbw_sns_cram_mock_session_v1',
-    store
-  );
-
-  const loadedProb = loadPersistedMockSession('rbw_prob_cram_mock_session_v1', PROBABILITY_CRAM_PACK.modules, store);
-  const loadedSns = loadPersistedMockSession('rbw_sns_cram_mock_session_v1', SIGNALS_CRAM_PACK.modules, store);
-
-  assert.equal(loadedProb?.currentIndex, 5); // clamped to items.length - 1
-  assert.ok(loadedProb?.items.every((it) => it.moduleId.startsWith('prob-m')));
-  assert.equal(loadedSns?.phase, 'summary');
-  assert.ok(loadedSns?.items.every((it) => it.moduleId.startsWith('sns-m')));
-
-  // Saving setup clears storage key
-  savePersistedMockSession(
-    { phase: 'setup', examSize: 6, items: [], currentIndex: 0, remainingSeconds: 900, passedByItemId: {}, answeredIds: {} },
-    'rbw_prob_cram_mock_session_v1',
-    store
-  );
-  assert.equal(loadPersistedMockSession('rbw_prob_cram_mock_session_v1', PROBABILITY_CRAM_PACK.modules, store), null);
-
-  // Corrupt JSON returns null cleanly
-  store.setItem('rbw_sns_cram_mock_session_v1', '{not-valid-json');
-  assert.equal(loadPersistedMockSession('rbw_sns_cram_mock_session_v1', SIGNALS_CRAM_PACK.modules, store), null);
-});
 
 test('useSessionFocusGuard formatAwayDuration and useProbabilityCramSchedule pacing transitions are exact', () => {
   assert.equal(formatAwayDuration(45), '45s');

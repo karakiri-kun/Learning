@@ -389,11 +389,11 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                       <LazyProbabilityCramStudio
                         key={courseId}
                         pack={getMathCramPack(courseId)}
+                        course={courseSpec}
                         progress={progress}
                         activeItemId={activeItem.kind === 'trap' ? activeItem.trap.id : activeItem.problem.id}
                         isTabActive={isCramTabActive && showBrowse}
                         hideStudioChrome={isCramSessionActive}
-                        externalDraftValue={isMockExamActive ? scratchpadPaste : null}
                         onGuidedLessonActiveChange={setIsGuidedLessonActive}
                         onMockActiveChange={setIsMockExamActive}
                         onBlitzActiveChange={setIsBlitzActive}
@@ -454,7 +454,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                     key={activeModule.id} module={activeModule} activeItem={activeItem} isSolved={isSolved}
                     masteryTier={progress.masteryTierByItemId?.[activeItemId]}
                     confidenceRating={progress.confidenceByItemId?.[activeItemId]}
-                    externalDraftValue={isMockExamActive ? null : scratchpadPaste}
+                    externalDraftValue={scratchpadPaste}
                     hasNextItem={hasNextItem} backLabel={backLabel} progressLabel={progressLabel}
                     onMarkProblemPassed={onMarkProblemPassed} onMarkTrapPassed={onMarkTrapPassed}
                     onSetConfidence={onSetConfidence} onAskCoach={handleAskCoach}
@@ -475,7 +475,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         noHintsMode={isMockExamActive || isBlitzActive}
         aiCoachEnabled={aiCoachEnabled} isFocusSession={isInFocusedSession}
         onChangeDrawer={setCramDrawer}
-        onUseScratchpadResult={showSolve || isMockExamActive ? (text) => setScratchpadPaste({ text, seq: Date.now() }) : undefined}
+        onUseScratchpadResult={showSolve ? (text) => setScratchpadPaste({ text, seq: Date.now() }) : undefined}
         courseContextPrefix={buildMathMentorContext({ courseId, courseSpec, activeModule, activeItem, progress, recentAttempts, isCramMode: isCramTabActive })}
         quickPrompts={guideQuickPrompts} chatPlaceholder={chatPlaceholder} guidePrefillRequest={guidePrefill}
       />
