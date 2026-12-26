@@ -7,11 +7,17 @@ import {
   testLocalLlmConnection,
   type AiProviderMode,
   type LocalAiConfig,
+  type LocalThinkingMode,
 } from '../../utils/ai/localLlmClient';
 
 const MODE_OPTIONS: readonly { id: AiProviderMode; label: string; desc: string }[] = [
   { id: 'local', label: 'Local LLM ($0)', desc: 'Use your local Ollama or LM Studio model; falls back cleanly to offline reference if stopped.' },
   { id: 'offline', label: 'Offline Reference ($0)', desc: 'Instant 0ms course formulas, traps, and heuristics with zero network calls.' },
+];
+
+const THINKING_MODE_OPTIONS: readonly { id: LocalThinkingMode; label: string; desc: string }[] = [
+  { id: 'auto', label: 'Auto (Thinking)', desc: '2048 token budget · deeper STEM, Rust & German reasoning.' },
+  { id: 'off', label: 'Fast (Low Thinking)', desc: '800 token budget · snappier replies with lower latency.' },
 ];
 
 export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
@@ -38,17 +44,18 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
 
   const origin =
     typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'http://localhost:5173';
-  const ollamaCorsCmd = `$env:OLLAMA_ORIGINS="${origin},http://localhost:5173"; ollama serve`;
+  const pullTarget = config.model.trim() || 'gemma4:e4b';
+  const ollamaCorsCmd = `ollama pull ${pullTarget}; $env:OLLAMA_ORIGINS="${origin},http://localhost:5173"; ollama serve`;
 
   return (
     <div data-testid="local-ai-settings-tab" className="space-y-4 text-xs">
       <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/30 p-3.5 space-y-1">
         <div className="font-semibold text-emerald-200 inline-flex items-center gap-1.5">
           <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Run AI Guide at $0/token with Ollama or LM Studio</span>
+          <span>Run AI Guide at $0/token with Google Gemma 4 (Ollama / LM Studio)</span>
         </div>
         <p className="text-ink-secondary leading-relaxed">
-          Connect any OpenAI-compatible local server directly from this browser. Recommended: <code className="text-emerald-200">phi4</code> or <code className="text-emerald-200">deepseek-r1:14b</code> (16 GB RAM), or <code className="text-emerald-200">qwen2.5-math:7b</code> / <code className="text-emerald-200">qwen2.5-coder:7b</code> (8 GB RAM).
+          Connect any OpenAI-compatible local server directly from this browser. Recommended 100% open-weight (Apache 2.0) local models: <code className="text-emerald-200">gemma4:e4b</code> (8 GB RAM, default — STEM, Rust &amp; German) or <code className="text-emerald-200">gemma4:e2b</code> (4 GB RAM — ultra-fast edge &amp; laptops).
         </p>
       </div>
 
@@ -118,19 +125,21 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
             data-testid="local-ai-model-input"
             value={config.model}
             onChange={(e) => updateAndSave({ model: e.target.value })}
-            placeholder="phi4"
+            placeholder="gemma4:e4b"
             className="w-full px-3 py-2 rounded-md bg-surface-canvas border border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-emerald-400"
           />
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-            {RECOMMENDED_LOCAL_MODELS.slice(0, 4).map((m) => (
+            {RECOMMENDED_LOCAL_MODELS.map((m) => (
               <button
                 key={m.id}
                 type="button"
+                title={m.label}
+                data-testid={`local-ai-preset-${m.id}`}
                 onClick={() => updateAndSave({ model: m.id })}
-                className={`px-1.5 py-0.5 rounded font-mono text-[11px] transition-colors ${
+                className={`px-2 py-0.5 rounded font-mono text-[11px] transition-colors ${
                   config.model === m.id
-                    ? 'bg-emerald-500/20 text-emerald-200'
-                    : 'bg-white/[0.05] text-ink-muted hover:text-white'
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                    : 'bg-white/[0.05] text-ink-muted hover:text-white border border-transparent'
                 }`}
               >
                 {m.id}
@@ -138,6 +147,34 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
             ))}
           </div>
         </label>
+      </div>
+
+      {/* Reasoning Mode */}
+      <div className="space-y-1.5">
+        <div className="font-mono uppercase tracking-wider text-[11px] text-ink-muted">
+          Reasoning Mode
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {THINKING_MODE_OPTIONS.map((opt) => {
+            const active = config.thinkingMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={`local-ai-thinking-${opt.id}`}
+                onClick={() => updateAndSave({ thinkingMode: opt.id })}
+                className={`text-left px-3 py-2 rounded-lg border transition-colors space-y-0.5 ${
+                  active
+                    ? 'bg-white/[0.1] border-emerald-400/60 text-white'
+                    : 'bg-white/[0.03] border-subtle text-ink-secondary hover:border-white/25'
+                }`}
+              >
+                <div className="font-semibold">{opt.label}</div>
+                <div className="text-[11px] text-ink-muted leading-snug">{opt.desc}</div>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Test Connection */}

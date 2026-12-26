@@ -210,7 +210,13 @@ export function useQuirkCoach({
                 content: `Lesson ${lesson.id} (${lesson.title}): ${cleanQuestion}${codeForRequest ? `\n\nActive code:\n\`\`\`rust\n${codeForRequest.slice(0, 1500)}\n\`\`\`` : ''}`,
               },
             ],
-            onToken: (visible) => streamFlusher.flushNow(visible),
+            onThinking: () => {
+              setQuirkStatusText(`Thinking with local ${aiCfg.model}...`);
+            },
+            onToken: (visible) => {
+              setQuirkStatusText(`Answering with local ${aiCfg.model} ($0)...`);
+              streamFlusher.flushNow(visible);
+            },
           });
           if (localRes.ok) {
             const localResponse: TutorResponse = {

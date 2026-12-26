@@ -206,7 +206,13 @@ export function useTutorStreamSession(params: {
                   content: `Lesson ${lesson.id} (${lesson.title})\n\nCode:\n\`\`\`rust\n${codeForRequest.slice(0, 2500)}\n\`\`\`\n\nCompiler stderr:\n${stderrForRequest.slice(0, 1500)}`,
                 },
               ],
-              onToken: (visible) => streamFlusher.flushNow(visible),
+              onThinking: () => {
+                setTutorStatusText(`Thinking with local ${aiCfg.model}...`);
+              },
+              onToken: (visible) => {
+                setTutorStatusText(`Explaining error with local ${aiCfg.model} ($0)...`);
+                streamFlusher.flushNow(visible);
+              },
             });
             if (localRes.ok) {
               const localExplanation: TutorResponse = {

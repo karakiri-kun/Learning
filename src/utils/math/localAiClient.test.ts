@@ -1,18 +1,83 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_LOCAL_AI_CONFIG,
+  LOCAL_LLM_JSON_TIMEOUT_MS,
   loadLocalAiConfig,
+  RECOMMENDED_LOCAL_MODELS,
   requestLocalLlmJson,
   saveLocalAiConfig,
   streamLocalLlmChat,
   stripThinkingTags,
   testLocalLlmConnection,
 } from '../ai/localLlmClient.ts';
+import { readOpenAiSseStream, type OpenAiSseDelta } from '../../../shared/openAiStream.ts';
 import { withMockLocalStorage } from '../../testUtils/mockStorage.ts';
 
-test('localLlmClient parses SSE streams, strips <think> tags, tests connection, and parses structured JSON', async () => {
+function makeSseStream(chunks: readonly string[]): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream({
+    start(controller) {
+      for (const c of chunks) controller.enqueue(encoder.encode(c));
+      controller.close();
+    },
+  });
+}
+
+test('stripThinkingTags strips DeepSeek/Qwen <think> and Gemma 4 <|channel>thought blocks (complete & unclosed)', () => {
   assert.equal(stripThinkingTags('<think>step 1</think>Answer is 0.25'), 'Answer is 0.25');
   assert.equal(stripThinkingTags('Start <think>partial...'), 'Start ');
+  assert.equal(
+    stripThinkingTags('<|channel>thought\nLet us derive Bayes rule.\n<channel|>\nAnswer is 0.25'),
+    'Answer is 0.25'
+  );
+  assert.equal(stripThinkingTags('<|channel>thought\nstill reasoning...'), '');
+  assert.equal(stripThinkingTags('Intro <|channel>thought\npartial'), 'Intro ');
+});
+
+test('readOpenAiSseStream surfaces isThinking for reasoning, reasoning_content, and Gemma 4 channel tags', async () => {
+  const reasoningEvents: OpenAiSseDelta[] = [];
+  const res1 = await readOpenAiSseStream(
+    makeSseStream([
+      'data: {"choices":[{"delta":{"reasoning":"Step 1: check borrow"}}]}\n\n',
+      'data: {"choices":[{"delta":{"reasoning_content":"Step 2: verify lifetime"}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"Use &str "}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"instead."}}]}\n\ndata: [DONE]\n\n',
+    ]),
+    (ev) => reasoningEvents.push(ev)
+  );
+  assert.equal(res1, 'Use &str instead.');
+  assert.equal(reasoningEvents.length, 4);
+  assert.equal(reasoningEvents[0].isThinking, true);
+  assert.equal(reasoningEvents[0].visibleAccumulated, '');
+  assert.equal(reasoningEvents[1].isThinking, true);
+  assert.equal(reasoningEvents[2].isThinking, false);
+  assert.equal(reasoningEvents[2].visibleAccumulated, 'Use &str ');
+  assert.equal(reasoningEvents[3].isThinking, false);
+
+  const channelEvents: OpenAiSseDelta[] = [];
+  const res2 = await readOpenAiSseStream(
+    makeSseStream([
+      'data: {"choices":[{"delta":{"content":"<|channel>thought\\ncomputing"}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"...<channel|>\\nDone."}}]}\n\ndata: [DONE]\n\n',
+    ]),
+    (ev) => channelEvents.push(ev)
+  );
+  assert.equal(res2, 'Done.');
+  assert.equal(channelEvents[0].isThinking, true);
+  assert.equal(channelEvents[0].visibleAccumulated, '');
+  assert.equal(channelEvents[1].isThinking, false);
+  assert.equal(channelEvents[1].visibleAccumulated, 'Done.');
+});
+
+test('localLlmClient uses Gemma 4 E4B/E2B defaults, persists thinkingMode, sends token budgets, and parses JSON', async () => {
+  assert.equal(DEFAULT_LOCAL_AI_CONFIG.model, 'gemma4:e4b');
+  assert.equal(DEFAULT_LOCAL_AI_CONFIG.thinkingMode, 'auto');
+  assert.deepEqual(
+    RECOMMENDED_LOCAL_MODELS.map((m) => m.id),
+    ['gemma4:e4b', 'gemma4:e2b']
+  );
+  assert.equal(LOCAL_LLM_JSON_TIMEOUT_MS, 15_000);
 
   const origFetch = globalThis.fetch;
   try {
@@ -20,68 +85,107 @@ test('localLlmClient parses SSE streams, strips <think> tags, tests connection, 
       const saved = saveLocalAiConfig({
         mode: 'local',
         baseUrl: 'http://localhost:11434/v1///',
-        model: 'phi4',
+        model: 'gemma4:e4b',
+        thinkingMode: 'auto',
       });
       assert.equal(saved.baseUrl, 'http://localhost:11434/v1');
+      assert.equal(saved.thinkingMode, 'auto');
       assert.deepEqual(loadLocalAiConfig(), saved);
-  
-      // Legacy 'auto' and 'server' modes migrate cleanly to 'local'
-      memStorage.setItem('rbw.aiProviderConfig.v1', JSON.stringify({ mode: 'auto', baseUrl: 'http://localhost:11434/v1', model: 'phi4' }));
+
+      const savedOff = saveLocalAiConfig({ ...saved, model: 'gemma4:e2b', thinkingMode: 'off' });
+      assert.equal(savedOff.thinkingMode, 'off');
+      assert.equal(loadLocalAiConfig().thinkingMode, 'off');
+
+      // Legacy configs lacking thinkingMode or using 'auto'/'server' migrate cleanly
+      memStorage.setItem(
+        'rbw.aiProviderConfig.v1',
+        JSON.stringify({ mode: 'auto', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
+      );
       assert.equal(loadLocalAiConfig().mode, 'local');
-      memStorage.setItem('rbw.aiProviderConfig.v1', JSON.stringify({ mode: 'server', baseUrl: 'http://localhost:11434/v1', model: 'phi4' }));
+      assert.equal(loadLocalAiConfig().thinkingMode, 'auto');
+      memStorage.setItem(
+        'rbw.aiProviderConfig.v1',
+        JSON.stringify({ mode: 'server', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
+      );
       assert.equal(loadLocalAiConfig().mode, 'local');
-      memStorage.setItem('rbw.aiProviderConfig.v1', JSON.stringify({ mode: 'offline', baseUrl: 'http://localhost:11434/v1', model: 'phi4' }));
+      memStorage.setItem(
+        'rbw.aiProviderConfig.v1',
+        JSON.stringify({ mode: 'offline', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
+      );
       assert.equal(loadLocalAiConfig().mode, 'offline');
       saveLocalAiConfig(saved);
-  
+
       // 1. Test /models connection probe
       globalThis.fetch = (async () =>
-        new Response(JSON.stringify({ data: [{ id: 'phi4' }, { id: 'qwen2.5-math:7b' }] }), {
+        new Response(JSON.stringify({ data: [{ id: 'gemma4:e4b' }, { id: 'gemma4:e2b' }] }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         })) as typeof fetch;
       const probe = await testLocalLlmConnection('http://localhost:11434/v1');
       assert.equal(probe.ok, true);
-      assert.deepEqual(probe.models, ['phi4', 'qwen2.5-math:7b']);
-  
-      // 2. Test SSE streaming with split chunks + <think> tags
-      const encoder = new TextEncoder();
-      const sseChunks = [
-        'data: {"choices":[{"delta":{"content":"<think>hidden</think>"}}]}\n\n',
-        'data: {"choices":[{"delta":{"content":"Use Bayes "}}]}\n\n',
-        'data: {"choices":[{"delta":{"content":"theorem."}}]}\n\ndata: [DONE]\n\n',
-      ];
-      globalThis.fetch = (async () =>
-        new Response(
-          new ReadableStream({
-            start(controller) {
-              for (const c of sseChunks) controller.enqueue(encoder.encode(c));
-              controller.close();
-            },
-          }),
+      assert.deepEqual(probe.models, ['gemma4:e4b', 'gemma4:e2b']);
+
+      // 2. Test SSE streaming with reasoning + thinkingMode: 'auto' payload verification
+      const capturedStreamBodies: Array<Record<string, unknown>> = [];
+      globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+        capturedStreamBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+        return new Response(
+          makeSseStream([
+            'data: {"choices":[{"delta":{"reasoning":"thinking..."}}]}\n\n',
+            'data: {"choices":[{"delta":{"content":"<|channel>thought\\nhidden<channel|>"}}]}\n\n',
+            'data: {"choices":[{"delta":{"content":"Use Bayes "}}]}\n\n',
+            'data: {"choices":[{"delta":{"content":"theorem."}}]}\n\ndata: [DONE]\n\n',
+          ]),
           { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
-        )) as typeof fetch;
-  
+        );
+      }) as typeof fetch;
+
       const partials: string[] = [];
+      let thinkingSignals = 0;
       const streamed = await streamLocalLlmChat({
         config: saved,
         messages: [{ role: 'user', content: 'Hi' }],
+        onThinking: () => {
+          thinkingSignals += 1;
+        },
         onToken: (t) => partials.push(t),
       });
       assert.equal(streamed.ok, true);
       if (streamed.ok) {
         assert.equal(streamed.text, 'Use Bayes theorem.');
       }
+      assert.ok(thinkingSignals >= 1);
       assert.ok(partials.some((p) => p.includes('Use Bayes')));
-  
-      // 3. Test structured JSON extraction
-      globalThis.fetch = (async () =>
-        new Response(
+      assert.equal(capturedStreamBodies[0]?.max_tokens, 2048);
+      assert.equal(capturedStreamBodies[0]?.reasoning_effort, 'medium');
+
+      // Verify thinkingMode: 'off' uses 800 max_tokens and reasoning_effort: 'low'
+      await streamLocalLlmChat({
+        config: savedOff,
+        messages: [{ role: 'user', content: 'Quick answer' }],
+        onToken: () => {},
+      });
+      assert.equal(capturedStreamBodies[1]?.max_tokens, 800);
+      assert.equal(capturedStreamBodies[1]?.reasoning_effort, 'low');
+
+      // 3. Test structured JSON extraction + payload verification
+      const capturedJsonBodies: Array<Record<string, unknown>> = [];
+      globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+        capturedJsonBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+        return new Response(
           JSON.stringify({
-            choices: [{ message: { content: '<think>grading</think>{"verdict":"proven","critique":"Exact rule."}' } }],
+            choices: [
+              {
+                message: {
+                  content:
+                    '<|channel>thought\ngrading\n<channel|>{"verdict":"proven","critique":"Exact rule."}',
+                },
+              },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
-        )) as typeof fetch;
+        );
+      }) as typeof fetch;
       const jsonRes = await requestLocalLlmJson<{ verdict: string; critique: string }>({
         config: saved,
         messages: [{ role: 'user', content: 'Grade me' }],
@@ -91,6 +195,8 @@ test('localLlmClient parses SSE streams, strips <think> tags, tests connection, 
         assert.equal(jsonRes.data.verdict, 'proven');
         assert.equal(jsonRes.data.critique, 'Exact rule.');
       }
+      assert.equal(capturedJsonBodies[0]?.max_tokens, 1024);
+      assert.equal(capturedJsonBodies[0]?.reasoning_effort, 'low');
     });
   } finally {
     globalThis.fetch = origFetch;
@@ -152,7 +258,7 @@ test('buildMathMentorContext packs active problem/errors/calibration cleanly, co
     })) as typeof fetch;
   try {
     const res = await requestLocalLlmJson({
-      config: { mode: 'local', baseUrl: 'http://127.0.0.1:11434/v1', model: 'test' },
+      config: { mode: 'local', baseUrl: 'http://127.0.0.1:11434/v1', model: 'test', thinkingMode: 'auto' },
       messages: [{ role: 'user', content: 'hi' }],
       timeoutMs: 30,
     });
