@@ -266,6 +266,8 @@ export const MathProblemLab = memo(function MathProblemLab({
                   problem={lab.effectiveProblem}
                   answerText={lab.answerText}
                   selectedChoiceId={lab.selectedChoiceId}
+                  bktMasteryP={lab.bktMasteryP}
+                  priorAttempts={lab.priorAttempts}
                   onChangeAnswerText={(val) => {
                     lab.setAnswerText(val);
                     lab.setVerification(null);

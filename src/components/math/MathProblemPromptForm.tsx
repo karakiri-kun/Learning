@@ -31,6 +31,9 @@ interface MathProblemPromptFormProps {
   answerText: string;
   selectedChoiceId: string | null;
   isVerified?: boolean;
+  bktMasteryP?: number | null;
+  priorAttempts?: number;
+  noHintsMode?: boolean;
   onChangeAnswerText: (value: string) => void;
   onSelectChoice: (choiceId: string) => void;
   onSubmit: () => void;
@@ -41,6 +44,9 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
   answerText,
   selectedChoiceId,
   isVerified = false,
+  bktMasteryP = null,
+  priorAttempts = 0,
+  noHintsMode = false,
   onChangeAnswerText,
   onSelectChoice,
   onSubmit,
@@ -67,7 +73,13 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
       <MathProblemGivenData problem={problem} />
 
       {problem.checkpoints && problem.checkpoints.length > 0 && (
-        <MathCheckpointsPanel key={problem.id} problem={problem} />
+        <MathCheckpointsPanel
+          key={problem.id}
+          problem={problem}
+          bktMasteryP={bktMasteryP}
+          priorAttempts={priorAttempts}
+          noHintsMode={noHintsMode}
+        />
       )}
 
       <form

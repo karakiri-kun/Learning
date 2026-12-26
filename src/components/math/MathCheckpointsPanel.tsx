@@ -1,26 +1,62 @@
-import { memo, useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, ListChecks, RotateCcw } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Check, ChevronDown, ChevronRight, ListChecks, RotateCcw } from 'lucide-react';
 import type { MathDerivationCheckpoint, MathProblem } from '../../types/course';
 import {
   verifyDerivationCheckpoint,
   type CheckpointVerificationResult,
 } from '../../utils/math/checkpointVerifier';
+import {
+  computeRevealedStepCount,
+  describeFadeScaffoldState,
+  FADE_LEVEL_OPTIONS,
+  formatWorkedCheckpointValue,
+  recommendFadeLevel,
+  type FadeLevel,
+} from '../../utils/math/fadedWorkedExample';
 import { MathInlineText } from './MathInlineText';
 
 interface MathCheckpointsPanelProps {
   problem: MathProblem;
+  bktMasteryP?: number | null;
+  priorAttempts?: number;
+  noHintsMode?: boolean;
+  defaultOpen?: boolean;
 }
 
 export const MathCheckpointsPanel = memo(function MathCheckpointsPanel({
   problem,
+  bktMasteryP = null,
+  priorAttempts = 0,
+  noHintsMode = false,
+  defaultOpen = false,
 }: MathCheckpointsPanelProps) {
   const checkpoints = problem.checkpoints;
-  const [isOpen, setIsOpen] = useState(false);
+  const totalSteps = checkpoints?.length ?? 0;
+
+  const recommendedLevel = useMemo(
+    () =>
+      recommendFadeLevel({
+        totalSteps,
+        bktMasteryP,
+        priorAttempts,
+        noHintsMode,
+      }),
+    [totalSteps, bktMasteryP, priorAttempts, noHintsMode]
+  );
+
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+  const [selectedFadeLevel, setSelectedFadeLevel] = useState<FadeLevel>(recommendedLevel);
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, CheckpointVerificationResult>>({});
 
+  const recommendedLevelRef = useRef(recommendedLevel);
+  recommendedLevelRef.current = recommendedLevel;
+  const defaultOpenRef = useRef(defaultOpen);
+  defaultOpenRef.current = defaultOpen;
+
   useEffect(() => {
-    setIsOpen(false);
+    setIsOpen(defaultOpenRef.current);
+    setSelectedFadeLevel(recommendedLevelRef.current);
     setInputs({});
     setResults({});
   }, [problem.id]);
@@ -29,8 +65,16 @@ export const MathCheckpointsPanel = memo(function MathCheckpointsPanel({
     return null;
   }
 
+  const effectiveFadeLevel: FadeLevel = noHintsMode ? 'unassisted' : selectedFadeLevel;
+  const revealedStepCount = computeRevealedStepCount(checkpoints.length, effectiveFadeLevel);
+  const activeLearnerSteps = checkpoints.length - revealedStepCount;
+
   const passedCount = checkpoints.reduce(
     (count, cp) => (results[cp.id]?.passed ? count + 1 : count),
+    0
+  );
+  const passedActiveCount = checkpoints.reduce(
+    (count, cp, idx) => (idx >= revealedStepCount && results[cp.id]?.passed ? count + 1 : count),
     0
   );
 
@@ -74,7 +118,9 @@ export const MathCheckpointsPanel = memo(function MathCheckpointsPanel({
           </span>
           {passedCount > 0 && (
             <span className="text-[11px] font-mono text-tone-ok shrink-0">
-              {passedCount}/{checkpoints.length} verified
+              {revealedStepCount > 0
+                ? `${passedActiveCount}/${activeLearnerSteps} faded verified`
+                : `${passedCount}/${checkpoints.length} verified`}
             </span>
           )}
         </span>
@@ -86,10 +132,55 @@ export const MathCheckpointsPanel = memo(function MathCheckpointsPanel({
       </button>
 
       {isOpen && (
-        <div className="px-3.5 pb-3.5 pt-1 border-t border-subtle space-y-3">
+        <div className="px-3.5 pb-3.5 pt-2 border-t border-subtle space-y-3">
+          {checkpoints.length > 1 && !noHintsMode && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-subtle bg-surface-elevated px-2.5 py-2">
+              <div className="min-w-0">
+                <span className="text-[11px] font-semibold text-ink-primary block">
+                  Scaffold Mode
+                </span>
+                <span
+                  data-testid="fade-scaffold-summary"
+                  className="text-[11px] text-ink-muted"
+                >
+                  {describeFadeScaffoldState(checkpoints.length, effectiveFadeLevel)}
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-label="Scaffold Mode"
+                data-testid="fade-mode-selector"
+                className="inline-flex items-center rounded-md border border-subtle bg-surface-panel p-0.5 gap-0.5 shrink-0"
+              >
+                {FADE_LEVEL_OPTIONS.map((option) => {
+                  const isActive = effectiveFadeLevel === option.level;
+                  return (
+                    <button
+                      key={option.level}
+                      type="button"
+                      data-testid={`fade-mode-${option.level}`}
+                      aria-pressed={isActive}
+                      title={option.summary}
+                      onClick={() => setSelectedFadeLevel(option.level)}
+                      className={`px-2 py-1 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
+                        isActive
+                          ? 'bg-surface-interactive text-ink-primary border border-strong'
+                          : 'text-ink-muted hover:text-ink-primary border border-transparent'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] text-ink-muted">
-              Check each intermediate value before submitting your final answer. Fractions and expressions (e.g. 3/4, sqrt(2)) are supported.
+              {revealedStepCount > 0
+                ? 'Study the worked reasoning chain, then verify the remaining faded checkpoint(s). Fractions and expressions (e.g. 3/4, sqrt(2)) are supported.'
+                : 'Check each intermediate value before submitting your final answer. Fractions and expressions (e.g. 3/4, sqrt(2)) are supported.'}
             </p>
             {(Object.keys(inputs).length > 0 || Object.keys(results).length > 0) && (
               <button
@@ -105,9 +196,50 @@ export const MathCheckpointsPanel = memo(function MathCheckpointsPanel({
 
           <ol className="space-y-2.5">
             {checkpoints.map((cp, idx) => {
+              const isWorkedStep = idx < revealedStepCount;
               const value = inputs[cp.id] ?? '';
               const result = results[cp.id];
               const isPassed = result?.passed === true;
+
+              if (isWorkedStep) {
+                return (
+                  <li
+                    key={cp.id}
+                    data-testid={`checkpoint-worked-step-${idx + 1}`}
+                    className="rounded-md border border-subtle bg-surface-elevated/70 p-2.5 space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-medium text-ink-primary leading-snug">
+                        <span className="font-mono text-ink-muted mr-1.5">
+                          Step {idx + 1}:
+                        </span>
+                        <MathInlineText text={cp.label} />
+                        {cp.unit && (
+                          <span className="ml-1.5 text-[11px] font-mono text-ink-muted">
+                            ({cp.unit})
+                          </span>
+                        )}
+                      </p>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-subtle bg-surface-panel text-[11px] font-medium text-sky-300 shrink-0">
+                        <BookOpen className="w-3 h-3" aria-hidden="true" />
+                        Worked Step (Given)
+                      </span>
+                    </div>
+
+                    <div className="rounded border border-subtle bg-surface-panel px-2.5 py-1.5 space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-ink-muted">Worked result</span>
+                        <span className="font-mono font-semibold text-ink-primary">
+                          {formatWorkedCheckpointValue(cp)}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-ink-secondary leading-relaxed">
+                        <MathInlineText text={cp.hint} />
+                      </p>
+                    </div>
+                  </li>
+                );
+              }
 
               return (
                 <li

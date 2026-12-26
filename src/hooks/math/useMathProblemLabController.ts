@@ -177,6 +177,9 @@ export function useMathProblemLabController({
   const effectiveTrap =
     activeItem.kind === 'trap' ? procTrap?.trap ?? activeItem.trap : null;
   const activeFamily = procBuilt?.family ?? defaultFamily;
+  const activeConceptBkt = activeFamily ? bktStore.byConceptId[activeFamily.conceptId] : undefined;
+  const bktMasteryP = activeConceptBkt ? activeConceptBkt.pMastery : null;
+  const priorAttempts = activeConceptBkt ? activeConceptBkt.attempts : 0;
 
   const struggle = useMathStruggleDetector(
     `${itemKey}:${useOriginalAnchor ? 0 : variationCount}`,
@@ -395,6 +398,8 @@ export function useMathProblemLabController({
     effectiveProblem,
     effectiveTrap,
     activeFamily,
+    bktMasteryP,
+    priorAttempts,
     struggle,
     allStepsRevealed,
     nextHintLabel,
