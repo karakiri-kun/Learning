@@ -15,41 +15,14 @@ import {
   type ShadowingWordStatus,
 } from '../../utils/german/shadowingEvaluator';
 import {
+  getSpeechRecognitionCtor,
+  type SpeechRecognitionLike,
+} from '../../hooks/useVoiceDictation';
+import {
   isGermanSpeechSupported,
   speakGermanText,
   stopGermanSpeech,
 } from '../../utils/germanSpeech';
-
-interface BrowserSpeechRecognitionEvent {
-  readonly results: {
-    readonly length: number;
-    [index: number]: {
-      readonly 0: { readonly transcript: string };
-    };
-  };
-}
-
-interface BrowserSpeechRecognition {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
-  onerror: ((event: { readonly error?: string }) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-}
-
-type SpeechRecognitionCtor = new () => BrowserSpeechRecognition;
-
-function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
-  if (typeof window === 'undefined') return null;
-  const win = window as unknown as {
-    SpeechRecognition?: SpeechRecognitionCtor;
-    webkitSpeechRecognition?: SpeechRecognitionCtor;
-  };
-  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
-}
 
 const WORD_STATUS_STYLE: Readonly<Record<ShadowingWordStatus, string>> = {
   matched: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
@@ -84,7 +57,7 @@ export const GermanShadowingPanel = memo(function GermanShadowingPanel({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {

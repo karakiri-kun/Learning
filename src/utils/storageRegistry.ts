@@ -28,6 +28,7 @@ const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   // Non-essential caches (safe to evict without losing learner progress)
   { key: 'rbw.execCache.v2', backend: 'sessionStorage', category: 'cache', owner: 'useRustRunner' },
   { key: 'rbw.prefetchQueue.v3', backend: 'sessionStorage', category: 'cache', owner: 'useDrillPrefetchAndQuiz' },
+  { key: 'rbw.staleChunkReloadAt', backend: 'sessionStorage', category: 'cache', owner: 'chunkLoadRecovery' },
   { key: 'mastery-workbench:governance-runtime-cache:v1', backend: 'localStorage', category: 'cache', owner: 'useGovernanceRuntime' },
 
   // Governance & diagnostics
@@ -55,10 +56,12 @@ const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: PROBLEM_DRAFTS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
   { key: LESSON_PROGRESS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
   { key: LAST_ACTIVE_SESSION_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  { key: 'rbw.germanCustomPassages.v1', backend: 'localStorage', category: 'progress', owner: 'customPassageStore' },
 
   // Preferences & UI state
   { key: 'rbw_cloud_sync_enabled_v1', backend: 'localStorage', category: 'preference', owner: 'useCloudSync' },
-  { key: 'rbw.localLlmConfig.v1', backend: 'localStorage', category: 'preference', owner: 'localLlmClient' },
+  { key: 'rbw.aiProviderConfig.v1', backend: 'localStorage', category: 'preference', owner: 'localLlmClient' },
+  { key: 'rbw.fsrsCalibration.v1', backend: 'localStorage', category: 'preference', owner: 'fsrsCalibration' },
   { key: 'rbw_audio_muted_v1', backend: 'localStorage', category: 'preference', owner: 'audioChime' },
   { key: FOCUS_AUDIO_PRESETS_KEY, backend: 'localStorage', category: 'preference', owner: 'focusAudioYoutube' },
 ] as const;
