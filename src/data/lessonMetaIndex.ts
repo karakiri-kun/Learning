@@ -128,7 +128,6 @@ export const TRACK_SHORT_TITLES: Readonly<Record<CurriculumTrackId, string>> = {
   'ieee-754': 'Track III: IEEE 754',
 };
 
-export function getLessonMetaById(id: number): LessonMeta | undefined { return LESSON_META_BY_ID.get(id); }
 export function getLessonMetaTrack(lesson: Pick<LessonMeta, 'track'> | Pick<LessonSpec, 'track'>): CurriculumTrackId { return lesson.track ?? 'rust-core'; }
 export function getAdjacentLessonMeta(lessonId: number, list: readonly LessonMeta[] = LESSON_META_INDEX) {
   const index = list.findIndex((l) => l.id === lessonId);

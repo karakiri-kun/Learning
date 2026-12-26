@@ -19,10 +19,6 @@ import type {
   PredictQuestion,
 } from '../../types/workbench.ts';
 
-export const IEEE_STANDALONE_LESSONS: readonly LessonSpec[] = (
-  getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS
-).filter((l) => IEEE_STANDALONE_LESSON_IDS.includes(l.id));
-
 /**
  * Returns the ordered lesson array belonging to a code-lab course.
  * - `'ieee754'`: Standalone 4-lesson IEEE Std 754-2019 course starting at Lesson 11 (IEEE Lesson 1)

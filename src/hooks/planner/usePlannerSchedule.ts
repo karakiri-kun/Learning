@@ -6,13 +6,7 @@ import { getCachedFullLessons } from '../../data/curriculumLoader';
 import { PLACEHOLDER_LESSON_SPECS } from '../../data/lessonMetaIndex';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
 import { createPlannerNotification } from '../../utils/notificationEngine';
-import {
-  buildCourseStudyUnits,
-  getUnverifiedBlockNotice,
-  isSelfCheckableStudyBlock,
-  loadCramStagesForCourse,
-  normalizeBlockCourseId,
-} from '../../utils/planner/coursePlannerAdapter';
+import { buildCourseStudyUnits, getUnverifiedBlockNotice, isSelfCheckableStudyBlock, loadCramStagesForCourse, normalizeBlockCourseId } from '../../utils/planner/coursePlannerAdapter';
 import {
   buildMaxVelocityNotificationPrefs,
   buildMaxVelocityStudyPlanConfig,
@@ -26,7 +20,8 @@ import {
   toLocalDateKey,
 } from '../../utils/studyPlannerEngine';
 import type { CurriculumGateSnapshot, MasteryStats, NotificationPreferences, PlannerNotification, PlannerState, StudyPlanConfig } from '../../types/workbench';
-import { MAX_NOTIFICATIONS, triggerTextFileDownload } from './plannerStorage';
+import { triggerTextFileDownload } from '../../utils/downloadTextFile';
+import { MAX_NOTIFICATIONS } from './plannerStorage';
 import type { PushNotificationParams } from './usePlannerNotifications';
 
 interface UsePlannerScheduleParams {
@@ -230,18 +225,18 @@ export function usePlannerSchedule({
       const m = computePlannerMetrics({ blocks: cur.blocks, sessionLogs: cur.sessionLogs, todayKey: today });
       if (kind === 'ics') {
         const ics = exportStudyPlanToIcs(cur.blocks);
-        triggerTextFileDownload(ics, `study-plan-${today}.ics`, 'text/calendar;charset=utf-8');
+        triggerTextFileDownload(`study-plan-${today}.ics`, ics, 'text/calendar;charset=utf-8');
         pushNotification({ category: 'schedule', severity: 'success', title: 'Calendar file exported (.ics)', message: 'Import into Apple Calendar, Thunderbird, Nextcloud, Outlook, or Google Calendar for 10-minute reminders.' });
         return ics;
       }
       if (kind === 'md') {
         const md = exportStudyPlanToMarkdown(cur.blocks, cur.config, m);
-        triggerTextFileDownload(md, `study-checklist-${today}.md`, 'text/markdown;charset=utf-8');
+        triggerTextFileDownload(`study-checklist-${today}.md`, md, 'text/markdown;charset=utf-8');
         pushNotification({ category: 'schedule', severity: 'success', title: 'Markdown checklist exported (.md)', message: 'Ready for Obsidian, Logseq, Notion, or any Markdown notes app.' });
         return md;
       }
       const json = exportStudyPlanToJson(cur.blocks, cur.config, m);
-      triggerTextFileDownload(json, `study-plan-${today}.json`, 'application/json;charset=utf-8');
+      triggerTextFileDownload(`study-plan-${today}.json`, json, 'application/json;charset=utf-8');
       pushNotification({ category: 'schedule', severity: 'success', title: 'Open JSON schedule exported (.json)', message: 'Structured schedule snapshot saved for scripts or calendar automation.' });
       return json;
     },

@@ -106,10 +106,6 @@ export function getTrackBadgeLabel(track: CurriculumTrackId): string {
   return TRACK_META[track]?.badgeLabel ?? 'Track I · Core Types';
 }
 
-export function getDefaultLesson(lessons: readonly LessonSpec[] = DEFAULT_LESSONS): LessonSpec {
-  return lessons[0];
-}
-
 export function isValidLessonId(
   id: unknown,
   lessons?: readonly LessonSpec[]

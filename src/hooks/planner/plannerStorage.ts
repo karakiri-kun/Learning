@@ -93,15 +93,3 @@ export function savePlannerState(state: PlannerState): void {
     // Ignore storage quota restrictions
   }
 }
-
-export function triggerTextFileDownload(content: string, filename: string, mime: string): void {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-}

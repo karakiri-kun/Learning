@@ -1,5 +1,6 @@
 import type { CourseId } from '../../types/course.ts';
 import type { CloudProblemAttemptRecord } from '../cloudSyncMerge.ts';
+import { readJsonRecord } from '../sessionContinuity.ts';
 
 export type MistakePatternCategory =
   | 'type-and-borrow'
@@ -173,17 +174,8 @@ export function buildMistakeNotebookSummary(params: {
   return { totalMisses, entries, patternRadar };
 }
 
-function readJsonRecord(storageKey: string): Record<string, unknown> | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const parsed = JSON.parse(window.localStorage.getItem(storageKey) ?? '');
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-  } catch { return null; }
-}
-
 export function loadMistakeNotes(): Record<string, string> {
   const parsed = readJsonRecord(MISTAKE_NOTES_STORAGE_KEY);
-  if (!parsed) return {};
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(parsed)) {
     if (typeof v !== 'string') continue;
@@ -213,5 +205,5 @@ export function saveMistakeNote(key: string, note: string): Record<string, strin
 }
 
 export function loadStoredRustErrorCounts(): Record<number, Record<string, number>> {
-  return (readJsonRecord(RUST_ERROR_COUNTS_STORAGE_KEY) as Record<number, Record<string, number>> | null) ?? {};
+  return readJsonRecord<Record<string, number>>(RUST_ERROR_COUNTS_STORAGE_KEY) as Record<number, Record<string, number>>;
 }

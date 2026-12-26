@@ -3,6 +3,7 @@ import {
   COURSE_CATALOG,
   getMathPlannerModules,
 } from '../data/courseCatalog.ts';
+import { LESSON_META_INDEX } from '../data/lessonMetaIndex.ts';
 import type { CourseId } from '../types/course.ts';
 
 export type CommandPaletteItemKind = 'course' | 'topic' | 'rust-error' | 'action';
@@ -26,23 +27,6 @@ export interface CommandPaletteItem {
   lessonId?: number;
   actionId?: CommandPaletteActionId;
 }
-
-const RUST_LESSON_ROWS: ReadonlyArray<readonly [number, string, string]> = [
-  [1, 'First Steps in Rust, Bindings & Booleans', 'let mut bool immutable binding'],
-  [2, 'Numeric Types & Literals', 'i32 u32 f32 f64 usize integer float literal'],
-  [3, 'Character Type & Literals', 'char unicode scalar utf-8'],
-  [4, 'Tuple Types & Unit Type', 'tuple destructuring unit ()'],
-  [5, 'Fixed-Size Array Types', 'array bounds index slice length'],
-  [6, 'Type Casting & Type Alignment (as)', 'cast as conversion coercion'],
-  [7, 'Comparison Operators', 'compare equality ordering chained'],
-  [8, 'Logical & Boolean Operators', 'and or not short-circuit boolean'],
-  [9, 'Nibble-to-Hex Grouping, Binary Fractions & Scientific Notation', 'hex binary nibble radix fraction'],
-  [10, 'Bit Shifts, Masks & Peeking Inside Floats (<<, >>, &, |, .to_bits())', 'bitwise shift mask to_bits from_bits'],
-  [11, 'Why Floats Run Out of Precision (IEEE 754 Radix & Quantum)', 'ieee 754 precision quantum ulp radix'],
-  [12, 'Inside a 32-Bit Float (Sign, Exponent & Fraction Bits)', 'binary32 sign exponent mantissa bias'],
-  [13, 'Reaching Zero Smoothly (Subnormal Numbers & Signed Zeros)', 'subnormal underflow signed zero'],
-  [14, 'Handling Overflow, Errors & Exact Decimals (Inf, NaN & Decimal64)', 'infinity nan overflow decimal64'],
-];
 
 const RUST_ERROR_ROWS: ReadonlyArray<readonly [string, string, string, string, number]> = [
   ['E0308', 'E0308 · Type Mismatch', 'Rust Lesson 2 · Mismatched types across bindings, literals, or expressions', 'e0308 type mismatch expected found integer float rust compiler error', 2],
@@ -76,15 +60,15 @@ export function buildCommandPaletteItems(): CommandPaletteItem[] {
     courseId: course.id,
   }));
 
-  const rustTopicItems: CommandPaletteItem[] = RUST_LESSON_ROWS.map(([id, title, keywords]) => ({
-    id: `topic-rust-${id}`,
+  const rustTopicItems: CommandPaletteItem[] = LESSON_META_INDEX.map((lesson) => ({
+    id: `topic-rust-${lesson.id}`,
     kind: 'topic',
-    title,
-    subtitle: `Rust Language · Lesson ${id}`,
-    keywords: `rust lesson ${id} rust-101 ${keywords}`.toLowerCase(),
+    title: lesson.title,
+    subtitle: `Rust Language · Lesson ${lesson.id}`,
+    keywords: `rust lesson ${lesson.id} rust-101 ${lesson.slug} ${lesson.shortLabel} ${lesson.sectionRef} ${lesson.primarySkill} ${lesson.tasks.map((t) => t.title).join(' ')}`.toLowerCase(),
     badge: 'RUST-101',
     courseId: 'rust',
-    lessonId: id,
+    lessonId: lesson.id,
   }));
 
   const mathTopicItems: CommandPaletteItem[] = CATALOG_MATH_COURSE_IDS.flatMap((courseId) => {
