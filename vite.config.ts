@@ -5,6 +5,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {createPwaPrecachePlugin} from './scripts/vitePwaPrecachePlugin.ts';
 import {circularChunkImportGuard} from './scripts/viteChunkCycleGuard.ts';
+import {createKatexWoff2OnlyPlugin} from './scripts/viteKatexWoff2Plugin.ts';
 
 export default defineConfig(({command}) => {
   if (command === 'build' && process.env.NODE_ENV !== 'production') {
@@ -32,6 +33,7 @@ export default defineConfig(({command}) => {
           }
         },
       },
+      createKatexWoff2OnlyPlugin(),
       createPwaPrecachePlugin(import.meta.dirname),
       circularChunkImportGuard(),
     ],

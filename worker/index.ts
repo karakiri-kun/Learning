@@ -63,7 +63,7 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
               executionBackend: 'rust-playground',
             },
             200,
-            { 'Cache-Control': 'no-store' }
+            { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600' }
           );
         }
 
