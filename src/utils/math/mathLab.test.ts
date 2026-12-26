@@ -28,7 +28,6 @@ import {
   evaluateCodeCourseGates,
   getCourseDisplayLessonNumber,
   getLessonsForCodeCourse,
-  IEEE_STANDALONE_LESSONS,
 } from '../../hooks/progress/courseLessonScope.ts';
 import { DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
 import { evaluateMathExpression } from './safeMathEvaluator.ts';
@@ -256,7 +255,7 @@ test('Multi-course catalog configures IEEE 754 as a pure math course while prese
     assert.equal(getCourseById(mathCourse.courseId).labMode, 'math');
   }
   assert.equal(getLessonsForCodeCourse('rust').length, 14);
-  assert.equal(IEEE_STANDALONE_LESSONS[0].id, 11);
+  assert.equal(getLessonsForCodeCourse('ieee754')[0].id, 11);
   assert.equal(getCourseDisplayLessonNumber(11, 'ieee754'), 1);
   assert.equal(getCourseDisplayLessonNumber(14, 'ieee754'), 4);
   assert.equal(getCourseDisplayLessonNumber(11, 'rust'), 11);

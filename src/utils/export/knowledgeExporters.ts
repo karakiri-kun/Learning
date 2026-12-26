@@ -174,33 +174,4 @@ export function buildObsidianMarkdownStudyPack(params: {
   return `${lines.join('\n')}\n`;
 }
 
-/**
- * Triggers a client-side file download via Blob + ObjectURL.
- * Safely returns `false` in Node/SSR environments without DOM APIs.
- */
-export function triggerTextFileDownload(
-  filename: string,
-  content: string,
-  mimeType: string
-): boolean {
-  if (
-    typeof window === 'undefined' ||
-    typeof document === 'undefined' ||
-    typeof Blob === 'undefined' ||
-    typeof URL === 'undefined' ||
-    typeof URL.createObjectURL !== 'function'
-  ) {
-    return false;
-  }
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    return true;
-  } finally {
-    if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
-  }
-}
+export { triggerTextFileDownload } from '../downloadTextFile.ts';

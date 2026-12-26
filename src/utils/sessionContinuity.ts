@@ -52,7 +52,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v && typeof v === 'object' && !Array.isArray(v));
 }
 
-function readJsonRecord<T>(storageKey: string): Record<string, T> {
+export function readJsonRecord<T = unknown>(storageKey: string): Record<string, T> {
   const store = getLocalStorage();
   if (!store) return {};
   try {

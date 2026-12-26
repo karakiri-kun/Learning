@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import {
   getAdjacentLessonMeta,
-  getLessonMetaById,
   getLessonMetaTrack,
+  LESSON_META_BY_ID,
   LESSON_META_INDEX,
 } from '../data/lessonMetaIndex.ts';
 import { CURRICULUM_BUNDLES } from '../data/curriculumBundles.ts';
@@ -15,7 +15,6 @@ import {
   reconcileUpgradeReportWithProgress,
 } from '../data/curriculumManifest.ts';
 import {
-  getDefaultLesson,
   LESSON_BY_SLUG,
   TASK_ID_BY_SLUG,
   TASK_SLUG_BY_ID,
@@ -546,7 +545,7 @@ test('Upgraded Lesson 1 Step 3 (shadowing/bool) and What\'s New catalog work as 
 
 test('LESSON_META_INDEX maintains strict 1-to-1 parity with DEFAULT_LESSONS', () => {
   assert.equal(LESSON_META_INDEX.length, DEFAULT_LESSONS.length);
-  assert.equal(getLessonMetaById(getDefaultLesson().id)?.slug, DEFAULT_LESSONS[0].slug);
+  assert.equal(LESSON_META_BY_ID.get(DEFAULT_LESSONS[0].id)?.slug, DEFAULT_LESSONS[0].slug);
   assert.equal(getAdjacentLessonMeta(1).next?.id, 2);
   assert.equal(getLessonMetaTrack(LESSON_META_INDEX[0]), 'rust-core');
   for (let i = 0; i < DEFAULT_LESSONS.length; i++) {
