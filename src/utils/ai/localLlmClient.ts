@@ -4,7 +4,7 @@
  * Enables $0/token interactive Socratic coaching directly from the browser PWA or local dev.
  */
 
-export type AiProviderMode = 'local' | 'offline';
+export type AiProviderMode = 'local' | 'webgpu' | 'offline';
 export type LocalThinkingMode = 'auto' | 'off';
 
 export interface LocalAiConfig {
@@ -43,7 +43,8 @@ export function loadLocalAiConfig(): LocalAiConfig {
     if (!raw) return DEFAULT_LOCAL_AI_CONFIG;
     const parsed = JSON.parse(raw) as Partial<LocalAiConfig>;
     // Gracefully migrate legacy 'auto' or 'server' values to 'local'
-    const mode: AiProviderMode = parsed.mode === 'offline' ? 'offline' : 'local';
+    const mode: AiProviderMode =
+      parsed.mode === 'offline' || parsed.mode === 'webgpu' ? parsed.mode : 'local';
     const baseUrl =
       typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim().length > 0
         ? parsed.baseUrl.trim().replace(/\/+$/, '')
@@ -208,7 +209,10 @@ export async function streamLocalLlmChat(params: {
   connectTimeoutMs?: number;
   onToken: (visibleAccumulatedText: string) => void;
   onThinking?: () => void;
-}): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; text: string }
+  | { ok: false; error: string; fallbackToLocalOrOffline?: boolean }
+> {
   const {
     config,
     messages,
@@ -217,6 +221,16 @@ export async function streamLocalLlmChat(params: {
     onToken,
     onThinking,
   } = params;
+  if (config.mode === 'webgpu') {
+    const { streamWebGpuLlmChat } = await import('./webGpuLlmClient');
+    return streamWebGpuLlmChat({
+      modelId: config.model,
+      messages,
+      signal,
+      onToken,
+      onThinking,
+    });
+  }
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   if (hasImageContentParts(messages) && !isLocalhostBaseUrl(config.baseUrl)) {
     return {
