@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useState } from 'react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useShellState } from '../../context/WorkbenchContext';
 import { isCatalogMathCourseId } from '../../data/courseSummaryCatalog';
@@ -6,28 +6,20 @@ import { useGlobalKeyboardShortcuts } from '../../hooks/useGlobalKeyboardShortcu
 import type { CourseId } from '../../types/course';
 import type { CommandPaletteItem } from '../../utils/commandPaletteIndex';
 import { toggleUiLanguage } from '../../utils/i18n';
-import type { KnowledgeGraphJumpTarget } from './KnowledgeGraphModal';
+import {
+  subscribeUtilityOverlay,
+  type UtilityOverlayId,
+} from '../../utils/ui/utilityOverlayBus';
 
 const CommandPaletteModal = lazy(() =>
   import('./CommandPaletteModal').then((m) => ({
     default: m.CommandPaletteModal,
   }))
 );
-const KnowledgeGraphModal = lazy(() =>
-  import('./KnowledgeGraphModal').then((m) => ({
-    default: m.KnowledgeGraphModal,
+const UtilityOverlaysHost = lazy(() =>
+  import('./UtilityOverlaysHost').then((m) => ({
+    default: m.UtilityOverlaysHost,
   }))
-);
-const KeyboardShortcutsModal = lazy(() =>
-  import('./KeyboardShortcutsModal').then((m) => ({
-    default: m.KeyboardShortcutsModal,
-  }))
-);
-const MethodDiscriminationModal = lazy(() =>
-  import('../mastery/MethodDiscriminationModal')
-);
-const MasteryObservatoryModal = lazy(() =>
-  import('../diagnostics/MasteryObservatoryModal')
 );
 
 export interface ConnectedCommandPaletteProps {
@@ -44,32 +36,42 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
   onToggleAudio,
 }: ConnectedCommandPaletteProps) {
   const {
-    completedLessons,
     handleOpenRulesModal,
     handleToggleMentor,
     onGuardedSelectMathModule,
   } = useShellState();
-  const { openPlannerDrawer, mathProgressByCourse } = useCourseHubState();
+  const { openPlannerDrawer } = useCourseHubState();
   const [isOpen, setIsOpen] = useState(false);
-  const [isGraphOpen, setIsGraphOpen] = useState(false);
-  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
-  const [isMethodDrillOpen, setIsMethodDrillOpen] = useState(false);
-  const [isObservatoryOpen, setIsObservatoryOpen] = useState(false);
+  const [activeOverlay, setActiveOverlay] = useState<UtilityOverlayId | null>(null);
+
+  useEffect(() => {
+    return subscribeUtilityOverlay((id) => {
+      setActiveOverlay(id);
+    });
+  }, []);
 
   const handleTogglePalette = useCallback(() => {
     setIsOpen((prev) => !prev);
   }, []);
 
   const handleToggleShortcuts = useCallback(() => {
-    setIsShortcutsOpen((prev) => !prev);
+    setActiveOverlay((prev) => (prev === 'shortcuts' ? null : 'shortcuts'));
   }, []);
 
   const handleOpenGraph = useCallback(() => {
-    setIsGraphOpen(true);
+    setActiveOverlay('knowledge-graph');
   }, []);
 
   const handleOpenObservatory = useCallback(() => {
-    setIsObservatoryOpen(true);
+    setActiveOverlay('observatory');
+  }, []);
+
+  const handleClosePalette = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
+  const handleCloseOverlay = useCallback(() => {
+    setActiveOverlay(null);
   }, []);
 
   useGlobalKeyboardShortcuts({
@@ -82,14 +84,6 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
     onToggleMentor: handleToggleMentor,
     onOpenRules: handleOpenRulesModal,
   });
-
-  const handleClose = useCallback(() => {
-    setIsOpen(false);
-  }, []);
-
-  const handleCloseShortcuts = useCallback(() => {
-    setIsShortcutsOpen(false);
-  }, []);
 
   const handleSelectItem = useCallback(
     (item: CommandPaletteItem) => {
@@ -122,13 +116,13 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
             onGoHome();
             return;
           case 'open-knowledge-graph':
-            setIsGraphOpen(true);
+            setActiveOverlay('knowledge-graph');
             return;
           case 'open-observatory':
-            setIsObservatoryOpen(true);
+            setActiveOverlay('observatory');
             return;
           case 'open-method-discrimination':
-            setIsMethodDrillOpen(true);
+            setActiveOverlay('method-discrimination');
             return;
           case 'open-planner':
             openPlannerDrawer();
@@ -140,7 +134,7 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
             handleOpenRulesModal();
             return;
           case 'open-shortcuts':
-            setIsShortcutsOpen(true);
+            setActiveOverlay('shortcuts');
             return;
           case 'toggle-language':
             toggleUiLanguage();
@@ -159,19 +153,7 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
     ]
   );
 
-  const handleJumpFromGraph = useCallback(
-    (target: KnowledgeGraphJumpTarget) => {
-      onOpenCourse(target.courseId);
-      if (target.courseId === 'rust' && target.lessonId) {
-        onLaunchRustLesson(target.lessonId);
-      } else if (target.moduleId && isCatalogMathCourseId(target.courseId)) {
-        onGuardedSelectMathModule(target.courseId, target.moduleId);
-      }
-    },
-    [onGuardedSelectMathModule, onLaunchRustLesson, onOpenCourse]
-  );
-
-  if (!isOpen && !isGraphOpen && !isShortcutsOpen && !isMethodDrillOpen && !isObservatoryOpen) return null;
+  if (!isOpen && activeOverlay === null) return null;
 
   return (
     <>
@@ -179,49 +161,18 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
         <Suspense fallback={null}>
           <CommandPaletteModal
             isOpen={isOpen}
-            onClose={handleClose}
+            onClose={handleClosePalette}
             onSelectItem={handleSelectItem}
           />
         </Suspense>
       )}
-      {isGraphOpen && (
+      {activeOverlay !== null && (
         <Suspense fallback={null}>
-          <KnowledgeGraphModal
-            isOpen={isGraphOpen}
-            onClose={() => setIsGraphOpen(false)}
-            completedLessons={completedLessons}
-            mathProgressByCourse={mathProgressByCourse}
-            onJumpToTarget={handleJumpFromGraph}
-          />
-        </Suspense>
-      )}
-      {isShortcutsOpen && (
-        <Suspense fallback={null}>
-          <KeyboardShortcutsModal
-            isOpen={isShortcutsOpen}
-            onClose={handleCloseShortcuts}
-          />
-        </Suspense>
-      )}
-      {isMethodDrillOpen && (
-        <Suspense fallback={null}>
-          <MethodDiscriminationModal
-            isOpen={isMethodDrillOpen}
-            onClose={() => setIsMethodDrillOpen(false)}
-          />
-        </Suspense>
-      )}
-      {isObservatoryOpen && (
-        <Suspense fallback={null}>
-          <MasteryObservatoryModal
-            isOpen={isObservatoryOpen}
-            onClose={() => setIsObservatoryOpen(false)}
-            completedLessons={completedLessons}
-            mathProgressByCourse={mathProgressByCourse}
-            onOpenCourse={(courseId) => {
-              setIsObservatoryOpen(false);
-              onOpenCourse(courseId);
-            }}
+          <UtilityOverlaysHost
+            activeOverlay={activeOverlay}
+            onClose={handleCloseOverlay}
+            onOpenCourse={onOpenCourse}
+            onLaunchRustLesson={onLaunchRustLesson}
           />
         </Suspense>
       )}
