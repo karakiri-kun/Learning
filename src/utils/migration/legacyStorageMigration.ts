@@ -1,4 +1,5 @@
-import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
+import { getCachedFullLessons } from '../../data/curriculumCache.ts';
+import { LESSON_META_INDEX } from '../../data/lessonMetaIndex.ts';
 import {
   CURRICULUM_VERSION,
   CURRENT_LESSON_REVISIONS,
@@ -99,10 +100,13 @@ export function hasAnyMeaningfulProgress(snapshot: MigratableProgressSnapshot): 
     return true;
   }
   if (snapshot.codeByLesson) {
-    for (const lesson of DEFAULT_LESSONS) {
-      const saved = snapshot.codeByLesson[lesson.id];
-      if (typeof saved === 'string' && saved.trim() && saved !== lesson.starterCode) {
-        return true;
+    const fullLessons = getCachedFullLessons();
+    if (fullLessons) {
+      for (const lesson of fullLessons) {
+        const saved = snapshot.codeByLesson[lesson.id];
+        if (typeof saved === 'string' && saved.trim() && saved !== lesson.starterCode) {
+          return true;
+        }
       }
     }
   }
@@ -149,7 +153,7 @@ export function executeLocalStorageCurriculumMigration(
     }
   }
 
-  const hasRevisionDrift = DEFAULT_LESSONS.some(
+  const hasRevisionDrift = LESSON_META_INDEX.some(
     (lesson) => (storedRevisions[lesson.slug] ?? 0) < lesson.contentRevision
   );
 

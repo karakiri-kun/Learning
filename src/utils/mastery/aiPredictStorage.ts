@@ -1,4 +1,4 @@
-import { VALID_LESSON_IDS } from '../../data/lessonRegistry.ts';
+import { VALID_LESSON_META_ID_SET as VALID_LESSON_IDS } from '../../data/lessonMetaIndex.ts';
 import { formatRustCode } from '../rustFormatter.ts';
 import { detectForbiddenRustConcepts, sanitizeUntrustedRuleText } from '../specGuard.ts';
 import type {

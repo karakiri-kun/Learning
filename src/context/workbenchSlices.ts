@@ -4,7 +4,6 @@ import {
   useMemo,
   useSyncExternalStore,
 } from 'react';
-import { DEFAULT_LESSONS } from '../data/curriculum';
 import type { useTutorCoach } from '../hooks/useTutorCoach';
 import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import type { useRustRunner } from '../hooks/useRustRunner';
@@ -13,7 +12,7 @@ import type { usePostRunVerifier } from '../hooks/usePostRunVerifier';
 import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import type { useStudyPlanner } from '../hooks/useStudyPlanner';
 import type { useCloudSync } from '../hooks/useCloudSync';
-import type { RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
+import type { LessonSpec, RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
 import type { useWorkbenchLayout } from './useWorkbenchLayout';
 import type { useWorkbenchHandlers } from './useWorkbenchHandlers';
 import type { useWorkbenchDerivedState } from './useWorkbenchDerivedState';
@@ -125,6 +124,7 @@ const selectShellState = (s: WorkbenchRootState) => ({
   desktopGridLayout: s.layout.desktopGridLayout,
   handleToggleMentor: s.handlers.handleToggleMentor,
   handleOpenRulesModal: s.handlers.handleOpenRulesModal,
+  ensureFullCurriculumLoaded: s.progress.ensureFullCurriculumLoaded,
   onGuardedSelectCourse: s.actions.handleGuardedSelectCourse,
   onGuardedSelectMathModule: s.actions.handleGuardedSelectMathModule,
 });
@@ -133,7 +133,7 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   paneTab: s.nav.leftPaneTab,
   onPaneTabChange: s.actions.handleGuardedLeftPaneTabChange,
   lesson: s.progress.activeLesson,
-  lessons: s.progress.scopedLessons as typeof DEFAULT_LESSONS,
+  lessons: s.progress.scopedLessons as LessonSpec[],
   completedLessons: s.progress.completedLessons,
   gateSnapshot: s.progress.gateSnapshot,
   activeLessonGateStatus: s.progress.activeLessonGateStatus,
@@ -180,7 +180,7 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
 
 const selectMasteryPaneState = (s: WorkbenchRootState) => ({
   activeLesson: s.progress.activeLesson,
-  lessons: s.progress.scopedLessons as typeof DEFAULT_LESSONS,
+  lessons: s.progress.scopedLessons as LessonSpec[],
   completedLessons: s.progress.completedLessons,
   gateSnapshot: s.progress.gateSnapshot,
   errorCountsByLesson: s.progress.errorCountsByLesson,

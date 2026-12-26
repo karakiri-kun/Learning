@@ -1,4 +1,8 @@
-import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
+import { getCachedFullLessons } from '../../data/curriculumLoader.ts';
+import {
+  LESSON_META_INDEX,
+  PLACEHOLDER_LESSON_SPECS,
+} from '../../data/lessonMetaIndex.ts';
 import {
   CATALOG_MATH_COURSE_IDS,
   getMathCourseTotalItems,
@@ -15,9 +19,9 @@ import type {
   PredictQuestion,
 } from '../../types/workbench.ts';
 
-export const IEEE_STANDALONE_LESSONS: readonly LessonSpec[] = DEFAULT_LESSONS.filter((l) =>
-  IEEE_STANDALONE_LESSON_IDS.includes(l.id)
-);
+export const IEEE_STANDALONE_LESSONS: readonly LessonSpec[] = (
+  getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS
+).filter((l) => IEEE_STANDALONE_LESSON_IDS.includes(l.id));
 
 /**
  * Returns the ordered lesson array belonging to a code-lab course.
@@ -25,11 +29,14 @@ export const IEEE_STANDALONE_LESSONS: readonly LessonSpec[] = DEFAULT_LESSONS.fi
  *   with zero Rust prerequisites.
  * - `'rust'` (and fallback): Full code-lab curriculum preserving existing numeric IDs & E2E contracts.
  */
-export function getLessonsForCodeCourse(courseId: CourseId): readonly LessonSpec[] {
+export function getLessonsForCodeCourse(
+  courseId: CourseId,
+  allLessons: readonly LessonSpec[] = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS
+): readonly LessonSpec[] {
   if (courseId === 'ieee754') {
-    return IEEE_STANDALONE_LESSONS;
+    return allLessons.filter((l) => IEEE_STANDALONE_LESSON_IDS.includes(l.id));
   }
-  return DEFAULT_LESSONS;
+  return allLessons;
 }
 
 /**
@@ -66,8 +73,11 @@ export function evaluateCodeCourseGates(params: {
   masteryStats: MasteryStats;
   aiPredictQuestions: PredictQuestion[];
 }): CodeCourseGateBundle {
+  const allLessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
+  const ieeeLessons = allLessons.filter((l) => IEEE_STANDALONE_LESSON_IDS.includes(l.id));
+
   const fullGateSnapshot = evaluateCurriculumGates({
-    lessons: DEFAULT_LESSONS,
+    lessons: allLessons,
     completedTaskIds: params.completedTaskIds,
     staleTaskIds: params.staleTaskIds,
     masteryStats: params.masteryStats,
@@ -75,7 +85,7 @@ export function evaluateCodeCourseGates(params: {
   });
 
   const ieeeGateSnapshot = evaluateCurriculumGates({
-    lessons: IEEE_STANDALONE_LESSONS,
+    lessons: ieeeLessons,
     completedTaskIds: params.completedTaskIds,
     staleTaskIds: params.staleTaskIds,
     masteryStats: params.masteryStats,
@@ -158,7 +168,7 @@ export function selectCourseProgressViewModel(params: {
     `${done}/${total} verified${personal > 0 ? ` (+${personal})` : ''}`;
 
   const progressByCourse = {
-    rust: { done: params.rustCompletedCount, total: DEFAULT_LESSONS.length },
+    rust: { done: params.rustCompletedCount, total: LESSON_META_INDEX.length },
   } as Record<CourseId, { done: number; total: number }>;
 
   const countsByCourse = {} as Record<

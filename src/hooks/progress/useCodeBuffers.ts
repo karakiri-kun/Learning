@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { VALID_TASK_IDS } from '../../data/lessonRegistry';
+import { VALID_TASK_ID_SET as VALID_TASK_IDS } from '../../data/lessonMetaIndex';
 import { normalizePassingSnippetKey, prunePassingSnippetMap } from '../../utils/codeCacheKey';
 import { useDebouncedLocalStorage } from '../useDebouncedStorage';
 import type { ActiveDrillContext, LessonSpec, TutorResponse } from '../../types/workbench';
@@ -98,11 +98,15 @@ export function useCodeBuffers(params: {
     Record<number, TutorResponse | null>
   >(STORAGE_KEYS.drillResponseByLesson, {});
 
-  const currentCode = codeByLesson[activeLesson.id] ?? activeLesson.starterCode;
   const activeTaskMeta = activeTaskByLesson[activeLesson.id] ?? {
     id: null,
     label: `Lesson ${activeLesson.id} Example (${activeLesson.sections[0]})`,
   };
+  const fallbackTaskStarter = activeTaskMeta.id
+    ? activeLesson.miniTasks.find((t) => t.id === activeTaskMeta.id)?.starterCode
+    : activeLesson.miniTasks[0]?.starterCode;
+  const currentCode =
+    codeByLesson[activeLesson.id] || fallbackTaskStarter || activeLesson.starterCode;
   const directActiveDrill = activeDrillByLesson[activeLesson.id] ?? null;
   const activeDrill =
     directActiveDrill ??

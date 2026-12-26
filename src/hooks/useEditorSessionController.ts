@@ -1,5 +1,6 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { LESSON_BY_ID } from '../data/lessonRegistry';
+import { getCachedFullLessons } from '../data/curriculumLoader';
+import { PLACEHOLDER_LESSON_SPEC_BY_ID } from '../data/lessonMetaIndex';
 import {
   planLoadDrillTransition,
   planLoadLessonStarterTransition,
@@ -120,7 +121,8 @@ export function useEditorSessionController(params: UseEditorSessionControllerPar
       }
       clearExecution();
       abortAllTutor();
-      const targetLesson = LESSON_BY_ID.get(id);
+      const targetLesson =
+        getCachedFullLessons()?.find((l) => l.id === id) ?? PLACEHOLDER_LESSON_SPEC_BY_ID.get(id);
       if (targetLesson) {
         const resetTransition = planSelectLessonTransition({
           targetLesson,

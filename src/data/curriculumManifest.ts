@@ -1,4 +1,4 @@
-import { DEFAULT_LESSONS } from './curriculum.ts';
+import { LESSON_META_INDEX } from './lessonMetaIndex.ts';
 import type {
   CurriculumGateSnapshot,
   CurriculumUpgradeRecommendation,
@@ -56,7 +56,7 @@ export const LEGACY_V2_TO_V3_TASK_MAP: Readonly<Record<string, string>> = {
  * Current revision map keyed by immutable lesson slug (`{ [slug]: contentRevision }`).
  */
 export const CURRENT_LESSON_REVISIONS: Readonly<Record<string, number>> = Object.fromEntries(
-  DEFAULT_LESSONS.map((lesson) => [lesson.slug, lesson.contentRevision])
+  LESSON_META_INDEX.map((lesson) => [lesson.slug, lesson.contentRevision])
 );
 
 export interface CurriculumUpgradeDescriptor {
@@ -139,26 +139,21 @@ function buildDerivedUpgradeCatalog(): readonly CurriculumUpgradeDescriptor[] {
   );
   const derived: CurriculumUpgradeDescriptor[] = [...EXPLICIT_UPGRADE_CATALOG];
 
-  for (const lesson of DEFAULT_LESSONS) {
-    for (const task of lesson.miniTasks) {
+  for (const lesson of LESSON_META_INDEX) {
+    for (const task of lesson.tasks) {
       if (explicitTaskIds.has(task.id)) continue;
-      const minRevision = task.contentRevision ?? (task.upgradeNote ? Math.max(2, lesson.contentRevision) : 1);
-      if (minRevision <= 1 && !task.upgradeNote) continue;
+      const minRevision = task.contentRevision ?? 1;
+      if (minRevision <= 1) continue;
       derived.push({
-        id: task.upgradeNote?.id ?? `v${CURRICULUM_VERSION}-${task.id}-redo`,
-        introducedInVersion: task.upgradeNote?.introducedInVersion ?? CURRICULUM_VERSION,
+        id: `v${CURRICULUM_VERSION}-${task.id}-redo`,
+        introducedInVersion: CURRICULUM_VERSION,
         lessonSlug: lesson.slug,
         minRevision,
         taskId: task.id,
         kind: 'redo-step',
-        title:
-          task.upgradeNote?.title ??
-          `Lesson ${lesson.id} Step ${task.stepNumber} upgraded: ${task.title}`,
-        reason:
-          task.upgradeNote?.reason ??
-          `Step ${task.stepNumber} (${task.title}) was updated in revision ${minRevision}. Compile & pass it with rustc to verify the new requirements.`,
-        actionLabel:
-          task.upgradeNote?.actionLabel ?? `Redo L${lesson.id} Step ${task.stepNumber}`,
+        title: `Lesson ${lesson.id} Step ${task.stepNumber} upgraded: ${task.title}`,
+        reason: `Step ${task.stepNumber} (${task.title}) was updated in revision ${minRevision}. Compile & pass it with rustc to verify the new requirements.`,
+        actionLabel: `Redo L${lesson.id} Step ${task.stepNumber}`,
       });
     }
   }
@@ -168,16 +163,16 @@ function buildDerivedUpgradeCatalog(): readonly CurriculumUpgradeDescriptor[] {
 export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] =
   buildDerivedUpgradeCatalog();
 
-const SLUG_TO_LESSON = new Map(DEFAULT_LESSONS.map((l) => [l.slug, l]));
-const ID_TO_LESSON = new Map(DEFAULT_LESSONS.map((l) => [l.id, l]));
+const SLUG_TO_LESSON = new Map(LESSON_META_INDEX.map((l) => [l.slug, l]));
+const ID_TO_LESSON = new Map(LESSON_META_INDEX.map((l) => [l.id, l]));
 
 /**
  * Single source of truth for tasks whose requirements materially changed in a higher
  * lesson/task `contentRevision` (e.g., `l1-t3 -> 2`, `l11-t1 -> 2`, plus any task declaring `contentRevision > 1`).
  */
 export const UPGRADED_TASK_REVISIONS: Readonly<Record<string, number>> = Object.fromEntries([
-  ...DEFAULT_LESSONS.flatMap((lesson) =>
-    lesson.miniTasks
+  ...LESSON_META_INDEX.flatMap((lesson) =>
+    lesson.tasks
       .filter((task) => typeof task.contentRevision === 'number' && task.contentRevision > 1)
       .map((task) => [task.id, task.contentRevision!] as const)
   ),
@@ -191,8 +186,8 @@ export const UPGRADED_TASK_REVISIONS: Readonly<Record<string, number>> = Object.
  * Maps every mini-task ID (and any catalog task ID) to its parent lesson ID automatically.
  */
 export const UPGRADED_TASK_LESSON_MAP: Readonly<Record<string, number>> = Object.fromEntries([
-  ...DEFAULT_LESSONS.flatMap((lesson) =>
-    lesson.miniTasks.map((task) => [task.id, lesson.id] as const)
+  ...LESSON_META_INDEX.flatMap((lesson) =>
+    lesson.tasks.map((task) => [task.id, lesson.id] as const)
   ),
   ...CURRICULUM_UPGRADE_CATALOG.filter(
     (item): item is CurriculumUpgradeDescriptor & { taskId: string } =>
@@ -306,7 +301,7 @@ export function reconcileUpgradeReportWithProgress(
 
     // New lesson (or lesson-level recommendation): requires real rustc verification on all guided steps
     const lesson = ID_TO_LESSON.get(rec.lessonId) ?? SLUG_TO_LESSON.get(rec.lessonSlug);
-    const tasks = lesson?.miniTasks ?? [];
+    const tasks = lesson?.tasks ?? [];
     const totalSteps = tasks.length;
 
     if (totalSteps === 0) {

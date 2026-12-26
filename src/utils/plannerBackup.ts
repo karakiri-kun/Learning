@@ -1,7 +1,11 @@
 import { getMathCuratedItemIdSet, isValidCourseId } from '../data/courseCatalog.ts';
 import { MATH_COURSE_IDS } from '../data/courses/mathCourseMeta.ts';
-import { DEFAULT_LESSONS } from '../data/curriculum.ts';
-import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
+import { getCachedFullLessons } from '../data/curriculumCache.ts';
+import {
+  PLACEHOLDER_LESSON_SPECS,
+  VALID_LESSON_META_ID_SET as VALID_LESSON_IDS,
+  VALID_TASK_ID_SET as VALID_TASK_IDS,
+} from '../data/lessonMetaIndex.ts';
 import { buildCourseStudyUnits } from './planner/coursePlannerAdapter.ts';
 import { MAX_DAILY_STUDY_MINUTES } from './planner/plannerDateAndDefaults.ts';
 import { sanitizeUntrustedRuleText } from './specGuard.ts';
@@ -323,11 +327,12 @@ export function reconcilePlannerAfterProgressImport(params: {
     ...(params.mathProgressByCourse ?? {}),
   };
 
+  const activeRustLessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
   for (const courseId of coursesToReconcile) {
     const customUnits = buildCourseStudyUnits({
       courseId,
       focusBlockMinutes: source.config.focusBlockMinutes,
-      rustLessons: DEFAULT_LESSONS,
+      rustLessons: activeRustLessons,
       completedLessons: params.completedLessons,
       completedTaskIds: params.completedTaskIds,
       staleTaskIds: params.staleTaskIds,
@@ -338,7 +343,7 @@ export function reconcilePlannerAfterProgressImport(params: {
     });
     const gen = generateAdaptiveStudyPlan({
       config: source.config,
-      lessons: DEFAULT_LESSONS,
+      lessons: activeRustLessons,
       completedLessons: params.completedLessons,
       completedTaskIds: params.completedTaskIds,
       staleTaskIds: params.staleTaskIds,

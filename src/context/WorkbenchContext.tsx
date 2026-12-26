@@ -70,6 +70,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState<boolean>(false);
+  useEffect(() => {
+    if (isRulesModalOpen) {
+      progress.ensureFullCurriculumLoaded();
+    }
+  }, [isRulesModalOpen, progress.ensureFullCurriculumLoaded]);
   const [isMentorOpen, setIsMentorOpen] = useState<boolean>(false);
   const [isMentorRequested, setIsMentorRequested] = useState<boolean>(false);
   const activateMentorEngine = useCallback(() => setIsMentorRequested(true), []);

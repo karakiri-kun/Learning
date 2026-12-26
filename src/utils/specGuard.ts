@@ -1,7 +1,10 @@
 import type { CurriculumRules } from '../types/workbench.ts';
-import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum.ts';
+import { getCachedFullRules } from '../data/curriculumCache.ts';
+import {
+  formatValidLessonMetaRange as formatValidLessonRange,
+  LESSON_META_INDEX,
+} from '../data/lessonMetaIndex.ts';
 import { getActiveForbiddenConceptRules } from '../data/lessons/forbiddenRules.ts';
-import { formatValidLessonRange } from '../data/lessonRegistry.ts';
 import {
   getCachedRustTokens,
   hasBalancedRustDelimiters,
@@ -150,10 +153,10 @@ export function normalizeCurriculumRulesFields(
           .filter(Boolean)
       : [];
 
-  const lessonNotes: Record<number, string> = { ...DEFAULT_CURRICULUM_RULES.lessonNotes };
+  const lessonNotes: Record<number, string> = { ...(getCachedFullRules()?.lessonNotes ?? {}) };
   if (obj.lessonNotes && typeof obj.lessonNotes === 'object' && !Array.isArray(obj.lessonNotes)) {
     const rawNotes = obj.lessonNotes as Record<string, unknown>;
-    for (const lesson of DEFAULT_LESSONS) {
+    for (const lesson of LESSON_META_INDEX) {
       const id = lesson.id;
       const val = rawNotes[String(id)];
       if (typeof val === 'string') {

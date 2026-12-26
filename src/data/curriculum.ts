@@ -14,6 +14,7 @@ import { COMPOUND_LESSONS } from './lessons/compoundLessons.ts';
 import { OPERATOR_LESSONS } from './lessons/operatorLessons.ts';
 import { IEEE754_PRELIM_LESSONS } from './lessons/ieee754PrelimLessons.ts';
 import { IEEE754_LESSONS } from './lessons/ieee754Lessons.ts';
+import { registerFullCurriculum } from './curriculumCache.ts';
 
 export { CORE_RUST_GLOSSARY, DEFAULT_ALLOWED_SYNTAX, DEFAULT_FORBIDDEN_CONCEPTS };
 
@@ -33,3 +34,5 @@ export const DEFAULT_CURRICULUM_RULES: CurriculumRules = {
     DEFAULT_LESSONS.map((lesson) => [lesson.id, lesson.coachNote])
   ) as Record<number, string>,
 };
+
+registerFullCurriculum(DEFAULT_LESSONS, DEFAULT_CURRICULUM_RULES);

@@ -167,6 +167,7 @@ function WorkbenchShell() {
     onOpenUpgradeChecklist,
     isDesktop,
     handleOpenRulesModal,
+    ensureFullCurriculumLoaded,
     onGuardedSelectCourse,
     onGuardedSelectMathModule,
   } = useShellState();
@@ -273,6 +274,9 @@ function WorkbenchShell() {
 
   const handleOpenCourseFromNav = useCallback(
     (courseId: CourseId, options?: { mathTab?: RoutableMathTab }) => {
+      if (courseId === 'rust' || courseId === 'ieee754') {
+        ensureFullCurriculumLoaded();
+      }
       setIsHomeView(false);
       setIsInFocusedSession(false);
       setIsRustLobby(courseId === 'rust');
@@ -285,16 +289,17 @@ function WorkbenchShell() {
             : { tab: 'today', seq: Date.now() }
       );
     },
-    [onGuardedSelectCourse]
+    [ensureFullCurriculumLoaded, onGuardedSelectCourse]
   );
 
   const handleLaunchRustLesson = useCallback(
     (lessonId: number, targetTab: 'lesson' | 'mastery' | 'quirk' = 'lesson') => {
+      ensureFullCurriculumLoaded();
       onSelectLesson(lessonId);
       onPaneTabChange(targetTab);
       setIsRustLobby(false);
     },
-    [onPaneTabChange, onSelectLesson]
+    [ensureFullCurriculumLoaded, onPaneTabChange, onSelectLesson]
   );
 
   const handleBackToRustLobby = useCallback(() => {

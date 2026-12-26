@@ -1,4 +1,5 @@
-import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
+import { getCachedFullLessons } from '../../data/curriculumCache.ts';
+import { PLACEHOLDER_LESSON_SPECS } from '../../data/lessonMetaIndex.ts';
 import { UPGRADED_TASK_REVISIONS } from '../../data/curriculumManifest.ts';
 import { SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
 import { PREDICT_BANK_INDEX, type PredictIndexEntry } from '../../data/mastery/problemBankIndex.ts';
@@ -345,7 +346,7 @@ export function evaluateLessonMasteryGate(
 export function evaluateCurriculumGates(
   input: EvaluateMasteryGateInput
 ): CurriculumGateSnapshot {
-  const lessons = input.lessons ?? DEFAULT_LESSONS;
+  const lessons = input.lessons ?? getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
   const firstLessonId = lessons[0]?.id ?? 1;
   const completedTaskSet = new Set(input.completedTaskIds);
   const staleTaskSet = new Set(input.staleTaskIds ?? []);
