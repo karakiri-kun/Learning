@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { TopBar } from './components/TopBar';
+import { ConnectedCommandPalette } from './components/navigation/ConnectedCommandPalette';
 import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
 import { WorkbenchMainStage } from './components/navigation/WorkbenchMainStage';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
@@ -467,6 +468,12 @@ function WorkbenchShell() {
       <ConnectedRulesModal />
       <ConnectedGovernanceModal />
       <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />
+      <ConnectedCommandPalette
+        onGoHome={() => { clearLastActiveSession(); setIsInFocusedSession(false); setIsHomeView(true); }}
+        onOpenCourse={handleOpenCourseFromNav}
+        onLaunchRustLesson={handleLaunchRustLesson}
+        onToggleAudio={handleToggleAudio}
+      />
       {hasOpenedAudio && (
         <Suspense fallback={null}>
           <FocusAudioDock
