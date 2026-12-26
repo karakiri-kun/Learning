@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { ClipboardCheck, Loader2, MessageSquare, Terminal } from 'lucide-react';
-import { useCoachOutputState, useTutorStream } from '../context/WorkbenchContext';
+import { useCoachOutputState, useEditorPaneState, useTutorStream } from '../context/WorkbenchContext';
 import { cleanStreamingPreview } from '../utils/sseParser';
 import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { CompilerOutputView } from './CompilerOutputView';
@@ -31,6 +31,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
     onCancelTutor,
     onJumpToLine,
   } = useCoachOutputState();
+  const { code } = useEditorPaneState();
   const { streamingText, tutorStatusText } = useTutorStream();
   const liveStreamBody = useMemo(
     () => (streamingText ? cleanStreamingPreview(streamingText) : ''),
@@ -144,6 +145,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
         <InlineGuideCue surface="output" />
         <CompilerOutputView
           lessonId={lesson.id}
+          code={code}
           rustRuntime={rustRuntime}
           isRunningRust={isRunningRust}
           runSeq={runSeq}
