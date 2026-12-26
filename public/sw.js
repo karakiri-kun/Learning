@@ -1,4 +1,5 @@
 const CACHE_NAME = '__PWA_CACHE_NAME__';
+const NAVIGATE_NETWORK_TIMEOUT_MS = 1500;
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -62,18 +63,70 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // SPA navigation: network-first, instant fallback to cached index.html offline
+  // SPA navigation: 1.5s network-race stale-while-revalidate fallback to cached index.html
   if (request.mode === 'navigate') {
+    const networkFetch = fetch(request).then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches
+          .open(CACHE_NAME)
+          .then((cache) => cache.put('/index.html', copy))
+          .catch(() => undefined);
+      }
+      return res;
+    });
+
+    // Keep the in-flight navigation fetch alive to refresh the cache even if timeout wins
+    event.waitUntil(networkFetch.catch(() => undefined));
+
     event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+      new Promise((resolve, reject) => {
+        let settled = false;
+        const timerId = setTimeout(() => {
+          caches
+            .match('/index.html')
+            .then((cached) => {
+              if (!settled && cached) {
+                settled = true;
+                resolve(cached);
+              }
+            })
+            .catch(() => undefined);
+        }, NAVIGATE_NETWORK_TIMEOUT_MS);
+
+        networkFetch.then(
+          (res) => {
+            clearTimeout(timerId);
+            if (!settled) {
+              settled = true;
+              resolve(res);
+            }
+          },
+          (err) => {
+            clearTimeout(timerId);
+            if (!settled) {
+              caches.match('/index.html').then(
+                (cached) => {
+                  if (!settled) {
+                    settled = true;
+                    if (cached) {
+                      resolve(cached);
+                    } else {
+                      reject(err);
+                    }
+                  }
+                },
+                () => {
+                  if (!settled) {
+                    settled = true;
+                    reject(err);
+                  }
+                }
+              );
+            }
           }
-          return res;
-        })
-        .catch(() => caches.match('/index.html'))
+        );
+      })
     );
     return;
   }

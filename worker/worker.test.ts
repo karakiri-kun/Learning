@@ -75,7 +75,7 @@ test('GET /api/runtime/capabilities reports local-only worker runtime metadata',
     ctx
   );
   assert.equal(res.status, 200);
-  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=300, stale-while-revalidate=3600');
   assert.deepEqual(await res.json(), {
     ok: true,
     runtime: 'cloudflare-worker',
@@ -383,4 +383,77 @@ test('Worker enforces per-IP sliding-window rate limits on /api/rust/execute and
   const limitedWarm = await handler.fetch(makeWarmReq(), env, ctx);
   assert.equal(limitedWarm.status, 429);
   assert.ok(Number(limitedWarm.headers.get('retry-after')) >= 1);
+});
+
+test('POST /api/rust/execute caches deterministic Playground responses for 24h in edge cache', async () => {
+  const store = new Map<string, Response>();
+  const mockCache = {
+    async match(req: RequestInfo | URL) {
+      const key = typeof req === 'string' ? req : req instanceof URL ? req.href : req.url;
+      const hit = store.get(key);
+      return hit ? hit.clone() : undefined;
+    },
+    async put(req: RequestInfo | URL, res: Response) {
+      const key = typeof req === 'string' ? req : req instanceof URL ? req.href : req.url;
+      store.set(key, res.clone());
+    },
+  };
+
+  const originalCaches = (globalThis as { caches?: unknown }).caches;
+  Object.defineProperty(globalThis, 'caches', {
+    value: { default: mockCache },
+    configurable: true,
+    writable: true,
+  });
+
+  try {
+    let upstreamCalls = 0;
+    const handler = createWorkerHandler({
+      fetchImpl: async () => {
+        upstreamCalls += 1;
+        return new Response(
+          JSON.stringify({ success: true, stdout: 'cached-ok\n', stderr: '' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      },
+    });
+    const { env } = makeEnv();
+    const { ctx, pending } = makeContext();
+
+    const makeReq = () =>
+      new Request('https://mastery.example/api/rust/execute', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://mastery.example',
+        },
+        body: JSON.stringify({ code: 'fn main() { println!("cached-ok"); }' }),
+      });
+
+    const firstRes = await handler.fetch(makeReq(), env, ctx);
+    assert.equal(firstRes.status, 200);
+    await Promise.all(pending);
+    assert.equal(upstreamCalls, 1);
+    assert.equal(store.size, 1);
+
+    const cachedEntry = Array.from(store.values())[0];
+    assert.equal(cachedEntry.headers.get('cache-control'), 'public, max-age=86400');
+
+    const secondRes = await handler.fetch(makeReq(), env, ctx);
+    assert.equal(secondRes.status, 200);
+    const secondJson = (await secondRes.json()) as Record<string, unknown>;
+    assert.equal(secondJson.cached, true);
+    assert.equal(secondJson.stdout, 'cached-ok\n');
+    assert.equal(upstreamCalls, 1);
+  } finally {
+    if (originalCaches === undefined) {
+      delete (globalThis as { caches?: unknown }).caches;
+    } else {
+      Object.defineProperty(globalThis, 'caches', {
+        value: originalCaches,
+        configurable: true,
+        writable: true,
+      });
+    }
+  }
 });

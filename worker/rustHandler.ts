@@ -10,7 +10,7 @@ import {
 const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
 const MAX_CODE_CHARS = 32_768;
 const MAX_OUTPUT_CHARS = 16_384;
-const CACHE_MAX_AGE_SECONDS = 3600;
+const CACHE_MAX_AGE_SECONDS = 86_400;
 const UPSTREAM_TIMEOUT_MS = 12_000;
 
 type CloudflareCacheStorage = CacheStorage & { readonly default?: Cache };
