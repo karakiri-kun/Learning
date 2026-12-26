@@ -5,10 +5,6 @@ import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import { SIGNALS_CRAM_PACK } from '../../data/courses/mathCramPacks.ts';
 import { buildMathCourseMentorFallback } from '../mentor/mathMentorFallback.ts';
 import { stripThinkingTags } from '../ai/localLlmClient.ts';
-import {
-  loadPersistedMockSession,
-  savePersistedMockSession,
-} from './probabilityMockStorage.ts';
 import { getAllFormulaLatexOverrideIds } from './mathExpressionLatex.ts';
 import {
   PROBABILITY_CRAM_STAGES,
@@ -500,36 +496,4 @@ test('course-aware math offline mentor fallback & local LLM thinking-tag strippe
   assert.equal(buildMathCourseMentorFallback('Why does my Rust borrow checker fail on mut ref?'), null);
   assert.equal(stripThinkingTags('<think>internal reasoning</think>\nFinal answer is 0.5.'), 'Final answer is 0.5.');
   assert.equal(stripThinkingTags('Hello <think>still streaming'), 'Hello ');
-});
-
-test('mock exam storage isolates Probability and Signals sessions without cross-contamination', () => {
-  const mem = new Map<string, string>();
-  const mockStore = {
-    getItem: (k: string) => mem.get(k) ?? null,
-    setItem: (k: string, v: string) => { mem.set(k, v); },
-    removeItem: (k: string) => { mem.delete(k); },
-  };
-
-  const probItems = buildProbabilityMockExam({ size: 6, seed: 7 });
-  const snsItems = buildProbabilityMockExam({ size: 6, seed: 7, modules: SIGNALS_CRAM_PACK.modules });
-
-  savePersistedMockSession(
-    { phase: 'active', examSize: 6, items: probItems, currentIndex: 1, remainingSeconds: 800, passedByItemId: {}, answeredIds: {} },
-    'rbw_prob_cram_mock_session_v1',
-    mockStore
-  );
-  savePersistedMockSession(
-    { phase: 'active', examSize: 6, items: snsItems, currentIndex: 2, remainingSeconds: 750, passedByItemId: {}, answeredIds: {} },
-    'rbw_sns_cram_mock_session_v1',
-    mockStore
-  );
-
-  const loadedProb = loadPersistedMockSession('rbw_prob_cram_mock_session_v1', PROBABILITY_MODULES, mockStore);
-  const loadedSns = loadPersistedMockSession('rbw_sns_cram_mock_session_v1', SIGNALS_CRAM_PACK.modules, mockStore);
-
-  assert.equal(loadedProb?.items.length, 6);
-  assert.ok(loadedProb?.items.every((it) => it.moduleId.startsWith('prob-m')));
-  assert.equal(loadedSns?.items.length, 6);
-  assert.ok(loadedSns?.items.every((it) => it.moduleId.startsWith('sns-m')));
-  assert.equal(loadedSns?.currentIndex, 2);
 });

@@ -1,10 +1,12 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Play, Timer } from 'lucide-react';
 import { CramStudioProvider } from '../../context/CramStudioContext';
 import { usePlannerState } from '../../context/WorkbenchContext';
 import { getCramScheduleStorageKey, PROBABILITY_CRAM_PACK } from '../../data/courses/mathCramPacks';
 import { useProbabilityCramSchedule } from '../../hooks/math/useProbabilityCramSchedule';
 import type {
   MathCourseProgress,
+  MathCourseSpec,
   MathCramMilestoneField,
   MathMasteryTier,
 } from '../../types/course';
@@ -24,9 +26,10 @@ import { playTactileCue } from '../../utils/audioChime';
 import { recordFsrsReviewEvent } from '../../utils/fsrs/fsrsRuntime';
 import { ProbabilityCramDecisionTree } from './ProbabilityCramDecisionTree';
 import { ProbabilityCramHeader } from './ProbabilityCramHeader';
-import { ProbabilityCramMockExam, type MockAttemptMeta } from './ProbabilityCramMockExam';
 import { ProbabilityCramSpineTab } from './ProbabilityCramSpineTab';
 import { type StagePulseRating } from './ProbabilityStagePulseCard';
+
+const LazyUniversalTimedExamModal = lazy(() => import('./UniversalTimedExamModal'));
 
 type CramSubView = RoutableCramSubTab;
 
@@ -44,11 +47,11 @@ function loadStringArrayFromStorage(key: string): string[] {
 
 interface ProbabilityCramStudioProps {
   pack?: MathCramPack;
+  course?: MathCourseSpec;
   progress: MathCourseProgress;
   activeItemId?: string;
   isTabActive?: boolean;
   hideStudioChrome?: boolean;
-  externalDraftValue?: { text: string; seq: number } | null;
   onGuidedLessonActiveChange?: (active: boolean) => void;
   onMockActiveChange?: (active: boolean) => void;
   onBlitzActiveChange?: (active: boolean) => void;
@@ -57,17 +60,17 @@ interface ProbabilityCramStudioProps {
   onMarkProblemPassed: (problemId: string, tier?: MathMasteryTier) => void;
   onMarkTrapPassed: (trapId: string, tier?: MathMasteryTier) => void;
   onMarkCramMilestone?: (field: MathCramMilestoneField, id: string) => void;
-  onRecordAttempt: (itemId: string, passed?: boolean, meta?: MockAttemptMeta) => void;
+  onRecordAttempt: (itemId: string, passed?: boolean, meta?: { moduleId?: string; kind?: 'problem' | 'trap'; errorCode?: string }) => void;
   onAskCoach?: (prompt: string) => void;
 }
 
 export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
   pack = PROBABILITY_CRAM_PACK,
+  course,
   progress,
   activeItemId,
   isTabActive = true,
   hideStudioChrome = false,
-  externalDraftValue,
   onGuidedLessonActiveChange,
   onMockActiveChange,
   onBlitzActiveChange,
@@ -221,26 +224,29 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
     return () => onGuidedLessonActiveChange?.(false);
   }, [activeBreak, activeGuidedStageId, onGuidedLessonActiveChange, pendingRecallGate, subView]);
 
-  const handleMockActiveChange = useCallback(
-    (active: boolean) => {
-      if (active && plannerState.timer.isRunning) {
-        onPauseTimer();
-      }
-      onMockActiveChange?.(active);
-    },
-    [onMockActiveChange, onPauseTimer, plannerState.timer.isRunning]
+  const [timedExamOpen, setTimedExamOpen] = useState(() => subView === 'mock');
+  const resolvedCourse = useMemo<MathCourseSpec>(
+    () => course ?? { courseId: pack.courseId, title: pack.planTitle, courseCode: pack.courseCodeLabel, textbook: '', examFocusNote: pack.subtitle, modules: pack.modules },
+    [course, pack],
   );
+  const handleOpenMock = useCallback(() => {
+    if (plannerState.timer.isRunning) onPauseTimer();
+    setTimedExamOpen(true);
+  }, [onPauseTimer, plannerState.timer.isRunning]);
+
+  useEffect(() => { if (subView === 'mock') handleOpenMock(); }, [handleOpenMock, subView]);
+  useEffect(() => {
+    onMockActiveChange?.(timedExamOpen);
+    return () => onMockActiveChange?.(false);
+  }, [onMockActiveChange, timedExamOpen]);
   const completedProblemSet = useMemo(() => new Set(progress.completedProblemIds), [progress.completedProblemIds]);
   const passedTrapSet = useMemo(() => new Set(progress.passedTrapIds), [progress.passedTrapIds]);
   const completedGuidedStageSet = useMemo(() => new Set(completedGuidedStageIds), [completedGuidedStageIds]);
 
   const firstGlobalUnsolvedTrap = useMemo(() => {
     for (const mod of pack.modules) {
-      for (const trap of mod.traps) {
-        if (!passedTrapSet.has(trap.id)) {
-          return { moduleId: mod.id, trapId: trap.id };
-        }
-      }
+      const trap = mod.traps.find((t) => !passedTrapSet.has(t.id));
+      if (trap) return { moduleId: mod.id, trapId: trap.id };
     }
     return null;
   }, [pack.modules, passedTrapSet]);
@@ -394,7 +400,7 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
           onCloseGuidedStage={() => setActiveGuidedStageId(null)}
           onLaunchItem={handleLaunchItem}
           onSelectTrap={onSelectTrap}
-          onOpenMock={() => setSubView('mock')}
+          onOpenMock={handleOpenMock}
           onOpenTree={() => setSubView('tree')}
           onResetSchedule={() => {
             resetSchedule();
@@ -436,16 +442,33 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
         />
       </div>
 
-      <div role="tabpanel" className={subView === 'mock' ? undefined : 'hidden'}>
-        <ProbabilityCramMockExam
-          courseId={pack.courseId} progress={progress} modules={pack.modules}
-          storageKey={`${pack.storagePrefix}_cram_mock_session_v1`}
-          isVisible={isTabActive && subView === 'mock'} externalDraftValue={externalDraftValue}
-          onActivePhaseChange={handleMockActiveChange}
-          onMarkProblemPassed={onMarkProblemPassed} onMarkTrapPassed={onMarkTrapPassed}
-          onRecordAttempt={onRecordAttempt} onLaunchRemediation={handleLaunchItem}
-        />
-      </div>
+      {subView === 'mock' && (
+        <div role="tabpanel" data-testid="cram-mock-launcher" className="rounded-xl border border-subtle bg-surface-panel/75 p-5 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-ink-muted">
+              <Timer className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+              <span>Universal Timed Exam Simulator</span>
+            </div>
+            <h3 className="text-base font-semibold text-ink-primary">15 / 30 / 60-Min Closed-Book Exam Presets</h3>
+            <p className="text-xs text-ink-secondary leading-relaxed">
+              Run a full closed-book simulation across all {resolvedCourse.modules.length} modules with per-question time-stall forensics and 1-click FSRS + Mistake Notebook export.
+            </p>
+          </div>
+          <button
+            type="button" data-testid="cram-launch-timed-exam-btn" onClick={handleOpenMock}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+            style={{ backgroundColor: 'var(--course-accent)' }}
+          >
+            <Play className="w-3.5 h-3.5" aria-hidden="true" /><span>Open Timed Exam Simulator</span>
+          </button>
+        </div>
+      )}
+
+      {timedExamOpen && (
+        <Suspense fallback={null}>
+          <LazyUniversalTimedExamModal isOpen={timedExamOpen} course={resolvedCourse} onRecordAttempt={onRecordAttempt} onClose={() => setTimedExamOpen(false)} />
+        </Suspense>
+      )}
     </div>
     </CramStudioProvider>
   );

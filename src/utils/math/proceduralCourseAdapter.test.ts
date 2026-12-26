@@ -15,9 +15,7 @@ import {
   buildProceduralMockExam,
   getProceduralFamiliesForLabItem,
   rebuildProceduralMockItem,
-  type ProceduralCramMockExamItem,
 } from './proceduralCourseAdapter.ts';
-import { loadPersistedMockSession, savePersistedMockSession } from './probabilityMockStorage.ts';
 
 const PROBABILITY_MODULES = MATH_COURSES_BY_ID.probability.modules;
 
@@ -168,18 +166,7 @@ test('Step 3 Faded Worked Example adapter generates distinct numeric examples fo
   assert.equal(targeted.conceptId, weakest.conceptId, 'Guided Calc should land on the stage concept with lowest live BKT mastery');
 });
 
-test('Procedural Mock Exam builder prioritizes lowest BKT mastery and round-trips through sessionStorage identically', () => {
-  const memStorage = new Map<string, string>();
-  const mockStorage = {
-    getItem: (k: string) => memStorage.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      memStorage.set(k, v);
-    },
-    removeItem: (k: string) => {
-      memStorage.delete(k);
-    },
-  };
-
+test('Procedural Mock Exam builder prioritizes lowest BKT mastery and deterministically rebuilds items', () => {
   // Boost mastery on all probability families except one deliberately weak concept
   let bkt = emptyStore();
   const probFamilies = ALL_PROCEDURAL_CONCEPT_FAMILIES.filter((f) => f.courseId === 'probability');
@@ -233,40 +220,6 @@ test('Procedural Mock Exam builder prioritizes lowest BKT mastery and round-trip
       bktStore: emptyStore(),
     });
     assert.equal(items.length, 10, `${courseId} 10Q procedural mock should have 10 items`);
-
-    const storageKey = `test_mock_${courseId}`;
-    savePersistedMockSession(
-      {
-        phase: 'active',
-        examSize: 10,
-        items,
-        currentIndex: 2,
-        remainingSeconds: 1200,
-        passedByItemId: { [items[0].id]: true },
-        answeredIds: { [items[0].id]: true },
-      },
-      storageKey,
-      mockStorage
-    );
-
-    const restored = loadPersistedMockSession(storageKey, modules, mockStorage);
-    assert.ok(restored, `Expected restored procedural session for ${courseId}`);
-    assert.equal(restored.items.length, 10);
-    assert.equal(restored.currentIndex, 2);
-    assert.equal(restored.passedByItemId[items[0].id], true);
-    for (let i = 0; i < items.length; i++) {
-      const orig: ProceduralCramMockExamItem = items[i];
-      const rest: ProceduralCramMockExamItem = restored.items[i];
-      assert.equal(rest.id, orig.id);
-      assert.equal(rest.kind, orig.kind);
-      if (orig.kind === 'problem' && rest.kind === 'problem') {
-        assert.equal(rest.problem.prompt, orig.problem.prompt);
-        assert.deepEqual(rest.problem.answerSpec, orig.problem.answerSpec);
-      } else if (orig.kind === 'trap' && rest.kind === 'trap') {
-        assert.equal(rest.trap.statement, orig.trap.statement);
-        assert.equal(rest.trap.correctChoiceId, orig.trap.correctChoiceId);
-      }
-    }
 
     const rebuilt0 = rebuildProceduralMockItem({
       id: items[0].id,

@@ -21,6 +21,7 @@ import { UniversalTimedExamDebrief } from './UniversalTimedExamDebrief';
 export interface UniversalTimedExamModalProps {
   readonly isOpen: boolean;
   readonly course: MathCourseSpec;
+  readonly onRecordAttempt?: (itemId: string) => void;
   readonly onClose: () => void;
 }
 
@@ -29,6 +30,7 @@ type ExamPhase = 'setup' | 'active' | 'debrief';
 export const UniversalTimedExamModal = memo(function UniversalTimedExamModal({
   isOpen,
   course,
+  onRecordAttempt,
   onClose,
 }: UniversalTimedExamModalProps) {
   const { recordMathAttempt } = useCourseHubState();
@@ -120,7 +122,10 @@ export const UniversalTimedExamModal = memo(function UniversalTimedExamModal({
     const count = captureMissedItemsToFsrsAndNotebook({
       courseId: course.courseId,
       missedItems: gradeResult.missedItems,
-      onRecordMathAttempt: (itemId) => recordMathAttempt(course.courseId as MathCourseId, itemId),
+      onRecordMathAttempt: (itemId) => {
+        if (onRecordAttempt) onRecordAttempt(itemId);
+        else recordMathAttempt(course.courseId as MathCourseId, itemId);
+      },
     });
     setSentMissedCount(count);
   };
