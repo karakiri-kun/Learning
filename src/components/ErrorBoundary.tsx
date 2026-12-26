@@ -1,5 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  isStaleChunkLoadError,
+  tryRecoverStaleChunkReload,
+} from '../utils/chunkLoadRecovery.ts';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -8,6 +12,7 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
+  isStaleChunk: boolean;
   confirmReset: boolean;
 }
 
@@ -15,6 +20,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   state: ErrorBoundaryState = {
     hasError: false,
     errorMessage: '',
+    isStaleChunk: false,
     confirmReset: false,
   };
 
@@ -22,11 +28,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return {
       hasError: true,
       errorMessage: error?.message || 'An unexpected rendering error occurred.',
+      isStaleChunk: isStaleChunkLoadError(error),
     };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('Workbench ErrorBoundary caught:', error, info.componentStack);
+    if (isStaleChunkLoadError(error)) {
+      tryRecoverStaleChunkReload();
+    }
   }
 
   private handleReload = () => {
@@ -73,23 +83,35 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
             <div>
               <h1 className="text-base font-semibold text-ink-primary">
-                Workbench ran into an unexpected error
+                {this.state.isStaleChunk
+                  ? 'Newer version available'
+                  : 'Workbench ran into an unexpected error'}
               </h1>
               <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                Your saved lessons and Rust code buffers are stored safely in your browser. Reload
-                to recover, or clear local workbench state if the issue persists.
+                {this.state.isStaleChunk
+                  ? 'A newer version of Mastery Workbench was deployed. Reload to load the latest files.'
+                  : 'Your saved lessons and Rust code buffers are stored safely in your browser. Reload to recover, or clear local workbench state if the issue persists.'}
               </p>
             </div>
           </div>
 
-          {this.state.errorMessage && (
+          {!this.state.isStaleChunk && this.state.errorMessage && (
             <div className="p-3 rounded bg-surface-canvas border border-subtle font-mono text-[11px] text-red-300 break-words">
               {this.state.errorMessage}
             </div>
           )}
 
           <div className="flex items-center justify-end gap-2 pt-2 flex-wrap">
-            {this.state.confirmReset ? (
+            {this.state.isStaleChunk ? (
+              <button
+                type="button"
+                onClick={this.handleReload}
+                className="px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Reload for Latest Version</span>
+              </button>
+            ) : this.state.confirmReset ? (
               <>
                 <button
                   type="button"
