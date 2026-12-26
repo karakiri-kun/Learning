@@ -251,7 +251,7 @@ test('Phase 2: FSRS planner bridge boosts target retention near exam date and Cr
 });
 
 test('Phase 3: Calibration Matrix flags Illusion of Competence and Personalized Crib Sheet filters R<0.85 or D>7', async () => {
-  const { computeCalibrationMatrix } = await import('./fsrsCalibration.ts');
+  const { computeCalibrationMatrix } = await import('./fsrsCalibrationMatrix.ts');
   const { buildPersonalizedCribSheet, buildPrintableCribSheetHtml } = await import('./fsrsCribSheet.ts');
   const { CalibrationCribModal } = await import('../../components/retention/CalibrationCribModal.tsx');
   const { PROBABILITY_MODULES } = await import('../../data/courses/probability/index.ts');

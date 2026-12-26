@@ -1,6 +1,7 @@
 import type { CourseId } from '../../types/course.ts';
 import { hasMathCramPack } from '../../data/courseSummaryCatalog.ts';
 import type { FsrsDeck, FsrsRating } from '../../types/fsrs.ts';
+import { loadFsrsCalibrationProfile } from './fsrsCalibration.ts';
 import { scheduleFsrsCard } from './fsrsEngine.ts';
 import { deriveCodeFsrsRating, makeFsrsCardKey } from './fsrsGradeMapper.ts';
 import {
@@ -43,6 +44,7 @@ export function recordFsrsReviewEvent(params: {
   itemId: string;
   rating: FsrsRating;
   desiredRetention?: number;
+  stabilityScale?: number;
   nowMs?: number;
   force?: boolean;
 }): FsrsDeck {
@@ -61,11 +63,17 @@ export function recordFsrsReviewEvent(params: {
     return deck;
   }
 
+  const calibration = loadFsrsCalibrationProfile();
+  const desiredRetention = params.desiredRetention ?? calibration.targetRetention;
+  const stabilityScale =
+    params.stabilityScale ?? (calibration.isCalibrated ? calibration.fittedStabilityScale : 1.0);
+
   const nextCard = scheduleFsrsCard(
     existing,
     params.rating,
     nowMs,
-    params.desiredRetention ?? 0.9
+    desiredRetention,
+    stabilityScale
   );
   const nextDeck: FsrsDeck = { ...deck, [key]: nextCard };
   saveFsrsDeckToStorage(nextDeck);

@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Flame, TrendingDown } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -16,6 +16,10 @@ import { Button } from '../ui/Button';
 import { OverlayShell } from '../ui/OverlayShell';
 
 const COURSE_BY_ID = new Map(COURSE_CATALOG.map((c) => [c.id, c]));
+
+const FsrsCalibrationCard = lazy(() =>
+  import('./FsrsCalibrationCard').then((m) => ({ default: m.FsrsCalibrationCard }))
+);
 
 export interface DailyWarmupModalProps {
   isOpen: boolean;
@@ -215,6 +219,9 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
                 </p>
               </div>
               <ForecastMiniChart points={forecast} />
+              <Suspense fallback={null}>
+                <FsrsCalibrationCard deck={deck} />
+              </Suspense>
               <div className="flex justify-end">
                 <Button variant="primary" size="md" onClick={onClose}>
                   {pick('Done', 'Selesai')}
@@ -238,6 +245,9 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
                 </div>
               </div>
               <ForecastMiniChart points={forecast} baselineDay7Pct={baselineDay7Pct} />
+              <Suspense fallback={null}>
+                <FsrsCalibrationCard deck={deck} />
+              </Suspense>
               <div className="flex justify-end">
                 <Button variant="primary" size="md" onClick={onClose}>
                   {pick('Back to Home', 'Kembali ke Beranda')}
@@ -306,6 +316,9 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
               </div>
 
               <ForecastMiniChart points={forecast} baselineDay7Pct={baselineDay7Pct} />
+              <Suspense fallback={null}>
+                <FsrsCalibrationCard deck={deck} />
+              </Suspense>
             </>
           )}
         </div>
