@@ -325,7 +325,7 @@ export function runRustCoreE2eFlows() {
   assert.ok(splitterResult && splitterResult.afterArrow > splitterResult.before, 'Expected ArrowRight to widen left pane');
   assert.equal(splitterResult.afterHome, splitterResult.before, 'Expected Home to reset splitter');
 
-  // 8. Open Preferences Modal -> Progress & Backup -> verify 0/14 lessons and 1/42 mini-tasks
+  // 8. Open Preferences Modal -> Backup & Snapshots -> verify 0/14 lessons and 1/42 mini-tasks
   const modalResult = pwEval(`async () => {
     const waitFor = async (fn, timeoutMs = 4000) => {
       const start = Date.now();
@@ -339,7 +339,7 @@ export function runRustCoreE2eFlows() {
     document.querySelector('[data-testid="topbar-preferences-btn"]')?.click();
     const dialog = await waitFor(() => document.querySelector('[role="dialog"]'));
     const progressTab = await waitFor(() =>
-      Array.from(document.querySelectorAll('[role="dialog"] [role="tab"], [role="dialog"] button')).find((el) => /Progress & Backup/i.test(el.textContent || ''))
+      Array.from(document.querySelectorAll('[role="dialog"] [role="tab"], [role="dialog"] button')).find((el) => /Backup & Snapshots|Progress & Backup/i.test(el.textContent || ''))
     );
     progressTab?.click();
     await waitFor(() => /0\\/14/.test(document.querySelector('[role="dialog"]')?.textContent || ''));
