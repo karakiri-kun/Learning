@@ -12,6 +12,7 @@ export type CommandPaletteActionId =
   | 'home'
   | 'open-planner'
   | 'open-knowledge-graph'
+  | 'open-method-discrimination'
   | 'toggle-audio'
   | 'open-rules'
   | 'open-shortcuts'
@@ -44,6 +45,7 @@ const RUST_ERROR_ROWS: ReadonlyArray<readonly [string, string, string, string, n
 const GLOBAL_ACTION_ROWS: ReadonlyArray<readonly [CommandPaletteActionId, string, string, string, string]> = [
   ['home', 'NAV', 'Go to Home Dashboard', 'Return to the all-courses overview and study queue', 'home dashboard overview courses start menu'],
   ['open-knowledge-graph', 'GRAPH', 'Open Knowledge Graph / Skill Tree', 'Visualize cross-course prerequisites, mastery status, and conceptual bridges', 'knowledge graph skill tree prerequisite dag map bridges cross course'],
+  ['open-method-discrimination', 'DRILL', 'Method-Discrimination Trainer', 'Practice "Which Method Applies Here?" across all 8 courses with 10s diagnosis sprints', 'method discrimination trainer drill which method applies contrastive sprint quiz'],
   ['open-planner', 'PLAN', 'Open Study Planner', 'View daily blocks, schedule sessions, and track focus time', 'planner schedule study plan timer blocks calendar'],
   ['toggle-audio', 'AUDIO', 'Toggle Focus Audio', 'Open or close ambient focus soundscape controls', 'audio sound music focus ambient noise dock'],
   ['open-rules', 'PREFS', 'Open Settings & Backup', 'Export/import progress backups, curriculum rules, and release notes', 'settings backup export import rules preferences reset'],

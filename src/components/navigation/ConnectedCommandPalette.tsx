@@ -23,6 +23,9 @@ const KeyboardShortcutsModal = lazy(() =>
     default: m.KeyboardShortcutsModal,
   }))
 );
+const MethodDiscriminationModal = lazy(() =>
+  import('../mastery/MethodDiscriminationModal')
+);
 
 export interface ConnectedCommandPaletteProps {
   onGoHome: () => void;
@@ -47,6 +50,7 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
   const [isOpen, setIsOpen] = useState(false);
   const [isGraphOpen, setIsGraphOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isMethodDrillOpen, setIsMethodDrillOpen] = useState(false);
 
   const handleTogglePalette = useCallback(() => {
     setIsOpen((prev) => !prev);
@@ -111,6 +115,9 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           case 'open-knowledge-graph':
             setIsGraphOpen(true);
             return;
+          case 'open-method-discrimination':
+            setIsMethodDrillOpen(true);
+            return;
           case 'open-planner':
             openPlannerDrawer();
             return;
@@ -152,7 +159,7 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
     [onGuardedSelectMathModule, onLaunchRustLesson, onOpenCourse]
   );
 
-  if (!isOpen && !isGraphOpen && !isShortcutsOpen) return null;
+  if (!isOpen && !isGraphOpen && !isShortcutsOpen && !isMethodDrillOpen) return null;
 
   return (
     <>
@@ -181,6 +188,14 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           <KeyboardShortcutsModal
             isOpen={isShortcutsOpen}
             onClose={handleCloseShortcuts}
+          />
+        </Suspense>
+      )}
+      {isMethodDrillOpen && (
+        <Suspense fallback={null}>
+          <MethodDiscriminationModal
+            isOpen={isMethodDrillOpen}
+            onClose={() => setIsMethodDrillOpen(false)}
           />
         </Suspense>
       )}

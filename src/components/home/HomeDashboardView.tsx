@@ -27,6 +27,7 @@ const DailyWarmupModal = lazy(() => import('../retention/DailyWarmupModal').then
 const ReviewQueueDrawer = lazy(() => import('../retention/ReviewQueueDrawer').then((m) => ({ default: m.ReviewQueueDrawer })));
 const SurgicalDrillModal = lazy(() => import('../retention/SurgicalDrillModal').then((m) => ({ default: m.SurgicalDrillModal })));
 const KnowledgeGraphModal = lazy(() => import('../navigation/KnowledgeGraphModal').then((m) => ({ default: m.KnowledgeGraphModal })));
+const MethodDiscriminationModal = lazy(() => import('../mastery/MethodDiscriminationModal'));
 
 interface HomeDashboardViewProps {
   rustCompletedCount: number;
@@ -89,6 +90,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const [cribModalTab, setCribModalTab] = useState<'calibration' | 'crib' | null>(null);
   const [surgicalItems, setSurgicalItems] = useState<SurgicalDrillItem[] | null>(null);
   const [graphOpen, setGraphOpen] = useState(false);
+  const [methodDrillOpen, setMethodDrillOpen] = useState(false);
   const [lastSession, setLastSession] = useState<LastActiveSessionCheckpoint | null>(() =>
     loadLastActiveSession()
   );
@@ -390,6 +392,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
           onOpenPlanner={onOpenPlanner}
           onOpenKnowledgeGraph={() => setGraphOpen(true)}
+          onOpenMethodDrill={() => setMethodDrillOpen(true)}
         />
         </div>
 
@@ -470,6 +473,11 @@ export const HomeDashboardView = memo(function HomeDashboardView({
                 else if (target.courseId !== 'rust' && target.moduleId) onGuardedSelectMathModule(target.courseId, target.moduleId);
               }}
             />
+          </Suspense>
+        )}
+        {methodDrillOpen && (
+          <Suspense fallback={null}>
+            <MethodDiscriminationModal isOpen onClose={() => setMethodDrillOpen(false)} />
           </Suspense>
         )}
       </div>
