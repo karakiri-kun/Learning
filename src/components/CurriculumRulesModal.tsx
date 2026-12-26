@@ -3,13 +3,16 @@ import { RotateCcw, X } from 'lucide-react';
 import { DEFAULT_CURRICULUM_RULES } from '../data/curriculum';
 import { useLanguage } from '../hooks/useLanguage';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
-import { LanguageToggleButton } from './navigation/LanguageToggleButton';
 import { validateCurriculumImport } from '../utils/specGuard';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { CurriculumRules } from '../types/workbench';
 import { RulesEditorTabs } from './rules/RulesEditorTabs';
 import { ProgressBackupTab } from './rules/ProgressBackupTab';
 import { LocalAiSettingsTab } from './rules/LocalAiSettingsTab';
+import { OfflinePacksTab } from './rules/OfflinePacksTab';
+import { IntegrationsTab } from './rules/IntegrationsTab';
+
+type PreferencesTabId = 'backup' | 'local-ai' | 'offline' | 'integrations' | 'rules' | 'notes' | 'json';
 
 const MAX_UPLOAD_BYTES = 512 * 1024; // 512 KB cap for imported JSON files
 
@@ -62,8 +65,8 @@ export function CurriculumRulesModal({
   onClose,
 }: CurriculumRulesModalProps) {
   const { t, pick } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'rules' | 'notes' | 'json' | 'progress' | 'local-ai'>(
-    isMaintainer ? 'rules' : 'progress'
+  const [activeTab, setActiveTab] = useState<PreferencesTabId>(
+    isMaintainer ? 'rules' : 'backup'
   );
   const [allowedText, setAllowedText] = useState('');
   const [forbiddenText, setForbiddenText] = useState('');
@@ -90,7 +93,7 @@ export function CurriculumRulesModal({
     setConfirmResetProgress(false);
     setActiveTab((prev) => {
       if (!isMaintainer && (prev === 'rules' || prev === 'notes' || prev === 'json')) {
-        return 'progress';
+        return 'backup';
       }
       return prev;
     });
@@ -170,7 +173,7 @@ export function CurriculumRulesModal({
     reader.readAsText(file);
   };
 
-  const switchToTab = (next: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai') => {
+  const switchToTab = (next: PreferencesTabId) => {
     setErrorMsg(null);
     setStatusMsg(null);
     setConfirmResetProgress(false);
@@ -293,9 +296,11 @@ export function CurriculumRulesModal({
     setStatusMsg('All saved progress, editor buffers, and Q&A history have been reset.');
   };
 
-  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai'; label: string }> = [
-    { id: 'progress', label: t('prefs.tab.progress') },
+  const tabs: Array<{ id: PreferencesTabId; label: string }> = [
+    { id: 'backup', label: t('prefs.tab.backup') },
     { id: 'local-ai', label: t('prefs.tab.localAi') },
+    { id: 'offline', label: t('prefs.tab.offline') },
+    { id: 'integrations', label: t('prefs.tab.integrations') },
     ...(isMaintainer
       ? [
           { id: 'rules' as const, label: t('prefs.tab.syntaxRules') },
@@ -305,8 +310,9 @@ export function CurriculumRulesModal({
       : []),
   ];
 
-  const effectiveTab =
-    !isMaintainer && (activeTab === 'rules' || activeTab === 'notes' || activeTab === 'json') ? 'progress' : activeTab;
+  const effectiveTab: PreferencesTabId =
+    !isMaintainer && (activeTab === 'rules' || activeTab === 'notes' || activeTab === 'json') ? 'backup' : activeTab;
+  const isMaintainerRuleTab = effectiveTab === 'rules' || effectiveTab === 'notes' || effectiveTab === 'json';
 
   return (
     <div
@@ -327,12 +333,12 @@ export function CurriculumRulesModal({
             <p className="text-xs text-ink-muted mt-0.5">
               {isMaintainer
                 ? pick(
-                    'Manage language, progress backups, local AI settings, or maintainer curriculum overrides.',
-                    'Atur bahasa, cadangan progres, pengaturan AI lokal, atau aturan kurikulum.'
+                    'Manage backups, local AI, offline packs, integrations, or maintainer curriculum overrides.',
+                    'Atur cadangan, AI lokal, paket offline, integrasi, atau aturan kurikulum.'
                   )
                 : pick(
-                    'Switch language, back up or restore your saved progress, and adjust local AI settings.',
-                    'Ganti bahasa, cadangkan atau pulihkan progres belajarmu, dan atur AI lokal.'
+                    'Back up progress, configure local AI, manage offline course packs, and connect integrations.',
+                    'Cadangkan progres, atur AI lokal, kelola paket kursus offline, dan hubungkan integrasi.'
                   )}
             </p>
           </div>
@@ -359,6 +365,7 @@ export function CurriculumRulesModal({
                 key={tab.id}
                 type="button"
                 role="tab"
+                data-testid={`prefs-tab-${tab.id}`}
                 aria-selected={effectiveTab === tab.id}
                 onClick={() => switchToTab(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
@@ -372,7 +379,7 @@ export function CurriculumRulesModal({
             ))}
           </div>
 
-          {isMaintainer && effectiveTab !== 'progress' && effectiveTab !== 'local-ai' && (
+          {isMaintainer && isMaintainerRuleTab && (
             <button
               type="button"
               onClick={handleResetDefaults}
@@ -386,19 +393,6 @@ export function CurriculumRulesModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {/* Global Language Switcher Card */}
-          <div className="p-3.5 rounded-md bg-surface-canvas border border-subtle flex items-center justify-between gap-3 flex-wrap">
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-ink-primary">
-                {t('prefs.languageSection')}
-              </div>
-              <p className="text-xs text-ink-muted mt-0.5">
-                {t('prefs.languageHelp')}
-              </p>
-            </div>
-            <LanguageToggleButton variant="segmented" />
-          </div>
-
           {errorMsg && (
             <div
               role="alert"
@@ -419,7 +413,14 @@ export function CurriculumRulesModal({
 
           {effectiveTab === 'local-ai' ? (
             <LocalAiSettingsTab />
-          ) : effectiveTab === 'progress' ? (
+          ) : effectiveTab === 'offline' ? (
+            <OfflinePacksTab />
+          ) : effectiveTab === 'integrations' ? (
+            <IntegrationsTab
+              progressSummary={progressSummary}
+              plannerSummary={plannerSummary}
+            />
+          ) : effectiveTab === 'backup' ? (
             <ProgressBackupTab
               progressSummary={progressSummary}
               plannerSummary={plannerSummary}
@@ -460,7 +461,7 @@ export function CurriculumRulesModal({
 
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-subtle bg-surface-panel flex items-center justify-end gap-2.5 shrink-0">
-          {effectiveTab === 'progress' || effectiveTab === 'local-ai' ? (
+          {!isMaintainerRuleTab ? (
             <button
               type="button"
               onClick={onClose}

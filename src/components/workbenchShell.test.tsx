@@ -196,7 +196,13 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
     })
   );
   assert.match(casualModalHtml, />Preferences</);
-  assert.match(casualModalHtml, /Progress &amp; Backup/);
+  assert.match(casualModalHtml, /Backup &amp; Snapshots/);
+  assert.match(casualModalHtml, /Local AI/);
+  assert.match(casualModalHtml, /Offline Packs/);
+  assert.match(casualModalHtml, /Integrations/);
+  assert.match(casualModalHtml, /Time-Travel Restore Points/);
+  assert.doesNotMatch(casualModalHtml, /toggle-offline-course-packs-btn/);
+  assert.doesNotMatch(casualModalHtml, /toggle-discord-integration-btn/);
   assert.doesNotMatch(casualModalHtml, /Syntax Rules/);
   assert.doesNotMatch(casualModalHtml, /Edit Curriculum Rules/);
 
@@ -221,7 +227,9 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
   );
   assert.match(maintainerModalHtml, /Preferences &amp; Curriculum Rules/);
   assert.match(maintainerModalHtml, /Syntax Rules/);
-  assert.match(maintainerModalHtml, /Progress &amp; Backup/);
+  assert.match(maintainerModalHtml, /Backup &amp; Snapshots/);
+  assert.match(maintainerModalHtml, /Offline Packs/);
+  assert.match(maintainerModalHtml, /Integrations/);
 
   const quirkHtml = renderHtml(
     React.createElement(WorkbenchProvider, null, React.createElement(QuirkQAView))

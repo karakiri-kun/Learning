@@ -1,10 +1,8 @@
-import { lazy, Suspense, useEffect, useState, type ChangeEvent } from 'react';
-import { ChevronDown, ChevronRight, Copy, Download, FileText, History, Layers, MessageSquare, Plane, Sparkles, Trash2, Upload } from 'lucide-react';
+import { lazy, Suspense, useEffect, type ChangeEvent } from 'react';
+import { Copy, Download, FileText, History, Layers, Sparkles, Trash2, Upload } from 'lucide-react';
 import type { WorkbenchProgressBackup } from '../../utils/progressBackup.ts';
 
-const OfflineCoursePacksPanel = lazy(() => import('./OfflineCoursePacksPanel.tsx'));
 const TimeTravelSnapshotsPanel = lazy(() => import('./TimeTravelSnapshotsPanel.tsx'));
-const DiscordIntegrationPanel = lazy(() => import('../social/DiscordIntegrationPanel.tsx'));
 
 interface ProgressBackupTabProps {
   progressSummary: {
@@ -56,10 +54,6 @@ export function ProgressBackupTab({
   snapshotRefreshToken = 0,
   onOpenWhatsNew,
 }: ProgressBackupTabProps) {
-  const [offlinePacksOpen, setOfflinePacksOpen] = useState(false);
-  const [restorePointsOpen, setRestorePointsOpen] = useState(false);
-  const [discordOpen, setDiscordOpen] = useState(false);
-
   useEffect(() => {
     if (!onExportProgress) return;
     let cancelled = false;
@@ -72,8 +66,8 @@ export function ProgressBackupTab({
   }, [onExportProgress]);
 
   return (
-    <div className="space-y-4">
-      {/* Progress Summary */}
+    <div data-testid="backup-snapshots-tab" className="space-y-4">
+      {/* Progress Summary & Export */}
       <div className="p-4 rounded-md bg-surface-canvas border border-subtle space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
@@ -185,140 +179,39 @@ export function ProgressBackupTab({
         </div>
       </div>
 
-      {/* Collapsible Time-Travel Restore Points & Backup Diff Inspector (lazy-loaded) */}
+      {/* Time-Travel Restore Points & Backup Diff Inspector */}
       {onExportProgress && onRestoreBackupJson && (
-        <div className="rounded-md bg-surface-canvas border border-subtle overflow-hidden">
-          <button
-            type="button"
-            data-testid="toggle-time-travel-snapshots-btn"
-            aria-expanded={restorePointsOpen}
-            onClick={() => setRestorePointsOpen((prev) => !prev)}
-            className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-panel/60 transition-colors"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <History className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-ink-primary">
-                  Time-Travel Restore Points &amp; Diff Inspector
-                </div>
-                <div className="text-[11px] text-ink-muted truncate">
-                  Inspect automatic daily, pre-import, and pre-reset snapshots and roll back in one click.
-                </div>
-              </div>
-            </div>
-            {restorePointsOpen ? (
-              <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-            )}
-          </button>
-
-          {restorePointsOpen && (
-            <div className="px-4 pb-4 pt-1 border-t border-subtle">
-              <Suspense
-                fallback={
-                  <div className="py-3 text-xs text-ink-muted">Loading restore points…</div>
-                }
-              >
-                <TimeTravelSnapshotsPanel
-                  onExportProgress={onExportProgress}
-                  onRestoreBackupJson={onRestoreBackupJson}
-                  refreshToken={snapshotRefreshToken}
-                />
-              </Suspense>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Collapsible Airplane Mode Offline Course Packs (lazy-loaded) */}
-      <div className="rounded-md bg-surface-canvas border border-subtle overflow-hidden">
-        <button
-          type="button"
-          data-testid="toggle-offline-course-packs-btn"
-          aria-expanded={offlinePacksOpen}
-          onClick={() => setOfflinePacksOpen((prev) => !prev)}
-          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-panel/60 transition-colors"
+        <div
+          data-testid="time-travel-snapshots-section"
+          className="p-4 rounded-md bg-surface-canvas border border-subtle space-y-3"
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <Plane className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
+          <div className="flex items-start gap-2.5">
+            <History className="w-4 h-4 text-[var(--course-accent)] shrink-0 mt-0.5" aria-hidden="true" />
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-ink-primary">
-                Airplane Mode — Offline Course Packs
-              </div>
-              <div className="text-[11px] text-ink-muted truncate">
-                Pre-download courses, visualizers, and KaTeX fonts into Cache Storage for 100% offline study.
-              </div>
+              <h3 className="text-xs font-semibold text-ink-primary">
+                Time-Travel Restore Points &amp; Diff Inspector
+              </h3>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Inspect automatic daily, pre-import, and pre-reset snapshots and roll back in one click.
+              </p>
             </div>
           </div>
-          {offlinePacksOpen ? (
-            <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-          )}
-        </button>
 
-        {offlinePacksOpen && (
-          <div className="px-4 pb-4 pt-1 border-t border-subtle">
+          <div className="pt-1 border-t border-subtle">
             <Suspense
               fallback={
-                <div className="py-3 text-xs text-ink-muted">Loading offline course packs…</div>
+                <div className="py-3 text-xs text-ink-muted">Loading restore points…</div>
               }
             >
-              <OfflineCoursePacksPanel />
-            </Suspense>
-          </div>
-        )}
-      </div>
-
-      {/* Collapsible Discord Study Check-Ins & Study VC (lazy-loaded) */}
-      <div className="rounded-md bg-surface-canvas border border-subtle overflow-hidden">
-        <button
-          type="button"
-          data-testid="toggle-discord-integration-btn"
-          aria-expanded={discordOpen}
-          onClick={() => setDiscordOpen((prev) => !prev)}
-          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-panel/60 transition-colors"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <MessageSquare className="w-3.5 h-3.5 text-indigo-400 shrink-0" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-ink-primary">
-                Discord Study Check-Ins &amp; Study VC
-              </div>
-              <div className="text-[11px] text-ink-muted truncate">
-                Share progress embeds via an opt-in Discord webhook and quick-launch your Study VC.
-              </div>
-            </div>
-          </div>
-          {discordOpen ? (
-            <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-          ) : (
-            <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-          )}
-        </button>
-
-        {discordOpen && (
-          <div className="px-4 pb-4 pt-1 border-t border-subtle">
-            <Suspense
-              fallback={
-                <div className="py-3 text-xs text-ink-muted">Loading Discord integration…</div>
-              }
-            >
-              <DiscordIntegrationPanel
-                compact
-                progressSnapshot={{
-                  completedLessons: progressSummary.completedLessons,
-                  totalLessons: progressSummary.totalLessons,
-                  completedTasks: progressSummary.completedTasks,
-                  totalTasks: progressSummary.totalTasks,
-                  totalFocusedMinutes: plannerSummary?.totalFocusedMinutes,
-                }}
+              <TimeTravelSnapshotsPanel
+                onExportProgress={onExportProgress}
+                onRestoreBackupJson={onRestoreBackupJson}
+                refreshToken={snapshotRefreshToken}
               />
             </Suspense>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Paste Progress JSON */}
       <div className="space-y-2">

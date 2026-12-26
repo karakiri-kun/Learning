@@ -67,8 +67,10 @@ export const EN_TRANSLATIONS = {
   // Preferences Modal & Command Palette
   'prefs.title': 'Preferences',
   'prefs.maintainerTitle': 'Preferences & Curriculum Rules',
-  'prefs.tab.progress': 'Progress & Backup',
+  'prefs.tab.backup': 'Backup & Snapshots',
   'prefs.tab.localAi': 'Local AI',
+  'prefs.tab.offline': 'Offline Packs',
+  'prefs.tab.integrations': 'Integrations',
   'prefs.tab.syntaxRules': 'Syntax Rules',
   'prefs.tab.lessonNotes': 'Lesson Notes',
   'prefs.languageSection': 'Interface & AI Tutor Language',
@@ -144,8 +146,10 @@ export const ID_TRANSLATIONS: Record<TranslationKey, string> = {
   // Preferences Modal & Command Palette
   'prefs.title': 'Preferensi',
   'prefs.maintainerTitle': 'Preferensi & Aturan Kurikulum',
-  'prefs.tab.progress': 'Progres & Cadangan',
+  'prefs.tab.backup': 'Cadangan & Snapshot',
   'prefs.tab.localAi': 'AI Lokal',
+  'prefs.tab.offline': 'Paket Offline',
+  'prefs.tab.integrations': 'Integrasi',
   'prefs.tab.syntaxRules': 'Aturan Sintaks',
   'prefs.tab.lessonNotes': 'Catatan Materi',
   'prefs.languageSection': 'Bahasa Antarmuka & Tutor AI',
