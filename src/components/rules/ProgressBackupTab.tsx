@@ -1,5 +1,7 @@
-import type { ChangeEvent } from 'react';
-import { Copy, Download, FileText, Layers, Sparkles, Trash2, Upload } from 'lucide-react';
+import { lazy, Suspense, useState, type ChangeEvent } from 'react';
+import { ChevronDown, ChevronRight, Copy, Download, FileText, Layers, Plane, Sparkles, Trash2, Upload } from 'lucide-react';
+
+const OfflineCoursePacksPanel = lazy(() => import('./OfflineCoursePacksPanel.tsx'));
 
 interface ProgressBackupTabProps {
   progressSummary: {
@@ -45,6 +47,8 @@ export function ProgressBackupTab({
   onConfirmedResetProgress,
   onOpenWhatsNew,
 }: ProgressBackupTabProps) {
+  const [offlinePacksOpen, setOfflinePacksOpen] = useState(false);
+
   return (
     <div className="space-y-4">
       {/* Progress Summary */}
@@ -157,6 +161,46 @@ export function ProgressBackupTab({
             />
           </label>
         </div>
+      </div>
+
+      {/* Collapsible Airplane Mode Offline Course Packs (lazy-loaded) */}
+      <div className="rounded-md bg-surface-canvas border border-subtle overflow-hidden">
+        <button
+          type="button"
+          data-testid="toggle-offline-course-packs-btn"
+          aria-expanded={offlinePacksOpen}
+          onClick={() => setOfflinePacksOpen((prev) => !prev)}
+          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-surface-panel/60 transition-colors"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Plane className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-ink-primary">
+                Airplane Mode — Offline Course Packs
+              </div>
+              <div className="text-[11px] text-ink-muted truncate">
+                Pre-download courses, visualizers, and KaTeX fonts into Cache Storage for 100% offline study.
+              </div>
+            </div>
+          </div>
+          {offlinePacksOpen ? (
+            <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+          )}
+        </button>
+
+        {offlinePacksOpen && (
+          <div className="px-4 pb-4 pt-1 border-t border-subtle">
+            <Suspense
+              fallback={
+                <div className="py-3 text-xs text-ink-muted">Loading offline course packs…</div>
+              }
+            >
+              <OfflineCoursePacksPanel />
+            </Suspense>
+          </div>
+        )}
       </div>
 
       {/* Paste Progress JSON */}
