@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
+import {
+  formatLocalAiCitation,
+  formatLocalAiProviderLabel,
+  useLocalAiStream,
+} from './ai/useLocalAiStream';
 import type { LocalChatMessage } from '../utils/ai/localLlmClient';
 import { getAiLanguageDirective } from '../utils/i18n';
 import { createRafTextFlusher } from '../utils/sseParser';
@@ -110,7 +115,7 @@ export function useMasteryMentor({
   const [error, setError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
 
-  const abortRef = useRef<AbortController | null>(null);
+  const { abort: abortStream, beginRequest, finishRequest, runStream } = useLocalAiStream();
   const ctxRef = useRef({ snapshot, buildSnapshotWithEngine, rules, messages });
   ctxRef.current = { snapshot, buildSnapshotWithEngine, rules, messages };
 
@@ -123,21 +128,12 @@ export function useMasteryMentor({
     persistMentorMessages(messages);
   }, [messages]);
 
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, []);
-
   const cancelMentor = useCallback(() => {
-    if (abortRef.current) {
-      abortRef.current.abort();
-      abortRef.current = null;
-    }
+    abortStream();
     setIsLoading(false);
     setStreamingText('');
     setStatusText('');
-  }, []);
+  }, [abortStream]);
 
   const clearHistory = useCallback(() => {
     cancelMentor();
@@ -175,11 +171,7 @@ export function useMasteryMentor({
       if (trimmed.length < 2) return;
 
       // Cancel any previous in-flight mentor turn cleanly
-      if (abortRef.current) {
-        abortRef.current.abort();
-      }
-      const controller = new AbortController();
-      abortRef.current = controller;
+      const controller = beginRequest();
 
       const now = Date.now();
       const existing = ctxRef.current.messages;
@@ -250,7 +242,7 @@ export function useMasteryMentor({
       };
 
       const tryLocalLlmStream = async (): Promise<boolean> => {
-        const [{ loadLocalAiConfig, requestLocalLlmWithTools, streamLocalLlmChat }, toolsMod, memMod] =
+        const [{ loadLocalAiConfig, requestLocalLlmWithTools }, toolsMod, memMod] =
           await Promise.all([
             import('../utils/ai/localLlmClient'),
             import('../utils/ai/mentorTools'),
@@ -259,11 +251,7 @@ export function useMasteryMentor({
         const aiCfg = loadLocalAiConfig();
         if (aiCfg.mode === 'offline') return false;
         const isWebGpu = aiCfg.mode === 'webgpu';
-        setStatusText(
-          isWebGpu
-            ? 'Connecting to Browser WebGPU (Gemma 4 E2B)...'
-            : `Connecting to local ${aiCfg.model}...`
-        );
+        setStatusText(`Connecting to ${formatLocalAiProviderLabel(aiCfg)}...`);
 
         const courseId = inferCourseIdFromPrompt(trimmed);
         const memories = await memMod.retrieveHybridMentorMemories(trimmed, courseId, 3).catch(() => []);
@@ -322,27 +310,14 @@ export function useMasteryMentor({
           toolBadges = toolsMod.buildToolVerificationBadges(toolResult.toolTraces);
           toolActions = toolsMod.buildToolMentorActions(toolResult.toolTraces);
         } else if (toolResult.fallbackToStream) {
-          const streamed = await streamLocalLlmChat({
+          const streamed = await runStream({
             config: aiCfg,
             messages: localMessages,
             signal: controller.signal,
-            onThinking: () => {
-              setStatusText(
-                isWebGpu
-                  ? 'Thinking with Browser WebGPU (Gemma 4 E2B)...'
-                  : `Thinking with local ${aiCfg.model}...`
-              );
-            },
-            onToken: (visible) => {
-              setStatusText(
-                isWebGpu
-                  ? 'Streaming from Browser WebGPU (Gemma 4 E2B)...'
-                  : `Streaming from local ${aiCfg.model}...`
-              );
-              streamFlusher.flushNow(visible);
-            },
+            onStatus: (status) => setStatusText(status),
+            onToken: (visible) => streamFlusher.flushNow(visible),
           });
-          if (!streamed.ok) return false;
+          if (!streamed.ok) return Boolean(streamed.aborted);
           finalText = streamed.text;
         } else {
           return false;
@@ -351,7 +326,7 @@ export function useMasteryMentor({
         const localMsg = toMentorMessage({
           title: isWebGpu ? 'Browser WebGPU Coach (Gemma 4 E2B)' : `Local Coach (${aiCfg.model})`,
           content: finalText,
-          specCitations: [isWebGpu ? 'WebGPU · Gemma 4 E2B ($0)' : `Local · ${aiCfg.model} ($0)`],
+          specCitations: [formatLocalAiCitation(aiCfg)],
           toolBadges,
           actions: toolActions,
           followUpPrompts: [],
@@ -395,13 +370,11 @@ export function useMasteryMentor({
         setStatusText('');
       } finally {
         streamFlusher.cancel();
-        if (abortRef.current === controller) {
-          abortRef.current = null;
-        }
+        finishRequest(controller);
         setIsLoading(false);
       }
     },
-    []
+    [beginRequest, finishRequest, runStream]
   );
 
   const retryLastPrompt = useCallback(() => {

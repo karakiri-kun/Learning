@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
+import {
+  formatLocalAiCitation,
+  formatLocalAiProviderLabel,
+  useLocalAiStream,
+} from '../ai/useLocalAiStream';
 import { buildQuirkCacheKey, simpleHash } from '../../utils/codeCacheKey';
 import { isContextDependentQuirk } from '../../utils/specGuard';
 import { LruCache } from '../../utils/lruCache';
@@ -51,7 +56,7 @@ export function useQuirkCoach({
   const [pendingQuirkQuestion, setPendingQuirkQuestion] = useState<string>('');
   const [quirkError, setQuirkError] = useState<string | null>(null);
 
-  const quirkAbortRef = useRef<AbortController | null>(null);
+  const { abort: abortStream, beginRequest, finishRequest, runStream } = useLocalAiStream();
   const quirkCacheRef = useRef<LruCache<string, TutorResponse> | null>(null);
   if (!quirkCacheRef.current) {
     quirkCacheRef.current = new LruCache({ maxSize: MAX_CLIENT_QUIRK_CACHE });
@@ -78,26 +83,17 @@ export function useQuirkCoach({
     onAddQuirkQA,
   };
 
-  useEffect(() => {
-    return () => {
-      quirkAbortRef.current?.abort();
-    };
-  }, []);
-
   const clearQuirkCache = useCallback(() => {
     quirkCacheRef.current?.clear();
   }, []);
 
   const abortQuirk = useCallback(() => {
-    if (quirkAbortRef.current) {
-      quirkAbortRef.current.abort();
-      quirkAbortRef.current = null;
-    }
+    abortStream();
     setIsQuirkLoading(false);
     setQuirkStreamingText('');
     setQuirkStatusText('');
     setPendingQuirkQuestion('');
-  }, []);
+  }, [abortStream]);
 
   const askQuirk = useCallback(
     async (question: string, options?: AskQuirkOptions) => {
@@ -132,8 +128,7 @@ export function useQuirkCoach({
       if (quirkKey) {
         const cachedQuirk = quirkCacheRef.current?.get(quirkKey);
         if (cachedQuirk) {
-          quirkAbortRef.current?.abort();
-          quirkAbortRef.current = null;
+          abortStream();
           setIsQuirkLoading(false);
           setQuirkStreamingText('');
           setQuirkStatusText('');
@@ -156,9 +151,7 @@ export function useQuirkCoach({
         }
       }
 
-      quirkAbortRef.current?.abort();
-      const controller = new AbortController();
-      quirkAbortRef.current = controller;
+      const controller = beginRequest();
 
       const streamFlusher = createRafTextFlusher(setQuirkStreamingText);
 
@@ -189,73 +182,67 @@ export function useQuirkCoach({
       };
 
       try {
-        // Local-first $0 Ollama/LM Studio model → instant deterministic offline reference
-        const { loadLocalAiConfig, streamLocalLlmChat } = await import(
-          '../../utils/ai/localLlmClient'
-        );
-        const aiCfg = loadLocalAiConfig();
-        if (aiCfg.mode === 'local') {
-          setQuirkStatusText(`Answering with local ${aiCfg.model} ($0)...`);
-          const localRes = await streamLocalLlmChat({
-            config: aiCfg,
-            signal: controller.signal,
-            messages: [
-              {
-                role: 'system',
-                content:
-                  'You are a concise Rust Reference tutor. Answer the learner question in 2-4 crisp sentences grounded in Rust semantics, mentioning the key edge case or trap.',
-              },
-              {
-                role: 'user',
-                content: `Lesson ${lesson.id} (${lesson.title}): ${cleanQuestion}${codeForRequest ? `\n\nActive code:\n\`\`\`rust\n${codeForRequest.slice(0, 1500)}\n\`\`\`` : ''}`,
-              },
-            ],
-            onThinking: () => {
-              setQuirkStatusText(`Thinking with local ${aiCfg.model}...`);
+        // Local-first $0 Ollama/LM Studio or Browser WebGPU model → instant deterministic offline reference
+        const localRes = await runStream({
+          signal: controller.signal,
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are a concise Rust Reference tutor. Answer the learner question in 2-4 crisp sentences grounded in Rust semantics, mentioning the key edge case or trap.',
             },
-            onToken: (visible) => {
-              setQuirkStatusText(`Answering with local ${aiCfg.model} ($0)...`);
-              streamFlusher.flushNow(visible);
+            {
+              role: 'user',
+              content: `Lesson ${lesson.id} (${lesson.title}): ${cleanQuestion}${codeForRequest ? `\n\nActive code:\n\`\`\`rust\n${codeForRequest.slice(0, 1500)}\n\`\`\`` : ''}`,
             },
-          });
-          if (localRes.ok) {
-            const localResponse: TutorResponse = {
-              mode: 'ask-quirk',
-              title: `Local Rust Reference (${aiCfg.model})`,
-              explanation: localRes.text,
-              specCitations: [...lesson.sections.slice(0, 2), `Local · ${aiCfg.model} ($0)`],
-              hints: [],
-              followUpSuggestions: [],
-              compilerVerified: false,
-              fallback: false,
-            };
-            if (quirkKey) {
-              quirkCacheRef.current?.set(quirkKey, localResponse);
-            }
-            addQuirkQA(lesson.id, {
-              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              threadId,
-              question: cleanQuestion,
-              title: localResponse.title,
-              answer: localResponse.explanation,
-              specCitations: localResponse.specCitations,
-              hints: localResponse.hints,
-              followUpSuggestions: localResponse.followUpSuggestions,
-              compilerVerified: localResponse.compilerVerified,
-              fallback: localResponse.fallback,
-              createdAt: Date.now(),
-            });
-            streamFlusher.flushNow('');
-            setQuirkStatusText('');
-            return;
+          ],
+          connectingLabel: (cfg) => `Answering with ${formatLocalAiProviderLabel(cfg)} ($0)...`,
+          streamingLabel: (cfg) => `Answering with ${formatLocalAiProviderLabel(cfg)} ($0)...`,
+          onStatus: (status) => setQuirkStatusText(status),
+          onToken: (visible) => streamFlusher.flushNow(visible),
+        });
+        if (localRes.ok) {
+          const localResponse: TutorResponse = {
+            mode: 'ask-quirk',
+            title:
+              localRes.config.mode === 'webgpu'
+                ? 'Browser WebGPU Rust Reference (Gemma 4 E2B)'
+                : `Local Rust Reference (${localRes.config.model})`,
+            explanation: localRes.text,
+            specCitations: [...lesson.sections.slice(0, 2), formatLocalAiCitation(localRes.config)],
+            hints: [],
+            followUpSuggestions: [],
+            compilerVerified: false,
+            fallback: false,
+          };
+          if (quirkKey) {
+            quirkCacheRef.current?.set(quirkKey, localResponse);
           }
+          addQuirkQA(lesson.id, {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            threadId,
+            question: cleanQuestion,
+            title: localResponse.title,
+            answer: localResponse.explanation,
+            specCitations: localResponse.specCitations,
+            hints: localResponse.hints,
+            followUpSuggestions: localResponse.followUpSuggestions,
+            compilerVerified: localResponse.compilerVerified,
+            fallback: localResponse.fallback,
+            createdAt: Date.now(),
+          });
+          streamFlusher.flushNow('');
+          setQuirkStatusText('');
+          return;
         }
+        if (localRes.aborted) return;
         await deliverOfflineQuirkFallback();
       } catch {
         if (controller.signal.aborted) return;
         await deliverOfflineQuirkFallback();
       } finally {
         streamFlusher.cancel();
+        finishRequest(controller);
         if (!controller.signal.aborted) {
           setIsQuirkLoading(false);
           setQuirkStreamingText('');
@@ -264,7 +251,7 @@ export function useQuirkCoach({
         }
       }
     },
-    [latestCodeRef]
+    [abortStream, beginRequest, finishRequest, latestCodeRef, runStream]
   );
 
   return {
