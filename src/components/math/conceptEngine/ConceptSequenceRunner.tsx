@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { lazy, memo, Suspense, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
 import { AssemblyPipelinePrimitive } from './AssemblyPipelinePrimitive';
 import { BitPartitionStrip } from './BitPartitionStrip';
@@ -9,6 +9,19 @@ import { SymbolOverlayReveal } from './SymbolOverlayReveal';
 import { TransformPlotPrimitive } from './TransformPlotPrimitive';
 import { ZoneNumberLine } from './ZoneNumberLine';
 import type { ConceptStageSpec } from './types';
+
+const PoleZeroStepLab = lazy(() => import('../../visualizers/PoleZeroStepLab'));
+const EigenSvdCanvasLab = lazy(() => import('../../visualizers/EigenSvdCanvasLab'));
+const CpuPipelineCacheLab = lazy(() => import('../../visualizers/CpuPipelineCacheLab'));
+const GermanDeclensionMatrixLab = lazy(() => import('../../visualizers/GermanDeclensionMatrixLab'));
+
+function LabFallback() {
+  return (
+    <div className="rounded-xl bg-surface-elevated border border-subtle p-6 text-center text-xs font-mono text-ink-muted">
+      Loading interactive lab…
+    </div>
+  );
+}
 
 interface ConceptSequenceRunnerProps {
   stages: readonly ConceptStageSpec[];
@@ -118,6 +131,26 @@ export const ConceptSequenceRunner = memo(function ConceptSequenceRunner({
         )}
         {stage.visual.kind === 'assembly-pipeline' && (
           <AssemblyPipelinePrimitive spec={stage.visual} onInteract={handleInteract} />
+        )}
+        {stage.visual.kind === 'pole-zero-step' && (
+          <Suspense fallback={<LabFallback />}>
+            <PoleZeroStepLab spec={stage.visual} onInteract={handleInteract} />
+          </Suspense>
+        )}
+        {stage.visual.kind === 'eigen-svd-canvas' && (
+          <Suspense fallback={<LabFallback />}>
+            <EigenSvdCanvasLab spec={stage.visual} onInteract={handleInteract} />
+          </Suspense>
+        )}
+        {stage.visual.kind === 'cpu-pipeline-cache' && (
+          <Suspense fallback={<LabFallback />}>
+            <CpuPipelineCacheLab spec={stage.visual} onInteract={handleInteract} />
+          </Suspense>
+        )}
+        {stage.visual.kind === 'german-declension-matrix' && (
+          <Suspense fallback={<LabFallback />}>
+            <GermanDeclensionMatrixLab spec={stage.visual} onInteract={handleInteract} />
+          </Suspense>
         )}
       </div>
 
