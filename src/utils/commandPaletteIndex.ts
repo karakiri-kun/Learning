@@ -14,6 +14,7 @@ export type CommandPaletteActionId =
   | 'open-knowledge-graph'
   | 'toggle-audio'
   | 'open-rules'
+  | 'open-shortcuts'
   | 'toggle-language';
 
 export interface CommandPaletteItem {
@@ -46,6 +47,7 @@ const GLOBAL_ACTION_ROWS: ReadonlyArray<readonly [CommandPaletteActionId, string
   ['open-planner', 'PLAN', 'Open Study Planner', 'View daily blocks, schedule sessions, and track focus time', 'planner schedule study plan timer blocks calendar'],
   ['toggle-audio', 'AUDIO', 'Toggle Focus Audio', 'Open or close ambient focus soundscape controls', 'audio sound music focus ambient noise dock'],
   ['open-rules', 'PREFS', 'Open Settings & Backup', 'Export/import progress backups, curriculum rules, and release notes', 'settings backup export import rules preferences reset'],
+  ['open-shortcuts', 'KEYS', 'Keyboard Shortcuts (?)', 'View global navigation chords (G+H, G+K, G+P, G+M, G+,) and study hotkeys', 'keyboard shortcuts hotkeys cheat sheet keybindings chords help ?'],
   ['toggle-language', 'EN/ID', 'Switch UI Language (EN/ID)', 'Toggle interface language between English and Bahasa Indonesia', 'language bahasa indonesia english i18n locale switch toggle'],
 ];
 
