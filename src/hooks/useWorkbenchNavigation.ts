@@ -426,6 +426,19 @@ export function useWorkbenchNavigation({
 
       if (action.kind === 'load-code' && action.code) {
         onLoadPracticeCode(action.code, action.codeTitle ?? 'Mentor Experiment');
+        return;
+      }
+
+      if (action.kind === 'schedule-review-block' && typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('rbw:mentor-review-block-scheduled', {
+            detail: {
+              courseId: action.courseId ?? 'rust',
+              topicTitle: action.topicTitle ?? 'Focused Review',
+              minutes: action.minutes ?? 25,
+            },
+          })
+        );
       }
     },
     [activeLesson, handleRunDrill, onLoadPracticeCode, onLoadTaskForLesson, onSelectLesson, unlockedLessonSet]

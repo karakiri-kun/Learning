@@ -22,7 +22,8 @@ export type MentorActionKind =
   | 'generate-drill'
   | 'start-sprint'
   | 'open-lesson'
-  | 'load-code';
+  | 'load-code'
+  | 'schedule-review-block';
 
 export interface MentorAction {
   kind: MentorActionKind;
@@ -38,6 +39,9 @@ export interface MentorAction {
   code?: string;
   codeTitle?: string;
   compilerVerified?: boolean;
+  courseId?: string;
+  topicTitle?: string;
+  minutes?: number;
 }
 
 export interface MentorImageAttachmentMeta {
@@ -53,6 +57,7 @@ export interface MentorMessage {
   content: string;
   title?: string;
   specCitations?: string[];
+  toolBadges?: string[];
   actions?: MentorAction[];
   followUpPrompts?: string[];
   fallback?: boolean;
@@ -148,6 +153,7 @@ export interface ParsedMentorResponse {
   title: string;
   content: string;
   specCitations: string[];
+  toolBadges?: string[];
   actions: MentorAction[];
   followUpPrompts: string[];
   fallback?: boolean;

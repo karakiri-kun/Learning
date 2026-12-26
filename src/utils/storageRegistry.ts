@@ -57,6 +57,7 @@ const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: LESSON_PROGRESS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
   { key: LAST_ACTIVE_SESSION_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
   { key: 'rbw.germanCustomPassages.v1', backend: 'localStorage', category: 'progress', owner: 'customPassageStore' },
+  { key: 'rbw.mentorMemories.v1', backend: 'localStorage', category: 'progress', owner: 'mentorMemoryStore' },
 
   // Preferences & UI state
   { key: 'rbw_cloud_sync_enabled_v1', backend: 'localStorage', category: 'preference', owner: 'useCloudSync' },

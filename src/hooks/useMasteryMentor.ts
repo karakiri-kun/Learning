@@ -73,12 +73,30 @@ function toMentorMessage(parsed: ParsedMentorResponse): MentorMessage {
     title: parsed.title,
     content: parsed.content,
     specCitations: normalizeMentorCitations(parsed.specCitations),
+    ...(parsed.toolBadges && parsed.toolBadges.length > 0 ? { toolBadges: parsed.toolBadges } : {}),
     actions: parsed.actions as MentorAction[],
     followUpPrompts: parsed.followUpPrompts,
     fallback: parsed.fallback,
     createdAt: Date.now(),
   };
 }
+
+function inferCourseIdFromPrompt(prompt: string): string {
+  const match = prompt.match(/^\[Course:\s*([^\]|·]+)/i);
+  if (!match) return 'rust';
+  const raw = match[1].trim().toLowerCase();
+  if (raw.includes('prob')) return 'probability';
+  if (raw.includes('ieee')) return 'ieee754';
+  if (raw.includes('signal')) return 'signals-systems';
+  if (raw.includes('linear')) return 'linear-algebra';
+  if (raw.includes('micro')) return 'microprocessor';
+  if (raw.includes('german')) return 'german-reading';
+  if (raw.includes('eng')) return 'engineering-math';
+  return 'rust';
+}
+
+const RESOLVED_MISTAKE_RE =
+  /\b(got it|makes sense|fixed it|i see now|understood|solved it|that worked|oh!|aha)\b/i;
 
 export function useMasteryMentor({
   snapshot,
@@ -232,18 +250,34 @@ export function useMasteryMentor({
       };
 
       const tryLocalLlmStream = async (): Promise<boolean> => {
-        const { loadLocalAiConfig, streamLocalLlmChat } = await import(
-          '../utils/ai/localLlmClient'
-        );
+        const [{ loadLocalAiConfig, requestLocalLlmWithTools, streamLocalLlmChat }, toolsMod, memMod] =
+          await Promise.all([
+            import('../utils/ai/localLlmClient'),
+            import('../utils/ai/mentorTools'),
+            import('../utils/mentor/mentorMemoryStore'),
+          ]);
         const aiCfg = loadLocalAiConfig();
         if (aiCfg.mode !== 'local') return false;
         setStatusText(`Connecting to local ${aiCfg.model}...`);
+
+        const courseId = inferCourseIdFromPrompt(trimmed);
+        const memories = await memMod.retrieveHybridMentorMemories(trimmed, courseId, 3).catch(() => []);
+        const memoryBlock =
+          memories.length > 0
+            ? `Relevant learner memories from prior sessions:\n${memories
+                .map((m) => `- [${m.topicTag}] ${m.summary}`)
+                .join('\n')}`
+            : '';
+
         const systemPrompt = [
           'You are a concise, Socratic STEM & Rust mastery coach.',
           'Never spoil the final numeric answer unprompted; explain intuition in 2-4 crisp sentences using inline LaTeX ($...$) for math, highlight the #1 exam trap, and ask 1 short guiding question.',
           'If asked for a 3-question recap, ask ONE question at a time and wait for the student’s reply. Reply in the student’s language (English or Bahasa Indonesia).',
+          'Use your verification tools (`verify_math_expression`, `check_rust_snippet`, `inspect_learner_weaknesses`, `schedule_review_block`) whenever checking calculations, Rust code, weak FSRS topics, or proposing a study block.',
+          ...(memoryBlock ? [memoryBlock] : []),
           ...(attachment ? [VISION_SOCRATIC_INSTRUCTION] : []),
         ].join('\n') + getAiLanguageDirective();
+
         const userContent: LocalChatMessage['content'] = attachment
           ? [
               { type: 'text', text: trimmed },
@@ -258,30 +292,71 @@ export function useMasteryMentor({
           })),
           { role: 'user', content: userContent },
         ];
-        const result = await streamLocalLlmChat({
+
+        let finalText = '';
+        let toolBadges: string[] = [];
+        let toolActions: MentorAction[] = [];
+
+        const toolResult = await requestLocalLlmWithTools({
           config: aiCfg,
           messages: localMessages,
+          tools: toolsMod.MENTOR_TOOL_DEFINITIONS,
+          maxRounds: 2,
           signal: controller.signal,
-          onThinking: () => {
-            setStatusText(`Thinking with local ${aiCfg.model}...`);
+          onToolStart: (toolName) => {
+            setStatusText(`Running ${toolName.replace(/_/g, ' ')}...`);
           },
-          onToken: (visible) => {
-            setStatusText(`Streaming from local ${aiCfg.model}...`);
-            streamFlusher.flushNow(visible);
-          },
+          executeTool: (name, args) =>
+            toolsMod.executeMentorTool(name, args, { signal: controller.signal }),
         });
-        if (!result.ok) return false;
+
+        if (toolResult.ok) {
+          finalText = toolResult.text;
+          toolBadges = toolsMod.buildToolVerificationBadges(toolResult.toolTraces);
+          toolActions = toolsMod.buildToolMentorActions(toolResult.toolTraces);
+        } else if (toolResult.fallbackToStream) {
+          const streamed = await streamLocalLlmChat({
+            config: aiCfg,
+            messages: localMessages,
+            signal: controller.signal,
+            onThinking: () => {
+              setStatusText(`Thinking with local ${aiCfg.model}...`);
+            },
+            onToken: (visible) => {
+              setStatusText(`Streaming from local ${aiCfg.model}...`);
+              streamFlusher.flushNow(visible);
+            },
+          });
+          if (!streamed.ok) return false;
+          finalText = streamed.text;
+        } else {
+          return false;
+        }
+
         const localMsg = toMentorMessage({
           title: `Local Coach (${aiCfg.model})`,
-          content: result.text,
+          content: finalText,
           specCitations: [`Local · ${aiCfg.model} ($0)`],
-          actions: [],
+          toolBadges,
+          actions: toolActions,
           followUpPrompts: [],
           fallback: false,
         });
         setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), localMsg]);
         streamFlusher.flushNow('');
         setStatusText('');
+
+        if (RESOLVED_MISTAKE_RE.test(trimmed)) {
+          const distilled = memMod.distillMentorInsight(finalText);
+          if (distilled.length >= 12) {
+            const saved = memMod.saveMentorMemory({
+              courseId,
+              topicTag: ctxRef.current.snapshot?.activeLessonTitle?.slice(0, 32) || courseId,
+              summary: distilled,
+            });
+            void memMod.saveCloudMentorMemory(saved).catch(() => {});
+          }
+        }
         return true;
       };
 
