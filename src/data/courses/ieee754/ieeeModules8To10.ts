@@ -131,6 +131,24 @@ export const IEEE_MODULES_8_TO_10: readonly MathModuleSpec[] = [
           'B = 384 + 16 − 2 = 400 − 2 = 398.',
           'Check decimal32: 96 + 7 − 2 = 101; decimal128: 6144 + 34 − 2 = 6176.',
         ],
+        checkpoints: [
+          {
+            id: 'ieee-m8-p2-s1',
+            label: 'Precision offset (p − 2) for decimal64',
+            placeholder: 'e.g. 16 - 2',
+            expected: 14,
+            tolerance: 0.01,
+            hint: 'decimal64 has p = 16 digits, so p − 2 = 14.',
+          },
+          {
+            id: 'ieee-m8-p2-s2',
+            label: 'Decimal64 exponent bias B = emax + (p − 2)',
+            placeholder: 'e.g. 384 + 14',
+            expected: 398,
+            tolerance: 0.01,
+            hint: 'Add emax = 384 and (p − 2) = 14 to obtain B = 398.',
+          },
+        ],
         takeaway: 'Memorize Table 3.6 biases: decimal32 → 101, decimal64 → 398, decimal128 → 6176.',
       },
       {

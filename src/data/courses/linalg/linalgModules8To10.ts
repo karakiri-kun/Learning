@@ -81,6 +81,24 @@ export const LINALG_MODULES_8_TO_10: readonly MathModuleSpec[] = [
           'Slope = ρ · std(y) / std(x) = 0.8 × (6 / 2) = 2.4.',
           'f̂(15) = 50 + 2.4 × (15 − 10) = 50 + 12 = 62.',
         ],
+        checkpoints: [
+          {
+            id: 'la-m8-p1-s1',
+            label: 'Least-squares slope θ̂₂ = ρ · std(y) / std(x)',
+            placeholder: 'e.g. 0.8 * 6 / 2',
+            expected: 2.4,
+            tolerance: 0.01,
+            hint: 'Multiply correlation ρ = 0.8 by std(y)/std(x) = 6/2 = 3 to get 2.4.',
+          },
+          {
+            id: 'la-m8-p1-s2',
+            label: 'Predicted value f̂(15) = avg(y) + θ̂₂(15 − avg(x))',
+            placeholder: 'e.g. 50 + 2.4*5',
+            expected: 62,
+            tolerance: 0.05,
+            hint: 'Evaluate 50 + 2.4 × (15 − 10) = 50 + 12 = 62.',
+          },
+        ],
         takeaway: 'In 1D linear regression, correlation ρ shrinks the naive slope std(y)/std(x) toward the mean (regression to the mean).',
       },
       {
@@ -275,6 +293,32 @@ export const LINALG_MODULES_8_TO_10: readonly MathModuleSpec[] = [
         derivationSteps: [
           'Expand J(x) = (2x − 6)² + 4x² = 8x² − 24x + 36.',
           'Set J′(x) = 16x − 24 = 0, or directly x̂ = (a b)/(a² + λ) = 12 / (4 + 4) = 1.5.',
+        ],
+        checkpoints: [
+          {
+            id: 'la-m9-p1-s1',
+            label: 'Normal-equation RHS: a · b',
+            placeholder: 'e.g. 2 * 6',
+            expected: 12,
+            tolerance: 0.01,
+            hint: 'With a = 2 and b = 6, compute a · b = 12.',
+          },
+          {
+            id: 'la-m9-p1-s2',
+            label: 'Regularized denominator: a² + λ',
+            placeholder: 'e.g. 2^2 + 4',
+            expected: 8,
+            tolerance: 0.01,
+            hint: 'Square a = 2 and add λ = 4: 4 + 4 = 8.',
+          },
+          {
+            id: 'la-m9-p1-s3',
+            label: 'Regularized estimate x̂ = (a · b) / (a² + λ)',
+            placeholder: 'e.g. 12/8',
+            expected: 1.5,
+            tolerance: 0.01,
+            hint: 'Divide 12 by 8 to obtain x̂ = 1.5.',
+          },
         ],
         takeaway: 'Tikhonov regularization shrinks x̂ smoothly toward 0 as λ grows, trading tiny bias for huge variance reduction.',
       },

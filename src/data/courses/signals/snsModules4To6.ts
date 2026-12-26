@@ -80,6 +80,24 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
           'Solve: A = 9/2 = 4.5 (similarly B = -7/2 = -3.5).',
           'Check n = 0: h[0] = 4.5 - 3.5 = 1, matching the unit-sample impulse response.',
         ],
+        checkpoints: [
+          {
+            id: 'sns-m4-p1-s1',
+            label: 'Remaining factor (1 − 0.7ℛ) evaluated at ℛ = 1/0.9',
+            placeholder: 'e.g. 1 - 7/9',
+            expected: 2 / 9,
+            tolerance: 0.005,
+            hint: 'Plug ℛ = 1/0.9 into 1 − 0.7ℛ = 1 − 7/9 = 2/9 ≈ 0.2222.',
+          },
+          {
+            id: 'sns-m4-p1-s2',
+            label: 'Residue A = 1 / (2/9)',
+            placeholder: 'e.g. 9/2',
+            expected: 4.5,
+            tolerance: 0.01,
+            hint: 'Invert 2/9 to get A = 9/2 = 4.5.',
+          },
+        ],
         takeaway:
           'Two decaying real poles with opposite-sign residues can rise initially before decaying to zero.',
       },
@@ -295,6 +313,24 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
           'Solve algebraically: Y(z) = 1 / (1 - ½z⁻¹) = z / (z - 1/2).',
           'Invert for causal ROC |z| > 1/2: y[n] = (1/2)ⁿ u[n].',
           'Evaluate at n = 3: y[3] = (1/2)³ = 1/8 = 0.125.',
+        ],
+        checkpoints: [
+          {
+            id: 'sns-m5-p2-s1',
+            label: 'Causal pole location p of Y(z) = z / (z − p)',
+            placeholder: 'e.g. 1/2',
+            expected: 0.5,
+            tolerance: 0.005,
+            hint: 'From (1 − ½z⁻¹)Y(z) = 1, Y(z) = z / (z − 1/2), so the pole is p = 0.5.',
+          },
+          {
+            id: 'sns-m5-p2-s2',
+            label: 'Output sample y[3] = p³',
+            placeholder: 'e.g. (1/2)^3',
+            expected: 0.125,
+            tolerance: 0.001,
+            hint: 'Evaluate y[3] = (1/2)³ = 1/8 = 0.125.',
+          },
         ],
         takeaway:
           'The Z-transform turns recursive difference equations into simple algebraic ratios in z⁻¹.',

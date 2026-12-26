@@ -325,6 +325,32 @@ export const IEEE_MODULES_5_TO_7: readonly MathModuleSpec[] = [
           'roundTiesToEven picks the even integer n = 2.',
           'remainder(9, 6) = 9 − 6 × 2 = 9 − 12 = −3.',
         ],
+        checkpoints: [
+          {
+            id: 'ieee-m6-p2-s1',
+            label: 'Exact quotient x / y = 9 / 6',
+            placeholder: 'e.g. 9/6',
+            expected: 1.5,
+            tolerance: 0.001,
+            hint: 'Divide 9 by 6 to get the exact midpoint 1.5.',
+          },
+          {
+            id: 'ieee-m6-p2-s2',
+            label: 'Ties-to-even integer n = roundTiesToEven(1.5)',
+            placeholder: 'e.g. 2',
+            expected: 2,
+            tolerance: 0.01,
+            hint: 'Between 1 (odd) and 2 (even), roundTiesToEven chooses 2.',
+          },
+          {
+            id: 'ieee-m6-p2-s3',
+            label: 'Exact IEEE remainder x − y · n',
+            placeholder: 'e.g. 9 - 6*2',
+            expected: -3,
+            tolerance: 0.01,
+            hint: 'Compute 9 − 6 × 2 = −3.',
+          },
+        ],
         takeaway: 'IEEE remainder(x, y) rounds x/y to nearest even integer, so its magnitude never exceeds |y|/2.',
       },
       {

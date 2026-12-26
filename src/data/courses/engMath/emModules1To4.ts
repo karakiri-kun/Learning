@@ -552,6 +552,32 @@ export const ENG_MATH_MODULES_1_TO_4: readonly MathModuleSpec[] = [
           'Second coordinate: −2α + 3(3) = 1 ⇒ −2α = −8 ⇒ α = 4.',
           'Check third coordinate: 2(4) − 3 = 5, confirming consistency.',
         ],
+        checkpoints: [
+          {
+            id: 'em-m3-p2-s1',
+            label: 'Scalar β from first coordinate: 0·α + 1·β = 3',
+            placeholder: 'e.g. 3',
+            expected: 3,
+            tolerance: 0.01,
+            hint: 'The first coordinate gives β = 3 directly.',
+          },
+          {
+            id: 'em-m3-p2-s2',
+            label: 'Value of −2α from second coordinate: 1 − 3β',
+            placeholder: 'e.g. 1 - 3*3',
+            expected: -8,
+            tolerance: 0.01,
+            hint: 'Substitute β = 3 into −2α + 3β = 1 ⇒ −2α = 1 − 9 = −8.',
+          },
+          {
+            id: 'em-m3-p2-s3',
+            label: 'Scalar α = (−8) / (−2)',
+            placeholder: 'e.g. 4',
+            expected: 4,
+            tolerance: 0.01,
+            hint: 'Divide −8 by −2 to get α = 4.',
+          },
+        ],
         takeaway: 'Writing c = αv₁ + βv₂ is equivalent to solving the linear system [v₁ v₂ | c].',
       },
       {

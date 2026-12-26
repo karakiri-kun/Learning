@@ -271,6 +271,32 @@ export const LINALG_MODULES_5_TO_7: readonly MathModuleSpec[] = [
           'Step 1: x₁ = (0.8×100 + 0.2×0, 0.1×100 + 0.9×0) = (80, 10).',
           'Step 2: (x₂)₁ = 0.8(80) + 0.2(10) = 64 + 2 = 66.',
         ],
+        checkpoints: [
+          {
+            id: 'la-m6-p1-s1',
+            label: 'First component after step 1: (x₁)₁ = 0.8(100) + 0.2(0)',
+            placeholder: 'e.g. 80',
+            expected: 80,
+            tolerance: 0.05,
+            hint: 'Multiply row 1 of A by x₀ = (100, 0): 0.8(100) + 0.2(0) = 80.',
+          },
+          {
+            id: 'la-m6-p1-s2',
+            label: 'Second component after step 1: (x₁)₂ = 0.1(100) + 0.9(0)',
+            placeholder: 'e.g. 10',
+            expected: 10,
+            tolerance: 0.05,
+            hint: 'Multiply row 2 of A by x₀ = (100, 0): 0.1(100) + 0.9(0) = 10.',
+          },
+          {
+            id: 'la-m6-p1-s3',
+            label: 'First component after step 2: (x₂)₁ = 0.8(x₁)₁ + 0.2(x₁)₂',
+            placeholder: 'e.g. 0.8*80 + 0.2*10',
+            expected: 66,
+            tolerance: 0.05,
+            hint: 'Compute 0.8(80) + 0.2(10) = 64 + 2 = 66.',
+          },
+        ],
         takeaway: 'Never raise individual matrix entries to the t-th power—always multiply the full state vector recursively.',
       },
       {

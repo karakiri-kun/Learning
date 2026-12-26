@@ -516,6 +516,33 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
           'P(W = 2) = 1,999,000 × (0.0012)² × (0.9988)¹⁹⁹⁸ ≈ 0.26142 = 26.14%.',
           'Compare with Poisson(λ = 2.4): (2.4² e⁻²·⁴) / 2! ≈ 0.26127 = 26.13% — nearly identical because n is large and p is tiny!',
         ],
+        checkpoints: [
+          {
+            id: 'prob-m3-p2-s1',
+            label: 'Expected annual count λ = n · p',
+            placeholder: 'e.g. 2000 * 0.0012',
+            expected: 2.4,
+            tolerance: 0.01,
+            hint: 'Multiply n = 2000 residents by p = 0.0012 to get λ = 2.4.',
+          },
+          {
+            id: 'prob-m3-p2-s2',
+            label: 'Binomial coefficient C(2000, 2) = 2000 × 1999 / 2',
+            placeholder: 'e.g. 2000*1999/2',
+            expected: 1999000,
+            tolerance: 1,
+            hint: 'Compute 2000 × 1999 / 2 = 1,999,000.',
+          },
+          {
+            id: 'prob-m3-p2-s3',
+            label: 'Exact Binomial probability P(W = 2) in percent',
+            placeholder: 'e.g. 26.14',
+            expected: 26.14,
+            tolerance: 0.15,
+            unit: '%',
+            hint: 'Multiply 1,999,000 × (0.0012)^2 × (0.9988)^1998 × 100 ≈ 26.14%.',
+          },
+        ],
         takeaway: 'When n is large and p is tiny, Binomial(n, p) and Poisson(np) match to ~0.01% because Var/E = 1 − p = 0.9988 ≈ 1.',
       },
       {

@@ -73,8 +73,23 @@ test('verifyDerivationCheckpoint returns hint on out-of-tolerance values and rej
   assert.equal(unknownFn.parsedValue, null);
 });
 
-test('auditProblemCheckpoints validates all 8 flagship checkpointed problems across 4 courses', () => {
-  const expectedProblemIds = [
+test('auditProblemCheckpoints validates 40+ flagship checkpointed problems across all 6 STEM courses', () => {
+  const stemCourseIds = [
+    'ieee754',
+    'microprocessor',
+    'linear-algebra',
+    'probability',
+    'engineering-math',
+    'signals-systems',
+  ] as const;
+
+  const expectedFlagshipIds = [
+    'ieee-m1-p1',
+    'ieee-m2-p1',
+    'ieee-m6-p2',
+    'mp-m1-p1',
+    'mp-m5-p1',
+    'mp-m9-p2',
     'la-m1-p1',
     'la-m3-p3',
     'prob-m1-p2',
@@ -87,6 +102,7 @@ test('auditProblemCheckpoints validates all 8 flagship checkpointed problems acr
 
   const allProblems: MathProblem[] = [];
   const checkpointedIds = new Set<string>();
+  const countsByCourse: Record<string, number> = {};
 
   for (const [courseId, entry] of Object.entries(MATH_COURSE_REGISTRY)) {
     const courseProblems = entry.spec.modules.flatMap((m) => m.problems);
@@ -95,17 +111,32 @@ test('auditProblemCheckpoints validates all 8 flagship checkpointed problems acr
     const issues = auditProblemCheckpoints(courseProblems, courseId);
     assert.deepEqual(issues, [], `Unexpected checkpoint audit issues in ${courseId}: ${issues.join('; ')}`);
 
+    let courseCheckpointed = 0;
     for (const p of courseProblems) {
       if (p.checkpoints && p.checkpoints.length > 0) {
         checkpointedIds.add(p.id);
+        courseCheckpointed += 1;
       }
     }
+    countsByCourse[courseId] = courseCheckpointed;
   }
 
-  for (const id of expectedProblemIds) {
+  for (const id of expectedFlagshipIds) {
     assert.ok(checkpointedIds.has(id), `Expected problem ${id} to have derivation checkpoints`);
   }
-  assert.ok(checkpointedIds.size >= 8, `Expected at least 8 checkpointed problems, found ${checkpointedIds.size}`);
+
+  for (const courseId of stemCourseIds) {
+    const count = countsByCourse[courseId] ?? 0;
+    assert.ok(
+      count >= 6,
+      `Expected STEM course ${courseId} to have >= 6 checkpointed problems, found ${count}`
+    );
+  }
+
+  assert.ok(
+    checkpointedIds.size >= 40,
+    `Expected at least 40 checkpointed problems across MATH_COURSE_REGISTRY, found ${checkpointedIds.size}`
+  );
 
   // Confirm auditor catches a broken checkpoint (huge tolerance that accepts expected + 999)
   const brokenProblem: MathProblem = {

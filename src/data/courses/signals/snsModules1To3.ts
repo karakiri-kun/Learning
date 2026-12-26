@@ -310,6 +310,26 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
           'The oscillating harmonic has angular frequency ω₀ = 4π rad/s.',
           'Compute T₀ = 2π / (4π) = 0.5 s (half the period of cos(2πt) because squaring folds negative lobes positive).',
         ],
+        checkpoints: [
+          {
+            id: 'sns-m2-p2-s1',
+            label: 'Double-angle angular frequency ω₀ in ½(1 + cos(ω₀t))',
+            placeholder: 'e.g. 4*pi',
+            expected: 4 * Math.PI,
+            tolerance: 0.05,
+            unit: 'rad/s',
+            hint: 'Using cos²(2πt) = ½(1 + cos(4πt)), the oscillating frequency is ω₀ = 4π rad/s.',
+          },
+          {
+            id: 'sns-m2-p2-s2',
+            label: 'Fundamental period T₀ = 2π / ω₀',
+            placeholder: 'e.g. 1/2',
+            expected: 0.5,
+            tolerance: 0.001,
+            unit: 's',
+            hint: 'Divide 2π by 4π to get T₀ = 0.5 s.',
+          },
+        ],
         takeaway:
           'Squaring a sinusoid doubles its frequency and halves its fundamental period.',
       },
