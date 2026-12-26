@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { Copy, Download, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Copy, Download, FileText, Layers, Sparkles, Trash2, Upload } from 'lucide-react';
 
 interface ProgressBackupTabProps {
   progressSummary: {
@@ -20,6 +20,8 @@ interface ProgressBackupTabProps {
   confirmResetProgress: boolean;
   setConfirmResetProgress: (value: boolean) => void;
   onDownloadProgressBackup: () => void;
+  onExportAnkiTsv?: () => void;
+  onExportObsidianMd?: () => void;
   onCopyProgressBackup: () => void;
   onProgressFileUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onApplyPastedProgress: () => void;
@@ -35,6 +37,8 @@ export function ProgressBackupTab({
   confirmResetProgress,
   setConfirmResetProgress,
   onDownloadProgressBackup,
+  onExportAnkiTsv,
+  onExportObsidianMd,
   onCopyProgressBackup,
   onProgressFileUpload,
   onApplyPastedProgress,
@@ -108,6 +112,30 @@ export function ProgressBackupTab({
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export Progress JSON</span>
           </button>
+
+          {onExportAnkiTsv && (
+            <button
+              type="button"
+              data-testid="export-anki-tsv-btn"
+              onClick={onExportAnkiTsv}
+              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Export Anki (.tsv)</span>
+            </button>
+          )}
+
+          {onExportObsidianMd && (
+            <button
+              type="button"
+              data-testid="export-obsidian-md-btn"
+              onClick={onExportObsidianMd}
+              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Export Markdown (.md)</span>
+            </button>
+          )}
 
           <button
             type="button"

@@ -102,14 +102,8 @@ export function CurriculumRulesModal({
 
   const buildDraftRules = (): CurriculumRules => ({
     version: rules.version || 1,
-    allowedSyntax: allowedText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean),
-    forbiddenConcepts: forbiddenText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean),
+    allowedSyntax: allowedText.split('\n').map((line) => line.trim()).filter(Boolean),
+    forbiddenConcepts: forbiddenText.split('\n').map((line) => line.trim()).filter(Boolean),
     lessonNotes,
   });
 
@@ -206,6 +200,33 @@ export function CurriculumRulesModal({
     setStatusMsg('Progress backup JSON downloaded.');
   };
 
+  const handleExportAnkiTsv = async () => {
+    const [exp, ger, store] = await Promise.all([
+      import('../utils/export/knowledgeExporters'),
+      import('../data/courses/germanReading/germanSyntaxLabData'),
+      import('../utils/fsrs/fsrsStorage'),
+    ]);
+    const deck = onExportProgress().fsrsDeck ?? store.loadFsrsDeckFromStorage();
+    const { content, cardCount } = exp.buildAnkiTsvExport({ deck, germanSentences: ger.SYNTAX_SENTENCES });
+    exp.triggerTextFileDownload('mastery-workbench-anki.tsv', content, 'text/tab-separated-values;charset=utf-8');
+    setErrorMsg(null);
+    setStatusMsg(`Exported ${cardCount} active card(s) to Anki (.tsv).`);
+  };
+
+  const handleExportObsidianMd = async () => {
+    const [exp, crib, store] = await Promise.all([
+      import('../utils/export/knowledgeExporters'),
+      import('../utils/fsrs/fsrsCribSheet'),
+      import('../utils/fsrs/fsrsStorage'),
+    ]);
+    const backup = onExportProgress();
+    const deck = backup.fsrsDeck ?? store.loadFsrsDeckFromStorage();
+    const cribSheet = crib.buildPersonalizedCribSheet({ deck, mathProgressByCourse: backup.mathProgress });
+    exp.triggerTextFileDownload('mastery-workbench-study-pack.md', exp.buildObsidianMarkdownStudyPack({ deck, cribSheet }), 'text/markdown;charset=utf-8');
+    setErrorMsg(null);
+    setStatusMsg('Exported Obsidian Markdown study pack (.md).');
+  };
+
   const handleCopyProgressBackup = async () => {
     const payload = JSON.stringify(onExportProgress(), null, 2);
     try {
@@ -273,19 +294,17 @@ export function CurriculumRulesModal({
     setStatusMsg('All saved progress, editor buffers, and Q&A history have been reset.');
   };
 
-  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai'; label: string }> =
-    isMaintainer
+  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai'; label: string }> = [
+    { id: 'progress', label: t('prefs.tab.progress') },
+    { id: 'local-ai', label: t('prefs.tab.localAi') },
+    ...(isMaintainer
       ? [
-          { id: 'progress', label: t('prefs.tab.progress') },
-          { id: 'local-ai', label: t('prefs.tab.localAi') },
-          { id: 'rules', label: t('prefs.tab.syntaxRules') },
-          { id: 'notes', label: t('prefs.tab.lessonNotes') },
-          { id: 'json', label: pick('JSON Export / Import', 'Ekspor / Impor JSON') },
+          { id: 'rules' as const, label: t('prefs.tab.syntaxRules') },
+          { id: 'notes' as const, label: t('prefs.tab.lessonNotes') },
+          { id: 'json' as const, label: pick('JSON Export / Import', 'Ekspor / Impor JSON') },
         ]
-      : [
-          { id: 'progress', label: t('prefs.tab.progress') },
-          { id: 'local-ai', label: t('prefs.tab.localAi') },
-        ];
+      : []),
+  ];
 
   const effectiveTab =
     !isMaintainer && (activeTab === 'rules' || activeTab === 'notes' || activeTab === 'json')
@@ -414,6 +433,8 @@ export function CurriculumRulesModal({
               confirmResetProgress={confirmResetProgress}
               setConfirmResetProgress={setConfirmResetProgress}
               onDownloadProgressBackup={handleDownloadProgressBackup}
+              onExportAnkiTsv={handleExportAnkiTsv}
+              onExportObsidianMd={handleExportObsidianMd}
               onCopyProgressBackup={handleCopyProgressBackup}
               onProgressFileUpload={handleProgressFileUpload}
               onApplyPastedProgress={handleApplyPastedProgress}
