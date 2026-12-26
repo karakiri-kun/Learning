@@ -86,6 +86,12 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
         'http://127.0.0.1:1234',
       ],
     },
+    {
+      id: 'discord-webhooks',
+      description: 'Opt-in Discord study check-in webhooks and Study VC quick-links',
+      connectSrc: ['https://discord.com', 'https://discordapp.com'],
+      navigationalOrigins: ['https://discord.gg'],
+    },
   ];
 }
 

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Check, Copy, Plus, Trophy, UserPlus, Users } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Check, Copy, MessageSquare, Plus, Trophy, UserPlus, Users } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import type { CloudUserInfo } from '../../utils/cloudSyncMerge';
 import {
@@ -13,6 +13,8 @@ import {
 import { Button } from '../ui/Button';
 import { OverlayShell } from '../ui/OverlayShell';
 
+const DiscordIntegrationPanel = lazy(() => import('./DiscordIntegrationPanel.tsx'));
+
 export interface StudyGroupsModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
@@ -22,7 +24,7 @@ export interface StudyGroupsModalProps {
   readonly defaultCourseId?: string;
 }
 
-type ModalTab = 'groups' | 'create' | 'join';
+type ModalTab = 'groups' | 'create' | 'join' | 'discord';
 const COURSE_TITLES = new Map<string, string>(COURSE_CATALOG.map((c) => [c.id, c.shortTitle]));
 
 export function StudyGroupsModal({
@@ -163,23 +165,49 @@ export function StudyGroupsModal({
         className="w-full max-w-2xl max-h-[85vh]"
       >
         {!user ? (
-          <div data-testid="study-groups-signed-out" className="p-6 text-center space-y-4">
-            <div className="mx-auto w-10 h-10 rounded-xl bg-surface-elevated border border-subtle flex items-center justify-center">
-              <Users className="w-5 h-5 text-ink-secondary" aria-hidden="true" />
+          <div data-testid="study-groups-signed-out" className="flex flex-col min-h-0 flex-1">
+            <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-subtle bg-surface-panel">
+              <Button variant="ghost" size="sm" active={activeTab !== 'discord'} onClick={() => switchTab('groups')}>
+                <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Study Groups</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="study-groups-tab-discord"
+                active={activeTab === 'discord'}
+                onClick={() => switchTab('discord')}
+              >
+                <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Discord</span>
+              </Button>
             </div>
-            <div className="space-y-1.5 max-w-md mx-auto">
-              <h2 className="text-sm font-semibold text-ink-primary">Sign in to join Study Groups</h2>
-              <p className="text-xs text-ink-secondary leading-relaxed">
-                Study Groups sync securely with Cloud Sync so you can share invite codes, track weekly mastery, and study with classmates.
-              </p>
-            </div>
-            <Button variant="primary" onClick={onSignIn} disabled={isAuthBusy}>
-              {isAuthBusy ? 'Signing in...' : 'Sign in with Cloud Sync'}
-            </Button>
+            {activeTab === 'discord' ? (
+              <div className="p-4 overflow-y-auto min-h-0 flex-1">
+                <Suspense fallback={<p className="text-xs text-ink-muted py-4">Loading Discord integration…</p>}>
+                  <DiscordIntegrationPanel defaultCourseId={defaultCourseId} />
+                </Suspense>
+              </div>
+            ) : (
+              <div className="p-6 text-center space-y-4">
+                <div className="mx-auto w-10 h-10 rounded-xl bg-surface-elevated border border-subtle flex items-center justify-center">
+                  <Users className="w-5 h-5 text-ink-secondary" aria-hidden="true" />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h2 className="text-sm font-semibold text-ink-primary">Sign in to join Study Groups</h2>
+                  <p className="text-xs text-ink-secondary leading-relaxed">
+                    Study Groups sync securely with Cloud Sync so you can share invite codes, track weekly mastery, and study with classmates.
+                  </p>
+                </div>
+                <Button variant="primary" onClick={onSignIn} disabled={isAuthBusy}>
+                  {isAuthBusy ? 'Signing in...' : 'Sign in with Cloud Sync'}
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <div data-testid="study-groups-signed-in" className="flex flex-col min-h-0 flex-1">
-            <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-subtle bg-surface-panel">
+            <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-subtle bg-surface-panel flex-wrap">
               <Button variant="ghost" size="sm" active={activeTab === 'groups'} onClick={() => switchTab('groups')}>
                 <Trophy className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>My Groups ({groups.length})</span>
@@ -191,6 +219,16 @@ export function StudyGroupsModal({
               <Button variant="ghost" size="sm" active={activeTab === 'join'} onClick={() => switchTab('join')}>
                 <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Join Group</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="study-groups-tab-discord"
+                active={activeTab === 'discord'}
+                onClick={() => switchTab('discord')}
+              >
+                <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Discord</span>
               </Button>
             </div>
             {errorMsg && (
@@ -305,6 +343,11 @@ export function StudyGroupsModal({
                   </div>
                   <Button type="submit" variant="primary" disabled={submitting}>{submitting ? 'Joining...' : 'Join Study Group'}</Button>
                 </form>
+              )}
+              {activeTab === 'discord' && (
+                <Suspense fallback={<p className="text-xs text-ink-muted py-4">Loading Discord integration…</p>}>
+                  <DiscordIntegrationPanel defaultCourseId={defaultCourseId} defaultDisplayName={displayName} />
+                </Suspense>
               )}
             </div>
           </div>
