@@ -37,10 +37,9 @@ import {
   sanitizeInterpretiveProgressBundle,
 } from './interpretive/interpretiveProgress.ts';
 
-export { sanitizeMathProgressBundle, type CloudMathProgressBundle };
+import { CLOUD_SCHEMA_VERSION, sanitizeCloudId } from './cloudSyncPrimitives.ts';
 
-export const CLOUD_SCHEMA_VERSION = 1;
-const VALID_ID_RE = /[^a-zA-Z0-9_-]/g;
+export { CLOUD_SCHEMA_VERSION, sanitizeCloudId, sanitizeMathProgressBundle, type CloudMathProgressBundle };
 
 export interface CloudUserInfo {
   uid: string;
@@ -127,15 +126,6 @@ export interface CloudCustomProblemRecord {
   difficulty: 'foundation' | 'edge-case' | 'synthesis';
   payload: Record<string, unknown>;
   updatedAtMs?: number;
-}
-
-/**
- * Normalizes any identifier to satisfy Firestore `isValidId` (`^[a-zA-Z0-9_-]{1,128}$`).
- */
-export function sanitizeCloudId(raw: string, fallback = 'item'): string {
-  const cleaned = raw.replace(VALID_ID_RE, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-  if (!cleaned) return fallback;
-  return cleaned.slice(0, 128);
 }
 
 /**

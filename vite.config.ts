@@ -265,6 +265,7 @@ export default defineConfig(({command}) => {
                     id.includes('/src/utils/rustLexer') ||
                     id.includes('/src/utils/rustFormatter') ||
                     id.includes('/src/data/courses/mathCourseMeta') ||
+                    id.includes('/src/data/courseSummaryCatalog') ||
                     id.includes('/src/utils/i18n')
                   );
                 },
@@ -375,6 +376,7 @@ export default defineConfig(({command}) => {
               {
                 name: 'retention-engine',
                 priority: 12,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
@@ -482,11 +484,14 @@ export default defineConfig(({command}) => {
               {
                 name: 'planner-state',
                 priority: 12,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
+                    id.includes('/src/hooks/useStudyPlanner') ||
                     id.includes('/src/hooks/planner/') ||
                     id.includes('/src/utils/planner/') ||
+                    id.includes('/src/utils/plannerProgressSync') ||
                     id.includes('/src/utils/studyPlannerEngine')
                   );
                 },
@@ -510,12 +515,27 @@ export default defineConfig(({command}) => {
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    (id.includes('/src/context/') &&
-                      !id.includes('/src/context/activeGuideSlice')) ||
-                    (id.includes('/src/hooks/') &&
-                      !id.includes('/src/hooks/math/') &&
-                      !id.includes('/src/hooks/mastery/') &&
-                      !id.includes('/src/hooks/useFsrsRetention'))
+                    id.includes('/src/context/WorkbenchContext') ||
+                    id.includes('/src/context/workbenchSlices') ||
+                    id.includes('/src/context/workbenchStore') ||
+                    id.includes('/src/context/workbenchLightShell') ||
+                    id.includes('/src/context/workbenchLightSummary') ||
+                    id.includes('/src/context/plannerAndCloudSlices') ||
+                    id.includes('/src/context/courseHubContext') ||
+                    id.includes('/src/context/governanceContext') ||
+                    id.includes('/src/context/focusAudioContext') ||
+                    id.includes('/src/context/useWorkbenchLayout') ||
+                    id.includes('/src/context/useSplitBarDrag') ||
+                    id.includes('/src/hooks/useCourseHub') ||
+                    id.includes('/src/hooks/useCloudSync') ||
+                    id.includes('/src/hooks/useCloudItemActions') ||
+                    id.includes('/src/hooks/useGovernanceRuntime') ||
+                    id.includes('/src/hooks/useWorkbenchUrlSync') ||
+                    id.includes('/src/hooks/useDebouncedStorage') ||
+                    id.includes('/src/hooks/useLanguage') ||
+                    id.includes('/src/hooks/useAudioMute') ||
+                    id.includes('/src/hooks/usePwaInstallUpdate') ||
+                    id.includes('/src/hooks/progress/courseDisplayMeta')
                   );
                 },
               },

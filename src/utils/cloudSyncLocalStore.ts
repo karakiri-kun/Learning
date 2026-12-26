@@ -1,12 +1,11 @@
 import { getDefaultMathModuleId } from '../data/courses/mathCourseMeta';
 import type { MathCourseId, MathCourseProgress } from '../types/course';
 import type { MasteryStats } from '../types/workbench';
-import {
-  CLOUD_SCHEMA_VERSION,
-  sanitizeCloudId,
-  type CloudCourseProgressRecord,
-  type CloudCustomProblemRecord,
-  type CloudProblemAttemptRecord,
+import { CLOUD_SCHEMA_VERSION, sanitizeCloudId } from './cloudSyncPrimitives';
+import type {
+  CloudCourseProgressRecord,
+  CloudCustomProblemRecord,
+  CloudProblemAttemptRecord,
 } from './cloudSyncMerge';
 import { MATH_COURSE_PROGRESS_SPECS } from './math/mathProgressMerge';
 

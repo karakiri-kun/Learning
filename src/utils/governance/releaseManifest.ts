@@ -18,9 +18,11 @@ import {
   SIGNALS_MODULE_IDS,
   SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseSummaryCatalog.ts';
-import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest.ts';
-import { TOTAL_LESSONS_META } from '../../data/lessonMetaIndex.ts';
+import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from '../../data/curriculumVersion.ts';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
+
+const RUST_TOTAL_LESSONS =
+  COURSE_CATALOG.find((c) => c.id === 'rust')?.codeLessonIds?.length ?? 14;
 import type { PlannerState } from '../../types/workbench.ts';
 import { RELEASE_CHANGELOG, type ReleaseChangelogEntry } from './releaseChangelog.ts';
 
@@ -75,7 +77,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     contentRevision: CURRICULUM_VERSION,
     versionTag: `v${CURRICULUM_VERSION}`,
     updatedAt: '2026-12-03',
-    unitCount: TOTAL_LESSONS_META,
+    unitCount: RUST_TOTAL_LESSONS,
     curatedItemCount: 260,
     releaseSnapshot: {
       unitCount: 14,
@@ -89,7 +91,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Mandatory Mastery Gates with offline-solvable drills and Predict recall',
       'Dedicated cloud-synced personal problem bank and code drafts',
     ],
-    expectedPlannerUnitCount: TOTAL_LESSONS_META,
+    expectedPlannerUnitCount: RUST_TOTAL_LESSONS,
   },
   ieee754: {
     courseId: 'ieee754',

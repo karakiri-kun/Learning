@@ -4,7 +4,6 @@ import { ConnectedCommandPalette } from './components/navigation/ConnectedComman
 import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
 import { WorkbenchMainStage } from './components/navigation/WorkbenchMainStage';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
-import { NotificationToastStack } from './components/planner/NotificationToastStack';
 import { CourseHubProvider, useCourseHubState } from './context/courseHubContext';
 import { FocusAudioContext } from './context/focusAudioContext';
 import { GovernanceProvider, useGovernanceState } from './context/governanceContext';
@@ -24,30 +23,23 @@ import { parseWorkbenchUrl, type RoutableMathTab } from './utils/urlRouter';
 import { clearLastActiveSession } from './utils/sessionContinuity';
 
 const loadCurriculumRulesModal = () =>
-  import('./components/CurriculumRulesModal').then((m) => ({
-    default: m.CurriculumRulesModal,
-  }));
+  import('./components/CurriculumRulesModal').then((m) => ({ default: m.CurriculumRulesModal }));
 
 const CurriculumRulesModal = lazy(loadCurriculumRulesModal);
 const GovernanceConsoleModal = lazy(() =>
-  import('./components/governance/GovernanceConsoleModal').then((m) => ({
-    default: m.GovernanceConsoleModal,
-  }))
+  import('./components/governance/GovernanceConsoleModal').then((m) => ({ default: m.GovernanceConsoleModal }))
 );
 const FocusAudioDock = lazy(() =>
-  import('./components/audio/FocusAudioDock').then((m) => ({
-    default: m.FocusAudioDock,
-  }))
+  import('./components/audio/FocusAudioDock').then((m) => ({ default: m.FocusAudioDock }))
 );
 const AppPlannerDrawer = lazy(() =>
-  import('./components/planner/AppPlannerDrawer').then((m) => ({
-    default: m.AppPlannerDrawer,
-  }))
+  import('./components/planner/AppPlannerDrawer').then((m) => ({ default: m.AppPlannerDrawer }))
 );
 const StrictLockInModal = lazy(() =>
-  import('./components/planner/StrictLockInModal').then((m) => ({
-    default: m.StrictLockInModal,
-  }))
+  import('./components/planner/StrictLockInModal').then((m) => ({ default: m.StrictLockInModal }))
+);
+const NotificationToastStack = lazy(() =>
+  import('./components/planner/NotificationToastStack').then((m) => ({ default: m.NotificationToastStack }))
 );
 
 const ConnectedRulesModal = memo(function ConnectedRulesModal() {
@@ -137,11 +129,13 @@ const ConnectedPlannerOverlays = memo(function ConnectedPlannerOverlays({
   return (
     <>
       {!suppressToasts && toasts.length > 0 && (
-        <NotificationToastStack
-          toasts={toasts}
-          onDismiss={onDismissToast}
-          onTriggerAction={onTriggerNotificationAction}
-        />
+        <Suspense fallback={null}>
+          <NotificationToastStack
+            toasts={toasts}
+            onDismiss={onDismissToast}
+            onTriggerAction={onTriggerNotificationAction}
+          />
+        </Suspense>
       )}
       {lockInModalMode !== null && (
         <Suspense fallback={null}>

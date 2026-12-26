@@ -124,6 +124,12 @@ test('built dist/index.html does not eagerly preload heavy Math course data, Cra
     'math-eval-core-',
     'math-engine-',
     'katex-vendor-',
+    'mastery-engine-',
+    'planner-state-',
+    'curriculum-meta-',
+    'retention-engine-',
+    'RustWorkbenchRuntime-',
+    'StudyPlannerRuntime-',
   ];
 
   for (const href of eagerHrefs) {

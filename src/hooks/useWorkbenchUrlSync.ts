@@ -13,7 +13,7 @@ import {
   resolveMathCourseIdForModule,
   type MathCourseId,
 } from '../data/courses/mathCourseMeta';
-import { getCourseDisplayLessonNumber } from './progress/courseLessonScope';
+import { getCourseDisplayLessonNumber } from './progress/courseDisplayMeta';
 import {
   buildWorkbenchDocumentTitle,
   buildWorkbenchUrl,

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { lazy, memo, Suspense } from 'react';
 import {
   CalendarClock,
   Download,
@@ -15,16 +15,21 @@ import {
   useShellState,
 } from '../context/WorkbenchContext';
 import { useCourseHubState } from '../context/courseHubContext';
-import { selectCourseProgressViewModel } from '../hooks/progress/courseLessonScope';
+import { selectCourseProgressViewModel } from '../hooks/progress/courseDisplayMeta';
 import { usePwaInstallUpdate } from '../hooks/usePwaInstallUpdate';
-import { formatSecondsClock } from '../utils/studyPlannerEngine';
+import { formatSecondsClock } from '../utils/formatClock';
 import { resolveTopBarAdaptiveState } from '../utils/ui/adaptiveShellState';
 import { useLanguage } from '../hooks/useLanguage';
 import { AudioMuteToggleButton } from './navigation/AudioMuteToggleButton';
 import { LanguageToggleButton } from './navigation/LanguageToggleButton';
 import { TopBarAccountControl } from './navigation/TopBarAccountControl';
 import { CourseSwitcher } from './CourseSwitcher';
-import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
+
+const NotificationCenterPopover = lazy(() =>
+  import('./planner/NotificationCenterPopover').then((m) => ({
+    default: m.NotificationCenterPopover,
+  }))
+);
 
 interface TopBarProps {
   isHomeView?: boolean;
@@ -154,17 +159,19 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
       )}
 
       {barState.showNotificationBell && (
-        <NotificationCenterPopover
-          notifications={notifications}
-          unreadCount={unreadCount}
-          prefs={notificationPrefs}
-          onMarkRead={onMarkRead}
-          onMarkAllRead={onMarkAllRead}
-          onClearAll={onClearAll}
-          onToggleMute1h={onToggleMute1h}
-          onTriggerAction={(action) => onTriggerAction(action)}
-          onOpenPlannerSettings={onOpenPlanTab}
-        />
+        <Suspense fallback={null}>
+          <NotificationCenterPopover
+            notifications={notifications}
+            unreadCount={unreadCount}
+            prefs={notificationPrefs}
+            onMarkRead={onMarkRead}
+            onMarkAllRead={onMarkAllRead}
+            onClearAll={onClearAll}
+            onToggleMute1h={onToggleMute1h}
+            onTriggerAction={(action) => onTriggerAction(action)}
+            onOpenPlannerSettings={onOpenPlanTab}
+          />
+        </Suspense>
       )}
     </>
   );
