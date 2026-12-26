@@ -31,6 +31,7 @@ const LazyGermanCustomReaderModal = lazy(() =>
 );
 
 const LazyAdaptivePlacementModal = lazy(() => import('./AdaptivePlacementModal'));
+const LazyFormulaSheetModal = lazy(() => import('./FormulaSheetModal'));
 
 type MathPaneTab = 'today' | 'cram' | 'bank';
 
@@ -90,6 +91,7 @@ export const MathCoursePane = memo(function MathCoursePane({
   const [stepsDrawerOpen, setStepsDrawerOpen] = useState(false);
   const [germanReaderOpen, setGermanReaderOpen] = useState(false);
   const [placementModalOpen, setPlacementModalOpen] = useState(false);
+  const [formulaSheetOpen, setFormulaSheetOpen] = useState(false);
   const [referenceDrawer, setReferenceDrawer] = useState<{
     open: boolean;
     tab: TopicReferenceTab;
@@ -376,8 +378,20 @@ export const MathCoursePane = memo(function MathCoursePane({
                 course.courseId === 'german-reading' ? () => setGermanReaderOpen(true) : undefined
               }
               onOpenPlacementDiagnostic={() => setPlacementModalOpen(true)}
+              onOpenFormulaSheet={() => setFormulaSheetOpen(true)}
             />
           </div>
+
+          {formulaSheetOpen && (
+            <Suspense fallback={null}>
+              <LazyFormulaSheetModal
+                isOpen={formulaSheetOpen}
+                course={course}
+                progress={progress}
+                onClose={() => setFormulaSheetOpen(false)}
+              />
+            </Suspense>
+          )}
 
           {placementModalOpen && (
             <Suspense fallback={null}>

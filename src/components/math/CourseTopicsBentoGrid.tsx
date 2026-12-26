@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, Compass, Database, Flame, Lock } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Compass, Database, FileText, Flame, Lock } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveBentoColumnSpans } from '../../utils/ui/adaptiveShellState';
 import { TopicSpecimenArt } from './TopicSpecimenArt';
@@ -26,6 +26,7 @@ interface CourseTopicsBentoGridProps {
   onOpenBank: () => void;
   onOpenCustomGermanReader?: () => void;
   onOpenPlacementDiagnostic?: () => void;
+  onOpenFormulaSheet?: () => void;
 }
 
 const SPAN_CLASS: Record<2 | 3 | 6, string> = {
@@ -46,6 +47,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   onOpenBank,
   onOpenCustomGermanReader,
   onOpenPlacementDiagnostic,
+  onOpenFormulaSheet,
 }: CourseTopicsBentoGridProps) {
   const spans = resolveBentoColumnSpans(topics.length);
 
@@ -62,8 +64,19 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
           </h2>
         )}
 
-        {(showCramLink || showBankLink || onOpenCustomGermanReader || onOpenPlacementDiagnostic) && (
+        {(showCramLink || showBankLink || onOpenCustomGermanReader || onOpenPlacementDiagnostic || onOpenFormulaSheet) && (
           <div className="flex items-center gap-4 flex-wrap">
+            {onOpenFormulaSheet && (
+              <button
+                type="button"
+                data-testid="formula-sheet-btn"
+                onClick={onOpenFormulaSheet}
+                className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                <span>Formula Sheet</span>
+              </button>
+            )}
             {onOpenPlacementDiagnostic && (
               <button
                 type="button"
