@@ -30,6 +30,8 @@ const LazyGermanCustomReaderModal = lazy(() =>
   import('../german/GermanCustomReaderModal').then((m) => ({ default: m.GermanCustomReaderModal })),
 );
 
+const LazyAdaptivePlacementModal = lazy(() => import('./AdaptivePlacementModal'));
+
 type MathPaneTab = 'today' | 'cram' | 'bank';
 
 function normalizeIncomingMathTab(raw?: RoutableMathTab | null): MathPaneTab {
@@ -87,6 +89,7 @@ export const MathCoursePane = memo(function MathCoursePane({
   });
   const [stepsDrawerOpen, setStepsDrawerOpen] = useState(false);
   const [germanReaderOpen, setGermanReaderOpen] = useState(false);
+  const [placementModalOpen, setPlacementModalOpen] = useState(false);
   const [referenceDrawer, setReferenceDrawer] = useState<{
     open: boolean;
     tab: TopicReferenceTab;
@@ -372,8 +375,21 @@ export const MathCoursePane = memo(function MathCoursePane({
               onOpenCustomGermanReader={
                 course.courseId === 'german-reading' ? () => setGermanReaderOpen(true) : undefined
               }
+              onOpenPlacementDiagnostic={() => setPlacementModalOpen(true)}
             />
           </div>
+
+          {placementModalOpen && (
+            <Suspense fallback={null}>
+              <LazyAdaptivePlacementModal
+                isOpen={placementModalOpen}
+                course={course}
+                progress={progress}
+                onSelectModule={onSelectModule}
+                onClose={() => setPlacementModalOpen(false)}
+              />
+            </Suspense>
+          )}
 
           {course.courseId === 'german-reading' && germanReaderOpen && (
             <Suspense fallback={null}>

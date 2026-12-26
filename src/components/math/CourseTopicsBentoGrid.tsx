@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, Database, Flame, Lock } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Compass, Database, Flame, Lock } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveBentoColumnSpans } from '../../utils/ui/adaptiveShellState';
 import { TopicSpecimenArt } from './TopicSpecimenArt';
@@ -25,6 +25,7 @@ interface CourseTopicsBentoGridProps {
   onOpenCram: () => void;
   onOpenBank: () => void;
   onOpenCustomGermanReader?: () => void;
+  onOpenPlacementDiagnostic?: () => void;
 }
 
 const SPAN_CLASS: Record<2 | 3 | 6, string> = {
@@ -44,6 +45,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   onOpenCram,
   onOpenBank,
   onOpenCustomGermanReader,
+  onOpenPlacementDiagnostic,
 }: CourseTopicsBentoGridProps) {
   const spans = resolveBentoColumnSpans(topics.length);
 
@@ -60,8 +62,19 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
           </h2>
         )}
 
-        {(showCramLink || showBankLink || onOpenCustomGermanReader) && (
+        {(showCramLink || showBankLink || onOpenCustomGermanReader || onOpenPlacementDiagnostic) && (
           <div className="flex items-center gap-4 flex-wrap">
+            {onOpenPlacementDiagnostic && (
+              <button
+                type="button"
+                data-testid="adaptive-placement-btn"
+                onClick={onOpenPlacementDiagnostic}
+                className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                <span>5-Min Placement Diagnostic</span>
+              </button>
+            )}
             {onOpenCustomGermanReader && (
               <button
                 type="button"
