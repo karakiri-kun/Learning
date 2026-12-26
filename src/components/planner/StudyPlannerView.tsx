@@ -12,6 +12,7 @@ import { handleTablistKeyDown } from '../../utils/tablistKeyboard';
 import { ActiveScheduleStrip } from './ActiveScheduleStrip';
 import { PlanCuratorForm } from './PlanCuratorForm';
 import { PlannerCalendarPanel } from './PlannerCalendarPanel';
+import { PlannerCoursePicker } from './PlannerCoursePicker';
 import { StudyPlannerHeader } from './StudyPlannerHeader';
 import { TodayFocusPanel } from './TodayFocusPanel';
 
@@ -31,7 +32,7 @@ export const StudyPlannerView = memo(function StudyPlannerView({
 }: {
   inDrawer?: boolean;
 } = {}) {
-  const { activeCourseId, mathProgressByCourse } = useCourseHubState();
+  const { activeCourseId, enrolledCourseIds, selectCourse, mathProgressByCourse } = useCourseHubState();
   const planner = usePlannerState();
   const gcal = useGoogleCalendarSlice();
   const { state, blocks, metrics, activeLessonId, activeLessonLabel, browserPermission } = planner;
@@ -109,6 +110,8 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         isConfigured={isVisibleScopeConfigured}
         dailyMinutes={state.config.dailyMinutes}
       />
+
+      <PlannerCoursePicker activeCourseId={activeCourseId} enrolledCourseIds={enrolledCourseIds} onSelectCourse={selectCourse} />
 
       <div
         role="tablist"

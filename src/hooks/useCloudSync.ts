@@ -38,6 +38,7 @@ const cloudSyncLoader: { load: () => Promise<CloudPersistenceAdapter> } = {
 
 export interface UseCloudSyncParams {
   activeCourseId: CourseId;
+  enrolledCourseIds?: readonly CourseId[];
   activeLessonId: number;
   completedLessons: number[];
   completedTaskIds: string[];
@@ -51,6 +52,7 @@ export interface UseCloudSyncParams {
   aiPredictQuestions: PredictQuestion[];
   onApplyMergedCloudState: (merged: {
     activeCourseId?: CourseId;
+    enrolledCourseIds?: CourseId[];
     activeLessonId: number;
     completedLessons: number[];
     completedTaskIds: string[];
@@ -81,6 +83,7 @@ function resolveMathByCourse(params: {
 export function useCloudSync(params: UseCloudSyncParams) {
   const {
     activeCourseId,
+    enrolledCourseIds,
     activeLessonId,
     completedLessons,
     completedTaskIds,
@@ -159,6 +162,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
         const localPayload: CloudWorkbenchPayload = {
           schemaVersion: CLOUD_SCHEMA_VERSION,
           activeCourseId: cur.activeCourseId,
+          ...(cur.enrolledCourseIds ? { enrolledCourseIds: [...cur.enrolledCourseIds] } : {}),
           activeLessonId: cur.activeLessonId,
           completedLessons: cur.completedLessons,
           completedTaskIds: cur.completedTaskIds,
@@ -423,6 +427,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
           const payload: CloudWorkbenchPayload = {
             schemaVersion: CLOUD_SCHEMA_VERSION,
             activeCourseId: cur.activeCourseId,
+            ...(cur.enrolledCourseIds ? { enrolledCourseIds: [...cur.enrolledCourseIds] } : {}),
             activeLessonId: cur.activeLessonId,
             completedLessons: cur.completedLessons,
             completedTaskIds: cur.completedTaskIds,
@@ -453,6 +458,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     localDirtyTick,
     focusAudioSyncTick,
     activeCourseId,
+    enrolledCourseIds,
     activeLessonId,
     completedLessons,
     completedTaskIds,

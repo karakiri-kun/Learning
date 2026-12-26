@@ -11,6 +11,13 @@ import type {
 } from '../types/course';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import {
+  ENROLLED_COURSES_STORAGE_KEY,
+  mergeEnrolledCourseIds,
+  readStoredRustCompletedLessons,
+  resolveInitialEnrolledCourseIds,
+  sanitizeEnrolledCourseIds,
+} from '../utils/courseEnrollment';
+import {
   MATH_COURSE_PROGRESS_SPECS,
   MATH_PROGRESS_SPEC_BY_COURSE,
   mergeMathCourseProgress,
@@ -77,6 +84,55 @@ export function useCourseHub() {
   const [mathProgressByCourse, setMathProgressByCourse] = useState<
     Record<MathCourseId, MathCourseProgress>
   >(loadInitialMathProgressMap);
+  const [enrolledCourseIds, setEnrolledCourseIds] = useState<CourseId[]>(() => {
+    if (typeof window === 'undefined') return [];
+    let raw: string | null = null;
+    try {
+      raw = window.localStorage.getItem(ENROLLED_COURSES_STORAGE_KEY);
+    } catch {
+      raw = null;
+    }
+    return resolveInitialEnrolledCourseIds(raw, readStoredRustCompletedLessons(), mathProgressByCourse);
+  });
+
+  const persistEnrolledCourseIds = useCallback((next: readonly CourseId[]) => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(ENROLLED_COURSES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota / private mode errors
+    }
+  }, []);
+
+  const enrollCourse = useCallback(
+    (courseId: CourseId) => {
+      if (!isValidCourseId(courseId)) return;
+      setEnrolledCourseIds((prev) => {
+        if (prev.includes(courseId)) return prev;
+        const next = [...prev, courseId];
+        persistEnrolledCourseIds(next);
+        return next;
+      });
+    },
+    [persistEnrolledCourseIds]
+  );
+
+  const unenrollCourse = useCallback(
+    (courseId: CourseId) => {
+      setEnrolledCourseIds((prev) => {
+        if (!prev.includes(courseId)) return prev;
+        const next = prev.filter((id) => id !== courseId);
+        persistEnrolledCourseIds(next);
+        return next;
+      });
+    },
+    [persistEnrolledCourseIds]
+  );
+
+  const isCourseEnrolled = useCallback(
+    (courseId: CourseId) => enrolledCourseIds.includes(courseId),
+    [enrolledCourseIds]
+  );
   const dirtyCoursesRef = useRef<Set<MathCourseId>>(new Set());
   const flushTimerRef = useRef<number | null>(null);
 
@@ -118,8 +174,9 @@ export function useCourseHub() {
     (nextCourseId: CourseId) => {
       if (!isValidCourseId(nextCourseId)) return;
       setActiveCourseId(nextCourseId);
+      enrollCourse(nextCourseId);
     },
-    [setActiveCourseId]
+    [enrollCourse, setActiveCourseId]
   );
 
   const updateMathCourse = useCallback(
@@ -284,6 +341,7 @@ export function useCourseHub() {
     (
       payload: {
         activeCourseId?: CourseId;
+        enrolledCourseIds?: CourseId[];
         mathProgress?: CloudMathProgressBundle;
         probabilityProgress?: MathCourseProgress;
         signalsProgress?: MathCourseProgress;
@@ -342,8 +400,16 @@ export function useCourseHub() {
           mode === 'replace' ? payload.activeCourseId : (prev) => prev || payload.activeCourseId!
         );
       }
+      if (Array.isArray(payload.enrolledCourseIds)) {
+        const incoming = sanitizeEnrolledCourseIds(payload.enrolledCourseIds);
+        setEnrolledCourseIds((prev) => {
+          const next = mode === 'replace' ? incoming : mergeEnrolledCourseIds(prev, incoming);
+          persistEnrolledCourseIds(next);
+          return next;
+        });
+      }
     },
-    [schedulePersistMathProgress, setActiveCourseId]
+    [persistEnrolledCourseIds, schedulePersistMathProgress, setActiveCourseId]
   );
 
   const applyMergedCloudCourseState = useCallback(
@@ -373,6 +439,10 @@ export function useCourseHub() {
       activeCourseId,
       activeCourse,
       selectCourse,
+      enrolledCourseIds,
+      enrollCourse,
+      unenrollCourse,
+      isCourseEnrolled,
       mathProgressByCourse,
       selectMathModule,
       markMathProblemPassed,
@@ -395,6 +465,10 @@ export function useCourseHub() {
       activeCourseId,
       activeCourse,
       selectCourse,
+      enrolledCourseIds,
+      enrollCourse,
+      unenrollCourse,
+      isCourseEnrolled,
       mathProgressByCourse,
       selectMathModule,
       markMathProblemPassed,

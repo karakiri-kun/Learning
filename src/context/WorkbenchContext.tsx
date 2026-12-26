@@ -58,18 +58,9 @@ function isInitialRustRoute(): boolean {
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const {
-    activeCourseId,
-    activeCourse,
-    selectCourse,
-    mathProgressByCourse,
-    selectMathModule,
-    launchMathModuleItem,
-    applyMergedCloudCourseState,
-    applyImportedCourseState,
-    resetMathProgress,
-    isPlannerDrawerOpen,
-    openPlannerDrawer,
-    closePlannerDrawer,
+    activeCourseId, activeCourse, selectCourse, enrolledCourseIds, mathProgressByCourse,
+    selectMathModule, launchMathModuleItem, applyMergedCloudCourseState, applyImportedCourseState,
+    resetMathProgress, isPlannerDrawerOpen, openPlannerDrawer, closePlannerDrawer,
   } = useCourseHubState();
 
   const [initialRustSummary] = useState(() => readInitialRustProgressSummary());
@@ -277,6 +268,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     (
       merged: Parameters<WorkbenchRootState['progress']['applyMergedCloudState']>[0] & {
         activeCourseId?: typeof activeCourseId;
+        enrolledCourseIds?: (typeof enrolledCourseIds)[number][];
         plannerState?: Partial<WorkbenchRootState['planner']['state']>;
         mathProgress?: CloudMathProgressBundle;
       }
@@ -287,9 +279,10 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         setRustRequested(true);
         setPendingCloudRustMerge(merged);
       }
-      if (merged.mathProgress || merged.activeCourseId) {
+      if (merged.mathProgress || merged.activeCourseId || merged.enrolledCourseIds) {
         applyMergedCloudCourseState({
           activeCourseId: merged.activeCourseId,
+          enrolledCourseIds: merged.enrolledCourseIds,
           mathProgress: merged.mathProgress,
         });
       }
@@ -322,6 +315,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const cloud = useCloudSync({
     activeCourseId,
+    enrolledCourseIds,
     activeLessonId: activeProgress.activeLessonId,
     completedLessons: activeProgress.completedLessons,
     completedTaskIds: activeProgress.completedTaskIds,

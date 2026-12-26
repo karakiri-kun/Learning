@@ -58,6 +58,7 @@ export interface BuildKnowledgeGraphInput {
   readonly mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   readonly fsrsDueItemIds?: ReadonlySet<string> | readonly string[];
   readonly courseFilter?: CourseId | 'all';
+  readonly allowedCourseIds?: readonly CourseId[];
   readonly includeBridges?: boolean;
   readonly layoutMode?: KnowledgeGraphLayoutMode;
 }
@@ -272,9 +273,16 @@ export function buildKnowledgeGraphLayout(input: BuildKnowledgeGraphInput = {}):
   };
   bridges.forEach((b) => { linkPair(b.sourceId, b.targetId, b.label, b.reason); linkPair(b.targetId, b.sourceId, b.label, b.reason); });
 
-  const visibleRaw = courseFilter === 'all' ? rawNodes : rawNodes.filter((n) => n.courseId === courseFilter);
+  const allowedSet =
+    courseFilter === 'all' && input.allowedCourseIds && input.allowedCourseIds.length > 0
+      ? new Set<CourseId>(input.allowedCourseIds)
+      : null;
+  const isCourseIncluded = (cid: CourseId) =>
+    courseFilter === 'all' ? (!allowedSet || allowedSet.has(cid)) : cid === courseFilter;
+
+  const visibleRaw = rawNodes.filter((n) => isCourseIncluded(n.courseId));
   const layers = computeLayers(visibleRaw.map((n) => n.id), new Map(visibleRaw.map((n) => [n.id, n.prerequisites])));
-  const activeCourses = COURSE_CATALOG.filter((c) => courseFilter === 'all' || c.id === courseFilter);
+  const activeCourses = COURSE_CATALOG.filter((c) => isCourseIncluded(c.id));
   const laneMap = new Map<CourseId, number>(activeCourses.map((c, i) => [c.id, i]));
 
   const trackSectionTop = new Map<CourseId, number>();
@@ -297,7 +305,9 @@ export function buildKnowledgeGraphLayout(input: BuildKnowledgeGraphInput = {}):
 
   const nodes: KnowledgeGraphNode[] = visibleRaw.map((r) => {
     const layer = layers.get(r.id) ?? 0, lane = laneMap.get(r.courseId) ?? 0;
-    const crossCourseLinks = linksByNode.get(r.id) ?? [], isBridgeHub = crossCourseLinks.length > 0;
+    const rawLinks = linksByNode.get(r.id) ?? [];
+    const crossCourseLinks = allowedSet ? rawLinks.filter((l) => allowedSet.has(l.targetCourseId)) : rawLinks;
+    const isBridgeHub = crossCourseLinks.length > 0;
     const row = Math.floor(r.courseIndex / TRACK_COLS), rawCol = r.courseIndex % TRACK_COLS;
     const col = row % 2 === 0 ? rawCol : TRACK_COLS - 1 - rawCol;
     const base = {

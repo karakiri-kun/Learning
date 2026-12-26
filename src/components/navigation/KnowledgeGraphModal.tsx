@@ -28,18 +28,15 @@ export interface KnowledgeGraphModalProps {
   completedLessons?: readonly number[];
   mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   fsrsDueItemIds?: ReadonlySet<string> | readonly string[];
+  enrolledCourseIds?: readonly CourseId[];
   onJumpToTarget: (target: KnowledgeGraphJumpTarget) => void;
 }
 
 export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
-  isOpen,
-  onClose,
-  completedLessons,
-  mathProgressByCourse,
-  fsrsDueItemIds,
-  onJumpToTarget,
+  isOpen, onClose, completedLessons, mathProgressByCourse, fsrsDueItemIds, enrolledCourseIds, onJumpToTarget,
 }: KnowledgeGraphModalProps) {
   const [courseFilter, setCourseFilter] = useState<CourseId | 'all'>('all');
+  const [showAllCourses, setShowAllCourses] = useState(false);
   const [layoutMode, setLayoutMode] = useState<KnowledgeGraphLayoutMode>('constellation');
   const [showBridges, setShowBridges] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,9 +48,19 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{ dist: number; midX: number; midY: number } | null>(null);
 
+  const canScopeEnrolled = Boolean(enrolledCourseIds && enrolledCourseIds.length > 0 && enrolledCourseIds.length < COURSE_CATALOG.length);
+  const scopedToEnrolled = canScopeEnrolled && !showAllCourses;
+  const visibleCatalog = useMemo(
+    () => (scopedToEnrolled && enrolledCourseIds ? COURSE_CATALOG.filter((c) => enrolledCourseIds.includes(c.id)) : COURSE_CATALOG),
+    [enrolledCourseIds, scopedToEnrolled]
+  );
+
   const layout = useMemo(
-    () => buildKnowledgeGraphLayout({ completedLessons, mathProgressByCourse, fsrsDueItemIds, courseFilter, includeBridges: showBridges, layoutMode }),
-    [completedLessons, courseFilter, fsrsDueItemIds, layoutMode, mathProgressByCourse, showBridges]
+    () => buildKnowledgeGraphLayout({
+      completedLessons, mathProgressByCourse, fsrsDueItemIds, courseFilter,
+      allowedCourseIds: scopedToEnrolled ? enrolledCourseIds : undefined, includeBridges: showBridges, layoutMode,
+    }),
+    [completedLessons, courseFilter, enrolledCourseIds, fsrsDueItemIds, layoutMode, mathProgressByCourse, scopedToEnrolled, showBridges]
   );
 
   const nodeById = useMemo(() => new Map(layout.nodes.map((n) => [n.id, n])), [layout.nodes]);
@@ -150,14 +157,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
       setViewport((prev) =>
         applyGraphWheelEvent(
           prev,
-          {
-            deltaX: event.deltaX,
-            deltaY: event.deltaY,
-            deltaMode: event.deltaMode,
-            ctrlKey: event.ctrlKey,
-            cursorX: event.clientX - rect.left,
-            cursorY: event.clientY - rect.top,
-          },
+          { deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode, ctrlKey: event.ctrlKey, cursorX: event.clientX - rect.left, cursorY: event.clientY - rect.top },
           bounds
         )
       );
@@ -236,11 +236,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     } else if (pointers.size >= 2) {
       dragRef.current = null;
       const [p1, p2] = Array.from(pointers.values());
-      pinchRef.current = {
-        dist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
-        midX: (p1.x + p2.x) / 2,
-        midY: (p1.y + p2.y) / 2,
-      };
+      pinchRef.current = { dist: Math.hypot(p2.x - p1.x, p2.y - p1.y), midX: (p1.x + p2.x) / 2, midY: (p1.y + p2.y) / 2 };
     }
   }, [viewport.x, viewport.y]);
 
@@ -393,13 +389,26 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
               </span>
             )}
             <div className="flex items-center gap-1.5 overflow-x-auto min-w-0 flex-1">
+              {canScopeEnrolled && enrolledCourseIds && (
+                <button
+                  type="button" data-testid="kg-scope-toggle"
+                  onClick={() => {
+                    const nextShowAll = !showAllCourses;
+                    setShowAllCourses(nextShowAll);
+                    if (!nextShowAll && courseFilter !== 'all' && !enrolledCourseIds.includes(courseFilter)) handleSelectCourseFilter('all');
+                  }}
+                  className="shrink-0 rounded-full border border-strong bg-surface-interactive px-2.5 py-1 text-xs font-medium text-ink-primary hover:border-sky-400/50 transition-colors"
+                >
+                  {scopedToEnrolled ? `My Courses (${enrolledCourseIds.length}) · Show All` : `All Courses (${COURSE_CATALOG.length}) · My Courses`}
+                </button>
+              )}
               <button
                 type="button" data-testid="knowledge-graph-filter-all" onClick={() => handleSelectCourseFilter('all')}
                 className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${courseFilter === 'all' ? 'border-sky-400/50 bg-sky-500/20 text-sky-200' : 'border-subtle bg-surface-elevated text-ink-secondary hover:text-ink-primary'}`}
               >
-                All Courses ({COURSE_CATALOG.length})
+                {scopedToEnrolled ? `My Courses (${visibleCatalog.length})` : `All Courses (${COURSE_CATALOG.length})`}
               </button>
-              {COURSE_CATALOG.map((course) => (
+              {visibleCatalog.map((course) => (
                 <button
                   key={course.id} type="button" data-testid={`knowledge-graph-filter-${course.id}`}
                   onClick={() => handleSelectCourseFilter(course.id)}

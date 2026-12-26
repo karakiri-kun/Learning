@@ -61,20 +61,25 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const { lang, t, pick } = useLanguage();
   const {
     activeCourseId,
+    enrolledCourseIds,
+    enrollCourse,
+    unenrollCourse,
     mathProgressByCourse,
     markMathProblemPassed,
     markMathTrapPassed,
   } = useCourseHubState();
 
-  const visibleCourseIds = useMemo(
-    () =>
-      new Set<CourseId>(
-        COURSE_CATALOG.filter(
-          (c) => c.status === 'active' && isCourseVisibleInSwitcher(c.id, gov.config, gov.isMaintainer)
-        ).map((c) => c.id)
-      ),
-    [gov.config, gov.isMaintainer]
-  );
+  const enrolledCourseSet = useMemo(() => new Set<CourseId>(enrolledCourseIds), [enrolledCourseIds]);
+  const hasEnrolledCourses = enrolledCourseIds.length > 0;
+
+  const visibleCourseIds = useMemo(() => {
+    const activeIds = COURSE_CATALOG.filter(
+      (c) => c.status === 'active' && isCourseVisibleInSwitcher(c.id, gov.config, gov.isMaintainer)
+    ).map((c) => c.id);
+    if (!hasEnrolledCourses) return new Set<CourseId>(activeIds);
+    const scoped = activeIds.filter((id) => enrolledCourseSet.has(id));
+    return new Set<CourseId>(scoped.length > 0 ? scoped : activeIds);
+  }, [enrolledCourseSet, gov.config, gov.isMaintainer, hasEnrolledCourses]);
 
   const { deck: fsrsDeck, summary: fsrsSummary } = useFsrsRetention({
     mathProgressByCourse,
@@ -196,22 +201,33 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     rustCompletedCount,
   ]);
 
+  const enrolledCourseCards = useMemo(
+    () => (hasEnrolledCourses ? courseCards.filter((c) => enrolledCourseSet.has(c.course.id)) : courseCards),
+    [courseCards, enrolledCourseSet, hasEnrolledCourses]
+  );
+
+  const catalogCourseCards = useMemo(
+    () => (hasEnrolledCourses ? courseCards.filter((c) => !enrolledCourseSet.has(c.course.id)) : []),
+    [courseCards, enrolledCourseSet, hasEnrolledCourses]
+  );
+
   const totalCompletedAcrossCourses = useMemo(
-    () => courseCards.reduce((sum, item) => sum + item.done, 0),
-    [courseCards]
+    () => enrolledCourseCards.reduce((sum, item) => sum + item.done, 0),
+    [enrolledCourseCards]
   );
 
   // Pick the active course if it has progress, otherwise the most recently progressed course
   const activeFocus = useMemo(() => {
+    const pool = enrolledCourseCards.length > 0 ? enrolledCourseCards : courseCards;
     const activeMatch = visibleCourseIds.has(activeCourseId)
-      ? courseCards.find((c) => c.course.id === activeCourseId)
+      ? pool.find((c) => c.course.id === activeCourseId)
       : undefined;
     if (activeMatch && activeMatch.done > 0) return activeMatch;
-    const progressed = courseCards.find((c) => c.done > 0);
+    const progressed = pool.find((c) => c.done > 0);
     if (progressed) return progressed;
     return (
       activeMatch ??
-      courseCards[0] ?? {
+      pool[0] ?? {
         course: getCourseById('rust'),
         done: 0,
         total: 14,
@@ -221,7 +237,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         hasCram: false,
       }
     );
-  }, [activeCourseId, courseCards, visibleCourseIds]);
+  }, [activeCourseId, courseCards, enrolledCourseCards, visibleCourseIds]);
 
   const timerActive = planner.timer.phase !== 'idle';
   const hasPlannerActivity =
@@ -255,14 +271,14 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const gridCourses = useMemo(
     () =>
       layout.excludeActiveCourseFromGrid
-        ? courseCards.filter((c) => c.course.id !== activeFocus.course.id)
-        : courseCards,
-    [activeFocus.course.id, courseCards, layout.excludeActiveCourseFromGrid]
+        ? enrolledCourseCards.filter((c) => c.course.id !== activeFocus.course.id)
+        : enrolledCourseCards,
+    [activeFocus.course.id, enrolledCourseCards, layout.excludeActiveCourseFromGrid]
   );
 
   const nextIncompleteCourse = useMemo(
-    () => courseCards.find((c) => c.course.id !== activeFocus.course.id && c.done < c.total),
-    [activeFocus.course.id, courseCards]
+    () => enrolledCourseCards.find((c) => c.course.id !== activeFocus.course.id && c.done < c.total),
+    [activeFocus.course.id, enrolledCourseCards]
   );
 
   const ActiveIcon = COURSE_ICONS[activeFocus.course.id];
@@ -373,16 +389,21 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         <HomeCourseBentoGrid
           mode={layout.mode}
           heading={
-            layout.mode === 'onboarding'
-              ? t('home.coursesHeadingOnboarding')
-              : t('home.coursesHeadingReturning')
+            hasEnrolledCourses
+              ? pick('My Courses', 'Kursus Saya')
+              : layout.mode === 'onboarding'
+                ? t('home.coursesHeadingOnboarding')
+                : t('home.coursesHeadingReturning')
           }
           courses={gridCourses}
+          catalogCourses={catalogCourseCards}
           courseIcons={COURSE_ICONS}
           fsrsSummary={fsrsSummary}
           showCaughtUpReviewsLink={layout.reviewPlacement === 'compact-bottom'}
           showQuickGoalLink={layout.showQuickGoalLink}
           onOpenCourse={onOpenCourse}
+          onEnrollCourse={enrollCourse}
+          onUnenrollCourse={hasEnrolledCourses ? unenrollCourse : undefined}
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
           onOpenPlanner={onOpenPlanner}
           onOpenKnowledgeGraph={() => openUtilityOverlay('knowledge-graph')}

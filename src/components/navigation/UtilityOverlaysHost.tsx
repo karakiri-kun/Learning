@@ -34,7 +34,7 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
   onLaunchRustLesson,
 }: UtilityOverlaysHostProps) {
   const { completedLessons, onGuardedSelectMathModule } = useShellState();
-  const { mathProgressByCourse } = useCourseHubState();
+  const { enrolledCourseIds, mathProgressByCourse } = useCourseHubState();
 
   const handleJumpFromGraph = useCallback(
     (target: KnowledgeGraphJumpTarget) => {
@@ -64,6 +64,7 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
           onClose={onClose}
           completedLessons={completedLessons}
           mathProgressByCourse={mathProgressByCourse}
+          enrolledCourseIds={enrolledCourseIds}
           onJumpToTarget={handleJumpFromGraph}
         />
       )}
@@ -76,6 +77,7 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
           onClose={onClose}
           completedLessons={completedLessons}
           mathProgressByCourse={mathProgressByCourse}
+          enrolledCourseIds={enrolledCourseIds}
           onOpenCourse={handleOpenCourseFromObservatory}
         />
       )}

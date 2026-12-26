@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Activity, Brain, Clock, Flame, ShieldAlert, Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react';
+import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
 import {
   buildMasteryObservatorySnapshot,
@@ -14,6 +15,7 @@ export interface MasteryObservatoryModalProps {
   onClose: () => void;
   completedLessons?: readonly number[];
   mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
+  enrolledCourseIds?: readonly CourseId[];
   onOpenCourse?: (courseId: CourseId) => void;
   snapshotOverride?: MasteryObservatorySnapshot;
 }
@@ -32,10 +34,17 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
   onClose,
   completedLessons,
   mathProgressByCourse,
+  enrolledCourseIds,
   onOpenCourse,
   snapshotOverride,
 }: MasteryObservatoryModalProps) {
   const [hoveredDay, setHoveredDay] = useState<ActivityHeatmapDay | null>(null);
+  const [showAllCourses, setShowAllCourses] = useState(false);
+
+  const canScopeEnrolled = Boolean(
+    enrolledCourseIds && enrolledCourseIds.length > 0 && enrolledCourseIds.length < COURSE_CATALOG.length
+  );
+  const scopedToEnrolled = canScopeEnrolled && !showAllCourses;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -51,8 +60,15 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
 
   const snapshot = useMemo(() => {
     if (!isOpen) return null;
-    return snapshotOverride ?? buildMasteryObservatorySnapshot({ completedLessons, mathProgressByCourse });
-  }, [completedLessons, isOpen, mathProgressByCourse, snapshotOverride]);
+    return (
+      snapshotOverride ??
+      buildMasteryObservatorySnapshot({
+        completedLessons,
+        mathProgressByCourse,
+        enrolledCourseIds: scopedToEnrolled ? enrolledCourseIds : undefined,
+      })
+    );
+  }, [completedLessons, enrolledCourseIds, isOpen, mathProgressByCourse, scopedToEnrolled, snapshotOverride]);
 
   if (!isOpen || !snapshot) return null;
 
@@ -249,12 +265,24 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
             </section>
           </div>
 
-          {/* Row 3: Course Exam-Readiness Forecast Grid (All 8 Courses) */}
+          {/* Row 3: Course Exam-Readiness Forecast Grid */}
           <section aria-label="Course Exam-Readiness Forecast" className="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
-                Course Exam-Readiness Forecast ({snapshot.courseReadiness.length} Courses)
-              </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+                  Course Exam-Readiness Forecast ({snapshot.courseReadiness.length} Courses)
+                </h2>
+                {canScopeEnrolled && enrolledCourseIds && (
+                  <button
+                    type="button"
+                    data-testid="observatory-scope-toggle"
+                    onClick={() => setShowAllCourses((prev) => !prev)}
+                    className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-subtle bg-surface-elevated text-ink-secondary hover:border-strong hover:text-ink-primary transition-colors"
+                  >
+                    {scopedToEnrolled ? `Show All ${COURSE_CATALOG.length}` : `My Courses (${enrolledCourseIds.length})`}
+                  </button>
+                )}
+              </div>
               <span className="text-[11px] text-ink-muted">Blends completion (45%), FSRS recall (30%) &amp; exam trend (25%)</span>
             </div>
 
