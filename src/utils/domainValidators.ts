@@ -1,4 +1,7 @@
-import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
+import {
+  VALID_LESSON_META_ID_SET as VALID_LESSON_IDS,
+  VALID_TASK_ID_SET as VALID_TASK_IDS,
+} from '../data/lessonMetaIndex';
 import type { CourseId } from '../types/course';
 import type { MasteryStats, PlannerState } from '../types/workbench';
 import type { CloudMathProgressBundle } from './math/mathProgressMerge';

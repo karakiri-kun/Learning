@@ -1,20 +1,20 @@
 import type { DrillDifficulty, DrillSkillFocus } from '../../types/workbench.ts';
-import { DEFAULT_LESSONS } from '../curriculum.ts';
+import { LESSON_META_INDEX } from '../lessonMetaIndex.ts';
 
 type NonAutoSkill = Exclude<DrillSkillFocus, 'auto'>;
 
-const ALL_CURRICULUM_LESSON_IDS: readonly number[] = DEFAULT_LESSONS.map((l) => l.id);
+const ALL_CURRICULUM_LESSON_IDS: readonly number[] = LESSON_META_INDEX.map((l) => l.id);
 
 /**
  * Dynamically derives the lesson IDs covering a given skill directly from
- * `DEFAULT_LESSONS` (`primarySkill` + `secondarySkills`) so lesson IDs never
+ * `LESSON_META_INDEX` (`primarySkill` + `secondarySkills`) so lesson IDs never
  * drift when lessons are inserted, split, or reordered.
  */
 function deriveSkillLessonIds(skill: NonAutoSkill): readonly number[] {
   if (skill === 'compound-nesting') {
     return ALL_CURRICULUM_LESSON_IDS;
   }
-  return DEFAULT_LESSONS.filter(
+  return LESSON_META_INDEX.filter(
     (lesson) =>
       lesson.primarySkill === skill ||
       (lesson.secondarySkills?.includes(skill) ?? false)

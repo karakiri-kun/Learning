@@ -1,5 +1,5 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
-import { getDefaultLesson } from '../../data/lessonRegistry';
+import { LESSON_META_INDEX } from '../../data/lessonMetaIndex';
 import { DEFAULT_CAMP_FRONTIER } from '../../utils/mastery/camp/campTypes';
 import { DEFAULT_MASTERY_STATS } from '../../utils/mastery/masteryModel';
 import { normalizeImportedBackupState } from '../../utils/progressState';
@@ -140,7 +140,7 @@ export function useProgressImportExport({
   );
 
   const resetAllStoredProgress = useCallback(() => {
-    setRawActiveLessonId(getDefaultLesson().id);
+    setRawActiveLessonId(LESSON_META_INDEX[0].id);
     setCompletedLessons([]);
     setCompletedTaskIds([]);
     setStaleTaskIds([]);

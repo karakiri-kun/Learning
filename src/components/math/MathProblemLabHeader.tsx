@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { CheckCircle2, Sliders } from 'lucide-react';
+import { CheckCircle2, RefreshCw, RotateCcw, Sliders } from 'lucide-react';
 import type { IrtDifficultyBadge } from '../../utils/storage/supabaseCommunityClient';
 import { FullscreenFocusButton } from '../navigation/FullscreenFocusButton';
 import { TopicModeHeader } from '../navigation/TopicModeHeader';
@@ -18,6 +18,10 @@ interface MathProblemLabHeaderProps {
   isSolved: boolean;
   showVisualizer: boolean;
   irtBadge?: IrtDifficultyBadge | null;
+  isFreshVariant?: boolean;
+  isGeneratingVariant?: boolean;
+  onGenerateFreshVariant?: () => void;
+  onResetToCurated?: () => void;
   onBack?: () => void;
   onOpenLesson?: () => void;
   onToggleVisualizer: () => void;
@@ -31,6 +35,10 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
   isSolved,
   showVisualizer,
   irtBadge,
+  isFreshVariant = false,
+  isGeneratingVariant = false,
+  onGenerateFreshVariant,
+  onResetToCurated,
   onBack,
   onOpenLesson,
   onToggleVisualizer,
@@ -68,6 +76,33 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden xl:inline">Verified</span>
             </span>
+          )}
+          {isFreshVariant && onResetToCurated && (
+            <button
+              type="button"
+              data-testid="math-curated-reset-btn"
+              onClick={onResetToCurated}
+              className="px-2.5 py-1.5 rounded-lg border border-subtle bg-surface-panel hover:bg-surface-elevated text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Curated</span>
+            </button>
+          )}
+          {onGenerateFreshVariant && (
+            <button
+              type="button"
+              data-testid="math-fresh-variant-btn"
+              disabled={isGeneratingVariant}
+              onClick={onGenerateFreshVariant}
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-subtle bg-surface-panel hover:bg-surface-elevated text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 shrink-0 ${isGeneratingVariant ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span className="sm:hidden">Variant</span>
+              <span className="hidden sm:inline">Fresh Variant</span>
+            </button>
           )}
           <FullscreenFocusButton />
           <button

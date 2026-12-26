@@ -1,5 +1,8 @@
-import { DEFAULT_LESSONS } from '../data/curriculum.ts';
-import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
+import {
+  LESSON_META_INDEX,
+  VALID_LESSON_META_ID_SET as VALID_LESSON_IDS,
+  VALID_TASK_ID_SET as VALID_TASK_IDS,
+} from '../data/lessonMetaIndex.ts';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../data/mastery/metadata.ts';
 import { formatRustCode } from './rustFormatter.ts';
 import { detectForbiddenRustConcepts, hasBalancedRustDelimiters } from './specGuard.ts';
@@ -37,7 +40,7 @@ export function validateMentorActions(rawActions: unknown): MentorAction[] {
     if (kind === 'load-task') {
       const taskId = typeof obj.taskId === 'string' ? obj.taskId.trim() : '';
       if (!VALID_TASK_IDS.has(taskId)) continue;
-      const owningLesson = DEFAULT_LESSONS.find((l) => l.miniTasks.some((t) => t.id === taskId));
+      const owningLesson = LESSON_META_INDEX.find((l) => l.tasks.some((t) => t.id === taskId));
       if (!owningLesson) continue;
       valid.push({ kind: 'load-task', label, reason, lessonId: owningLesson.id, taskId });
     } else if (kind === 'open-lesson') {

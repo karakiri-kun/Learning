@@ -19,7 +19,7 @@ import {
   SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseCatalog.ts';
 import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest.ts';
-import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
+import { TOTAL_LESSONS_META } from '../../data/lessonMetaIndex.ts';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 import { RELEASE_CHANGELOG, type ReleaseChangelogEntry } from './releaseChangelog.ts';
@@ -75,7 +75,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     contentRevision: CURRICULUM_VERSION,
     versionTag: `v${CURRICULUM_VERSION}`,
     updatedAt: '2026-12-03',
-    unitCount: DEFAULT_LESSONS.length,
+    unitCount: TOTAL_LESSONS_META,
     curatedItemCount: 260,
     releaseSnapshot: {
       unitCount: 14,
@@ -89,7 +89,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Mandatory Mastery Gates with offline-solvable drills and Predict recall',
       'Dedicated cloud-synced personal problem bank and code drafts',
     ],
-    expectedPlannerUnitCount: DEFAULT_LESSONS.length,
+    expectedPlannerUnitCount: TOTAL_LESSONS_META,
   },
   ieee754: {
     courseId: 'ieee754',

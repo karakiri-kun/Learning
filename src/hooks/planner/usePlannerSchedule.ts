@@ -2,7 +2,8 @@ import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetSta
 import { getCourseById } from '../../data/courseCatalog';
 import { isMathCourseId } from '../../data/courses/mathCourseMeta';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData';
-import { DEFAULT_LESSONS } from '../../data/curriculum';
+import { getCachedFullLessons } from '../../data/curriculumLoader';
+import { PLACEHOLDER_LESSON_SPECS } from '../../data/lessonMetaIndex';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
 import { createPlannerNotification } from '../../utils/notificationEngine';
 import {
@@ -64,10 +65,11 @@ export function usePlannerSchedule({
       const applyPlan = (cramStages?: readonly ProbabilityCramStage[]) => {
         const nowMs = Date.now();
         const today = toLocalDateKey(new Date(nowMs));
+        const rustLessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
         const courseUnits = buildCourseStudyUnits({
           courseId: activeCourseId,
           focusBlockMinutes: nextConfig.focusBlockMinutes,
-          rustLessons: DEFAULT_LESSONS,
+          rustLessons,
           completedLessons,
           completedTaskIds,
           staleTaskIds,
@@ -89,7 +91,7 @@ export function usePlannerSchedule({
 
         const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
           config: nextConfig,
-          lessons: DEFAULT_LESSONS,
+          lessons: rustLessons,
           completedLessons,
           completedTaskIds,
           staleTaskIds,
@@ -185,7 +187,7 @@ export function usePlannerSchedule({
 
       if (!isSelfCheckableStudyBlock(target)) {
         const verified = isStudyBlockVerifiedByProgress(target, {
-          lessons: DEFAULT_LESSONS,
+          lessons: getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS,
           completedLessons,
           completedTaskIds,
           staleTaskIds,

@@ -4,7 +4,23 @@ import { useCloudAccountState } from '../../context/WorkbenchContext';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useGovernanceState } from '../../context/governanceContext';
 import { useLanguage } from '../../hooks/useLanguage';
+import {
+  useOfflineSyncStatus,
+  type SyncConfidenceTone,
+} from '../../hooks/useOfflineSyncStatus';
 import { handleMenuKeyDown } from '../../utils/tablistKeyboard';
+
+const SYNC_PILL_TONE_CLASSES: Record<SyncConfidenceTone, string> = {
+  emerald: 'bg-tone-ok/10 text-tone-ok border-tone-ok/25',
+  amber: 'bg-tone-warn/10 text-tone-warn border-tone-warn/25',
+  neutral: 'bg-surface-interactive text-ink-secondary border-subtle',
+};
+
+const SYNC_DOT_TONE_CLASSES: Record<SyncConfidenceTone, string> = {
+  emerald: 'bg-tone-ok',
+  amber: 'bg-tone-warn',
+  neutral: 'bg-ink-muted',
+};
 
 const StudyGroupsModal = lazy(() =>
   import('../social/StudyGroupsModal').then((m) => ({ default: m.StudyGroupsModal }))
@@ -17,6 +33,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
   const { t, pick } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [studyGroupsOpen, setStudyGroupsOpen] = useState(false);
+  const syncStatus = useOfflineSyncStatus(Boolean(user), menuOpen);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -113,6 +130,17 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
               {user.displayName || t('nav.signedIn')}
             </p>
             <p className="text-xs text-ink-muted truncate">{user.email}</p>
+            <div
+              role="status"
+              data-testid="account-sync-status-pill"
+              className={`mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${SYNC_PILL_TONE_CLASSES[syncStatus.tone]}`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${SYNC_DOT_TONE_CLASSES[syncStatus.tone]}`}
+                aria-hidden="true"
+              />
+              <span className="truncate">{syncStatus.label}</span>
+            </div>
           </div>
           {authError && <p className="px-2 py-1 text-xs text-amber-300">{authError}</p>}
           <button

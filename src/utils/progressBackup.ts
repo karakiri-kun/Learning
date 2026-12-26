@@ -1,15 +1,15 @@
-import { DEFAULT_LESSONS } from '../data/curriculum.ts';
+import { getCachedFullLessons } from '../data/curriculumCache.ts';
 import {
   CURRICULUM_VERSION,
   CURRENT_LESSON_REVISIONS,
 } from '../data/curriculumManifest.ts';
 import {
-  getDefaultLesson,
-  LESSON_SLUG_BY_ID,
-  TASK_SLUG_BY_ID,
-  VALID_LESSON_IDS,
-  VALID_TASK_IDS,
-} from '../data/lessonRegistry.ts';
+  LESSON_META_INDEX,
+  LESSON_META_SLUG_BY_ID as LESSON_SLUG_BY_ID,
+  TASK_META_SLUG_BY_ID as TASK_SLUG_BY_ID,
+  VALID_LESSON_META_ID_SET as VALID_LESSON_IDS,
+  VALID_TASK_ID_SET as VALID_TASK_IDS,
+} from '../data/lessonMetaIndex.ts';
 import { normalizePassingSnippetKey, prunePassingSnippetMap } from './codeCacheKey.ts';
 import {
   migrateProgressPayload,
@@ -213,7 +213,7 @@ export function validateProgressBackup(rawJson: string):
   const activeLessonId =
     typeof src.activeLessonId === 'number' && VALID_LESSON_IDS.has(src.activeLessonId)
       ? src.activeLessonId
-      : getDefaultLesson().id;
+      : LESSON_META_INDEX[0].id;
 
   const completedLessons = Array.isArray(src.completedLessons)
     ? [
@@ -245,16 +245,14 @@ export function validateProgressBackup(rawJson: string):
       ]
     : [];
 
+  const fullById = new Map((getCachedFullLessons() ?? []).map((l) => [l.id, l]));
   const codeByLesson: Record<number, string> = {};
-  for (const lesson of DEFAULT_LESSONS) {
-    codeByLesson[lesson.id] = lesson.starterCode;
-  }
-  if (src.codeByLesson) {
-    for (const lesson of DEFAULT_LESSONS) {
-      const candidate = src.codeByLesson[lesson.id];
-      if (typeof candidate === 'string' && candidate.trim().length > 0) {
-        codeByLesson[lesson.id] = candidate.slice(0, 32_768);
-      }
+  for (const lesson of LESSON_META_INDEX) {
+    const full = fullById.get(lesson.id);
+    if (full) codeByLesson[lesson.id] = full.starterCode;
+    const candidate = src.codeByLesson?.[lesson.id];
+    if (typeof candidate === 'string' && candidate.trim().length > 0) {
+      codeByLesson[lesson.id] = candidate.slice(0, 32_768);
     }
   }
 
@@ -297,7 +295,7 @@ export function validateProgressBackup(rawJson: string):
 
   const quirkHistoryByLesson: Record<number, QuirkQAItem[]> = {};
   if (src.quirkHistoryByLesson) {
-    for (const lesson of DEFAULT_LESSONS) {
+    for (const lesson of LESSON_META_INDEX) {
       const list = src.quirkHistoryByLesson[lesson.id];
       if (!Array.isArray(list)) continue;
       const sanitized = list
@@ -331,7 +329,7 @@ export function validateProgressBackup(rawJson: string):
                   .map((c) => sanitizeUntrustedRuleText(c, 40))
                   .filter(Boolean)
                   .slice(0, 6)
-              : lesson.sections,
+              : [lesson.sectionRef],
             hints: Array.isArray(rec.hints)
               ? rec.hints
                   .filter((h): h is string => typeof h === 'string')
@@ -361,19 +359,19 @@ export function validateProgressBackup(rawJson: string):
   let activeTaskByLesson: Record<number, { id: string | null; label: string }> | undefined;
   if (src.activeTaskByLesson) {
     const map: Record<number, { id: string | null; label: string }> = {};
-    for (const lesson of DEFAULT_LESSONS) {
+    for (const lesson of LESSON_META_INDEX) {
       const entry = src.activeTaskByLesson[lesson.id];
       if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
         const rawId = typeof entry.id === 'string' && VALID_TASK_IDS.has(entry.id) ? entry.id : null;
         const label =
           typeof entry.label === 'string' && entry.label.trim()
             ? sanitizeUntrustedRuleText(entry.label, 120)
-            : `Lesson ${lesson.id} Example (${lesson.sections[0]})`;
+            : `Lesson ${lesson.id} Example (${lesson.sectionRef})`;
         map[lesson.id] = { id: rawId, label };
       } else {
         map[lesson.id] = {
           id: null,
-          label: `Lesson ${lesson.id} Example (${lesson.sections[0]})`,
+          label: `Lesson ${lesson.id} Example (${lesson.sectionRef})`,
         };
       }
     }
@@ -383,7 +381,7 @@ export function validateProgressBackup(rawJson: string):
   let errorCountsByLesson: Record<number, Record<string, number>> | undefined;
   if (src.errorCountsByLesson) {
     const map: Record<number, Record<string, number>> = {};
-    for (const lesson of DEFAULT_LESSONS) {
+    for (const lesson of LESSON_META_INDEX) {
       const counts = src.errorCountsByLesson[lesson.id];
       if (!counts || typeof counts !== 'object' || Array.isArray(counts)) continue;
       const cleanCounts: Record<string, number> = {};
@@ -409,7 +407,7 @@ export function validateProgressBackup(rawJson: string):
   let recentDrillTitlesByLesson: Record<number, string[]> | undefined;
   if (src.recentDrillTitlesByLesson) {
     const map: Record<number, string[]> = {};
-    for (const lesson of DEFAULT_LESSONS) {
+    for (const lesson of LESSON_META_INDEX) {
       const titles = src.recentDrillTitlesByLesson[lesson.id];
       if (!Array.isArray(titles)) continue;
       const clean = titles

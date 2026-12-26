@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
+import {
+  getAdjacentLessonMeta,
+  getLessonMetaById,
+  getLessonMetaTrack,
+  LESSON_META_INDEX,
+} from '../data/lessonMetaIndex.ts';
 import { CURRICULUM_BUNDLES } from '../data/curriculumBundles.ts';
 import {
   CURRICULUM_VERSION,
@@ -9,6 +15,7 @@ import {
   reconcileUpgradeReportWithProgress,
 } from '../data/curriculumManifest.ts';
 import {
+  getDefaultLesson,
   LESSON_BY_SLUG,
   TASK_ID_BY_SLUG,
   TASK_SLUG_BY_ID,
@@ -535,4 +542,35 @@ test('Upgraded Lesson 1 Step 3 (shadowing/bool) and What\'s New catalog work as 
   assert.equal(whatsNew.manualPreview, true);
   assert.equal(whatsNew.toVersion, CURRICULUM_VERSION);
   assert.ok(whatsNew.recommendations.length >= 4);
+});
+
+test('LESSON_META_INDEX maintains strict 1-to-1 parity with DEFAULT_LESSONS', () => {
+  assert.equal(LESSON_META_INDEX.length, DEFAULT_LESSONS.length);
+  assert.equal(getLessonMetaById(getDefaultLesson().id)?.slug, DEFAULT_LESSONS[0].slug);
+  assert.equal(getAdjacentLessonMeta(1).next?.id, 2);
+  assert.equal(getLessonMetaTrack(LESSON_META_INDEX[0]), 'rust-core');
+  for (let i = 0; i < DEFAULT_LESSONS.length; i++) {
+    const full = DEFAULT_LESSONS[i];
+    const meta = LESSON_META_INDEX[i];
+    assert.equal(meta.id, full.id, `lesson[${i}].id`);
+    assert.equal(meta.slug, full.slug, `lesson[${i}].slug`);
+    assert.equal(meta.contentRevision, full.contentRevision, `lesson[${i}].contentRevision`);
+    assert.equal(meta.shortLabel, full.shortLabel, `lesson[${i}].shortLabel`);
+    assert.equal(meta.title, full.title, `lesson[${i}].title`);
+    assert.equal(meta.track, full.track ?? 'rust-core', `lesson[${i}].track`);
+    assert.equal(meta.primarySkill, full.primarySkill, `lesson[${i}].primarySkill`);
+    assert.deepEqual(meta.secondarySkills ?? undefined, full.secondarySkills ?? undefined, `lesson[${i}].secondarySkills`);
+    assert.equal(meta.sectionRef, full.sections[0], `lesson[${i}].sectionRef`);
+    assert.equal(meta.tasks.length, full.miniTasks.length, `lesson[${i}].tasks.length`);
+    for (let j = 0; j < full.miniTasks.length; j++) {
+      const ft = full.miniTasks[j];
+      const mt = meta.tasks[j];
+      assert.equal(mt.id, ft.id, `lesson[${i}].tasks[${j}].id`);
+      assert.equal(mt.slug, ft.slug, `lesson[${i}].tasks[${j}].slug`);
+      assert.equal(mt.stepNumber, ft.stepNumber, `lesson[${i}].tasks[${j}].stepNumber`);
+      assert.equal(mt.level, ft.level, `lesson[${i}].tasks[${j}].level`);
+      assert.equal(mt.title, ft.title, `lesson[${i}].tasks[${j}].title`);
+      assert.equal(mt.contentRevision, ft.contentRevision, `lesson[${i}].tasks[${j}].contentRevision`);
+    }
+  }
 });

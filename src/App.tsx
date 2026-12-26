@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { TopBar } from './components/TopBar';
+import { ConnectedCommandPalette } from './components/navigation/ConnectedCommandPalette';
 import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
 import { WorkbenchMainStage } from './components/navigation/WorkbenchMainStage';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
@@ -167,6 +168,7 @@ function WorkbenchShell() {
     onOpenUpgradeChecklist,
     isDesktop,
     handleOpenRulesModal,
+    ensureFullCurriculumLoaded,
     onGuardedSelectCourse,
     onGuardedSelectMathModule,
   } = useShellState();
@@ -273,6 +275,9 @@ function WorkbenchShell() {
 
   const handleOpenCourseFromNav = useCallback(
     (courseId: CourseId, options?: { mathTab?: RoutableMathTab }) => {
+      if (courseId === 'rust' || courseId === 'ieee754') {
+        ensureFullCurriculumLoaded();
+      }
       setIsHomeView(false);
       setIsInFocusedSession(false);
       setIsRustLobby(courseId === 'rust');
@@ -285,16 +290,17 @@ function WorkbenchShell() {
             : { tab: 'today', seq: Date.now() }
       );
     },
-    [onGuardedSelectCourse]
+    [ensureFullCurriculumLoaded, onGuardedSelectCourse]
   );
 
   const handleLaunchRustLesson = useCallback(
     (lessonId: number, targetTab: 'lesson' | 'mastery' | 'quirk' = 'lesson') => {
+      ensureFullCurriculumLoaded();
       onSelectLesson(lessonId);
       onPaneTabChange(targetTab);
       setIsRustLobby(false);
     },
-    [onPaneTabChange, onSelectLesson]
+    [ensureFullCurriculumLoaded, onPaneTabChange, onSelectLesson]
   );
 
   const handleBackToRustLobby = useCallback(() => {
@@ -459,21 +465,19 @@ function WorkbenchShell() {
         />
       </div>
 
-      {isPlannerDrawerOpen && (
-        <Suspense fallback={null}>
-          <AppPlannerDrawer />
-        </Suspense>
-      )}
+      {isPlannerDrawerOpen && <Suspense fallback={null}><AppPlannerDrawer /></Suspense>}
       <ConnectedRulesModal />
       <ConnectedGovernanceModal />
       <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />
+      <ConnectedCommandPalette
+        onGoHome={() => { clearLastActiveSession(); setIsInFocusedSession(false); setIsHomeView(true); }}
+        onOpenCourse={handleOpenCourseFromNav}
+        onLaunchRustLesson={handleLaunchRustLesson}
+        onToggleAudio={handleToggleAudio}
+      />
       {hasOpenedAudio && (
         <Suspense fallback={null}>
-          <FocusAudioDock
-            isOpen={isAudioOpen}
-            onClose={handleCloseAudio}
-            onActiveChange={setIsAudioActive}
-          />
+          <FocusAudioDock isOpen={isAudioOpen} onClose={handleCloseAudio} onActiveChange={setIsAudioActive} />
         </Suspense>
       )}
       <PwaUpdateBanner />

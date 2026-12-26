@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_LESSONS } from '../data/curriculum';
-import { getAdjacentLessons } from '../data/lessonRegistry';
+import { getCachedFullLessons } from '../data/curriculumLoader';
+import {
+  getAdjacentLessonMeta,
+  PLACEHOLDER_LESSON_SPECS,
+} from '../data/lessonMetaIndex';
 import { SKILL_FOCUS_META } from '../data/mastery/metadata';
 import { evaluateLessonMicroSkills, getMicroSkillById } from '../data/microSkillGraph';
 import type { LeftPaneTab } from '../components/LessonPane';
@@ -112,7 +115,8 @@ export function useWorkbenchNavigation({
       const targetId = unlockedLessonSet.has(lessonId)
         ? lessonId
         : gateSnapshot.maxUnlockedLessonId;
-      const targetLesson = DEFAULT_LESSONS.find((l) => l.id === targetId) ?? activeLesson;
+      const lessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
+      const targetLesson = lessons.find((l) => l.id === targetId) ?? activeLesson;
       const targetKc = resolveLessonTargetKc(targetLesson.id, microSkillId);
       setLeftPaneTab('mastery');
       setMobilePane('lesson');
@@ -134,7 +138,8 @@ export function useWorkbenchNavigation({
       const targetId = unlockedLessonSet.has(lessonId)
         ? lessonId
         : gateSnapshot.maxUnlockedLessonId;
-      const targetLesson = DEFAULT_LESSONS.find((l) => l.id === targetId) ?? activeLesson;
+      const lessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
+      const targetLesson = lessons.find((l) => l.id === targetId) ?? activeLesson;
       const topError = Object.entries(errorCountsByLesson[targetLesson.id] ?? {}).sort(
         (a, b) => b[1] - a[1]
       )[0]?.[0];
@@ -233,8 +238,9 @@ export function useWorkbenchNavigation({
   const handleExecuteNextBestAction = useCallback(
     (action: NextBestAction) => {
       if (action.kind === 'reverify-upgraded-task') {
+        const lessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
         const targetLesson =
-          DEFAULT_LESSONS.find((l) => l.id === action.lessonId) ?? activeLesson;
+          lessons.find((l) => l.id === action.lessonId) ?? activeLesson;
         const targetTask = action.taskId
           ? targetLesson.miniTasks.find((t) => t.id === action.taskId)
           : targetLesson.miniTasks[0];
@@ -306,8 +312,9 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'continue-task') {
+        const lessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
         const targetLesson =
-          DEFAULT_LESSONS.find((l) => l.id === action.lessonId) ?? activeLesson;
+          lessons.find((l) => l.id === action.lessonId) ?? activeLesson;
         if (!unlockedLessonSet.has(targetLesson.id)) return;
         const targetTask = action.taskId
           ? targetLesson.miniTasks.find((t) => t.id === action.taskId)
@@ -343,8 +350,9 @@ export function useWorkbenchNavigation({
   const handleExecuteMentorAction = useCallback(
     (action: MentorAction) => {
       if (action.kind === 'load-task' && action.taskId) {
+        const lessons = getCachedFullLessons() ?? PLACEHOLDER_LESSON_SPECS;
         const targetLesson =
-          DEFAULT_LESSONS.find((l) => l.miniTasks.some((t) => t.id === action.taskId)) ??
+          lessons.find((l) => l.miniTasks.some((t) => t.id === action.taskId)) ??
           activeLesson;
         if (!unlockedLessonSet.has(targetLesson.id)) return;
         const targetTask = targetLesson.miniTasks.find((t) => t.id === action.taskId);
@@ -424,7 +432,7 @@ export function useWorkbenchNavigation({
   );
 
   const handleNextLesson = useCallback(() => {
-    const { next } = getAdjacentLessons(activeLesson.id);
+    const { next } = getAdjacentLessonMeta(activeLesson.id);
     if (next && unlockedLessonSet.has(next.id)) onSelectLesson(next.id);
   }, [activeLesson.id, onSelectLesson, unlockedLessonSet]);
 

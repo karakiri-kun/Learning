@@ -1,4 +1,6 @@
-import { DEFAULT_LESSONS } from '../../data/curriculum';
+import { getCachedFullLessons } from '../../data/curriculumLoader';
+import { LESSON_META_INDEX } from '../../data/lessonMetaIndex';
+import type { LessonSpec } from '../../types/workbench';
 
 export const STORAGE_KEYS = {
   activeLessonId: 'rbw.activeLessonId.v1',
@@ -24,9 +26,12 @@ export const STORAGE_KEYS = {
   staleTaskIds: 'rbw.staleTaskIds.v1',
 } as const;
 
-export function buildInitialCodeMap(): Record<number, string> {
+export function buildInitialCodeMap(
+  lessons: readonly LessonSpec[] | null = getCachedFullLessons()
+): Record<number, string> {
   const map: Record<number, string> = {};
-  for (const lesson of DEFAULT_LESSONS) {
+  if (!lessons) return map;
+  for (const lesson of lessons) {
     const firstTask = lesson.miniTasks[0];
     map[lesson.id] = firstTask ? firstTask.starterCode : lesson.starterCode;
   }
@@ -35,8 +40,8 @@ export function buildInitialCodeMap(): Record<number, string> {
 
 export function buildInitialActiveTaskMap(): Record<number, { id: string | null; label: string }> {
   const map: Record<number, { id: string | null; label: string }> = {};
-  for (const lesson of DEFAULT_LESSONS) {
-    const firstTask = lesson.miniTasks[0];
+  for (const lesson of LESSON_META_INDEX) {
+    const firstTask = lesson.tasks[0];
     map[lesson.id] = firstTask
       ? {
           id: firstTask.id,
@@ -44,7 +49,7 @@ export function buildInitialActiveTaskMap(): Record<number, { id: string | null;
         }
       : {
           id: null,
-          label: `Lesson ${lesson.id} Example (${lesson.sections[0]})`,
+          label: `Lesson ${lesson.id} Example (${lesson.sectionRef})`,
         };
   }
   return map;

@@ -5,7 +5,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from 'react';
-import { DEFAULT_LESSONS } from '../data/curriculum';
+import { getCachedFullLessons } from '../data/curriculumLoader';
 import { formatRustCode } from '../utils/rustFormatter';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import { replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
@@ -124,7 +124,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
 
   const handlePrefetchLesson = useCallback(
     (lessonId: number) => {
-      const target = DEFAULT_LESSONS.find((l) => l.id === lessonId);
+      const target = getCachedFullLessons()?.find((l) => l.id === lessonId);
       if (!target) return;
       warmSnippetsOnServer(
         [target.starterCode, target.miniTasks[0]?.starterCode ?? ''].filter(Boolean)
