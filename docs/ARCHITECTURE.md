@@ -24,15 +24,15 @@ Doctor Checks `[4]`–`[7]` enforce boundaries, CSP origin registration, lazy SD
 - **Convergent tracks (`epistemology: 'convergent'`)**:
   - `labMode: 'rustc'` — **Rust Language** (14 lessons, 42 atomic KCs, real `rustc` verification).
   - `labMode: 'math'` — **IEEE 754**, **Probability**, **Linear Algebra**, **Engineering Math IA**, **Signals & Systems**, **Microprocessor Systems**, and **German for Reading**.
-- **Interpretive track (`epistemology: 'interpretive'`)**:
-  - Contract and workspace primitives in `src/types/interpretive.ts`, `src/data/interpretive/interpretiveCourseRegistry.ts`, `src/components/interpretive/InterpretiveWorkspace.tsx`, and `src/utils/interpretive/interpretiveProgress.ts`.
+- **Future Interpretive track (`epistemology: 'interpretive'`)**:
+  - `CourseEpistemology` (`'convergent' | 'interpretive'`) is retained in `src/types/course.ts` so future non-convergent courses can declare their mode cleanly.
 
 Course metadata lives in `src/data/courseCatalog.ts`; partitioned problem records live in `src/data/unifiedProblemBankDb.ts`.
 
 ## 3. Client Structure (`src/`)
 
 - **Entry & State**: `src/main.tsx` → `src/App.tsx`; state in `src/context/` (`WorkbenchContext.tsx`, `workbenchStore.ts`, `courseHubContext.tsx`, `CramStudioContext.tsx`, `governanceContext.tsx`).
-- **Hooks & UI**: `src/hooks/` (cloud sync, FSRS retention, runtime governance, Rust runner) and `src/components/` grouped by feature (`math/`, `mastery/`, `lesson/`, `visualizers/`, `planner/`, `governance/`, `interpretive/`).
+- **Hooks & UI**: `src/hooks/` (cloud sync, FSRS retention, runtime governance, Rust runner) and `src/components/` grouped by feature (`math/`, `mastery/`, `lesson/`, `visualizers/`, `planner/`, `governance/`).
 - **Pure Logic**: `src/utils/` stays decoupled from React so tests execute directly via `node:test` + `tsx`.
 - **i18n**: Bilingual EN/ID copy via `useLanguage`.
 

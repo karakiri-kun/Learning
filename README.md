@@ -1,6 +1,6 @@
 # Mastery Workbench
 
-An interactive learning workbench with **8 active courses**, a **Dual-Track Convergent + Interpretive** architecture, deterministic offline verification, and **100% Local LLM (Ollama / LM Studio) + Offline Reference** guidance. Static assets and edge API routes run on **Cloudflare Workers**, with optional cloud persistence on **Supabase PostgreSQL**.
+An interactive learning workbench with **8 active courses**, deterministic offline verification, and **100% Local LLM (Ollama / LM Studio) + Offline Reference** guidance. Static assets and edge API routes run on **Cloudflare Workers**, with optional cloud persistence on **Supabase PostgreSQL**.
 
 <!-- AUTO-SYNC:STATS-START -->
 | Area | Live Verified Snapshot (auto-checked by `npm run doctor`) |
@@ -27,7 +27,7 @@ All courses are registered in `src/data/courseCatalog.ts` and share unified FSRS
 | Convergent | **Microprocessor Systems** | `EL3012` | ESP32 SoC, GPIO, FreeRTOS & IoT labs |
 | Convergent | **German for Reading** | `GER-101` | Mechanical scholarly syntax parsing |
 
-The **Interpretive track** contract (`src/types/interpretive.ts`, `src/data/interpretive/interpretiveCourseRegistry.ts`) supports non-convergent reflective workspaces alongside the convergent courses.
+Course metadata in `src/types/course.ts` retains the `CourseEpistemology` (`'convergent' | 'interpretive'`) contract for future course tracks.
 
 ## Platform Highlights
 
