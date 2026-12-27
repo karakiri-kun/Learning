@@ -366,7 +366,9 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
 
   const bentoFile = snapshot.getFile('src/components/home/HomeCourseBentoGrid.tsx');
   if (bentoFile) {
-    const gridMarkerIdx = bentoFile.content.indexOf('data-testid="home-course-bento-grid"');
+    const dataTestIdIdx = bentoFile.content.indexOf('data-testid="home-course-bento-grid"');
+    const propTestIdIdx = bentoFile.content.indexOf('testId="home-course-bento-grid"');
+    const gridMarkerIdx = dataTestIdIdx >= 0 ? dataTestIdIdx : propTestIdIdx;
     const headerSlice =
       gridMarkerIdx >= 0 ? bentoFile.content.slice(0, gridMarkerIdx) : bentoFile.content;
     const buttonMatches = headerSlice.match(/<button\b/g);
@@ -388,7 +390,9 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
 
   const courseLobbyFile = snapshot.getFile('src/components/math/CourseTopicsBentoGrid.tsx');
   if (courseLobbyFile) {
-    const gridMarkerIdx = courseLobbyFile.content.indexOf('data-testid="course-topics-bento-grid"');
+    const dataTestIdIdx = courseLobbyFile.content.indexOf('data-testid="course-topics-bento-grid"');
+    const propTestIdIdx = courseLobbyFile.content.indexOf('testId="course-topics-bento-grid"');
+    const gridMarkerIdx = dataTestIdIdx >= 0 ? dataTestIdIdx : propTestIdIdx;
     const fallbackGridIdx = courseLobbyFile.content.indexOf('topics.map(');
     const sliceEnd = gridMarkerIdx >= 0 ? gridMarkerIdx : fallbackGridIdx;
     const headerSlice =

@@ -6,6 +6,11 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import type { HomeCourseSummary } from './HomeActiveFocusRow';
 import { CourseSpecimenArt } from './CourseSpecimenArt';
+import {
+  resolveSymmetricalColumns,
+  SymmetricalCardGrid,
+  SymmetricalCardGridItem,
+} from '../ui/SymmetricalCardGrid';
 
 interface HomeCourseBentoGridProps {
   mode: 'onboarding' | 'returning';
@@ -49,10 +54,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   const { lang, t, pick } = useLanguage();
   const [catalogExpanded, setCatalogExpanded] = useState(() => courses.length <= 2);
 
-  const usesFourColumnGrid = courses.length >= 4 && courses.length % 4 === 0;
-  const courseGridClass = usesFourColumnGrid
-    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
-    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+  const courseGridCols = resolveSymmetricalColumns(courses.length);
 
   const contextualAction = showQuickGoalLink
     ? {
@@ -131,9 +133,9 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
       </div>
 
       {courses.length > 0 && (
-        <div
-          data-testid="home-course-bento-grid"
-          className={courseGridClass}
+        <SymmetricalCardGrid
+          itemCount={courses.length}
+          testId="home-course-bento-grid"
         >
           {courses.map(({ course, done, total, pct, nextLabel }) => {
             const Icon = courseIcons[course.id];
@@ -143,7 +145,11 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
             const localizedTitle = getLocalizedCourseText(course, lang).title;
 
             return (
-              <div key={course.id} className="relative group">
+              <SymmetricalCardGridItem
+                key={course.id}
+                cols={courseGridCols}
+                className="relative group"
+              >
                 <button
                   type="button"
                   data-testid={`home-course-card-${course.id}`}
@@ -269,10 +275,10 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                     <span>{pick('Remove', 'Hapus')}</span>
                   </button>
                 )}
-              </div>
+              </SymmetricalCardGridItem>
             );
           })}
-        </div>
+        </SymmetricalCardGrid>
       )}
 
       {(catalogCourses.length > 0 || (mode !== 'onboarding' && onManageCourses)) && (

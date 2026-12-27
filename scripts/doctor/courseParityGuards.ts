@@ -191,6 +191,16 @@ function auditRoundTripSyncFsrsPlannerParity(issues: string[]): void {
 }
 
 function auditHomeBentoSymmetry(snapshot: RepoSnapshot, issues: string[]): void {
+  const primitiveFile = snapshot.getFile('src/components/ui/SymmetricalCardGrid.tsx');
+  if (!primitiveFile) {
+    issues.push('Missing canonical Tier-1/Tier-2 grid primitive: src/components/ui/SymmetricalCardGrid.tsx.');
+  } else {
+    const primSrc = primitiveFile.content;
+    if (!primSrc.includes('flex flex-wrap justify-center') || !primSrc.includes('resolveSymmetricalColumns')) {
+      issues.push('src/components/ui/SymmetricalCardGrid.tsx must use centered flex-wrap layout and resolveSymmetricalColumns.');
+    }
+  }
+
   const unifiedGridFiles = [
     'src/components/home/HomeCourseBentoGrid.tsx',
     'src/components/math/CourseTopicsBentoGrid.tsx',
@@ -202,7 +212,7 @@ function auditHomeBentoSymmetry(snapshot: RepoSnapshot, issues: string[]): void 
     if (!file) continue;
     const src = file.content;
     if (relPath.endsWith('HomeCourseBentoGrid.tsx') && (src.includes('isFiveCardBento') || src.includes('courses.length === 5'))) {
-      issues.push('HomeCourseBentoGrid.tsx must use a uniform responsive 3/4-column grid instead of hardcoded 5-card branches.');
+      issues.push('HomeCourseBentoGrid.tsx must use SymmetricalCardGrid instead of hardcoded 5-card branches.');
     }
     if (src.includes('md:col-span-6')) {
       issues.push(`${relPath} must not stretch cards across 6 columns (md:col-span-6).`);
@@ -210,8 +220,8 @@ function auditHomeBentoSymmetry(snapshot: RepoSnapshot, issues: string[]): void 
     if (src.includes('resolveBentoColumnSpans')) {
       issues.push(`${relPath} must not use asymmetric resolveBentoColumnSpans stretching.`);
     }
-    if (!src.includes('lg:grid-cols-3') || !src.includes('lg:grid-cols-4')) {
-      issues.push(`${relPath} must support balanced responsive 3-column (lg:grid-cols-3) and 4-column (lg:grid-cols-4) grids.`);
+    if (!src.includes('SymmetricalCardGrid')) {
+      issues.push(`${relPath} must compose the canonical SymmetricalCardGrid primitive for bilateral symmetry.`);
     }
   }
 }
