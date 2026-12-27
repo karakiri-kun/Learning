@@ -62,6 +62,9 @@
     background-color: var(--surface-canvas);
     color: var(--text-primary);
     letter-spacing: 0.004em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
@@ -81,6 +84,10 @@
 
   h1, h2, h3 {
     letter-spacing: -0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   code, pre, textarea.code-input, textarea.font-mono {

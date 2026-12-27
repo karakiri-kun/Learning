@@ -32,7 +32,11 @@ function writeFile(root: string, relPath: string, content: string): void {
 }
 
 function seedSyncedShell(dir: string, canvasHex = '#090B0F', metaHex = canvasHex, bodyHex = canvasHex): void {
-  writeFile(dir, 'src/index.css', `:root {\n  --surface-canvas: ${canvasHex};\n}\n`);
+  writeFile(
+    dir,
+    'src/index.css',
+    `:root {\n  --surface-canvas: ${canvasHex};\n}\nhtml { -webkit-font-smoothing: antialiased; }\nh1 { text-wrap: balance; }\np { text-wrap: pretty; }\n`
+  );
   writeFile(
     dir,
     'index.html',
@@ -57,6 +61,8 @@ test('runStylingAudit passes on the live repository with exact synced canvas tok
   assert.equal(MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES, 0);
   assert.equal(result.arbitraryMaxWidthCount, 0);
   assert.equal(MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES, 0);
+  assert.equal(result.crampedHeadingStackCount, 0);
+  assert.equal(result.crampedParagraphLeadingCount, 0);
 });
 
 test('runStylingAudit flags canvas mismatch between index.css and index.html', () => {
@@ -190,5 +196,43 @@ test('runStylingAudit flags arbitrary page container max-w-[...px] regressions',
     assert.equal(result.arbitraryMaxWidthFileCount, 1);
     assert.equal(result.issues.length, 1);
     assert.match(result.issues[0], /Arbitrary page container width regression: found 2/);
+  });
+});
+
+test('runStylingAudit flags missing base typography ergonomics declarations in index.css', () => {
+  withTempRepo((dir) => {
+    writeFile(dir, 'src/index.css', ':root {\n  --surface-canvas: #090B0F;\n}\n');
+    writeFile(
+      dir,
+      'index.html',
+      '<html><head><meta name="theme-color" content="#090B0F" /></head><body class="bg-[#090B0F]"></body></html>\n'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 3);
+    assert.ok(result.issues.some((m) => m.includes('text-wrap: pretty')));
+    assert.ok(result.issues.some((m) => m.includes('text-wrap: balance')));
+    assert.ok(result.issues.some((m) => m.includes('-webkit-font-smoothing: antialiased')));
+  });
+});
+
+test('runStylingAudit flags cramped heading stacks and leading-snug paragraphs', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/Cramped.tsx',
+      'export const C = () => (\n  <div className="space-y-0.5 max-w-prose">\n    <h2>Title</h2>\n    <p className="text-sm leading-snug">Copy</p>\n  </div>\n);\n'
+    );
+    writeFile(
+      dir,
+      'src/components/Cramped.test.tsx',
+      'export const ignore = `<div className="space-y-0.5"><h1>X</h1><p className="leading-snug">Y</p></div>`;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.crampedHeadingStackCount, 1);
+    assert.equal(result.crampedParagraphLeadingCount, 1);
+    assert.equal(result.issues.length, 2);
+    assert.ok(result.issues.some((m) => m.includes('Heading rhythm regression')));
+    assert.ok(result.issues.some((m) => m.includes('Paragraph leading regression')));
   });
 });

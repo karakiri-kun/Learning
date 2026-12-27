@@ -207,7 +207,7 @@ export const NotificationCenterPopover = memo(function NotificationCenterPopover
                       <span className="font-mono tabular-nums">{formatRelativeTime(item.createdAt)}</span>
                     </div>
                     <div className="text-xs font-semibold text-ink-primary">{item.title}</div>
-                    <p className="text-xs leading-snug text-ink-secondary">{item.message}</p>
+                    <p className="text-xs leading-relaxed text-ink-secondary">{item.message}</p>
                   </button>
                   {item.action && (
                     <div className="pt-1">

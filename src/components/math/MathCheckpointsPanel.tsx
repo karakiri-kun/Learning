@@ -209,7 +209,7 @@ export const MathCheckpointsPanel = memo(function MathCheckpointsPanel({
                     className="rounded-md border border-subtle bg-surface-elevated/70 p-2.5 space-y-1.5"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs font-medium text-ink-primary leading-snug">
+                      <p className="text-xs font-medium text-ink-primary leading-relaxed">
                         <span className="font-mono text-ink-muted mr-1.5">
                           Step {idx + 1}:
                         </span>

@@ -97,7 +97,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Back to 1-Day Plan</span>
         </button>
-        <div className="space-y-0.5">
+        <div className="space-y-1.5">
           <h2 className="text-xl font-semibold text-ink-primary tracking-tight">
             {subView === 'tree' ? finderTitle : 'Timed Mock Exam'}
           </h2>

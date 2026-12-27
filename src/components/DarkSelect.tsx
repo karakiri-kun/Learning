@@ -213,7 +213,7 @@ export function DarkSelect<T extends string>({
                       )}
                     </div>
                     {opt.description && (
-                      <p className="text-[11px] leading-snug text-ink-muted line-clamp-2">
+                      <p className="text-[11px] leading-relaxed text-ink-muted line-clamp-2">
                         {opt.description}
                       </p>
                     )}
