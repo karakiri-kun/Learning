@@ -23,6 +23,7 @@ import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repo
 export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
 export const MAX_HOME_HEADER_UTILITY_BUTTONS = 3;
 export const MAX_COURSE_LOBBY_HEADER_BUTTONS = 2;
+export const MAX_AGENTS_CONSTITUTION_MANDATE_LINE = 25;
 
 export const REQUIRED_CONSTITUTION_STANDARD_DOCS: ReadonlyArray<string> = [
   'docs/DESIGN_STANDARD.md',
@@ -200,6 +201,13 @@ function auditAgentsStandardBindings(snapshot: RepoSnapshot): {
   const agentsSource = agentsFile.content;
   const registeredIds = parseRegisteredDoctorCheckIds(doctorFile.content);
   const lines = agentsFile.lines;
+
+  const preamble = lines.slice(0, MAX_AGENTS_CONSTITUTION_MANDATE_LINE).join('\n');
+  if (!preamble.includes('docs/APP_CONSTITUTION.md')) {
+    issues.push(
+      `AGENTS.md must cite \`docs/APP_CONSTITUTION.md\` within its opening ${MAX_AGENTS_CONSTITUTION_MANDATE_LINE} lines (Constitutional Mandate preamble) so the supreme charter cannot be removed or buried.`
+    );
+  }
 
   const headingIndices: { level: number; title: string; lineIndex: number }[] = [];
   for (let i = 0; i < lines.length; i += 1) {
