@@ -369,7 +369,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
 
               {calibration.illusionItems.length > 0 ? (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold text-rose-300 uppercase tracking-wider font-mono">
+                  <h3 className="text-[11px] font-semibold text-rose-300 uppercase tracking-[0.14em]">
                     Illusion of Competence — Verify Cold Now
                   </h3>
                   <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-rose-500/30 bg-black/25 overflow-hidden">

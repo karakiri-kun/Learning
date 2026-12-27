@@ -36,7 +36,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
         <h2 className="text-lg font-semibold text-ink-primary tracking-tight">
           <MathInlineText text={trap.title} />
         </h2>
-        <p data-testid="trap-statement-text" className="text-sm leading-relaxed text-ink-secondary">
+        <p data-testid="trap-statement-text" className="text-sm leading-relaxed text-ink-primary">
           <MathInlineText text={trap.statement} />
         </p>
       </div>

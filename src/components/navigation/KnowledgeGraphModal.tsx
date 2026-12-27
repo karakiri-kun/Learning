@@ -415,7 +415,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
                   </div>
                   <div className="space-y-1.5">
                     <h2 className="text-base font-semibold text-ink-primary">No courses in My Courses yet</h2>
-                    <p className="text-xs leading-relaxed text-ink-secondary">
+                    <p className="text-xs leading-relaxed text-ink-muted">
                       Add a course to My Courses to view its knowledge graph, or explore the full 8-course catalog.
                     </p>
                   </div>

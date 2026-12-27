@@ -36,11 +36,11 @@ export function ScheduleModeBanner({
   if (!isConfigured) {
     return (
       <section data-testid="planner-onboarding-card" className="space-y-4">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <h2 className="text-sm font-semibold text-ink-primary tracking-tight">
             {onboardingQuestion}
           </h2>
-          <p className="text-xs text-ink-secondary">
+          <p className="text-xs text-ink-muted leading-relaxed">
             Pick a 1-click preset or customize your study days, daily minutes, and focus rules.
           </p>
         </div>

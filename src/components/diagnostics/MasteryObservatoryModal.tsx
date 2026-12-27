@@ -133,7 +133,7 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
                 </div>
                 <div className="space-y-1.5">
                   <h2 className="text-base font-semibold text-ink-primary">No courses in My Courses yet</h2>
-                  <p className="text-xs leading-relaxed text-ink-secondary">
+                  <p className="text-xs leading-relaxed text-ink-muted">
                     Enroll in at least one course to track readiness, FSRS recall, and focus trends — or preview the full catalog.
                   </p>
                 </div>
@@ -176,8 +176,8 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
             <section aria-label="30-Day Activity Heatmap" className="lg:col-span-5 rounded-xl bg-surface-panel border border-subtle p-4 flex flex-col justify-between gap-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">30-Day Activity Heatmap</h2>
-                  <p className="text-xs text-ink-secondary mt-0.5">FSRS reviews, exams, attempts &amp; focus blocks</p>
+                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">30-Day Activity Heatmap</h2>
+                  <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">FSRS reviews, exams, attempts &amp; focus blocks</p>
                 </div>
                 <div
                   data-testid="observatory-heatmap-tooltip"
@@ -245,8 +245,8 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
             <section aria-label="Circadian Peak-Performance Windows" className="lg:col-span-7 rounded-xl bg-surface-panel border border-subtle p-4 flex flex-col justify-between gap-3">
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div>
-                  <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">Circadian Peak-Performance Window</h2>
-                  <p className="text-xs text-ink-secondary mt-0.5">Accuracy by time of day across timed exams &amp; problem attempts</p>
+                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Circadian Peak-Performance Window</h2>
+                  <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">Accuracy by time of day across timed exams &amp; problem attempts</p>
                 </div>
                 {peakBucket && (
                   <span
@@ -309,7 +309,7 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
           <section aria-label="Course Exam-Readiness Forecast" className="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+                <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
                   Course Exam-Readiness Forecast ({snapshot.courseReadiness.length} Courses)
                 </h2>
                 {canScopeEnrolled && enrolledCourseIds && (

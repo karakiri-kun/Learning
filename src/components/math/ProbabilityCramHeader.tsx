@@ -198,11 +198,11 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
       </div>
 
       <div className="p-5 sm:p-6 space-y-5">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <h2 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight">
             {planTitle}
           </h2>
-          <p className="text-sm text-ink-secondary">
+          <p className="text-sm text-ink-muted leading-relaxed">
             {subtitle}
           </p>
         </div>

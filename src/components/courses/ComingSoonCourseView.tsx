@@ -67,7 +67,7 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
             <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">
               {course.title}
             </h1>
-            <p className="text-sm text-ink-secondary leading-relaxed">{course.tagline}</p>
+            <p className="text-sm text-ink-muted leading-relaxed">{course.tagline}</p>
           </header>
 
           <section className="p-5 rounded-lg bg-surface-panel border border-subtle space-y-3">
@@ -84,7 +84,7 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
 
           {course.plannedTopics && course.plannedTopics.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-xs font-mono text-ink-muted">Planned Syllabus Structure</h2>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">Planned Syllabus Structure</h2>
               <ol className="space-y-2">
                 {course.plannedTopics.map((topic, idx) => (
                   <li
