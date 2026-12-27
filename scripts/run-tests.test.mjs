@@ -38,6 +38,7 @@ test('discoverTestFiles finds .test.{ts,tsx,mjs} files and ignores node_modules 
   try {
     for (const rel of [
       'src/a.test.ts',
+      'shared/c.test.ts',
       'scripts/b.test.mjs',
       'src/node_modules/x.test.ts',
       'src/dist/y.test.ts',
@@ -47,7 +48,11 @@ test('discoverTestFiles finds .test.{ts,tsx,mjs} files and ignores node_modules 
       fs.writeFileSync(full, '', 'utf8');
     }
 
-    assert.deepEqual(discoverTestFiles(tmpRoot), ['scripts/b.test.mjs', 'src/a.test.ts']);
+    assert.deepEqual(discoverTestFiles(tmpRoot), [
+      'scripts/b.test.mjs',
+      'shared/c.test.ts',
+      'src/a.test.ts',
+    ]);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }

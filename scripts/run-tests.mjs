@@ -2,7 +2,7 @@
  * Automatic cross-platform test discovery runner (`scripts/run-tests.mjs`).
  *
  * Recursively discovers all `*.test.{ts,tsx,mjs}` files under `src/`, `server/`,
- * `worker/`, and `scripts/` (ignoring `node_modules` and `dist`) so `package.json`
+ * `worker/`, `shared/`, and `scripts/` (ignoring `node_modules` and `dist`) so `package.json`
  * never maintains a fragile hardcoded test file list.
  *
  * Usage:
@@ -14,13 +14,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const TEST_ROOT_DIRS = ['src', 'server', 'worker', 'scripts'];
+const TEST_ROOT_DIRS = ['src', 'server', 'worker', 'shared', 'scripts'];
 const IGNORED_DIRS = new Set(['node_modules', 'dist']);
 const TEST_FILE_RE = /\.test\.(?:ts|tsx|mjs)$/;
 
 /**
  * Recursively discovers all `*.test.{ts,tsx,mjs}` files under `src/`, `server/`,
- * `worker/`, and `scripts/`, returning sorted forward-slash relative paths.
+ * `worker/`, `shared/`, and `scripts/`, returning sorted forward-slash relative paths.
  *
  * @param {string} rootDir
  * @returns {string[]}

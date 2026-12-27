@@ -8,6 +8,7 @@ import { discoverTestFiles } from '../run-tests.mjs';
 import {
   LEGACY_OVERSIZED_TEST_ALLOWLIST,
   MAX_TEST_FILE_LINES,
+  STANDARD_TEST_COVERAGE_MANIFEST,
   runTestSuiteAudit,
 } from './testSuiteAudit.ts';
 
@@ -52,13 +53,16 @@ test('discoverTestFiles finds sorted forward-slash test files and ignores node_m
   });
 });
 
-test('runTestSuiteAudit passes with 0 issues and zero oversized exemptions on the live repository', () => {
+test('runTestSuiteAudit passes with 0 issues, 6 covered standards, 0 bypasses, and zero oversized exemptions on the live repository', () => {
   const result = runTestSuiteAudit(REPO_ROOT);
   assert.deepEqual(result.issues, [], result.issues.join('\n'));
   assert.ok(result.testFileCount >= 58);
   assert.ok(result.dependencyCount >= 15);
   assert.equal(LEGACY_OVERSIZED_TEST_ALLOWLIST.size, 0);
   assert.equal(result.oversizedLegacyCount, 0);
+  assert.equal(Object.keys(STANDARD_TEST_COVERAGE_MANIFEST).length, 6);
+  assert.equal(result.coveredStandardCount, 6);
+  assert.equal(result.bypassViolationCount, 0);
 });
 
 test('runTestSuiteAudit flags unused dependencies and ignores @types/* and typescript', () => {
@@ -81,7 +85,7 @@ test('runTestSuiteAudit flags unused dependencies and ignores @types/* and types
       })
     );
     writeFile(dir, 'src/index.ts', "import { x } from 'used-lib';\nexport { x };\n");
-    writeFile(dir, 'src/index.test.ts', "import 'unused-sdk';\n");
+    writeFile(dir, 'src/index.test.ts', "import assert from 'node:assert/strict';\nimport 'unused-sdk';\nassert.ok(true);\n");
 
     const result = runTestSuiteAudit(dir, { allowlist: new Set() });
     assert.equal(result.dependencyCount, 2);
@@ -93,8 +97,16 @@ test('runTestSuiteAudit flags unused dependencies and ignores @types/* and types
 test('runTestSuiteAudit enforces MAX_TEST_FILE_LINES and ratchets allowlist down', () => {
   withTempRepo((dir) => {
     writeFile(dir, 'package.json', JSON.stringify({ dependencies: {}, devDependencies: {} }));
-    const bigBody = Array.from({ length: MAX_TEST_FILE_LINES + 5 }, (_, i) => `// line ${i}`).join('\n');
-    const smallBody = Array.from({ length: 10 }, (_, i) => `// line ${i}`).join('\n');
+    const bigBody = [
+      "import assert from 'node:assert/strict';",
+      'assert.ok(true);',
+      ...Array.from({ length: MAX_TEST_FILE_LINES + 5 }, (_, i) => `// line ${i}`),
+    ].join('\n');
+    const smallBody = [
+      "import assert from 'node:assert/strict';",
+      'assert.ok(true);',
+      ...Array.from({ length: 10 }, (_, i) => `// line ${i}`),
+    ].join('\n');
     writeFile(dir, 'src/newBig.test.ts', bigBody);
     writeFile(dir, 'src/legacyShrunk.test.ts', smallBody);
 
@@ -134,5 +146,56 @@ test('runTestSuiteAudit flags stale GEMINI_API_KEY and non-404 obsolete routes w
     assert.equal(result.issues.length, 2, result.issues.join('\n'));
     assert.ok(result.issues.some((m) => m.includes('GEMINI_API_KEY')));
     assert.ok(result.issues.some((m) => m.includes('/api/tutor')));
+  });
+});
+
+test('runTestSuiteAudit flags unmapped docs/*_STANDARD.md and missing mapped test files', () => {
+  withTempRepo((dir) => {
+    writeFile(dir, 'package.json', JSON.stringify({ dependencies: {}, devDependencies: {} }));
+    writeFile(dir, 'docs/NEW_STANDARD.md', '# New Standard\n');
+    writeFile(dir, 'docs/TESTING_STANDARD.md', '# Testing Standard\n');
+
+    const result = runTestSuiteAudit(dir, { allowlist: new Set() });
+    assert.ok(
+      result.issues.some((m) => m.includes('Unmapped Standard doc: "docs/NEW_STANDARD.md"')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('Missing mapped test file: "scripts/doctor/testSuiteAudit.test.ts"')),
+      result.issues.join('\n')
+    );
+  });
+});
+
+test('runTestSuiteAudit flags .skip, .only, .todo, and zero-assertion test files', () => {
+  withTempRepo((dir) => {
+    writeFile(dir, 'package.json', JSON.stringify({ dependencies: {}, devDependencies: {} }));
+    writeFile(
+      dir,
+      'src/skipped.test.ts',
+      "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest.skip('x', () => { assert.ok(true); });\n"
+    );
+    writeFile(
+      dir,
+      'src/focused.test.ts',
+      "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest('x', { only: true }, () => { assert.ok(true); });\n"
+    );
+    writeFile(
+      dir,
+      'src/todo.test.ts',
+      "import test from 'node:test';\nimport assert from 'node:assert/strict';\ntest.todo('x');\nassert.ok(true);\n"
+    );
+    writeFile(
+      dir,
+      'src/empty.test.ts',
+      "import test from 'node:test';\ntest('no assertions', () => { const x = 1 + 1; void x; });\n"
+    );
+
+    const result = runTestSuiteAudit(dir, { allowlist: new Set() });
+    assert.equal(result.bypassViolationCount, 4, result.issues.join('\n'));
+    assert.ok(result.issues.some((m) => m.includes('.skip') && m.includes('src/skipped.test.ts')));
+    assert.ok(result.issues.some((m) => m.includes('.only') && m.includes('src/focused.test.ts')));
+    assert.ok(result.issues.some((m) => m.includes('.todo') && m.includes('src/todo.test.ts')));
+    assert.ok(result.issues.some((m) => m.includes('zero assertions') && m.includes('src/empty.test.ts')));
   });
 });

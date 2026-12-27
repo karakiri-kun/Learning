@@ -85,10 +85,11 @@ Enforced by: Doctor Check [15]
 
 Enforced by: Doctor Check [16]
 
-1. **Auto-discovery** via `scripts/run-tests.mjs` (`*.test.{ts,tsx,mjs}` under `src/`, `server/`, `worker/`, `scripts/`).
-2. **Strict `<= 600`-line ceiling** per test file (`LEGACY_OVERSIZED_TEST_ALLOWLIST` is empty).
-3. **Positive structural invariants** over ad-hoc ban lists (unused dependency guard, live route surface, stale env/route detection).
-4. **Public-contract assertions** via `node:test` + `node:assert/strict` and shared helpers (`scripts/doctor/testSuiteAudit.ts`).
+Governs automated verification, 1-to-1 standard-to-test coverage, and zero-bypass test integrity (`docs/TESTING_STANDARD.md` + `scripts/doctor/testSuiteAudit.ts`):
+1. **Auto-discovery** via `scripts/run-tests.mjs` (`*.test.{ts,tsx,mjs}` under `src/`, `server/`, `worker/`, `shared/`, `scripts/`).
+2. **1-to-1 Standard Coverage**: Every `docs/*_STANDARD.md` maps to verified test file(s) in `STANDARD_TEST_COVERAGE_MANIFEST`.
+3. **Zero-Bypass Integrity & Size Cap**: `0` `.skip`/`.only`/`.todo` bypasses, `0` assertion-free test files, and strict `<= 600`-line ceiling (`LEGACY_OVERSIZED_TEST_ALLOWLIST` is empty).
+4. **Public-contract assertions** via `node:test` + `node:assert/strict`, positive dependency hygiene, and stale env/route detection.
 
 ### Styling Standard
 
