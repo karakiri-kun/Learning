@@ -122,7 +122,7 @@ export const TopicModeHeader = memo(function TopicModeHeader({
             <span aria-hidden="true" className="hidden md:inline text-white/20 shrink-0">
               ·
             </span>
-            <span className="hidden md:inline font-mono text-ink-muted truncate">
+            <span className="hidden md:inline text-ink-muted truncate">
               {itemSubtitle}
             </span>
           </>

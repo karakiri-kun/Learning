@@ -169,7 +169,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Bits & Binary',
       headline: 'How Computers Count With Switches',
       subtitle:
-        'Everyday numbers use decimal (base-10). Inside a computer, each ON/OFF wire is called a bit, so columns double in binary (base-2).',
+        'Each ON/OFF wire is a bit, so binary (base-2) columns double instead of multiplying by 10.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
@@ -189,7 +189,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Fractions',
       headline: 'Counting Between Zero and One',
       subtitle:
-        'Moving right of the binary point splits each column in half: ½, ¼, ⅛, and so on. Flip the switches to build fractions piece by piece.',
+        'Right of the binary point, each column halves (½, ¼, ⅛). Flip switches to build fractions.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
@@ -209,7 +209,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Normalize',
       headline: 'How Computers Normalize and Scale Numbers',
       subtitle:
-        'You built whole numbers and fractions separately. Slide the dot on 6.5 = 110.1₂ to see the hidden leading "1.", then see how the exponent e zooms values smaller or larger.',
+        'Slide the dot on 6.5 = 110.1₂ to find the hidden "1.", then zoom with exponent e.',
       nextCtaLabel: 'Continue',
     },
     initialValue: { fracMask: 0, exp: 0, slideStep: 0 },
@@ -240,7 +240,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Hexadecimal',
       headline: 'A Shorter Way to Read Long Rows of Bits',
       subtitle:
-        'Long rows of 0s and 1s blur together. Grouping every 4 bits (a nibble) into one hexadecimal (base-16) symbol (0–9, A–F) makes 32-bit floats like 0x3DCCCCCD effortless to scan.',
+        'Group every 4 bits (a nibble) into one hex digit (0–9, A–F) to scan long bit rows fast.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
@@ -260,7 +260,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Chance',
       headline: 'What a Probability Really Is',
       subtitle:
-        'Before any formulas, probability is just counting: how many outcomes match what you want out of every possible outcome.',
+        'Count how many outcomes match what you want out of every possible outcome.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 3,
@@ -280,7 +280,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'AND vs OR',
       headline: 'Combining Two Clues: Both vs. Either',
       subtitle:
-        'Two things can happen on the same day. See the difference between requiring both (AND) versus accepting either one (OR).',
+        'Compare requiring both events (AND) versus accepting either one (OR).',
       nextCtaLabel: 'Continue',
     },
     initialValue: INITIAL_WEATHER,
@@ -299,7 +299,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Combining',
       headline: 'Reaching Any Spot by Stacking Two Moves',
       subtitle:
-        'Scaling two vectors and placing them tip-to-tail (vector addition) is called a linear combination — all spots you can reach form their span.',
+        'Scale two vectors and place them tip-to-tail to form a linear combination.',
       nextCtaLabel: 'Continue',
     },
     initialValue: INITIAL_LA,
@@ -319,7 +319,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Time Shift',
       headline: 'Delaying and Reversing a Recording in Time',
       subtitle:
-        'Audio echoes delay a sound and rewind plays it backward. Slide the pulse to see why delaying right writes a minus sign inside x(t − t₀).',
+        'Slide the pulse to see why delaying right puts a minus sign inside x(t − t₀).',
       nextCtaLabel: 'Continue',
     },
     initialValue: INITIAL_SNS,
@@ -339,7 +339,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Registers',
       headline: 'Controlling 8 Hardware Pins With a Single Byte',
       subtitle:
-        'A microcontroller packs 8 GPIO pins into one 8-bit register so you can flip a single pin without disturbing its neighbors. Toggle the switches to see how C bitmasks like (1 << k) target exact pins.',
+        'Toggle switches to see how C bitmasks like (1 << k) target exact pins in an 8-bit register.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
@@ -374,7 +374,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'OBE Lab',
       headline: 'Eliminating Variables Without Moving the Solution',
       subtitle:
-        'Adding a multiple of one equation to another clears entries below pivots while keeping the exact same solution. Slide k below to clear column 1, then test how c controls consistency.',
+        'Slide k to clear column 1 below the pivot, then test how c controls consistency.',
       nextCtaLabel: 'Continue',
     },
     initialValue: INITIAL_EM_ROW_OPS,
@@ -400,7 +400,7 @@ export const FOUNDATION_PRIMER_REGISTRY: readonly FoundationPrimerRegistryEntry[
       shortLabel: 'Conditioning',
       headline: 'When a New Clue Rules Out Possibilities',
       subtitle:
-        'Now imagine 100 equally likely tiles. Learning Clue B happened crosses out tiles outside B — updating odds this way is called conditional probability P(A | B).',
+        'Learning Clue B removes tiles outside B, updating odds to conditional probability P(A | B).',
       nextCtaLabel: 'Continue',
     },
   },
@@ -414,7 +414,7 @@ export const FOUNDATION_PRIMER_REGISTRY: readonly FoundationPrimerRegistryEntry[
       shortLabel: 'Vectors',
       headline: 'Numbers That Point Somewhere',
       subtitle:
-        'An ordered list [x, y] with direction is called a vector (with components x, y). Multiplying by a plain number (a scalar) stretches or flips it.',
+        'A vector [x, y] has direction; multiplying by a scalar stretches or flips it.',
       nextCtaLabel: 'Continue',
     },
   },
@@ -428,7 +428,7 @@ export const FOUNDATION_PRIMER_REGISTRY: readonly FoundationPrimerRegistryEntry[
       shortLabel: 'Signals',
       headline: 'Smooth Waves and Digital Snapshots',
       subtitle:
-        'A smooth real-world wave x(t) is a continuous-time (CT) signal; evenly spaced snapshots x[n] inside a computer form a discrete-time (DT) signal.',
+        'A smooth wave x(t) is continuous-time (CT); spaced snapshots x[n] are discrete-time (DT).',
       nextCtaLabel: 'Continue',
     },
   },

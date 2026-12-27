@@ -236,3 +236,36 @@ test('runStylingAudit flags cramped heading stacks and leading-snug paragraphs',
     assert.ok(result.issues.some((m) => m.includes('Paragraph leading regression')));
   });
 });
+
+test('runStylingAudit flags font-mono on TopicModeHeader itemSubtitle', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/navigation/TopicModeHeader.tsx',
+      'export const H = ({ itemSubtitle }: { itemSubtitle: string }) => <span className="hidden md:inline font-mono text-ink-muted truncate">{itemSubtitle}</span>;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('Font-role regression'));
+  });
+});
+
+test('runStylingAudit flags foundation chapter subtitles exceeding 105 characters', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/utils/math/foundationsEngine.ts',
+      `export const x = { subtitle: '${'a'.repeat(106)}' };\n`
+    );
+    writeFile(
+      dir,
+      'src/components/math/foundationLabRegistry.tsx',
+      `export const y = { subtitle: '${'b'.repeat(105)}' };\n`
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('Subtitle copy-economy regression'));
+  });
+});
