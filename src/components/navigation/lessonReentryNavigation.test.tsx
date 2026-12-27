@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
+import { getMathModuleById } from '../../data/courses/mathCourses';
+import { MathTopicLessonStage } from '../math/MathTopicLessonStage';
 import { LessonChapterRail } from './LessonChapterRail';
 import { TopicModeHeader } from './TopicModeHeader';
 import { noop, renderHtml } from '../../testUtils/ssrRender';
@@ -73,4 +75,26 @@ test('TopicModeHeader renders lesson-updated dot only in Practice mode when less
     })
   );
   assert.doesNotMatch(lessonModeUpdatedHtml, /data-testid="topic-mode-lesson-updated-dot"/);
+});
+
+test('MathTopicLessonStage restartFromStart opens Chapter 1 (found-bits) even when doneCount > 0', () => {
+  const ieeeM1 = getMathModuleById('ieee754', 'ieee-m1');
+
+  const restartedHtml = renderHtml(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeM1,
+      doneCount: 2,
+      totalCount: 5,
+      nextPracticeLabel: 'Continue Problem 3',
+      restartFromStart: true,
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+
+  assert.match(restartedHtml, /data-testid="math-topic-lesson-stage"/);
+  assert.match(restartedHtml, /data-lesson-chapter="found-bits"/);
+  assert.doesNotMatch(restartedHtml, /data-lesson-chapter="lab"/);
+  assert.match(restartedHtml, /data-testid="binary-foundations-lab"/);
+  assert.doesNotMatch(restartedHtml, /data-testid="hero-ieee754-stage"/);
 });

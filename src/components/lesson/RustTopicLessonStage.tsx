@@ -30,6 +30,7 @@ interface RustTopicLessonStageProps {
   onLoadPracticeCode?: (code: string, title: string) => void;
   onPrefetchCode?: (code: string) => void;
   onOpenFullGlossary: () => void;
+  onLessonMounted?: () => void;
   onStartPractice?: () => void;
 }
 
@@ -48,6 +49,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
   onLoadPracticeCode,
   onPrefetchCode,
   onOpenFullGlossary,
+  onLessonMounted,
   onStartPractice,
 }: RustTopicLessonStageProps) {
   const storageKey = `rust-${lesson.id}`;
@@ -92,6 +94,11 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
   chaptersRef.current = chapters;
   const defaultChapterRef = useRef(defaultChapterId);
   defaultChapterRef.current = defaultChapterId;
+  const onLessonMountedRef = useRef(onLessonMounted);
+  onLessonMountedRef.current = onLessonMounted;
+  useEffect(() => {
+    onLessonMountedRef.current?.();
+  }, []);
 
   useEffect(() => {
     if (lastStorageKeyRef.current === storageKey) return;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { CourseId, MathModuleSpec } from '../../types/course';
 import { COURSE_RELEASE_MANIFEST } from '../../utils/governance/releaseManifest';
 import type { LessonChapterId } from '../../utils/math/foundationsEngine';
@@ -74,14 +74,13 @@ export function useMathTopicSessionState({
   const mountLab =
     !showBrowse && (showSolve || (mountedPanes.moduleId === activeModule.id && mountedPanes.lab));
 
-  useEffect(() => {
-    if (!showLesson) return;
+  const handleLessonMounted = useCallback(() => {
     setTopicMemory((prev) => {
       const next = markTopicLessonSeenRevision(prev, topicMemoryKey, currentCourseRevision);
       if (next !== prev) saveTopicSessionMemory(next);
       return next;
     });
-  }, [currentCourseRevision, showLesson, topicMemoryKey]);
+  }, [currentCourseRevision, topicMemoryKey]);
 
   const resetForModule = useCallback((moduleId: string, view: 'studio' | 'lesson' | 'lab') => {
     setReturnFromProblemLabel(null);
@@ -194,6 +193,7 @@ export function useMathTopicSessionState({
     markPaneOpened,
     handleOpenLessonFromLab,
     handleExitToStudio,
+    handleLessonMounted,
     handleLessonChapterChange,
     handleLessonStartPractice,
   };
