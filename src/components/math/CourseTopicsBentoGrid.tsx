@@ -26,6 +26,8 @@ export interface CourseTopicCardData {
   isComplete: boolean;
   isUnlocked: boolean;
   unlockAfterNumber: number | null;
+  lessonVisited?: boolean;
+  lessonUpdated?: boolean;
 }
 
 interface CourseTopicsBentoGridProps {
@@ -36,6 +38,7 @@ interface CourseTopicsBentoGridProps {
   showBankLink: boolean;
   primaryContinueModuleId: string | null;
   onLaunchTopic: (module: MathModuleSpec) => void;
+  onOpenLesson?: (module: MathModuleSpec, options?: { restartFromStart?: boolean }) => void;
   onOpenCram: () => void;
   onOpenBank: () => void;
   onOpenCustomGermanReader?: () => void;
@@ -52,6 +55,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   showBankLink,
   primaryContinueModuleId,
   onLaunchTopic,
+  onOpenLesson,
   onOpenCram,
   onOpenBank,
   onOpenCustomGermanReader,
@@ -238,105 +242,111 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
         itemCount={topics.length}
         testId="course-topics-bento-grid"
       >
-        {topics.map(({ module: mod, done, total, pct, isComplete, isUnlocked, unlockAfterNumber }) => {
+        {topics.map(({ module: mod, done, total, pct, isComplete, isUnlocked, unlockAfterNumber, lessonVisited, lessonUpdated }) => {
           const isActiveTopic = isUnlocked && mod.id === primaryContinueModuleId;
+          const showLessonShortcut = Boolean(isUnlocked && (done > 0 || lessonVisited) && onOpenLesson);
 
           return (
             <SymmetricalCardGridItem key={mod.id} cols={topicGridCols}>
-              <button
-                type="button"
-                disabled={!isUnlocked}
-              data-testid={
-                isActiveTopic
-                  ? 'math-module-continue-btn'
-                  : `course-topic-card-${mod.id}`
-              }
-              onClick={() => {
-                if (isUnlocked) onLaunchTopic(mod);
-              }}
-              style={
-                isActiveTopic
-                  ? { borderColor: 'color-mix(in srgb, var(--course-accent) 45%, transparent)' }
-                  : undefined
-              }
-              className={`w-full h-full group text-left rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
-                isUnlocked
-                  ? 'bg-surface-panel hover:bg-surface-elevated border-subtle hover:border-strong cursor-pointer'
-                  : 'bg-surface-canvas/70 border-subtle cursor-not-allowed'
-              }`}
-            >
-              <div data-testid={`course-topic-specimen-${mod.id}`}>
-                <TopicSpecimenArt
-                  kind={mod.visualizerKind}
-                  moduleId={mod.id}
-                  variant="card"
-                  locked={!isUnlocked}
-                />
-              </div>
-
-              <div className="space-y-2.5 flex-1 flex flex-col justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <span
-                        className="text-xs font-mono font-semibold tabular-nums shrink-0"
-                        style={{
-                          color: isComplete
-                            ? 'var(--tone-ok)'
-                            : isUnlocked
-                              ? 'var(--course-accent)'
-                              : 'var(--text-muted)',
-                        }}
-                      >
-                        {String(mod.number).padStart(2, '0')}
-                      </span>
-                      <span
-                        className={`text-sm font-semibold truncate ${
-                          isUnlocked
-                            ? 'text-ink-primary'
-                            : 'text-ink-secondary'
-                        }`}
-                      >
-                        {mod.shortTitle}
-                      </span>
-                    </div>
-
-                    {isComplete ? (
-                      <CheckCircle2
-                        className="w-4 h-4 text-tone-ok shrink-0"
-                        aria-hidden="true"
-                      />
-                    ) : isUnlocked ? (
-                      <ArrowRight
-                        className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary group-hover:translate-x-0.5 shrink-0 transition-all"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Lock
-                        className="w-3.5 h-3.5 text-ink-muted shrink-0"
-                        aria-hidden="true"
-                      />
-                    )}
+              <div
+                style={
+                  isActiveTopic
+                    ? { borderColor: 'color-mix(in srgb, var(--course-accent) 45%, transparent)' }
+                    : undefined
+                }
+                className={`w-full h-full group rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
+                  isUnlocked
+                    ? 'bg-surface-panel hover:bg-surface-elevated border-subtle hover:border-strong'
+                    : 'bg-surface-canvas/70 border-subtle'
+                }`}
+              >
+                <button
+                  type="button"
+                  disabled={!isUnlocked}
+                  data-testid={
+                    isActiveTopic
+                      ? 'math-module-continue-btn'
+                      : `course-topic-card-${mod.id}`
+                  }
+                  onClick={() => {
+                    if (isUnlocked) onLaunchTopic(mod);
+                  }}
+                  className={`w-full text-left flex flex-col gap-3.5 flex-1 ${
+                    isUnlocked ? 'cursor-pointer' : 'cursor-not-allowed'
+                  }`}
+                >
+                  <div data-testid={`course-topic-specimen-${mod.id}`}>
+                    <TopicSpecimenArt
+                      kind={mod.visualizerKind}
+                      moduleId={mod.id}
+                      variant="card"
+                      locked={!isUnlocked}
+                    />
                   </div>
 
-                  <p
-                    className={`text-xs truncate tabular-nums ${
-                      isUnlocked
-                        ? 'text-ink-secondary'
-                        : 'text-ink-muted'
-                    }`}
-                  >
-                    {isComplete
-                      ? 'Completed · Ready to review'
-                      : isUnlocked
-                        ? done === 0
-                          ? mod.number === 1
-                            ? `Starts from the basics · Lesson + ${total} steps`
-                            : `${mod.weekLabel ? `${mod.weekLabel} · ` : ''}Lesson + ${total} steps`
-                          : `${mod.weekLabel ? `${mod.weekLabel} · ` : ''}${total} steps`
-                        : `Unlock after Topic ${unlockAfterNumber ?? Math.max(1, mod.number - 1)}`}
-                  </p>
-                </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span
+                          className="text-xs font-mono font-semibold tabular-nums shrink-0"
+                          style={{
+                            color: isComplete
+                              ? 'var(--tone-ok)'
+                              : isUnlocked
+                                ? 'var(--course-accent)'
+                                : 'var(--text-muted)',
+                          }}
+                        >
+                          {String(mod.number).padStart(2, '0')}
+                        </span>
+                        <span
+                          className={`text-sm font-semibold truncate ${
+                            isUnlocked
+                              ? 'text-ink-primary'
+                              : 'text-ink-secondary'
+                          }`}
+                        >
+                          {mod.shortTitle}
+                        </span>
+                      </div>
+
+                      {isComplete ? (
+                        <CheckCircle2
+                          className="w-4 h-4 text-tone-ok shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : isUnlocked ? (
+                        <ArrowRight
+                          className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary group-hover:translate-x-0.5 shrink-0 transition-all"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Lock
+                          className="w-3.5 h-3.5 text-ink-muted shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+
+                    <p
+                      className={`text-xs truncate tabular-nums ${
+                        isUnlocked
+                          ? 'text-ink-secondary'
+                          : 'text-ink-muted'
+                      }`}
+                    >
+                      {isComplete
+                        ? 'Completed · Ready to review'
+                        : isUnlocked
+                          ? done === 0
+                            ? mod.number === 1
+                              ? `Starts from the basics · Lesson + ${total} steps`
+                              : `${mod.weekLabel ? `${mod.weekLabel} · ` : ''}Lesson + ${total} steps`
+                            : `${mod.weekLabel ? `${mod.weekLabel} · ` : ''}${total} steps`
+                          : `Unlock after Topic ${unlockAfterNumber ?? Math.max(1, mod.number - 1)}`}
+                    </p>
+                  </div>
+                </button>
 
                 <div
                   data-testid={`course-topic-footer-${mod.id}`}
@@ -361,25 +371,44 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                         </span>
                       )}
                     </span>
-                    {!isUnlocked ? (
-                      <span>Locked</span>
-                    ) : done > 0 ? (
-                      <span>{pct}%</span>
-                    ) : isActiveTopic ? (
-                      <span
-                        data-testid={`course-topic-active-indicator-${mod.id}`}
-                        className="inline-flex items-center gap-1 text-ink-secondary"
-                      >
+                    <span className="inline-flex items-center gap-2 shrink-0">
+                      {showLessonShortcut && (
+                        <button
+                          type="button"
+                          data-testid={`topic-open-lesson-${mod.id}`}
+                          onClick={() =>
+                            onOpenLesson?.(mod, { restartFromStart: Boolean(lessonUpdated) })
+                          }
+                          className={`inline-flex items-center gap-1 font-sans font-medium transition-colors cursor-pointer ${
+                            lessonUpdated
+                              ? 'text-tone-info hover:underline'
+                              : 'text-ink-secondary hover:text-ink-primary'
+                          }`}
+                        >
+                          <BookOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>{lessonUpdated ? 'Updated Lesson' : 'Lesson'}</span>
+                        </button>
+                      )}
+                      {!isUnlocked ? (
+                        <span>Locked</span>
+                      ) : done > 0 ? (
+                        <span>{pct}%</span>
+                      ) : isActiveTopic ? (
                         <span
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: 'var(--course-accent)' }}
-                          aria-hidden="true"
-                        />
-                        <span>Active</span>
-                      </span>
-                    ) : (
-                      <span>Not started</span>
-                    )}
+                          data-testid={`course-topic-active-indicator-${mod.id}`}
+                          className="inline-flex items-center gap-1 text-ink-secondary"
+                        >
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: 'var(--course-accent)' }}
+                            aria-hidden="true"
+                          />
+                          <span>Active</span>
+                        </span>
+                      ) : (
+                        <span>Not started</span>
+                      )}
+                    </span>
                   </div>
                   <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
                     {done > 0 && (
@@ -394,7 +423,6 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                   </div>
                 </div>
               </div>
-            </button>
             </SymmetricalCardGridItem>
           );
         })}

@@ -16,9 +16,12 @@ import type { ActiveMathLabItem } from './MathProblemLab';
 import { CourseTopicsBentoGrid, type CourseTopicCardData } from './CourseTopicsBentoGrid';
 import {
   buildTopicMemoryKey,
+  isTopicLessonUpdated,
   loadTopicSessionMemory,
   resolveDefaultTopicEntryMode,
+  type TopicSessionMemory,
 } from '../../utils/topicFocusMode';
+import { COURSE_RELEASE_MANIFEST } from '../../utils/governance/releaseManifest';
 
 const LazyGermanCustomReaderModal = lazy(() =>
   import('../german/GermanCustomReaderModal').then((m) => ({ default: m.GermanCustomReaderModal })),
@@ -46,8 +49,9 @@ interface MathCoursePaneProps {
   requestedTab?: { tab: RoutableMathTab; seq: number } | null;
   onConsumeRequestedTab?: () => void;
   onActiveTabChange?: (tab: RoutableMathTab) => void;
+  topicSessionMemory?: TopicSessionMemory;
   onSelectModule: (moduleId: string) => void;
-  onSelectLesson?: (moduleId: string) => void;
+  onSelectLesson?: (moduleId: string, options?: { restartFromStart?: boolean }) => void;
   onSelectProblem: (moduleId: string, problemId: string) => void;
   onSelectTrap: (moduleId: string, trapId: string) => void;
 }
@@ -62,6 +66,7 @@ export const MathCoursePane = memo(function MathCoursePane({
   requestedTab = null,
   onConsumeRequestedTab,
   onActiveTabChange,
+  topicSessionMemory,
   onSelectModule,
   onSelectLesson,
   onSelectProblem,
@@ -139,6 +144,9 @@ export const MathCoursePane = memo(function MathCoursePane({
     [completedProblemSet, course.modules, passedTrapSet]
   );
 
+  const effectiveTopicMemory = topicSessionMemory ?? loadTopicSessionMemory();
+  const currentCourseRevision = COURSE_RELEASE_MANIFEST[course.courseId]?.contentRevision ?? 0;
+
   const topicCards = useMemo<CourseTopicCardData[]>(() => {
     return course.modules.map((mod) => {
       const total = mod.problems.length + mod.traps.length;
@@ -147,6 +155,14 @@ export const MathCoursePane = memo(function MathCoursePane({
         mod.traps.filter((t) => passedTrapSet.has(t.id)).length;
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       const lock = topicLockMap.get(mod.id);
+      const topicKey = buildTopicMemoryKey(course.courseId, mod.id);
+      const lessonVisited = effectiveTopicMemory.visitedLessonKeys.includes(topicKey);
+      const lessonUpdated = isTopicLessonUpdated({
+        topicKey,
+        completedCount: done,
+        currentRevision: currentCourseRevision,
+        memory: effectiveTopicMemory,
+      });
       return {
         module: mod,
         done,
@@ -155,9 +171,19 @@ export const MathCoursePane = memo(function MathCoursePane({
         isComplete: total > 0 && done >= total,
         isUnlocked: lock?.isUnlocked ?? true,
         unlockAfterNumber: lock?.unlockAfterNumber ?? null,
+        lessonVisited,
+        lessonUpdated,
       };
     });
-  }, [completedProblemSet, course.modules, passedTrapSet, topicLockMap]);
+  }, [
+    completedProblemSet,
+    course.courseId,
+    course.modules,
+    currentCourseRevision,
+    effectiveTopicMemory,
+    passedTrapSet,
+    topicLockMap,
+  ]);
 
   const totalDoneAcrossCourse = useMemo(
     () => topicCards.reduce((sum, item) => sum + item.done, 0),
@@ -224,6 +250,14 @@ export const MathCoursePane = memo(function MathCoursePane({
     [completedProblemSet, course.courseId, onSelectLesson, onSelectModule, onSelectProblem, onSelectTrap, passedTrapSet, topicLockMap]
   );
 
+  const handleOpenLesson = useCallback(
+    (mod: MathModuleSpec, options?: { restartFromStart?: boolean }) => {
+      if (!(topicLockMap.get(mod.id)?.isUnlocked ?? true)) return;
+      onSelectLesson?.(mod.id, options);
+    },
+    [onSelectLesson, topicLockMap]
+  );
+
   return (
     <section
       aria-label={`${course.title} Course Navigation`}
@@ -274,6 +308,7 @@ export const MathCoursePane = memo(function MathCoursePane({
               showBankLink={courseLayout.showBankLink}
               primaryContinueModuleId={focusTopic?.module.id ?? null}
               onLaunchTopic={handleLaunchTopic}
+              onOpenLesson={onSelectLesson ? handleOpenLesson : undefined}
               onOpenCram={() => setTab('cram')}
               onOpenBank={() => setTab('bank')}
               onOpenCustomGermanReader={

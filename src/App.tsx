@@ -203,6 +203,7 @@ function WorkbenchShell() {
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
     return parsed.courseId === 'rust' && !parsed.lessonId;
   });
+  const [rustInitialTopicMode, setRustInitialTopicMode] = useState<'lesson' | undefined>(undefined);
   const [requestedMathTab, setRequestedMathTab] = useState<{
     tab: RoutableMathTab;
     seq: number;
@@ -290,8 +291,13 @@ function WorkbenchShell() {
   );
 
   const handleLaunchRustLesson = useCallback(
-    (lessonId: number, targetTab: 'lesson' | 'mastery' | 'quirk' = 'lesson') => {
+    (
+      lessonId: number,
+      targetTab: 'lesson' | 'mastery' | 'quirk' = 'lesson',
+      options?: { forceLessonMode?: boolean }
+    ) => {
       ensureFullCurriculumLoaded();
+      setRustInitialTopicMode(options?.forceLessonMode ? 'lesson' : undefined);
       onSelectLesson(lessonId);
       onPaneTabChange(targetTab);
       setIsRustLobby(false);
@@ -300,6 +306,7 @@ function WorkbenchShell() {
   );
 
   const handleBackToRustLobby = useCallback(() => {
+    setRustInitialTopicMode(undefined);
     setIsRustLobby(true);
   }, []);
 
@@ -439,6 +446,7 @@ function WorkbenchShell() {
           rustCompletedLessonsCount={rustCompletedLessonsCount}
           rustActiveLessonNumber={lastRustLessonRef.current.id}
           rustActiveLessonTitle={lastRustLessonRef.current.title}
+          rustInitialTopicMode={rustInitialTopicMode}
           onOpenCourseFromNav={handleOpenCourseFromNav}
           onLaunchRustLesson={handleLaunchRustLesson}
           onBackToRustLobby={handleBackToRustLobby}

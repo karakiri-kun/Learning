@@ -159,6 +159,78 @@ test('CourseTopicsBentoGrid renders symmetrical lg:grid-cols-4 for multiples of 
   assert.match(html, /Unlock after Topic 2/);
 });
 
+test('CourseTopicsBentoGrid renders Lesson / Updated Lesson buttons only on started or visited unlocked cards', () => {
+  const topics: CourseTopicCardData[] = [
+    {
+      module: { ...SAMPLE_MODULE, id: 'topic-started', number: 1, shortTitle: 'Started' },
+      done: 2,
+      total: 5,
+      pct: 40,
+      isComplete: false,
+      isUnlocked: true,
+      unlockAfterNumber: null,
+      lessonVisited: true,
+      lessonUpdated: false,
+    },
+    {
+      module: { ...SAMPLE_MODULE, id: 'topic-updated', number: 2, shortTitle: 'Updated' },
+      done: 0,
+      total: 5,
+      pct: 0,
+      isComplete: false,
+      isUnlocked: true,
+      unlockAfterNumber: null,
+      lessonVisited: true,
+      lessonUpdated: true,
+    },
+    {
+      module: { ...SAMPLE_MODULE, id: 'topic-fresh', number: 3, shortTitle: 'Fresh' },
+      done: 0,
+      total: 5,
+      pct: 0,
+      isComplete: false,
+      isUnlocked: true,
+      unlockAfterNumber: null,
+      lessonVisited: false,
+      lessonUpdated: false,
+    },
+    {
+      module: { ...SAMPLE_MODULE, id: 'topic-locked', number: 4, shortTitle: 'Locked' },
+      done: 1,
+      total: 5,
+      pct: 20,
+      isComplete: false,
+      isUnlocked: false,
+      unlockAfterNumber: 3,
+      lessonVisited: true,
+      lessonUpdated: true,
+    },
+  ];
+
+  const html = renderHtml(
+    React.createElement(CourseTopicsBentoGrid, {
+      mode: 'returning',
+      heading: 'Topics',
+      topics,
+      showCramLink: true,
+      showBankLink: true,
+      primaryContinueModuleId: 'topic-started',
+      onLaunchTopic: noop,
+      onOpenLesson: noop,
+      onOpenCram: noop,
+      onOpenBank: noop,
+    })
+  );
+
+  assert.match(html, /data-testid="topic-open-lesson-topic-started"[^>]*>.*?Lesson<\/span><\/button>/);
+  assert.match(
+    html,
+    /data-testid="topic-open-lesson-topic-updated"[^>]*text-tone-info[^>]*>.*?Updated Lesson<\/span><\/button>/
+  );
+  assert.doesNotMatch(html, /data-testid="topic-open-lesson-topic-fresh"/);
+  assert.doesNotMatch(html, /data-testid="topic-open-lesson-topic-locked"/);
+});
+
 test('HomeCourseBentoGrid onboarding renders zero header utility buttons and returning caps at 3', () => {
   const sampleCourse = COURSE_CATALOG[0];
   const commonProps = {

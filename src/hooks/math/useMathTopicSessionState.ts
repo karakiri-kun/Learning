@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
-import type { MathModuleSpec } from '../../types/course';
+import { useCallback, useEffect, useState } from 'react';
+import type { CourseId, MathModuleSpec } from '../../types/course';
+import { COURSE_RELEASE_MANIFEST } from '../../utils/governance/releaseManifest';
 import type { LessonChapterId } from '../../utils/math/foundationsEngine';
 import {
   getActiveItemStepLabel,
@@ -8,7 +9,7 @@ import {
 import {
   buildTopicMemoryKey,
   loadTopicSessionMemory,
-  markTopicLessonVisited,
+  markTopicLessonSeenRevision,
   saveTopicSessionMemory,
   setTopicLessonChapter,
 } from '../../utils/topicFocusMode';
@@ -25,7 +26,7 @@ interface LessonPracticeSummary {
 }
 
 interface UseMathTopicSessionStateParams {
-  courseId: string;
+  courseId: CourseId;
   activeModule: MathModuleSpec;
   activeItem: ActiveMathLabItem;
   activeItemId: string;
@@ -51,16 +52,19 @@ export function useMathTopicSessionState({
 }: UseMathTopicSessionStateParams) {
   const [topicMemory, setTopicMemory] = useState(() => loadTopicSessionMemory());
   const [returnFromProblemLabel, setReturnFromProblemLabel] = useState<string | null>(null);
+  const [restartLessonFromStart, setRestartLessonFromStart] = useState(false);
+  const [lessonLaunchNonce, setLessonLaunchNonce] = useState(0);
   const [mountedPanes, setMountedPanes] = useState<MountedPanes>(() => ({
     moduleId: activeModule.id,
     lesson: cramFocusView === 'lesson',
     lab: cramFocusView === 'lab',
   }));
 
+  const currentCourseRevision = COURSE_RELEASE_MANIFEST[courseId]?.contentRevision ?? 0;
   const topicMemoryKey = buildTopicMemoryKey(courseId, activeModule.id);
-  const initialLessonChapter = topicMemory.lastLessonChapterByKey[topicMemoryKey] as
-    | LessonChapterId
-    | undefined;
+  const initialLessonChapter = restartLessonFromStart
+    ? undefined
+    : (topicMemory.lastLessonChapterByKey[topicMemoryKey] as LessonChapterId | undefined);
 
   const showBrowse = cramFocusView === 'studio';
   const showLesson = cramFocusView === 'lesson';
@@ -70,21 +74,51 @@ export function useMathTopicSessionState({
   const mountLab =
     !showBrowse && (showSolve || (mountedPanes.moduleId === activeModule.id && mountedPanes.lab));
 
+  useEffect(() => {
+    if (!showLesson) return;
+    setTopicMemory((prev) => {
+      const next = markTopicLessonSeenRevision(prev, topicMemoryKey, currentCourseRevision);
+      if (next !== prev) saveTopicSessionMemory(next);
+      return next;
+    });
+  }, [currentCourseRevision, showLesson, topicMemoryKey]);
+
   const resetForModule = useCallback((moduleId: string, view: 'studio' | 'lesson' | 'lab') => {
     setReturnFromProblemLabel(null);
+    if (view !== 'lesson') {
+      setRestartLessonFromStart(false);
+    }
     setMountedPanes({ moduleId, lesson: view === 'lesson', lab: view === 'lab' });
   }, []);
 
-  const markPaneOpened = useCallback((moduleId: string, pane: 'lesson' | 'lab', clearReturn = true) => {
-    if (clearReturn) setReturnFromProblemLabel(null);
-    setMountedPanes((prev) =>
-      prev.moduleId === moduleId
-        ? { ...prev, [pane]: true }
-        : { moduleId, lesson: pane === 'lesson', lab: pane === 'lab' }
-    );
-  }, []);
+  const markPaneOpened = useCallback(
+    (
+      moduleId: string,
+      pane: 'lesson' | 'lab',
+      clearReturn = true,
+      options?: { restartFromStart?: boolean }
+    ) => {
+      if (clearReturn) setReturnFromProblemLabel(null);
+      if (pane === 'lesson') {
+        const shouldRestart = Boolean(options?.restartFromStart);
+        setRestartLessonFromStart(shouldRestart);
+        if (shouldRestart) {
+          setLessonLaunchNonce((n) => n + 1);
+        }
+      } else {
+        setRestartLessonFromStart(false);
+      }
+      setMountedPanes((prev) =>
+        prev.moduleId === moduleId
+          ? { ...prev, [pane]: true }
+          : { moduleId, lesson: pane === 'lesson', lab: pane === 'lab' }
+      );
+    },
+    []
+  );
 
   const handleOpenLessonFromLab = useCallback(() => {
+    setRestartLessonFromStart(false);
     setReturnFromProblemLabel(getActiveItemStepLabel(activeItem, activeModule).itemLabel);
     setMountedPanes({ moduleId: activeModule.id, lesson: true, lab: true });
     setCramFocusView('lesson');
@@ -99,6 +133,7 @@ export function useMathTopicSessionState({
 
   const handleLessonChapterChange = useCallback(
     (ch: LessonChapterId) => {
+      setRestartLessonFromStart(false);
       setTopicMemory((prev) => {
         const next = setTopicLessonChapter(prev, topicMemoryKey, ch);
         if (next !== prev) saveTopicSessionMemory(next);
@@ -109,8 +144,9 @@ export function useMathTopicSessionState({
   );
 
   const handleLessonStartPractice = useCallback(() => {
+    setRestartLessonFromStart(false);
     setTopicMemory((prev) => {
-      const next = markTopicLessonVisited(prev, topicMemoryKey);
+      const next = markTopicLessonSeenRevision(prev, topicMemoryKey, currentCourseRevision);
       if (next !== prev) saveTopicSessionMemory(next);
       return next;
     });
@@ -132,6 +168,7 @@ export function useMathTopicSessionState({
   }, [
     activeItemId,
     activeModule,
+    currentCourseRevision,
     lessonSummary.nextProblem,
     lessonSummary.nextTrap,
     onSelectProblem,
@@ -143,7 +180,10 @@ export function useMathTopicSessionState({
   ]);
 
   return {
+    topicMemory,
     initialLessonChapter,
+    restartLessonFromStart,
+    lessonLaunchNonce,
     returnFromProblemLabel,
     showBrowse,
     showLesson,
