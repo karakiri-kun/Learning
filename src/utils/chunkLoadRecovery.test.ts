@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  attachSwControllerChangeReload,
   isStaleChunkLoadError,
   tryRecoverStaleChunkReload,
+  tryReloadOnSwControllerChange,
 } from './chunkLoadRecovery.ts';
 
 function createMemoryStorage(): Storage {
@@ -99,6 +101,92 @@ test('tryRecoverStaleChunkReload returns false safely when storage is unavailabl
     false
   );
   assert.equal(reloadCount, 0);
+});
+
+test('tryReloadOnSwControllerChange never reloads on first visit, reloads once on update, and enforces 15s cooldown', () => {
+  const storage = createMemoryStorage();
+  let reloadCount = 0;
+  const triggerReload = () => {
+    reloadCount += 1;
+  };
+
+  // First visit (no prior controller): never reloads and does not write cooldown key
+  assert.equal(tryReloadOnSwControllerChange(false, storage, 200_000, triggerReload), false);
+  assert.equal(reloadCount, 0);
+  assert.equal(storage.getItem('rbw.swControllerReloadAt'), null);
+
+  // Returning tab with existing controller: reloads once and persists timestamp
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 200_000, triggerReload), true);
+  assert.equal(reloadCount, 1);
+  assert.equal(storage.getItem('rbw.swControllerReloadAt'), '200000');
+
+  // Loop-safe within 15s cooldown
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 200_500, triggerReload), false);
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 214_999, triggerReload), false);
+  assert.equal(reloadCount, 1);
+
+  // Allowed again once 15s has elapsed
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 215_000, triggerReload), true);
+  assert.equal(reloadCount, 2);
+  assert.equal(storage.getItem('rbw.swControllerReloadAt'), '215000');
+
+  // Fails safely when storage is unavailable
+  assert.equal(tryReloadOnSwControllerChange(true, undefined, 230_000, triggerReload), false);
+  assert.equal(reloadCount, 2);
+});
+
+test('attachSwControllerChangeReload is one-shot per page and ignores controllerchange on first visit', () => {
+  // First visit: controller is null at registration time
+  const firstVisitListeners: Array<() => void> = [];
+  const firstVisitStorage = createMemoryStorage();
+  let firstVisitReloads = 0;
+  attachSwControllerChangeReload(
+    {
+      controller: null,
+      addEventListener: (_type, listener) => firstVisitListeners.push(listener),
+    },
+    {
+      storage: firstVisitStorage,
+      now: () => 500_000,
+      reload: () => {
+        firstVisitReloads += 1;
+      },
+    }
+  );
+  assert.equal(firstVisitListeners.length, 1);
+  firstVisitListeners[0]();
+  assert.equal(firstVisitReloads, 0);
+
+  // Update handoff: controller was already active, multiple controllerchange events still reload once
+  const updateListeners: Array<() => void> = [];
+  const updateStorage = createMemoryStorage();
+  let updateReloads = 0;
+  let now = 600_000;
+  attachSwControllerChangeReload(
+    {
+      controller: { scriptURL: '/sw.js' },
+      addEventListener: (_type, listener) => updateListeners.push(listener),
+    },
+    {
+      storage: updateStorage,
+      now: () => now,
+      reload: () => {
+        updateReloads += 1;
+      },
+    }
+  );
+  assert.equal(updateListeners.length, 1);
+  updateListeners[0]();
+  now += 60_000;
+  updateListeners[0]();
+  assert.equal(updateReloads, 1);
+});
+
+test('usePwaInstallUpdate wires attachSwControllerChangeReload before registering /sw.js', () => {
+  const hookPath = path.join(process.cwd(), 'src', 'hooks', 'usePwaInstallUpdate.ts');
+  const source = fs.readFileSync(hookPath, 'utf8');
+  assert.match(source, /attachSwControllerChangeReload\(navigator\.serviceWorker\)/);
+  assert.match(source, /navigator\.serviceWorker\.register\('\/sw\.js'\)/);
 });
 
 test('public/sw.js guards /assets/ against text/html SPA fallback poisoning on both cache hits and network fetches', () => {

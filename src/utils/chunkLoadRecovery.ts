@@ -1,5 +1,7 @@
 const STALE_CHUNK_RELOAD_KEY = 'rbw.staleChunkReloadAt';
 const STALE_CHUNK_RELOAD_COOLDOWN_MS = 15_000;
+const SW_CONTROLLER_RELOAD_KEY = 'rbw.swControllerReloadAt';
+const SW_CONTROLLER_RELOAD_COOLDOWN_MS = 15_000;
 
 const STALE_CHUNK_ERROR_PATTERNS = [
   'failed to fetch dynamically imported module',
@@ -11,6 +13,17 @@ const STALE_CHUNK_ERROR_PATTERNS = [
 ] as const;
 
 let preloadErrorListenerInstalled = false;
+
+export interface SwControllerContainerLike {
+  readonly controller: unknown;
+  addEventListener(type: 'controllerchange', listener: () => void): void;
+}
+
+function defaultReload(): void {
+  if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
+    window.location.reload();
+  }
+}
 
 function extractErrorText(error: unknown): string {
   if (typeof error === 'string') return error;
@@ -47,6 +60,38 @@ function resolveDefaultStorage(): Storage | undefined {
   return undefined;
 }
 
+function tryCooldownedReload(
+  storageKey: string,
+  cooldownMs: number,
+  storage: Storage | undefined,
+  nowMs: number,
+  reload: () => void
+): boolean {
+  if (!storage) return false;
+
+  try {
+    const rawLastReload = storage.getItem(storageKey);
+    if (rawLastReload !== null) {
+      const lastReloadAt = Number(rawLastReload);
+      if (
+        Number.isFinite(lastReloadAt) &&
+        nowMs - lastReloadAt >= 0 &&
+        nowMs - lastReloadAt < cooldownMs
+      ) {
+        return false;
+      }
+    }
+
+    storage.setItem(storageKey, String(nowMs));
+  } catch {
+    // If sessionStorage cannot persist the cooldown guard, do not risk a reload loop.
+    return false;
+  }
+
+  reload();
+  return true;
+}
+
 /**
  * Performs a loop-safe page reload to recover from stale hashed chunks.
  * Uses a sessionStorage cooldown timestamp so it reloads at most once per 15s,
@@ -55,35 +100,66 @@ function resolveDefaultStorage(): Storage | undefined {
 export function tryRecoverStaleChunkReload(
   storage: Storage | undefined = resolveDefaultStorage(),
   nowMs: number = Date.now(),
-  reload: () => void = () => {
-    if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
-      window.location.reload();
-    }
-  }
+  reload: () => void = defaultReload
 ): boolean {
-  if (!storage) return false;
+  return tryCooldownedReload(
+    STALE_CHUNK_RELOAD_KEY,
+    STALE_CHUNK_RELOAD_COOLDOWN_MS,
+    storage,
+    nowMs,
+    reload
+  );
+}
 
-  try {
-    const rawLastReload = storage.getItem(STALE_CHUNK_RELOAD_KEY);
-    if (rawLastReload !== null) {
-      const lastReloadAt = Number(rawLastReload);
-      if (
-        Number.isFinite(lastReloadAt) &&
-        nowMs - lastReloadAt >= 0 &&
-        nowMs - lastReloadAt < STALE_CHUNK_RELOAD_COOLDOWN_MS
-      ) {
-        return false;
-      }
-    }
+/**
+ * Performs a one-shot, loop-safe page reload when an updated Service Worker
+ * replaces an already-active controller (`hadController === true`).
+ * Never reloads on first visit (`hadController === false`) and enforces a 15s
+ * sessionStorage cooldown (`rbw.swControllerReloadAt`).
+ */
+export function tryReloadOnSwControllerChange(
+  hadController: boolean,
+  storage: Storage | undefined = resolveDefaultStorage(),
+  nowMs: number = Date.now(),
+  reload: () => void = defaultReload
+): boolean {
+  if (!hadController) return false;
+  return tryCooldownedReload(
+    SW_CONTROLLER_RELOAD_KEY,
+    SW_CONTROLLER_RELOAD_COOLDOWN_MS,
+    storage,
+    nowMs,
+    reload
+  );
+}
 
-    storage.setItem(STALE_CHUNK_RELOAD_KEY, String(nowMs));
-  } catch {
-    // If sessionStorage cannot persist the cooldown guard, do not risk a reload loop.
-    return false;
+/**
+ * Attaches a loop-safe `controllerchange` listener to a ServiceWorkerContainer
+ * so newly deployed Service Workers hand off cleanly without reloading on first visit.
+ */
+export function attachSwControllerChangeReload(
+  serviceWorker: SwControllerContainerLike,
+  options?: {
+    storage?: Storage | undefined;
+    now?: () => number;
+    reload?: () => void;
   }
+): void {
+  const hadController = Boolean(serviceWorker.controller);
+  let reloaded = false;
 
-  reload();
-  return true;
+  serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded) return;
+    const didReload = tryReloadOnSwControllerChange(
+      hadController,
+      options && 'storage' in options ? options.storage : resolveDefaultStorage(),
+      options?.now ? options.now() : Date.now(),
+      options?.reload ?? defaultReload
+    );
+    if (didReload) {
+      reloaded = true;
+    }
+  });
 }
 
 /**
