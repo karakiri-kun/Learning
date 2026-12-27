@@ -217,13 +217,13 @@ function auditHomeBentoSymmetry(snapshot: RepoSnapshot, issues: string[]): void 
   if (bentoFile) {
     const src = bentoFile.content;
     if (src.includes('isFiveCardBento') || src.includes('courses.length === 5')) {
-      issues.push('HomeCourseBentoGrid.tsx must use a uniform responsive 3-column grid instead of hardcoded 5-card branches.');
+      issues.push('HomeCourseBentoGrid.tsx must use a uniform responsive 3/4-column grid instead of hardcoded 5-card branches.');
     }
     if (src.includes('md:col-span-6')) {
       issues.push('HomeCourseBentoGrid.tsx must not stretch a single enrolled course across 6 columns (md:col-span-6).');
     }
-    if (!src.includes('lg:grid-cols-3')) {
-      issues.push('HomeCourseBentoGrid.tsx must use a balanced responsive 3-column grid (lg:grid-cols-3).');
+    if (!src.includes('lg:grid-cols-3') || !src.includes('lg:grid-cols-4')) {
+      issues.push('HomeCourseBentoGrid.tsx must support balanced responsive 3-column (lg:grid-cols-3) and 4-column (lg:grid-cols-4) grids.');
     }
   }
   const activeCount = COURSE_CATALOG.length;
