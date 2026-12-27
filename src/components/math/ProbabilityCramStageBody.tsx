@@ -46,7 +46,7 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
 
   return (
     <div className="pt-3 border-t border-subtle space-y-3">
-      <p className="text-[13px] text-ink-secondary leading-relaxed">
+      <p className="text-sm text-ink-secondary leading-relaxed">
         <MathInlineText text={stage.mentalModel} />
       </p>
 

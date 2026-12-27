@@ -98,7 +98,7 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
                 <MathInlineText text={activeToken.label} />
               </span>
             </div>
-            <p className="text-[14px] text-ink-secondary leading-relaxed">
+            <p className="text-sm text-ink-secondary leading-relaxed">
               <MathInlineText text={activeToken.meaning} />
             </p>
             <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2">
@@ -172,7 +172,7 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
               <MathInlineText text={liveBrief.adaptiveCoachNote} />
             </p>
 
-            <div className="font-mono text-[13px] text-white bg-black/25 rounded-md px-3 py-2 overflow-x-auto">
+            <div className="font-mono text-sm text-white bg-black/25 rounded-md px-3 py-2 overflow-x-auto">
               <MathInlineText text={liveBrief.formula} />
             </div>
 

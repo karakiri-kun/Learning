@@ -51,7 +51,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
               </button>
             )}
           </div>
-          <p className="text-xs sm:text-[13px] text-ink-secondary">
+          <p className="text-xs sm:text-sm text-ink-secondary">
             <span className="font-mono text-amber-200">
               {breakdown.high.hexChar !== String(breakdown.high.value)
                 ? `${breakdown.high.hexChar} (${breakdown.high.value})`

@@ -223,7 +223,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                     backgroundColor: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)',
                     color: isCompleted ? 'var(--surface-canvas)' : 'var(--course-accent-fg)',
                   }}
-                  className="px-4 py-2 text-xs sm:text-[13px] gap-2"
+                  className="px-4 py-2 text-xs sm:text-sm gap-2"
                 >
                   <span>{focusMetrics.ctaLabel}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -408,7 +408,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                             {String(item.id).padStart(2, '0')}
                           </span>
                           <span
-                            className={`text-sm sm:text-[15px] font-semibold truncate ${
+                            className={`text-sm font-semibold truncate ${
                               isUnlocked
                                 ? 'text-ink-primary'
                                 : 'text-ink-secondary'

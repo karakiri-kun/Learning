@@ -85,7 +85,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
         >
           <MathInlineText text={brief.adaptiveCoachNote} />
         </p>
-        <p className="text-[14px] text-ink-primary leading-relaxed">
+        <p className="text-sm text-ink-primary leading-relaxed">
           <MathInlineText text={brief.plainEnglish} />
         </p>
       </div>
@@ -96,7 +96,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
           <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300">
             Exact Formula &amp; Variable Definitions
           </div>
-          <div className="font-mono text-[13px] text-white break-words">
+          <div className="font-mono text-sm text-white break-words">
             <MathInlineText text={brief.formula} />
           </div>
         </div>
@@ -119,7 +119,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
       </div>
 
       {/* Live Parameterized Worked Example */}
-      <div className="rounded-lg bg-surface-panel border border-subtle p-3.5 space-y-2.5 text-[13px] leading-relaxed">
+      <div className="rounded-lg bg-surface-panel border border-subtle p-3.5 space-y-2.5 text-sm leading-relaxed">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
             Live Worked Example (Tier {brief.liveExample.tier})

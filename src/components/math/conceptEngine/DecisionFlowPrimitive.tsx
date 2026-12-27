@@ -116,7 +116,7 @@ export const DecisionFlowPrimitive = memo(function DecisionFlowPrimitive({
             <span className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${styles.label}`}>
               Rule Gate
             </span>
-            <span className="text-xs sm:text-[13px] font-medium text-ink-primary leading-snug">
+            <span className="text-xs sm:text-sm font-medium text-ink-primary leading-snug">
               {active.ruleHeadline}
             </span>
           </div>
@@ -140,7 +140,7 @@ export const DecisionFlowPrimitive = memo(function DecisionFlowPrimitive({
           data-testid="decision-flow-callout"
           className={`rounded-xl border p-3 sm:p-3.5 space-y-2 transition-colors ${styles.callout}`}
         >
-          <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">
+          <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
             {active.plainWhy}
           </p>
           {active.formalRule && (

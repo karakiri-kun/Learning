@@ -204,7 +204,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           <div className="min-w-0">
             <h2
               id="mastery-gate-heading"
-              className="flex items-center gap-1.5 text-[15px] font-semibold"
+              className="flex items-center gap-1.5 text-sm font-semibold"
               style={{ color: gateStatus.gatePassed ? 'var(--tone-ok)' : activeCourse.accentColor }}
             >
               {gateStatus.gatePassed ? (

@@ -52,7 +52,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
       <SurfaceCard
         elevation="inset"
         padding="none"
-        className="px-4 py-3 flex items-start gap-2.5 text-xs sm:text-[13px] text-ink-secondary leading-relaxed"
+        className="px-4 py-3 flex items-start gap-2.5 text-xs sm:text-sm text-ink-secondary leading-relaxed"
       >
         <Sparkles
           className="w-4 h-4 shrink-0 mt-0.5"
@@ -150,7 +150,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
           style={{ color: 'var(--course-accent)' }}
           aria-hidden="true"
         />
-        <span className="text-xs sm:text-[13px] text-ink-primary leading-relaxed">
+        <span className="text-xs sm:text-sm text-ink-primary leading-relaxed">
           <MathInlineText text={prompt} />
         </span>
       </div>

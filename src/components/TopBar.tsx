@@ -117,7 +117,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
             )}
             <span>{formatSecondsClock(timer.remainingSeconds)}</span>
             {timer.activeBlockTitle && (
-              <span className="hidden xl:inline text-xs font-sans text-ink-secondary max-w-[160px] truncate">
+              <span className="hidden xl:inline text-xs font-sans text-ink-secondary max-w-40 truncate">
                 · {timer.activeBlockTitle}
               </span>
             )}
@@ -251,7 +251,7 @@ export const TopBar = memo(function TopBar({
                 <span aria-hidden="true" className="hidden md:inline text-white/20 select-none">
                   /
                 </span>
-                <span className="hidden md:inline font-mono text-xs text-ink-muted truncate max-w-[220px]">
+                <span className="hidden md:inline font-mono text-xs text-ink-muted truncate max-w-56">
                   {activeContextLabel}
                 </span>
               </>

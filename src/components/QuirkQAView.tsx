@@ -259,7 +259,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       : 'Fast Spec Q&A (Rust Reference Ch. 8 & 10 · IEEE 754-2019)'}
                   </span>
                 </div>
-                <p className="text-[12.5px] leading-relaxed text-ink-secondary">
+                <p className="text-xs leading-relaxed text-ink-secondary">
                   {isIeeeCourse ? (
                     <>
                       Ask quick conceptual questions about IEEE 754 binary formats, rounding modes,
@@ -289,7 +289,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       type="button"
                       disabled={isQuirkLoading}
                       onClick={() => dispatchQuestion(q, null)}
-                      className="w-full py-2.5 px-1 text-left text-[12.5px] text-ink-secondary hover:text-white hover:bg-white/[0.02] disabled:opacity-50 flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                      className="w-full py-2.5 px-1 text-left text-xs text-ink-secondary hover:text-white hover:bg-white/[0.02] disabled:opacity-50 flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                     >
                       <span className="leading-snug">{q}</span>
                       <ArrowRight
@@ -376,7 +376,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                     )}
                   </div>
                   {liveStreamBody && (
-                    <p className="text-[13px] leading-relaxed text-ink-secondary whitespace-pre-line">
+                    <p className="text-sm leading-relaxed text-ink-secondary whitespace-pre-line">
                       <InlineFormattedText text={liveStreamBody} />
                     </p>
                   )}

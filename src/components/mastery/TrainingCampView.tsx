@@ -129,18 +129,18 @@ export function TrainingCampView(props: TrainingCampViewProps = {}) {
   return (
     <div className="space-y-2.5" data-testid="training-camp-active">
       {/* Top Circuit HUD */}
-      <div className="rounded-lg border border-orange-500/35 bg-zinc-900/90 p-2.5">
+      <div className="rounded-lg border border-orange-500/35 bg-surface-panel p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-orange-300 border border-orange-500/30">
               <Flame className="h-3 w-3 text-orange-400" />
               Round {currentRound.roundNumber}/{currentRound.totalRounds}
             </span>
-            <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-200 border border-zinc-700">
+            <span className="rounded bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-primary border border-strong">
               {roundMeta.shortLabel}
             </span>
             <span
-              className="rounded bg-zinc-950 px-1.5 py-0.5 font-mono text-[11px] text-orange-300 border border-zinc-800"
+              className="rounded bg-surface-canvas px-1.5 py-0.5 font-mono text-[11px] text-orange-300 border border-subtle"
               data-testid="camp-live-depth"
             >
               Depth {session.currentDepth}
@@ -160,7 +160,7 @@ export function TrainingCampView(props: TrainingCampViewProps = {}) {
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                   : remainingSec <= 8
                     ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                    : 'bg-zinc-950 text-zinc-200 border border-zinc-800'
+                    : 'bg-surface-canvas text-ink-primary border border-subtle'
               }`}
               data-testid="camp-round-timer"
             >
@@ -186,14 +186,14 @@ export function TrainingCampView(props: TrainingCampViewProps = {}) {
                       : 'bg-rose-500'
                     : isCurrent
                       ? 'bg-orange-400 ring-2 ring-orange-400/30'
-                      : 'bg-zinc-800'
+                      : 'bg-surface-elevated'
                 }`}
               />
             );
           })}
         </div>
 
-        <p className="mt-2 text-[11px] leading-snug text-zinc-300">
+        <p className="mt-2 text-[11px] leading-snug text-ink-secondary">
           <span className="font-semibold text-orange-300">Examiner: </span>
           {currentRound.examinerIntent}
         </p>
@@ -201,9 +201,9 @@ export function TrainingCampView(props: TrainingCampViewProps = {}) {
 
       {/* Loading State */}
       {isGeneratingRound && (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-zinc-800/80 bg-zinc-900/50 py-10 text-center">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-subtle bg-surface-panel py-10 text-center">
           <Loader2 className="h-5 w-5 animate-spin text-orange-400" />
-          <p className="mt-2 text-xs font-medium text-zinc-300">
+          <p className="mt-2 text-xs font-medium text-ink-secondary">
             Synthesizing &amp; verifying Depth {session.currentDepth} {roundMeta.shortLabel} with{' '}
             <code className="text-orange-300">rustc</code>...
           </p>

@@ -30,7 +30,7 @@ export const StudyPlannerHeader = memo(function StudyPlannerHeader({
               className="w-2 h-2 rounded-[2px] shrink-0"
               style={{ backgroundColor: summary.accentColor }}
             />
-            <h2 className="text-[15px] font-semibold text-ink-primary tracking-tight truncate">
+            <h2 className="text-sm font-semibold text-ink-primary tracking-tight truncate">
               Daily Study Plan &amp; Focus Timer
             </h2>
           </div>

@@ -174,7 +174,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
     <div
       data-testid="rust-lesson-stage"
       data-lesson-chapter={activeChapter.id}
-      className="space-y-2 max-w-[1060px] w-full mx-auto"
+      className="space-y-2 max-w-6xl w-full mx-auto"
     >
       {/* Whisper-Thin Progress Hairline */}
       <div className="h-[2px] w-full bg-white/[0.05] rounded-full overflow-hidden" aria-hidden="true">
@@ -289,7 +289,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
                   variant="primary"
                   data-testid="rust-lesson-next-chapter-btn"
                   onClick={() => goToChapter(nextChapter.id)}
-                  className="px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
+                  className="px-5 py-2 rounded-xl text-xs sm:text-sm gap-2"
                 >
                   <span>Continue to {nextChapter.shortLabel}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -301,7 +301,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
               variant="primary"
               data-testid="rust-start-practice-btn"
               onClick={() => onStartPractice?.()}
-              className="px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
+              className="px-5 py-2 rounded-xl text-xs sm:text-sm gap-2"
             >
               <span>Start Practice Steps</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

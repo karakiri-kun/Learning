@@ -181,7 +181,7 @@ export const OutcomeGridLab = memo(function OutcomeGridLab({
             zoomB ? 'bg-amber-500/12 border-amber-400/40' : 'bg-sky-500/12 border-sky-400/40'
           }`}
         >
-          <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">
+          <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
             {active.plainTakeaway}
           </p>
           {active.formalOverlay && (

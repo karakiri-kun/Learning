@@ -36,7 +36,7 @@ export function StatusCallout({
 
   return (
     <div data-testid={testId} className={classes}>
-      <div className="flex items-start gap-2.5 flex-1 min-w-0 text-xs sm:text-[13px] leading-snug">
+      <div className="flex items-start gap-2.5 flex-1 min-w-0 text-xs sm:text-sm leading-snug">
         {icon && <span className="shrink-0 mt-0.5">{icon}</span>}
         <div className="min-w-0 flex-1">{children}</div>
       </div>

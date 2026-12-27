@@ -98,19 +98,19 @@ export const CampRoundStage = memo(function CampRoundStage({
 
   return (
     <div
-      className="space-y-3 rounded-lg border border-zinc-800/90 bg-zinc-900/60 p-3"
+      className="space-y-3 rounded-lg border border-subtle bg-surface-panel p-3"
       data-testid={`camp-round-${activeChallenge.format}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h4 className="text-xs font-bold text-zinc-100">{activeChallenge.title}</h4>
-          <p className="mt-0.5 text-xs text-zinc-300">{activeChallenge.prompt}</p>
+          <h4 className="text-xs font-bold text-ink-primary">{activeChallenge.title}</h4>
+          <p className="mt-0.5 text-xs text-ink-secondary">{activeChallenge.prompt}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {activeChallenge.specRefs.map((ref) => (
             <span
               key={ref}
-              className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300 border border-zinc-700"
+              className="rounded bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] text-ink-secondary border border-strong"
             >
               {ref}
             </span>
@@ -120,8 +120,8 @@ export const CampRoundStage = memo(function CampRoundStage({
 
       {/* Code Block (Clickable lines for `spot-fault`, standard pre block otherwise) */}
       {activeChallenge.format === 'spot-fault' ? (
-        <div className="overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 font-mono text-xs">
-          <div className="border-b border-zinc-800/80 bg-zinc-900/80 px-2.5 py-1 text-[11px] text-zinc-400">
+        <div className="overflow-hidden rounded-md border border-subtle bg-surface-canvas font-mono text-xs">
+          <div className="border-b border-subtle bg-surface-panel px-2.5 py-1 text-[11px] text-ink-muted">
             Click the exact line where <code className="text-orange-300">rustc</code> reports the
             primary error
           </div>
@@ -131,14 +131,14 @@ export const CampRoundStage = memo(function CampRoundStage({
               const isSelected = selectedFaultLine === lineNum;
               const isActualFault = activeChallenge.faultLine === lineNum;
               let lineClass =
-                'hover:bg-orange-500/10 text-zinc-200 cursor-pointer transition-colors';
+                'hover:bg-orange-500/10 text-ink-primary cursor-pointer transition-colors';
               if (roundSolved) {
                 if (isActualFault) {
                   lineClass = 'bg-emerald-950/50 text-emerald-200 font-semibold';
                 } else if (isSelected) {
                   lineClass = 'bg-rose-950/50 text-rose-200';
                 } else {
-                  lineClass = 'text-zinc-500';
+                  lineClass = 'text-ink-muted';
                 }
               }
               return (
@@ -150,7 +150,7 @@ export const CampRoundStage = memo(function CampRoundStage({
                   data-testid={`spot-fault-line-${lineNum}`}
                   className={`flex w-full items-start gap-2.5 px-2.5 py-1.5 text-left ${lineClass}`}
                 >
-                  <span className="w-5 shrink-0 select-none text-right text-[11px] text-zinc-500">
+                  <span className="w-5 shrink-0 select-none text-right text-[11px] text-ink-muted">
                     {lineNum}
                   </span>
                   <span className="whitespace-pre-wrap break-all">{line}</span>
@@ -160,7 +160,7 @@ export const CampRoundStage = memo(function CampRoundStage({
           </div>
         </div>
       ) : (
-        <pre className="overflow-x-auto rounded-md border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs leading-relaxed text-zinc-100">
+        <pre className="overflow-x-auto rounded-md border border-subtle bg-surface-canvas p-3 font-mono text-xs leading-relaxed text-ink-primary">
           <code>{activeChallenge.code}</code>
         </pre>
       )}
@@ -172,14 +172,14 @@ export const CampRoundStage = memo(function CampRoundStage({
             const isSelected = selectedVerdict === opt.key;
             const isCorrect = activeChallenge.expectedOutcome === opt.key;
             let btnStyle =
-              'border-zinc-800 bg-zinc-950/80 text-zinc-200 hover:border-orange-500/50 hover:bg-zinc-900';
+              'border-subtle bg-surface-canvas text-ink-primary hover:border-orange-500/50 hover:bg-surface-elevated';
             if (roundSolved) {
               if (isCorrect) {
                 btnStyle = 'border-emerald-500/60 bg-emerald-950/30 text-emerald-200';
               } else if (isSelected) {
                 btnStyle = 'border-rose-500/60 bg-rose-950/30 text-rose-200';
               } else {
-                btnStyle = 'border-zinc-800/50 bg-zinc-950/40 text-zinc-500';
+                btnStyle = 'border-subtle bg-surface-canvas text-ink-muted';
               }
             }
             return (
@@ -193,11 +193,11 @@ export const CampRoundStage = memo(function CampRoundStage({
               >
                 <div className="flex w-full items-center justify-between">
                   <span className="text-xs font-bold">{opt.label}</span>
-                  <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
+                  <kbd className="rounded bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
                     {opt.shortcut}
                   </kbd>
                 </div>
-                <span className="mt-0.5 text-[11px] text-zinc-400">{opt.sub}</span>
+                <span className="mt-0.5 text-[11px] text-ink-muted">{opt.sub}</span>
               </button>
             );
           })}
@@ -207,8 +207,8 @@ export const CampRoundStage = memo(function CampRoundStage({
       {/* Format 2: Exact Stdout Recall */}
       {activeChallenge.format === 'exact-recall' && (
         <div className="space-y-2">
-          <div className="text-[11px] text-zinc-400">
-            Format hint: <span className="text-zinc-300">{activeChallenge.formatHint}</span>
+          <div className="text-[11px] text-ink-muted">
+            Format hint: <span className="text-ink-secondary">{activeChallenge.formatHint}</span>
           </div>
           <div className="flex gap-2">
             <input
@@ -224,7 +224,7 @@ export const CampRoundStage = memo(function CampRoundStage({
               }}
               placeholder="Type exact stdout..."
               data-testid="exact-recall-input"
-              className="flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-zinc-100 placeholder-zinc-500 focus:border-orange-500 focus:outline-none"
+              className="flex-1 rounded-md border border-strong bg-surface-canvas px-3 py-1.5 font-mono text-xs text-ink-primary placeholder-zinc-500 focus:border-orange-500 focus:outline-none"
             />
             {!roundSolved && (
               <button
@@ -263,7 +263,7 @@ export const CampRoundStage = memo(function CampRoundStage({
                 </p>
               )}
               {explainPriorAttempt && (
-                <div className="mt-1 text-[11px] text-zinc-400">
+                <div className="mt-1 text-[11px] text-ink-muted">
                   Your first defense: &ldquo;{explainPriorAttempt}&rdquo;
                 </div>
               )}
@@ -277,7 +277,7 @@ export const CampRoundStage = memo(function CampRoundStage({
             onChange={(e) => onExplainInputChange(e.target.value)}
             placeholder="State the exact Rust Reference mechanism in 1–2 sentences (no hand-waving)..."
             data-testid="explain-why-input"
-            className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:border-orange-500 focus:outline-none"
+            className="w-full rounded-md border border-strong bg-surface-canvas px-3 py-2 text-xs text-ink-primary placeholder-zinc-500 focus:border-orange-500 focus:outline-none"
           />
           {!roundSolved && (
             <div className="flex justify-end">
@@ -331,7 +331,7 @@ export const CampRoundStage = memo(function CampRoundStage({
             {activeChallenge.format === 'exact-recall' && recallEval && (
               <span className="font-mono text-[11px]">
                 Expected:{' '}
-                <code className="rounded bg-zinc-900 px-1.5 py-0.5 text-emerald-300">
+                <code className="rounded bg-surface-panel px-1.5 py-0.5 text-emerald-300">
                   {recallEval.normalizedExpected}
                 </code>
               </span>
@@ -344,13 +344,13 @@ export const CampRoundStage = memo(function CampRoundStage({
             )}
           </div>
 
-          <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-200">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-ink-primary">
             {activeChallenge.format === 'explain-why' && explainGrade
               ? explainGrade.critique
               : activeChallenge.explanation}
           </p>
 
-          <div className="mt-1.5 rounded bg-zinc-950/80 px-2 py-1.5 text-[11px] text-orange-200 border border-zinc-800">
+          <div className="mt-1.5 rounded bg-surface-canvas px-2 py-1.5 text-[11px] text-orange-200 border border-subtle">
             <span className="font-semibold text-orange-400">Reference Rule: </span>
             {activeChallenge.format === 'explain-why' && explainGrade
               ? explainGrade.canonicalRule
@@ -361,7 +361,7 @@ export const CampRoundStage = memo(function CampRoundStage({
             type="button"
             onClick={onAdvanceRound}
             data-testid="camp-next-round-btn"
-            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-900 hover:bg-white"
+            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded bg-ink-primary px-3 py-1.5 text-xs font-bold text-surface-canvas hover:bg-white"
           >
             <span>
               {currentRound.roundNumber >= CAMP_SESSION_ROUNDS

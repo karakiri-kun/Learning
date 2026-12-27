@@ -139,7 +139,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
             <div className="px-3 py-1.5 rounded bg-violet-500/15 text-violet-200 text-center">{liveEval.kktBlocks.tl}</div>
             <div className="px-3 py-1.5 rounded bg-sky-500/15 text-sky-200 text-center">{liveEval.kktBlocks.tr}</div>
             <div className="px-3 py-1.5 rounded bg-sky-500/15 text-sky-200 text-center">{liveEval.kktBlocks.bl}</div>
-            <div className="px-3 py-1.5 rounded bg-white/[0.06] text-gray-200 text-center">{liveEval.kktBlocks.br}</div>
+            <div className="px-3 py-1.5 rounded bg-white/[0.06] text-ink-primary text-center">{liveEval.kktBlocks.br}</div>
           </div>
           <div className="border-x-2 border-white/30 px-2 py-2 rounded flex flex-col gap-1.5 text-center text-ink-secondary">
             <span>x̂</span>

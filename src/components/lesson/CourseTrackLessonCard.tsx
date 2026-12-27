@@ -69,7 +69,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
             </span>
           </div>
 
-          <div className="text-[14px] font-semibold text-ink-muted leading-snug">{item.title}</div>
+          <div className="text-sm font-semibold text-ink-muted leading-snug">{item.title}</div>
 
           <p className="mt-1.5 text-xs leading-relaxed text-ink-muted line-clamp-2">
             {item.summary}
@@ -156,7 +156,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
           )}
         </div>
 
-        <div className="text-[14px] font-semibold text-ink-primary leading-snug">{item.title}</div>
+        <div className="text-sm font-semibold text-ink-primary leading-snug">{item.title}</div>
 
         <p className="mt-1.5 text-xs leading-relaxed text-ink-muted line-clamp-2">{item.summary}</p>
 

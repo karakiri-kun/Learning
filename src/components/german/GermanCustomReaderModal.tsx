@@ -302,7 +302,7 @@ export const GermanCustomReaderModal = memo(function GermanCustomReaderModal({
                         <button
                           type="button"
                           onClick={() => handleSelectSaved(p)}
-                          className="px-2.5 py-1 text-left max-w-[200px] truncate hover:text-ink-primary cursor-pointer"
+                          className="px-2.5 py-1 text-left max-w-52 truncate hover:text-ink-primary cursor-pointer"
                         >
                           {p.title}
                         </button>

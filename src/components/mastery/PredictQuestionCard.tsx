@@ -123,18 +123,18 @@ export function PredictQuestionCard({
         </div>
       </div>
 
-      <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-ink-primary leading-snug">
+      <h2 className="text-sm @2xl:text-base font-semibold text-ink-primary leading-snug">
         <InlineFormattedText text={question.title} />
       </h2>
 
       {/* Responsive Stage: Stacked in split sidebar, balanced 2-column code-vs-choices when widened/expanded */}
       <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3.5 @3xl:gap-5 items-start">
         <div className="space-y-3 min-w-0">
-          <pre className="p-3.5 @2xl:p-4 rounded bg-surface-canvas border border-subtle font-mono text-xs @2xl:text-[13px] leading-relaxed text-ink-primary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+          <pre className="p-3.5 @2xl:p-4 rounded bg-surface-canvas border border-subtle font-mono text-xs @2xl:text-sm leading-relaxed text-ink-primary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
             {formatRustCode(question.code)}
           </pre>
 
-          <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-ink-secondary">
+          <p className="text-xs @2xl:text-sm leading-relaxed font-medium text-ink-secondary">
             <InlineFormattedText text={question.prompt} />
           </p>
         </div>
@@ -169,7 +169,7 @@ export function PredictQuestionCard({
                   aria-checked={isSelected}
                   disabled={Boolean(lockedResult)}
                   onClick={() => onSelectChoice(choice.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-[13px] leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${styleClass}`}
+                  className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-sm leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${styleClass}`}
                 >
                   <span className="font-mono text-[11px] font-semibold mt-0.5 shrink-0 text-[var(--course-accent)]">
                     {letter}.
@@ -284,10 +284,10 @@ export function PredictQuestionCard({
                   : 'Compiler Surprised You'}
               </span>
             </div>
-            <p className="text-xs @2xl:text-[13px] leading-relaxed text-ink-secondary">
+            <p className="text-xs @2xl:text-sm leading-relaxed text-ink-secondary">
               <InlineFormattedText text={question.explanation} />
             </p>
-            <p className="text-xs @2xl:text-[13px] leading-relaxed text-ink-primary pt-1.5 border-t border-white/10">
+            <p className="text-xs @2xl:text-sm leading-relaxed text-ink-primary pt-1.5 border-t border-white/10">
               <span className="font-semibold text-[var(--course-accent)]">Property: </span>
               <InlineFormattedText text={question.propertyTakeaway} />
             </p>

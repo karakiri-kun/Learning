@@ -396,7 +396,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                     {msg.attachment && (
                       <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-canvas border border-subtle text-[11px] text-ink-secondary">
                         <ImageIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate max-w-[180px]">{msg.attachment.label}</span>
+                        <span className="truncate max-w-44">{msg.attachment.label}</span>
                         {msg.attachment.width && msg.attachment.height && (
                           <span className="text-ink-muted">
                             ({msg.attachment.width}×{msg.attachment.height})

@@ -225,7 +225,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
       {/* 2. Guided Practice Steps — Clean Full-Width Vertical Accordion */}
       <section aria-labelledby="mini-tasks-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="mini-tasks-heading" className="text-[15px] font-semibold text-ink-primary">
+          <h2 id="mini-tasks-heading" className="text-sm font-semibold text-ink-primary">
             Practice Steps
           </h2>
           <span className="text-xs font-mono tabular-nums text-ink-muted">

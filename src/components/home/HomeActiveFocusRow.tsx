@@ -71,7 +71,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
           </strong>
         </span>
         {nextTodayBlockTitle && (
-          <span className="text-ink-secondary truncate max-w-[260px]">
+          <span className="text-ink-secondary truncate max-w-64">
             {nextTodayBlockTitle}
           </span>
         )}

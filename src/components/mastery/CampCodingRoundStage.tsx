@@ -39,9 +39,9 @@ export function CampCodingRoundStage({
 
   if (!activeCodingDrill) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-lg border border-zinc-800/80 bg-zinc-900/50 py-10 text-center">
+      <div className="flex flex-col items-center justify-center rounded-lg border border-subtle bg-surface-panel py-10 text-center">
         <Loader2 className="h-5 w-5 animate-spin text-orange-400" />
-        <p className="mt-2 text-xs font-medium text-zinc-300">
+        <p className="mt-2 text-xs font-medium text-ink-secondary">
           Synthesizing compiler-verified {roundMeta.shortLabel} in the editor...
         </p>
       </div>
@@ -50,7 +50,7 @@ export function CampCodingRoundStage({
 
   return (
     <div
-      className="space-y-3 rounded-lg border border-zinc-800/90 bg-zinc-900/60 p-3"
+      className="space-y-3 rounded-lg border border-subtle bg-surface-panel p-3"
       data-testid={`camp-round-${currentRound.kind}`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -60,23 +60,23 @@ export function CampCodingRoundStage({
           ) : (
             <Code2 className="h-4 w-4 text-orange-400" />
           )}
-          <h4 className="text-xs font-bold text-zinc-100">{activeCodingDrill.title}</h4>
+          <h4 className="text-xs font-bold text-ink-primary">{activeCodingDrill.title}</h4>
         </div>
         <span className="rounded bg-orange-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-orange-300 border border-orange-500/30">
           Live Editor + rustc
         </span>
       </div>
 
-      <p className="text-xs leading-relaxed text-zinc-300">{activeCodingDrill.explanation}</p>
+      <p className="text-xs leading-relaxed text-ink-secondary">{activeCodingDrill.explanation}</p>
 
       {activeCodingDrill.requirements && activeCodingDrill.requirements.length > 0 && (
-        <div className="rounded border border-zinc-800 bg-zinc-950/75 p-2.5">
+        <div className="rounded border border-subtle bg-surface-canvas p-2.5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-300">
             Mandatory Spec Constraints
           </div>
           <ul className="mt-1.5 space-y-1">
             {activeCodingDrill.requirements.map((req, idx) => (
-              <li key={idx} className="flex items-start gap-1.5 text-xs text-zinc-200">
+              <li key={idx} className="flex items-start gap-1.5 text-xs text-ink-primary">
                 <span className="mt-0.5 font-mono text-[11px] text-orange-400">
                   {idx + 1}.
                 </span>
@@ -87,12 +87,12 @@ export function CampCodingRoundStage({
         </div>
       )}
 
-      <div className="rounded border border-zinc-800/90 bg-zinc-950/80 px-2.5 py-2 text-[11px] text-zinc-300">
+      <div className="rounded border border-subtle bg-surface-canvas px-2.5 py-2 text-[11px] text-ink-secondary">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-medium text-orange-300">
             <Terminal className="h-3.5 w-3.5" />
             Loaded in Editor — press{' '}
-            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[11px]">
+            <kbd className="rounded bg-surface-elevated px-1 py-0.5 font-mono text-[11px]">
               Run with rustc
             </kbd>{' '}
             to verify &amp; auto-check.
@@ -106,7 +106,7 @@ export function CampCodingRoundStage({
                   `Camp R${currentRound.roundNumber}: ${activeCodingDrill.title}`
                 )
               }
-              className="shrink-0 rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+              className="shrink-0 rounded border border-strong bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-ink-primary hover:bg-surface-interactive"
             >
               Reload Starter
             </button>
@@ -127,15 +127,15 @@ export function CampCodingRoundStage({
 
       {!roundSolved ? (
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-[11px] text-zinc-400">
-            Passing <code className="text-zinc-300">Run with rustc</code> + AI Spec Check
+          <span className="text-[11px] text-ink-muted">
+            Passing <code className="text-ink-secondary">Run with rustc</code> + AI Spec Check
             automatically clears this round.
           </span>
           <button
             type="button"
             onClick={onForfeitCodingRound}
             data-testid="camp-forfeit-coding-btn"
-            className="shrink-0 rounded border border-zinc-700/80 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-400 hover:border-rose-500/40 hover:text-rose-300"
+            className="shrink-0 rounded border border-strong bg-surface-panel px-2.5 py-1 text-[11px] text-ink-muted hover:border-rose-500/40 hover:text-rose-300"
           >
             Expose Rule &amp; Move On
           </button>
@@ -162,7 +162,7 @@ export function CampCodingRoundStage({
             </span>
           </div>
           {!roundPassed && activeCodingDrill.hints.length > 0 && (
-            <p className="mt-1 text-[11px] text-zinc-300">
+            <p className="mt-1 text-[11px] text-ink-secondary">
               Key invariant: {activeCodingDrill.hints[0]}
             </p>
           )}
@@ -170,7 +170,7 @@ export function CampCodingRoundStage({
             type="button"
             onClick={onAdvanceRound}
             data-testid="camp-next-round-btn"
-            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded bg-zinc-100 px-3 py-1.5 text-xs font-bold text-zinc-900 hover:bg-white"
+            className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded bg-ink-primary px-3 py-1.5 text-xs font-bold text-surface-canvas hover:bg-white"
           >
             <span>
               {currentRound.roundNumber >= CAMP_SESSION_ROUNDS

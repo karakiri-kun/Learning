@@ -151,7 +151,7 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
                 <svg
                   data-testid="observatory-heatmap-svg"
                   viewBox={`0 0 ${heatmapWidth} ${heatmapHeight}`}
-                  className="w-full max-w-[260px] h-auto"
+                  className="w-full max-w-64 h-auto"
                   role="img"
                   aria-label={`30-day study activity heatmap with ${snapshot.totalEvents30d} total events`}
                 >

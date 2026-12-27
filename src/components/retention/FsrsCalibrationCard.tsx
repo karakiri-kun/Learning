@@ -170,7 +170,7 @@ export const FsrsCalibrationCard = memo(function FsrsCalibrationCard({
           <span>{pick('Forgetting Curve (14d)', 'Kurva Lupa (14h)')}</span>
           <span className="inline-flex items-center gap-2 font-mono">
             <span className="inline-flex items-center gap-1">
-              <span className="inline-block w-3 border-t border-dashed border-slate-400" />
+              <span className="inline-block w-3 border-t border-dashed border-ink-muted" />
               1.0×
             </span>
             <span className="inline-flex items-center gap-1 text-violet-300">
@@ -202,7 +202,7 @@ export const FsrsCalibrationCard = memo(function FsrsCalibrationCard({
             d={baselinePath}
             fill="none"
             stroke="currentColor"
-            className="text-slate-400"
+            className="text-ink-muted"
             strokeWidth="1.5"
             strokeDasharray="4 3"
           />

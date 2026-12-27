@@ -232,7 +232,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             {lesson.intuitionPrimer && (
               <div
                 data-testid="guided-lesson-intuition-primer"
-                className="space-y-2.5 text-[13px] leading-relaxed pb-3.5 border-b border-subtle"
+                className="space-y-2.5 text-sm leading-relaxed pb-3.5 border-b border-subtle"
               >
                 <p className="text-ink-primary">
                   <strong className="text-emerald-300 font-semibold">The Idea in Plain English: </strong>
@@ -302,7 +302,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               </div>
             </div>
             <CramPredictConceptMicroCard conceptId={dynamicPredict?.conceptId} />
-            <p data-testid="guided-predict-prompt" className="text-[15px] text-ink-primary leading-relaxed">
+            <p data-testid="guided-predict-prompt" className="text-sm text-ink-primary leading-relaxed">
               <MathInlineText text={activePredictPrompt} />
             </p>
             <div className="space-y-2">
@@ -315,7 +315,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                     type="button"
                     disabled={predictChoice !== null}
                     onClick={() => handleChoosePredict(c.id)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-md border text-[13px] transition-colors ${
+                    className={`w-full text-left px-3.5 py-2.5 rounded-md border text-sm transition-colors ${
                       predictChoice
                         ? isCorrect
                           ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-100'
@@ -332,7 +332,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               })}
             </div>
             {predictChoice && (
-              <div className="animate-pop p-3.5 rounded-lg bg-white/[0.05] text-[13px] text-ink-secondary leading-relaxed flex items-start gap-2">
+              <div className="animate-pop p-3.5 rounded-lg bg-white/[0.05] text-sm text-ink-secondary leading-relaxed flex items-start gap-2">
                 {predictChoice === activeCorrectPredictId ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 ) : (

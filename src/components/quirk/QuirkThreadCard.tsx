@@ -98,7 +98,7 @@ export function QuirkThreadCard({
                 </h3>
               </div>
 
-              <p className="text-[13px] leading-relaxed text-ink-secondary whitespace-pre-line break-words">
+              <p className="text-sm leading-relaxed text-ink-secondary whitespace-pre-line break-words">
                 <InlineFormattedText text={item.answer} />
               </p>
 

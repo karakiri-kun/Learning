@@ -272,7 +272,7 @@ export const LessonPane = memo(function LessonPane({
               {topicMode === 'lesson' ? (
                 <header className="flex items-center justify-between gap-3 pb-1.5 border-b border-subtle min-w-0">
                   <div className="flex items-baseline gap-2 min-w-0">
-                    <h1 className="text-[18px] sm:text-[19px] font-semibold text-ink-primary tracking-tight leading-tight truncate">
+                    <h1 className="text-lg font-semibold text-ink-primary tracking-tight leading-tight truncate">
                       {lesson.title}
                     </h1>
                     <span
@@ -375,7 +375,7 @@ export const LessonPane = memo(function LessonPane({
                     )}
                   </div>
 
-                  <h1 className="text-[21px] sm:text-[22px] font-semibold text-ink-primary tracking-tight leading-snug">
+                  <h1 className="text-xl font-semibold text-ink-primary tracking-tight leading-snug">
                     {lesson.title}
                   </h1>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">

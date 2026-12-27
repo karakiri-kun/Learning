@@ -206,7 +206,7 @@ function EvenOddDecompositionPanel() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono">
         <div className="p-2 rounded bg-surface-panel border border-subtle">
-          <div className="text-slate-300">Original x(t) = e^(−αt)cos(2t)</div>
+          <div className="text-ink-secondary">Original x(t) = e^(−αt)cos(2t)</div>
           <div className="text-[11px] text-ink-muted">Neither even nor odd when α ≠ 0</div>
         </div>
         <div className="p-2 rounded bg-surface-panel border border-subtle">

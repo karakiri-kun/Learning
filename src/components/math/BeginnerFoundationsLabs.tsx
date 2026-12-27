@@ -30,7 +30,7 @@ export const ProbChanceLab = memo(function ProbChanceLab({
           <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
             Bag of 10 Marbles (Sample Space) · Pick 1 Blindfolded
           </div>
-          <p className="text-xs sm:text-[13px] text-ink-secondary">
+          <p className="text-xs sm:text-sm text-ink-secondary">
             {s.zoneLabel} · <strong className="text-ink-primary">Complement</strong> (not green, 1 − P(A)):{' '}
             <strong className="font-mono text-ink-primary tabular-nums">
               {s.notCount}/{s.total} = {s.notDecimalText} ({s.notPct}%)
@@ -155,7 +155,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
           <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
             20 Days of Weather · Rainy ({s.rainCount}) &amp; Windy ({s.windCount})
           </div>
-          <p className="text-xs sm:text-[13px] text-ink-secondary">
+          <p className="text-xs sm:text-sm text-ink-secondary">
             {filterMode === 'and'
               ? `Only the ${s.overlapCount} green days are Rainy AND Windy at once — called the intersection (Rain ∩ Wind, arch ∩ = AND).`
               : filterMode === 'or'
@@ -179,7 +179,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
 
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_270px] gap-4 items-center">
         {/* 20-Day Calendar Grid (5x4) */}
-        <div className="grid grid-cols-5 gap-1.5 max-w-[340px] mx-auto w-full">
+        <div className="grid grid-cols-5 gap-1.5 max-w-sm mx-auto w-full">
           {s.cells.map((cell) => {
             const isBoth = cell.rainy && cell.windy;
             const isEither = cell.rainy || cell.windy;
@@ -301,7 +301,7 @@ export const LaCombineLab = memo(function LaCombineLab({ a, b, target, lockA = f
     <div data-testid="la-combine-lab" className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_270px] gap-4 items-center">
       <svg
         viewBox="0 0 280 200"
-        className="w-full max-w-[360px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
+        className="w-full max-w-sm mx-auto rounded-xl bg-surface-canvas border border-subtle"
         role="img"
         aria-label={`Stacked moves landing at (${s.x}, ${s.y}) targeting (${s.targetX}, ${s.targetY})`}
       >
@@ -430,7 +430,7 @@ export const SnsShiftLab = memo(function SnsShiftLab({
     <div data-testid="sns-shift-lab" className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_270px] gap-4 items-center">
       <svg
         viewBox="0 0 360 165"
-        className="w-full max-w-[420px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
+        className="w-full max-w-md mx-auto rounded-xl bg-surface-canvas border border-subtle"
         role="img"
         aria-label={`Transformed signal ${s.formulaText}`}
       >

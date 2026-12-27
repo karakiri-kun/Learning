@@ -291,7 +291,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                         {String(mod.number).padStart(2, '0')}
                       </span>
                       <span
-                        className={`text-sm sm:text-[15px] font-semibold truncate ${
+                        className={`text-sm font-semibold truncate ${
                           isUnlocked
                             ? 'text-ink-primary'
                             : 'text-ink-secondary'

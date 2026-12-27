@@ -171,7 +171,7 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
       {node.kind === 'question' ? (
         <div className="space-y-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-ink-primary leading-snug">
+            <h3 className="text-sm font-semibold text-ink-primary leading-snug">
               <MathInlineText text={node.prompt} />
             </h3>
             <p className="text-xs text-ink-muted mt-1">
@@ -189,7 +189,7 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
                 className="w-full text-left py-3 px-3 hover:bg-white/[0.04] transition-colors flex items-center justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 <div className="min-w-0">
-                  <div className="text-[13px] font-medium text-ink-primary leading-snug">
+                  <div className="text-sm font-medium text-ink-primary leading-snug">
                     <MathInlineText text={branch.label} />
                   </div>
                   <div className="text-xs text-ink-muted mt-0.5">

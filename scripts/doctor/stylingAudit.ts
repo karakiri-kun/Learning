@@ -25,10 +25,10 @@ import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const MAX_LEGACY_UI_HEX_OCCURRENCES = 96;
 export const MAX_LEGACY_MICRO_TEXT_OCCURRENCES = 14;
-export const MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES = 193;
+export const MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES = 0;
 export const MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES = 192;
-export const MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES = 103;
-export const MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES = 22;
+export const MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES = 0;
+export const MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES = 0;
 
 const DATA_VIZ_EXCLUDE_RE = /Svg|Specimen|Visualizer|Canvas|Plot|BitLab|AreaVisualizer/i;
 const HEX_COLOR_RE = /#[0-9a-fA-F]{6}\b/g;

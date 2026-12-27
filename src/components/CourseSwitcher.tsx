@@ -92,7 +92,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           className="w-2 h-2 rounded-[2px] shrink-0"
           style={{ backgroundColor: activeCourse.accentColor }}
         />
-        <span className="max-w-[140px] sm:max-w-[180px] truncate">{activeLocalized.shortTitle}</span>
+        <span className="max-w-36 sm:max-w-44 truncate">{activeLocalized.shortTitle}</span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"

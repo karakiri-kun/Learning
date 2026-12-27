@@ -190,7 +190,7 @@ export const MathProblemLab = memo(function MathProblemLab({
         <div
           className={
             lab.showVisualizer
-              ? 'max-w-[1340px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-10 xl:gap-14 items-start'
+              ? 'max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-10 xl:gap-14 items-start'
               : 'max-w-2xl mx-auto space-y-5'
           }
         >
