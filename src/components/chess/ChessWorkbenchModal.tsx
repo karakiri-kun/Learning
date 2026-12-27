@@ -21,8 +21,9 @@ import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
 import { ChessBlunderPuzzlesPanel } from './ChessBlunderPuzzlesPanel';
 import { ChessBoardReplayPanel } from './ChessBoardReplayPanel';
+import { ChessPvpPanel } from './ChessPvpPanel';
 
-type WorkbenchTab = 'import' | 'analytics' | 'board' | 'puzzles';
+type WorkbenchTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
 
 export interface ChessWorkbenchModalProps {
   isOpen: boolean;
@@ -71,18 +72,11 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
   }, [isOpen]);
 
   useEffect(() => {
-    saveChessPrefs({
-      chessComUsername: chessComUser,
-      lichessUsername: lichessUser,
-      flipped,
-    });
+    saveChessPrefs({ chessComUsername: chessComUser, lichessUsername: lichessUser, flipped });
   }, [chessComUser, lichessUser, flipped]);
 
   const stats = useMemo(() => computeChessStats(games), [games]);
-  const duePuzzleCount = useMemo(
-    () => puzzles.filter((p) => p.fsrs.due <= Date.now()).length,
-    [puzzles]
-  );
+  const duePuzzleCount = useMemo(() => puzzles.filter((p) => p.fsrs.due <= Date.now()).length, [puzzles]);
   const handlePuzzlesExtracted = useCallback(async (extracted: ChessBlunderPuzzle[]) => {
     await upsertChessPuzzles(extracted);
     setPuzzles(await loadChessPuzzles());
@@ -93,15 +87,8 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
     setPuzzles(await loadChessPuzzles());
   }, []);
 
-  const activeGame = useMemo(
-    () => games.find((g) => g.id === selectedGameId) ?? null,
-    [games, selectedGameId]
-  );
-
-  const replayFrames = useMemo(
-    () => (activeGame ? computeGameReplayFrames(activeGame.pgn) : []),
-    [activeGame]
-  );
+  const activeGame = useMemo(() => games.find((g) => g.id === selectedGameId) ?? null, [games, selectedGameId]);
+  const replayFrames = useMemo(() => (activeGame ? computeGameReplayFrames(activeGame.pgn) : []), [activeGame]);
 
   const safeFrameIdx = Math.min(frameIdx, Math.max(0, replayFrames.length - 1));
   const currentFrame = replayFrames[safeFrameIdx] ?? null;
@@ -253,14 +240,22 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
     setSelectedSquare(null);
   }, []);
 
+  const handleAnalyzePvpMatch = useCallback(async (game: ChessGameRecord) => {
+    await upsertChessGames([game]);
+    setGames(await loadChessGames());
+    setSelectedGameId(game.id);
+    setFrameIdx(0);
+    setFreeMode(false);
+    setSelectedSquare(null);
+    setFlipped(game.userColor === 'black');
+    setStatusMsg('Saved sparring match. Ready for Lozza + Gemma analysis.');
+    setTab('board');
+  }, []);
+
   if (!isOpen) return null;
 
   const displayFen = freeMode ? freeFen : currentFrame?.fen ?? INITIAL_FEN;
-  const displayLastMove = freeMode
-    ? freeLastMove
-    : currentFrame?.from && currentFrame?.to
-      ? { from: currentFrame.from, to: currentFrame.to }
-      : null;
+  const displayLastMove = freeMode ? freeLastMove : currentFrame?.from && currentFrame?.to ? { from: currentFrame.from, to: currentFrame.to } : null;
 
   return (
     <div
@@ -272,11 +267,7 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-8 sm:pt-12 backdrop-blur-sm"
       onClick={onClose}
     >
-      <div
-        data-ui-tier="3"
-        className="w-full max-w-4xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div data-ui-tier="3" className="w-full max-w-4xl" onClick={(event) => event.stopPropagation()}>
         <OverlayShell
           title="Chess Mastery Workbench"
           headerExtra={
@@ -289,13 +280,8 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
           data-testid="chess-workbench-modal"
           className="max-h-[86vh]"
         >
-          <div className="border-b border-subtle px-4 py-2 flex items-center gap-2">
-            {([
-              ['import', 'Import & Games'],
-              ['analytics', 'Analytics'],
-              ['board', 'Board & Replay'],
-              ['puzzles', 'Puzzles'],
-            ] as const).map(([id, label]) => (
+          <div className="border-b border-subtle px-4 py-2 flex items-center gap-2 overflow-x-auto">
+            {([['import', 'Import & Games'], ['analytics', 'Analytics'], ['board', 'Board & Replay'], ['puzzles', 'Puzzles'], ['pvp', 'Spar (PvP)']] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -490,6 +476,8 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
                 onJumpToBoard={() => setTab('board')}
               />
             )}
+
+            {tab === 'pvp' && <ChessPvpPanel onAnalyzeCompletedMatch={handleAnalyzePvpMatch} />}
           </div>
         </OverlayShell>
       </div>

@@ -51,8 +51,11 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
     },
     {
       id: 'supabase-postgres-cloud',
-      description: 'Supabase PostgreSQL Data API & GoTrue Google OAuth',
-      connectSrc: ['https://barlmjebqylivgtqsury.supabase.co'],
+      description: 'Supabase PostgreSQL Data API, Realtime WebSockets & GoTrue Google OAuth',
+      connectSrc: [
+        'https://barlmjebqylivgtqsury.supabase.co',
+        'wss://barlmjebqylivgtqsury.supabase.co',
+      ],
       imgSrc: ['https://lh3.googleusercontent.com'],
     },
     {
