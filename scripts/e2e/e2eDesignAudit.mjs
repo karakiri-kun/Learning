@@ -4,6 +4,7 @@ import { BASE_URL, pw, pwEval } from './e2eHelpers.mjs';
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const MAX_RAF_HEARTBEAT_MS = 1500;
+const MAX_HOME_CARD_WIDTH_PX = 520;
 
 const DESKTOP_SCREENS = [
   {
@@ -200,6 +201,127 @@ function measureStudyPlannerDrawer() {
   return metrics;
 }
 
+function measureHomeCardinality() {
+  pw('goto', `${BASE_URL}/`);
+  const metrics = pwEval(`async () => {
+    const isVisible = (el) => {
+      if (!el || el.closest('.hidden')) return false;
+      const s = window.getComputedStyle(el);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const waitFor = async (fn, ms = 10000) => {
+      const start = Date.now();
+      while (Date.now() - start < ms) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); }
+      return null;
+    };
+    await waitFor(() => isVisible(document.querySelector('[data-testid="home-dashboard-view"]')), 10000);
+    await new Promise((r) => setTimeout(r, 150));
+    const root = document.querySelector('[data-testid="home-dashboard-view"]');
+    const grid = document.querySelector('[data-testid="home-course-bento-grid"]');
+    const cards = grid
+      ? Array.from(grid.querySelectorAll('[data-testid^="home-course-card-"]')).filter(isVisible).map((el) => ({
+          testId: el.getAttribute('data-testid') || '',
+          width: Math.round(el.getBoundingClientRect().width),
+        }))
+      : [];
+    const utilSelectors = [
+      '[data-testid="home-open-knowledge-graph-btn"]',
+      '[data-testid="home-open-observatory-btn"]',
+      '[data-testid="home-open-planner-btn"]',
+      '[data-testid="fsrs-open-review-drawer-btn"]',
+    ];
+    const presentUtilBtns = utilSelectors.filter((sel) => Boolean(document.querySelector(sel)));
+    const unenrollEl = document.querySelector('[data-testid="home-unenroll-course-ieee754"]');
+    const unenrollRect = unenrollEl ? unenrollEl.getBoundingClientRect() : null;
+    const unenrollOpacity = unenrollEl ? Number(window.getComputedStyle(unenrollEl).opacity) : 0;
+    return {
+      homeMode: root?.getAttribute('data-home-mode') || '',
+      gridVisible: isVisible(grid),
+      cards,
+      presentUtilBtns,
+      unenrollIeee: {
+        present: Boolean(unenrollEl),
+        visible: isVisible(unenrollEl),
+        opacity: unenrollOpacity,
+        width: unenrollRect ? Math.round(unenrollRect.width) : 0,
+        height: unenrollRect ? Math.round(unenrollRect.height) : 0,
+      },
+      catalogGridVisible: isVisible(document.querySelector('[data-testid="home-browse-catalog-grid"]')),
+      catalogToggleVisible: isVisible(document.querySelector('[data-testid="home-browse-catalog-toggle"]')),
+    };
+  }`);
+  assert.equal(typeof metrics, 'object', `Home Cardinality: expected metrics object, got ${String(metrics)}`);
+  return metrics;
+}
+
+function runHomeCardinalityAudit(failures) {
+  console.log('\n[Design Audit] Running 0 / 1 / 3-Enrolled Home Cardinality & Geometry Audit (1280×800)...');
+
+  // State 0: Onboarding (0 enrolled)
+  pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
+  const s0 = measureHomeCardinality();
+  console.log(`  [Cardinality:0] mode=${s0.homeMode} utils=${s0.presentUtilBtns.length} cards=${s0.cards.length}`);
+  if (s0.homeMode !== 'onboarding') failures.push(`[Cardinality:0] expected data-home-mode="onboarding", got "${s0.homeMode}"`);
+  if (s0.presentUtilBtns.length > 0) failures.push(`[Cardinality:0] expected 0 header utility buttons, found: ${s0.presentUtilBtns.join(', ')}`);
+  if (s0.cards.length < 1) failures.push(`[Cardinality:0] expected >= 1 visible course card, got ${s0.cards.length}`);
+
+  // State 1: 1 Enrolled Course (ieee754 with 1 completed item)
+  pwEval(`() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem('rbw.enrolledCourses.v1', JSON.stringify(['ieee754']));
+    localStorage.setItem('rbw.courseProgress.ieee754.v1', JSON.stringify({
+      activeModuleId: 'ieee-m1',
+      completedProblemIds: ['ieee-m1-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: { 'ieee-m1-p1': 1 },
+    }));
+    return true;
+  }`);
+  const s1 = measureHomeCardinality();
+  const s1Width = s1.cards[0]?.width ?? 0;
+  console.log(`  [Cardinality:1] grid=${s1.gridVisible} cards=${s1.cards.length} width=${s1Width}px unenrollOp=${s1.unenrollIeee.opacity} catalogOpen=${s1.catalogGridVisible}`);
+  if (!s1.gridVisible || s1.cards.length !== 1) {
+    failures.push(`[Cardinality:1] Zero Ghost Section Guard failed: gridVisible=${s1.gridVisible}, visibleCards=${s1.cards.length} (need exactly 1)`);
+  }
+  if (s1Width > MAX_HOME_CARD_WIDTH_PX) {
+    failures.push(`[Cardinality:1] Anti-Stretch Card Width Law failed: single card width=${s1Width}px (need <= ${MAX_HOME_CARD_WIDTH_PX}px)`);
+  }
+  if (!s1.unenrollIeee.visible || s1.unenrollIeee.opacity < 0.5 || s1.unenrollIeee.width <= 0 || s1.unenrollIeee.height <= 0) {
+    failures.push(`[Cardinality:1] Discoverable Remove Affordance Law failed: ieee754 unenroll button visible=${s1.unenrollIeee.visible}, opacity=${s1.unenrollIeee.opacity}, size=${s1.unenrollIeee.width}x${s1.unenrollIeee.height}`);
+  }
+  if (!s1.catalogGridVisible) {
+    failures.push('[Cardinality:1] Viewport Balance Law failed: home-browse-catalog-grid must be visible by default when 1 course is enrolled');
+  }
+
+  // State 3: 3 Enrolled Courses (ieee754, rust, probability)
+  pwEval(`() => {
+    localStorage.setItem('rbw.enrolledCourses.v1', JSON.stringify(['ieee754', 'rust', 'probability']));
+    return true;
+  }`);
+  const s3 = measureHomeCardinality();
+  const s3MaxWidth = s3.cards.reduce((max, c) => Math.max(max, c.width), 0);
+  console.log(`  [Cardinality:3] grid=${s3.gridVisible} cards=${s3.cards.length} maxWidth=${s3MaxWidth}px catalogOpen=${s3.catalogGridVisible} toggle=${s3.catalogToggleVisible}`);
+  if (!s3.gridVisible || s3.cards.length !== 3) {
+    failures.push(`[Cardinality:3] expected 3 visible cards in home-course-bento-grid, got gridVisible=${s3.gridVisible}, count=${s3.cards.length}`);
+  }
+  for (const c of s3.cards) {
+    if (c.width > MAX_HOME_CARD_WIDTH_PX) {
+      failures.push(`[Cardinality:3] Anti-Stretch Card Width Law failed: ${c.testId} width=${c.width}px (need <= ${MAX_HOME_CARD_WIDTH_PX}px)`);
+    }
+  }
+  if (s3.catalogGridVisible) {
+    failures.push('[Cardinality:3] expected home-browse-catalog-grid to be collapsed by default when 3+ courses are enrolled');
+  }
+  if (!s3.catalogToggleVisible) {
+    failures.push('[Cardinality:3] expected home-browse-catalog-toggle to be visible when 3+ courses are enrolled');
+  }
+
+  pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
+}
+
 export async function runLiveViewportDesignAudit() {
   const failures = [];
   console.log('\n[Design Audit] Running Desktop (1280×800) checks...');
@@ -208,6 +330,8 @@ export async function runLiveViewportDesignAudit() {
   for (const screen of DESKTOP_SCREENS) {
     assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures);
   }
+
+  runHomeCardinalityAudit(failures);
 
   console.log('\n[Design Audit] Running Returning-Learner & Study Planner (1280×800) checks...');
   pwEval(`() => {
