@@ -47,6 +47,25 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   const { lang, t, pick } = useLanguage();
   const [catalogExpanded, setCatalogExpanded] = useState(false);
 
+  const contextualAction = showQuickGoalLink
+    ? {
+        testId: 'home-open-planner-btn',
+        onClick: onOpenPlanner,
+        icon: Timer,
+        iconClassName: '',
+        label: t('home.setDailyGoal'),
+      }
+    : showCaughtUpReviewsLink
+      ? {
+          testId: 'fsrs-open-review-drawer-btn',
+          onClick: onOpenReviewDrawer,
+          icon: CheckCircle2,
+          iconClassName: 'text-tone-ok',
+          label: t('home.reviewsCaughtUp'),
+        }
+      : null;
+  const ContextualIcon = contextualAction?.icon;
+
   return (
     <section aria-label="Courses" className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -60,55 +79,48 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
           </h2>
         )}
 
-        <div className="flex items-center gap-4">
-          {onOpenObservatory && (
-            <button
-              type="button"
-              data-testid="home-open-observatory-btn"
-              onClick={onOpenObservatory}
-              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Activity className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
-              <span>Observatory</span>
-            </button>
-          )}
+        {mode !== 'onboarding' && (
+          <div className="flex items-center gap-4">
+            {onOpenKnowledgeGraph && (
+              <button
+                type="button"
+                data-testid="home-open-knowledge-graph-btn"
+                onClick={onOpenKnowledgeGraph}
+                className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Network className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                <span>Knowledge Graph</span>
+              </button>
+            )}
 
-          {onOpenKnowledgeGraph && (
-            <button
-              type="button"
-              data-testid="home-open-knowledge-graph-btn"
-              onClick={onOpenKnowledgeGraph}
-              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Network className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-              <span>Knowledge Graph</span>
-            </button>
-          )}
+            {onOpenObservatory && (
+              <button
+                type="button"
+                data-testid="home-open-observatory-btn"
+                onClick={onOpenObservatory}
+                className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Activity className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
+                <span>Observatory</span>
+              </button>
+            )}
 
-          {showCaughtUpReviewsLink && (
-            <button
-              type="button"
-              data-testid="fsrs-open-review-drawer-btn"
-              onClick={onOpenReviewDrawer}
-              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
-              <span>{t('home.reviewsCaughtUp')}</span>
-            </button>
-          )}
-
-          {showQuickGoalLink && (
-            <button
-              type="button"
-              data-testid="home-open-planner-btn"
-              onClick={onOpenPlanner}
-              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Timer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t('home.setDailyGoal')}</span>
-            </button>
-          )}
-        </div>
+            {contextualAction && ContextualIcon && (
+              <button
+                type="button"
+                data-testid={contextualAction.testId}
+                onClick={contextualAction.onClick}
+                className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
+              >
+                <ContextualIcon
+                  className={`w-3.5 h-3.5 ${contextualAction.iconClassName}`}
+                  aria-hidden="true"
+                />
+                <span>{contextualAction.label}</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {courses.length > 0 && (

@@ -14,13 +14,15 @@
  *     declare `Enforced by: Doctor Check [N]` pointing to a real Check ID in
  *     `scripts/curriculum-doctor.mjs`.
  *  5. App Constitution Governance Guard — verifies `docs/APP_CONSTITUTION.md` declares
- *     all 7 Articles (I–VII) and `HomeCourseBentoGrid.tsx` header utility action bar
- *     stays within `MAX_HOME_HEADER_UTILITY_BUTTONS`.
+ *     all 7 Articles (I–VII), `HomeCourseBentoGrid.tsx` header utility action bar stays
+ *     within `MAX_HOME_HEADER_UTILITY_BUTTONS` and gates onboarding clutter, and
+ *     `CourseTopicsBentoGrid.tsx` header action bar stays within `MAX_COURSE_LOBBY_HEADER_BUTTONS`.
  */
 import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repoSnapshot.ts';
 
 export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
-export const MAX_HOME_HEADER_UTILITY_BUTTONS = 4;
+export const MAX_HOME_HEADER_UTILITY_BUTTONS = 3;
+export const MAX_COURSE_LOBBY_HEADER_BUTTONS = 3;
 
 const REQUIRED_CONSTITUTION_ARTICLES: readonly { id: string; headingRe: RegExp }[] = [
   { id: 'Article I', headingRe: /^##\s+Article\s+I\b/m },
@@ -61,6 +63,7 @@ export interface ProductDesignAuditResult {
   boundStandardCount: number;
   brokenBindingCount: number;
   homeHeaderUtilityButtonCount: number;
+  courseLobbyHeaderButtonCount: number;
 }
 
 function extractOpeningTags(source: string, tagNames: readonly string[]): { tag: string; line: number }[] {
@@ -242,9 +245,11 @@ function auditAgentsStandardBindings(snapshot: RepoSnapshot): {
 export function auditAppConstitution(snapshot: RepoSnapshot): {
   issues: string[];
   homeHeaderUtilityButtonCount: number;
+  courseLobbyHeaderButtonCount: number;
 } {
   const issues: string[] = [];
   let homeHeaderUtilityButtonCount = 0;
+  let courseLobbyHeaderButtonCount = 0;
 
   const constitutionFile = snapshot.getFile('docs/APP_CONSTITUTION.md');
   if (!constitutionFile) {
@@ -271,9 +276,33 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
         `App Constitution Article III violation in src/components/home/HomeCourseBentoGrid.tsx: header utility action bar has ${homeHeaderUtilityButtonCount} buttons (max ${MAX_HOME_HEADER_UTILITY_BUTTONS}).`
       );
     }
+    if (
+      homeHeaderUtilityButtonCount > 0 &&
+      !/mode\s*!==\s*['"]onboarding['"]/.test(headerSlice)
+    ) {
+      issues.push(
+        `App Constitution Article IV violation in src/components/home/HomeCourseBentoGrid.tsx: header utility action bar must be gated by \`mode !== 'onboarding'\` so onboarding renders zero utility clutter.`
+      );
+    }
   }
 
-  return { issues, homeHeaderUtilityButtonCount };
+  const courseLobbyFile = snapshot.getFile('src/components/math/CourseTopicsBentoGrid.tsx');
+  if (courseLobbyFile) {
+    const gridMarkerIdx = courseLobbyFile.content.indexOf('data-testid="course-topics-bento-grid"');
+    const fallbackGridIdx = courseLobbyFile.content.indexOf('topics.map(');
+    const sliceEnd = gridMarkerIdx >= 0 ? gridMarkerIdx : fallbackGridIdx;
+    const headerSlice =
+      sliceEnd >= 0 ? courseLobbyFile.content.slice(0, sliceEnd) : courseLobbyFile.content;
+    const buttonMatches = headerSlice.match(/<button\b/g);
+    courseLobbyHeaderButtonCount = buttonMatches ? buttonMatches.length : 0;
+    if (courseLobbyHeaderButtonCount > MAX_COURSE_LOBBY_HEADER_BUTTONS) {
+      issues.push(
+        `App Constitution Article III violation in src/components/math/CourseTopicsBentoGrid.tsx: Course Lobby header action bar has ${courseLobbyHeaderButtonCount} buttons (max ${MAX_COURSE_LOBBY_HEADER_BUTTONS}).`
+      );
+    }
+  }
+
+  return { issues, homeHeaderUtilityButtonCount, courseLobbyHeaderButtonCount };
 }
 
 /**
@@ -309,5 +338,6 @@ export function runProductDesignAudit(
     boundStandardCount: bindingResult.boundStandardCount,
     brokenBindingCount: bindingResult.brokenBindingCount,
     homeHeaderUtilityButtonCount: constitutionResult.homeHeaderUtilityButtonCount,
+    courseLobbyHeaderButtonCount: constitutionResult.courseLobbyHeaderButtonCount,
   };
 }
