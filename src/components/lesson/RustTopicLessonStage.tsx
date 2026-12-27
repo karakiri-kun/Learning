@@ -134,6 +134,18 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
     [chapterId, markChapterDone]
   );
 
+  const handleRestartLesson = useCallback(() => {
+    const firstId = chapters[0].id;
+    setChapterId(firstId);
+    setCompletedChapters(new Set());
+    saveLessonStageProgress(storageKey, {
+      chapterId: firstId,
+      completedChapters: [],
+      labMissionIdx: 0,
+      labMissionComplete: false,
+    });
+  }, [chapters, storageKey]);
+
   const handleLessonStarterClick = useCallback(() => {
     onLoadStarterClick();
     onStartPractice?.();
@@ -192,6 +204,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
         completedIds={completedChapters}
         testIdPrefix="rust-lesson-chapter-"
         onSelect={goToChapter}
+        onRestartLesson={activeIdx > 0 || completedChapters.size > 0 ? handleRestartLesson : undefined}
       />
 
       {/* Single Active Chapter Stage */}

@@ -24,6 +24,7 @@ import {
 import { TopicModeHeader } from '../navigation/TopicModeHeader';
 import {
   buildTopicMemoryKey,
+  isTopicLessonUpdated,
   loadTopicSessionMemory,
   markTopicLessonSeenRevision,
   resolveDefaultTopicEntryMode,
@@ -159,6 +160,12 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
 
   const effectiveTopicMode: ActiveTopicMode = leftPaneTab === 'lesson' ? topicMode : 'problem';
   const isRustLessonOnly = effectiveTopicMode === 'lesson';
+  const lessonUpdated = isTopicLessonUpdated({
+    topicKey,
+    completedCount: completedInLesson,
+    currentRevision: rustContentRevision,
+    memory: topicMemory,
+  });
 
   useEffect(() => {
     if (!isRustLessonOnly) return;
@@ -252,6 +259,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
         topicLabel={`Topic ${lesson.id}`}
         itemSubtitle={lesson.shortLabel}
         practiceProgressLabel={`${completedInLesson}/${lesson.miniTasks.length}`}
+        lessonUpdated={lessonUpdated}
         returnToProblemLabel={returnToProblemLabel}
         onReturnToProblem={() => handleSelectMode('problem')}
       />

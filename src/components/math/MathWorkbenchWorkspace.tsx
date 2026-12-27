@@ -28,6 +28,8 @@ import {
 import { computeMathCourseTopicLocks } from '../../utils/ui/adaptiveShellState';
 import { getActiveItemStepLabel, type ActiveMathLabItem } from '../../utils/math/mathLabProceduralResolver';
 import { clearLastActiveSession, saveLastActiveSession } from '../../utils/sessionContinuity';
+import { COURSE_RELEASE_MANIFEST } from '../../utils/governance/releaseManifest';
+import { buildTopicMemoryKey, isTopicLessonUpdated } from '../../utils/topicFocusMode';
 import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableMathTab } from '../../utils/urlRouter';
 
 interface MathWorkbenchWorkspaceProps {
@@ -350,6 +352,10 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const { reentryPrompt, dismissReentry } = useSessionFocusGuard({ isActive: isInFocusedSession, onTabHidden: handleSessionTabHidden, onResume: handleSessionResume });
   const backLabel = activeCourseTab === 'cram' ? '1-Day Cram' : activeCourseTab === 'bank' ? 'All Problems' : `Topic ${activeModule.number}`;
   const progressLabel = `${Math.max(1, currentIdx + 1)}/${orderedItems.length}`;
+  const lessonUpdated = isTopicLessonUpdated({
+    topicKey: buildTopicMemoryKey(courseId, activeModule.id), completedCount: lessonSummary.doneCount,
+    currentRevision: COURSE_RELEASE_MANIFEST[courseId]?.contentRevision ?? 0, memory: topicMemory,
+  });
   const chatPlaceholder = buildMathChatPlaceholder(courseId, activeModule, { isLessonView: showLesson });
   const handleCourseTabChange = useCallback((nextTab: RoutableMathTab) => {
     setActiveCourseTab((prev) => {
@@ -466,6 +472,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                     onSetConfidence={onSetConfidence} onAskCoach={handleAskCoach}
                     onRecordAttempt={handleRecordMathAttempt} onNextItem={handleNextItem}
                     onBack={handleExitStudioWithClear} onOpenLesson={handleOpenLessonFromLab}
+                    lessonUpdated={lessonUpdated}
                   />
                 </Suspense>
               </PaneErrorBoundary>

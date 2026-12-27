@@ -58,6 +58,7 @@ interface MathProblemLabProps {
   progressLabel?: string;
   onBack?: () => void;
   onOpenLesson?: () => void;
+  lessonUpdated?: boolean;
 }
 
 export const MathProblemLab = memo(function MathProblemLab({
@@ -78,6 +79,7 @@ export const MathProblemLab = memo(function MathProblemLab({
   progressLabel,
   onBack,
   onOpenLesson,
+  lessonUpdated = false,
 }: MathProblemLabProps) {
   const { activeCourseId } = useCourseHubState();
   const [variantProblem, setVariantProblem] = useState<MathProblem | null>(null);
@@ -183,6 +185,7 @@ export const MathProblemLab = memo(function MathProblemLab({
         onResetToCurated={variantProblem ? handleResetToCurated : undefined}
         onBack={onBack}
         onOpenLesson={onOpenLesson}
+        lessonUpdated={lessonUpdated}
         onToggleVisualizer={() => lab.setShowVisualizer((v) => !v)}
       />
 

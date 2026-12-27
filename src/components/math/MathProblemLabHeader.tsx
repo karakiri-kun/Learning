@@ -24,6 +24,7 @@ interface MathProblemLabHeaderProps {
   onResetToCurated?: () => void;
   onBack?: () => void;
   onOpenLesson?: () => void;
+  lessonUpdated?: boolean;
   onToggleVisualizer: () => void;
 }
 
@@ -41,6 +42,7 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
   onResetToCurated,
   onBack,
   onOpenLesson,
+  lessonUpdated = false,
   onToggleVisualizer,
 }: MathProblemLabHeaderProps) {
   const passPctText = irtBadge?.detail.split(' ')[0] ?? '';
@@ -53,6 +55,7 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
       topicLabel={itemLabel}
       itemSubtitle={topicLabel}
       practiceProgressLabel={progressLabel}
+      lessonUpdated={lessonUpdated}
       onSelectMode={(next) => {
         if (next === 'lesson') onOpenLesson?.();
       }}
