@@ -170,7 +170,7 @@ export function auditRegisteredTestFiles(
   );
 
   const discovered = snap.getRelPaths({
-    dirs: ['src', 'server', 'shared', 'scripts'],
+    dirs: ['src', 'server', 'worker', 'shared', 'scripts'],
     exts: ['.ts', '.tsx'],
     onlyTests: true,
   });

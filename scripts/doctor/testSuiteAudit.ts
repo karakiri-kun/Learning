@@ -1,7 +1,7 @@
 /**
  * Automated Test Suite & Dependency Hygiene Audit (`scripts/doctor/testSuiteAudit.ts`).
  *
- * Permanent Doctor Check [16] enforcing 3 positive structural invariants:
+ * Permanent Doctor Check [16] enforcing 5 positive structural invariants:
  *  1. Positive Unused Dependency Guard — every dependency/devDependency in `package.json`
  *     (excluding `@types/*` and `typescript`) must be actively referenced in the repo.
  *  2. Ratcheting Test File Size Ceiling (`MAX_TEST_FILE_LINES = 600`) — no new test file
@@ -9,6 +9,10 @@
  *     to zero as legacy files are split.
  *  3. Stale Test Reference Guard — blocks stale `GEMINI_API_KEY` references and obsolete
  *     cloud-AI route hits outside explicit 404/negative-route contract assertions.
+ *  4. 1-to-1 Standard-to-Test Alignment (`STANDARD_TEST_COVERAGE_MANIFEST`) — every
+ *     `docs/*_STANDARD.md` must map to existing automated test file(s) on disk.
+ *  5. Zero-Bypass Test Integrity — permanently 0 `.skip`, `.only`, `.todo`, and
+ *     assertion-free test files across all discovered tests.
  */
 import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
@@ -21,8 +25,34 @@ export const MAX_TEST_FILE_LINES = 600;
  */
 export const LEGACY_OVERSIZED_TEST_ALLOWLIST: ReadonlySet<string> = new Set();
 
+export const STANDARD_TEST_COVERAGE_MANIFEST: Readonly<Record<string, readonly string[]>> = {
+  'docs/DESIGN_STANDARD.md': [
+    'scripts/doctor/productDesignAudit.test.ts',
+    'src/components/math/CourseTopicsBentoGrid.test.tsx',
+    'src/utils/courseEnrollment.test.ts',
+  ],
+  'docs/STYLING_STANDARD.md': ['scripts/doctor/stylingAudit.test.ts'],
+  'docs/LAYOUT_STANDARD.md': [
+    'scripts/doctor/productDesignAudit.test.ts',
+    'src/components/math/CourseTopicsBentoGrid.test.tsx',
+  ],
+  'docs/PLATFORM_RUNTIME_STANDARD.md': [
+    'scripts/doctor/platformRuntimeAudit.test.ts',
+    'worker/worker.test.ts',
+  ],
+  'docs/CODE_ARCHITECTURE_STANDARD.md': [
+    'src/utils/architectureBoundaries.test.ts',
+    'scripts/doctor/circularDependencyAudit.test.ts',
+    'scripts/doctor/runtimeStabilityAudit.test.ts',
+  ],
+  'docs/TESTING_STANDARD.md': [
+    'scripts/doctor/testSuiteAudit.test.ts',
+    'scripts/run-tests.test.mjs',
+  ],
+};
+
 const SOURCE_SCAN_DIRS = ['src', 'server', 'worker', 'scripts', 'shared'] as const;
-const TEST_SCAN_DIRS = ['src', 'server', 'worker', 'scripts'] as const;
+const TEST_SCAN_DIRS = ['src', 'server', 'worker', 'shared', 'scripts'] as const;
 const ROOT_SCAN_FILES = ['server.ts', 'vite.config.ts', 'index.html', 'wrangler.jsonc'] as const;
 const NON_TEST_SOURCE_EXTS = ['.ts', '.tsx', '.mjs', '.js', '.css'] as const;
 const TEST_EXTS = ['.ts', '.tsx', '.mjs'] as const;
@@ -30,10 +60,14 @@ const TEST_EXTS = ['.ts', '.tsx', '.mjs'] as const;
 const STALE_ROUTE_RE = /\/api\/(?:tutor|mentor|camp|telemetry|problem-bank)(?:[/"'`?#\s]|$)/g;
 const STALE_ENV_KEY = 'GEMINI_API_KEY';
 const SELF_AUDIT_TEST = 'scripts/doctor/testSuiteAudit.test.ts';
+const SKIP_BYPASS_RE = /(?:\b(?:test|it|describe)\s*\.\s*skip\s*\(|\{\s*[^}]*\bskip\s*:\s*true\b)/;
+const ONLY_BYPASS_RE = /(?:\b(?:test|it|describe)\s*\.\s*only\s*\(|\{\s*[^}]*\bonly\s*:\s*true\b)/;
+const TODO_BYPASS_RE = /(?:\b(?:test|it|describe)\s*\.\s*todo\s*\(|\{\s*[^}]*\btodo\s*:\s*true\b)/;
 
 export interface TestSuiteAuditOptions {
   allowlist?: ReadonlySet<string>;
   maxTestFileLines?: number;
+  standardTestManifest?: Readonly<Record<string, readonly string[]>>;
   snapshot?: RepoSnapshot;
 }
 
@@ -42,6 +76,8 @@ export interface TestSuiteAuditResult {
   testFileCount: number;
   dependencyCount: number;
   oversizedLegacyCount: number;
+  coveredStandardCount: number;
+  bypassViolationCount: number;
 }
 
 function escapeRegex(value: string): string {
@@ -213,8 +249,69 @@ function auditTestFileSizeCeiling(
   return issues;
 }
 
+function auditStandardTestCoverage(
+  snapshot: RepoSnapshot,
+  manifest: Readonly<Record<string, readonly string[]>>
+): { issues: string[]; coveredStandardCount: number } {
+  const issues: string[] = [];
+  const discoveredStandards = snapshot
+    .getRelPaths({ dir: 'docs', exts: ['.md'], shallow: true })
+    .filter((rel) => /_STANDARD\.md$/.test(rel));
+
+  let coveredStandardCount = 0;
+  for (const standardDoc of discoveredStandards) {
+    const mappedTests = manifest[standardDoc];
+    if (!mappedTests || mappedTests.length === 0) {
+      issues.push(
+        `Unmapped Standard doc: "${standardDoc}" has no automated test mapping in STANDARD_TEST_COVERAGE_MANIFEST.`
+      );
+      continue;
+    }
+
+    let allMappedExist = true;
+    for (const testRelPath of mappedTests) {
+      if (!snapshot.hasFile(testRelPath)) {
+        allMappedExist = false;
+        issues.push(
+          `Missing mapped test file: "${testRelPath}" (required by "${standardDoc}" in STANDARD_TEST_COVERAGE_MANIFEST) does not exist on disk.`
+        );
+      }
+    }
+    if (allMappedExist) coveredStandardCount += 1;
+  }
+  return { issues, coveredStandardCount };
+}
+
+function auditZeroBypassTestIntegrity(
+  snapshot: RepoSnapshot,
+  testFiles: string[]
+): { issues: string[]; bypassViolationCount: number } {
+  const issues: string[] = [];
+
+  for (const relPath of testFiles) {
+    if (relPath === SELF_AUDIT_TEST) continue;
+    const stripped = snapshot.getStrippedContent(relPath);
+    if (stripped === null) continue;
+
+    if (SKIP_BYPASS_RE.test(stripped)) {
+      issues.push(`Test bypass violation (.skip): ${relPath} contains a skipped test (.skip or { skip: true }).`);
+    }
+    if (ONLY_BYPASS_RE.test(stripped)) {
+      issues.push(`Test bypass violation (.only): ${relPath} contains a focused test (.only or { only: true }).`);
+    }
+    if (TODO_BYPASS_RE.test(stripped)) {
+      issues.push(`Test bypass violation (.todo): ${relPath} contains a placeholder test (.todo or { todo: true }).`);
+    }
+    if (!/\bassert\./.test(stripped)) {
+      issues.push(`Test bypass violation (zero assertions): ${relPath} contains zero assert.* calls.`);
+    }
+  }
+
+  return { issues, bypassViolationCount: issues.length };
+}
+
 /**
- * Runs all 3 permanent test-suite & dependency hygiene invariants for Doctor Check [16].
+ * Runs all 5 permanent test-suite, standard-coverage & dependency hygiene invariants for Doctor Check [16].
  */
 export function runTestSuiteAudit(
   rootDir: string,
@@ -223,6 +320,7 @@ export function runTestSuiteAudit(
   const snap = options.snapshot ?? createRepoSnapshot(rootDir);
   const allowlist = options.allowlist ?? LEGACY_OVERSIZED_TEST_ALLOWLIST;
   const maxLines = options.maxTestFileLines ?? MAX_TEST_FILE_LINES;
+  const manifest = options.standardTestManifest ?? STANDARD_TEST_COVERAGE_MANIFEST;
   const testFiles = snap.getRelPaths({
     dirs: TEST_SCAN_DIRS,
     exts: TEST_EXTS,
@@ -232,11 +330,21 @@ export function runTestSuiteAudit(
   const depResult = auditUnusedDependencies(snap);
   const sizeIssues = auditTestFileSizeCeiling(snap, testFiles, allowlist, maxLines);
   const staleIssues = auditStaleTestReferences(snap, testFiles);
+  const coverageResult = auditStandardTestCoverage(snap, manifest);
+  const bypassResult = auditZeroBypassTestIntegrity(snap, testFiles);
 
   return {
-    issues: [...depResult.issues, ...sizeIssues, ...staleIssues],
+    issues: [
+      ...depResult.issues,
+      ...sizeIssues,
+      ...staleIssues,
+      ...coverageResult.issues,
+      ...bypassResult.issues,
+    ],
     testFileCount: testFiles.length,
     dependencyCount: depResult.checkedCount,
     oversizedLegacyCount: allowlist.size,
+    coveredStandardCount: coverageResult.coveredStandardCount,
+    bypassViolationCount: bypassResult.bypassViolationCount,
   };
 }
