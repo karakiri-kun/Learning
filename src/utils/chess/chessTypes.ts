@@ -1,3 +1,5 @@
+import type { CompactFsrsCard } from '../../types/fsrs.ts';
+
 export type ChessImportSource = 'chesscom' | 'lichess' | 'pgn';
 
 export type ChessResult = 'win' | 'loss' | 'draw';
@@ -94,3 +96,72 @@ export interface ChessPrefs {
   lichessUsername: string;
   flipped: boolean;
 }
+
+export type ChessMoveQuality = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
+
+export interface ChessPlyAnalysis {
+  ply: number; // 1-indexed half-move
+  color: 'w' | 'b';
+  san: string;
+  uci: string;
+  fenBefore: string;
+  evalBeforeCp: number;
+  evalBeforeMate: number | null;
+  evalAfterCp: number;
+  evalAfterMate: number | null;
+  winBeforePct: number;
+  winAfterPct: number;
+  winDropPct: number;
+  cpLoss: number;
+  bestMoveUci: string | null;
+  bestMoveSan: string | null;
+  pv: string[];
+  quality: ChessMoveQuality;
+}
+
+export interface ChessGameAnalysis {
+  gameId: string;
+  analyzedAt: number;
+  depth: number;
+  engineLabel: string;
+  plies: ChessPlyAnalysis[];
+  playerAcpl: number;
+  playerAccuracyPct: number;
+  blunders: number;
+  mistakes: number;
+  inaccuracies: number;
+}
+
+export interface ChessBlunderPuzzle {
+  id: string;
+  gameId: string;
+  fen: string;
+  sideToMove: 'w' | 'b';
+  bestMoveUci: string;
+  bestMoveSan: string;
+  playedMoveSan: string;
+  pv: string[];
+  evalBeforeCp: number;
+  evalAfterCp: number;
+  winDropPct: number;
+  openingName: string;
+  createdAt: number;
+  fsrs: CompactFsrsCard;
+}
+
+export type EngineDifficultyId = 'club' | 'intermediate' | 'strong' | 'max';
+
+export interface EngineDifficultyPreset {
+  id: EngineDifficultyId;
+  label: string;
+  ratingHint: string;
+  depth: number;
+  movetimeMs: number;
+}
+
+export const ENGINE_DIFFICULTY_PRESETS: readonly EngineDifficultyPreset[] = [
+  { id: 'club', label: 'Club', ratingHint: '~1200', depth: 2, movetimeMs: 80 },
+  { id: 'intermediate', label: 'Intermediate', ratingHint: '~1600', depth: 5, movetimeMs: 200 },
+  { id: 'strong', label: 'Strong', ratingHint: '~2100', depth: 9, movetimeMs: 500 },
+  { id: 'max', label: 'Max Lozza', ratingHint: 'Full', depth: 13, movetimeMs: 1000 },
+];

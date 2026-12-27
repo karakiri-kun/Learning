@@ -8,17 +8,21 @@ import {
   clearChessGames,
   loadChessGames,
   loadChessPrefs,
+  loadChessPuzzles,
   saveChessPrefs,
   upsertChessGames,
+  upsertChessPuzzles,
 } from '../../utils/chess/chessStorageDb';
-import type { ChessGameRecord } from '../../utils/chess/chessTypes';
+import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
+import { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { Button } from '../ui/Button';
 import { OverlayShell } from '../ui/OverlayShell';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
+import { ChessBlunderPuzzlesPanel } from './ChessBlunderPuzzlesPanel';
 import { ChessBoardReplayPanel } from './ChessBoardReplayPanel';
 
-type WorkbenchTab = 'import' | 'analytics' | 'board';
+type WorkbenchTab = 'import' | 'analytics' | 'board' | 'puzzles';
 
 export interface ChessWorkbenchModalProps {
   isOpen: boolean;
@@ -34,6 +38,13 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
   const initialPrefs = useMemo(() => loadChessPrefs(), []);
   const [tab, setTab] = useState<WorkbenchTab>('import');
   const [games, setGames] = useState<ChessGameRecord[]>([]);
+  const [puzzles, setPuzzles] = useState<ChessBlunderPuzzle[]>([]);
+  const engineRef = useRef<UciEngineClient | null>(null);
+  const getEngine = useCallback(() => {
+    if (!engineRef.current) engineRef.current = new UciEngineClient();
+    return engineRef.current;
+  }, []);
+  useEffect(() => () => { engineRef.current?.dispose(); engineRef.current = null; }, []);
   const [chessComUser, setChessComUser] = useState(initialPrefs.chessComUsername);
   const [lichessUser, setLichessUser] = useState(initialPrefs.lichessUsername);
   const [flipped, setFlipped] = useState(initialPrefs.flipped);
@@ -54,12 +65,9 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    loadChessGames().then((loaded) => {
-      if (active) setGames(loaded);
-    });
-    return () => {
-      active = false;
-    };
+    loadChessGames().then((loaded) => { if (active) setGames(loaded); });
+    loadChessPuzzles().then((loaded) => { if (active) setPuzzles(loaded); });
+    return () => { active = false; };
   }, [isOpen]);
 
   useEffect(() => {
@@ -71,6 +79,19 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
   }, [chessComUser, lichessUser, flipped]);
 
   const stats = useMemo(() => computeChessStats(games), [games]);
+  const duePuzzleCount = useMemo(
+    () => puzzles.filter((p) => p.fsrs.due <= Date.now()).length,
+    [puzzles]
+  );
+  const handlePuzzlesExtracted = useCallback(async (extracted: ChessBlunderPuzzle[]) => {
+    await upsertChessPuzzles(extracted);
+    setPuzzles(await loadChessPuzzles());
+    setStatusMsg(`Saved ${extracted.length} personal FSRS blunder puzzle${extracted.length === 1 ? '' : 's'}.`);
+  }, []);
+  const handleUpdatePuzzle = useCallback(async (updated: ChessBlunderPuzzle) => {
+    await upsertChessPuzzles([updated]);
+    setPuzzles(await loadChessPuzzles());
+  }, []);
 
   const activeGame = useMemo(
     () => games.find((g) => g.id === selectedGameId) ?? null,
@@ -273,6 +294,7 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
               ['import', 'Import & Games'],
               ['analytics', 'Analytics'],
               ['board', 'Board & Replay'],
+              ['puzzles', 'Puzzles'],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
@@ -286,6 +308,11 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
                 }`}
               >
                 {label}
+                {id === 'puzzles' && duePuzzleCount > 0 && (
+                  <span className="ml-1.5 rounded-full bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-sky-300">
+                    {duePuzzleCount}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -439,6 +466,8 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
                 freeMode={freeMode}
                 selectedSquare={selectedSquare}
                 legalTargets={legalTargets}
+                getEngine={getEngine}
+                onPuzzlesExtracted={handlePuzzlesExtracted}
                 onSetFrameIdx={setFrameIdx}
                 onPrevFrame={() => setFrameIdx((i) => Math.max(0, i - 1))}
                 onNextFrame={() =>
@@ -451,6 +480,14 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
                 }}
                 onResetFreeBoard={handleResetFreeBoard}
                 onSquareClick={handleSquareClick}
+              />
+            )}
+
+            {tab === 'puzzles' && (
+              <ChessBlunderPuzzlesPanel
+                puzzles={puzzles}
+                onUpdatePuzzle={handleUpdatePuzzle}
+                onJumpToBoard={() => setTab('board')}
               />
             )}
           </div>

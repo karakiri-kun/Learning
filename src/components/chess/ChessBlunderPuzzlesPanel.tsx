@@ -1,0 +1,288 @@
+import { Chess, type Square } from 'chess.js';
+import { CheckCircle2, Lightbulb, RotateCcw, SkipForward } from 'lucide-react';
+import { memo, useCallback, useMemo, useState } from 'react';
+import type { FsrsRating } from '../../types/fsrs';
+import type { ChessBlunderPuzzle } from '../../utils/chess/chessTypes';
+import { formatEvalLabel } from '../../utils/chess/uciEngineClient';
+import { formatFsrsStatusLabel, scheduleFsrsCard } from '../../utils/fsrs/fsrsEngine';
+import { Button } from '../ui/Button';
+import { SurfaceCard } from '../ui/SurfaceCard';
+import { ChessBoardSvg, type ChessBoardArrow } from './ChessBoardSvg';
+
+export interface ChessBlunderPuzzlesPanelProps {
+  puzzles: readonly ChessBlunderPuzzle[];
+  onUpdatePuzzle: (updated: ChessBlunderPuzzle) => Promise<void> | void;
+  onJumpToBoard: () => void;
+}
+
+type SolveState = 'playing' | 'solved' | 'wrong';
+
+export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
+  puzzles,
+  onUpdatePuzzle,
+  onJumpToBoard,
+}: ChessBlunderPuzzlesPanelProps) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const [solveState, setSolveState] = useState<SolveState>('playing');
+  const [hintUsed, setHintUsed] = useState(false);
+  const [failedOnce, setFailedOnce] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
+
+  const sortedPuzzles = useMemo(
+    () => [...puzzles].sort((a, b) => a.fsrs.due - b.fsrs.due),
+    [puzzles]
+  );
+
+  const dueCount = useMemo(
+    () => sortedPuzzles.filter((p) => p.fsrs.due <= nowMs).length,
+    [sortedPuzzles, nowMs]
+  );
+
+  const activePuzzle = useMemo(() => {
+    if (sortedPuzzles.length === 0) return null;
+    if (activeId) {
+      const found = sortedPuzzles.find((p) => p.id === activeId);
+      if (found) return found;
+    }
+    return sortedPuzzles[0];
+  }, [sortedPuzzles, activeId]);
+
+  const resetPuzzleUi = useCallback((nextId: string | null) => {
+    setActiveId(nextId);
+    setSelectedSquare(null);
+    setSolveState('playing');
+    setHintUsed(false);
+    setFailedOnce(false);
+    setFeedback(null);
+    setLastMove(null);
+    setNowMs(Date.now());
+  }, []);
+
+  const legalTargets = useMemo(() => {
+    if (!activePuzzle || !selectedSquare || solveState === 'solved') return [];
+    try {
+      const engine = new Chess(activePuzzle.fen);
+      return engine
+        .moves({ square: selectedSquare as Square, verbose: true })
+        .map((m) => m.to);
+    } catch {
+      return [];
+    }
+  }, [activePuzzle, selectedSquare, solveState]);
+
+  const gradeAndSave = useCallback(
+    async (puzzle: ChessBlunderPuzzle, rating: FsrsRating) => {
+      const ts = Date.now();
+      const updatedFsrs = scheduleFsrsCard(puzzle.fsrs, rating, ts);
+      await onUpdatePuzzle({ ...puzzle, fsrs: updatedFsrs });
+      setNowMs(ts);
+    },
+    [onUpdatePuzzle]
+  );
+
+  const handleSquareClick = useCallback(
+    async (square: string) => {
+      if (!activePuzzle || solveState === 'solved') return;
+      const engine = new Chess(activePuzzle.fen);
+
+      if (selectedSquare && selectedSquare !== square) {
+        try {
+          const move = engine.move({
+            from: selectedSquare as Square,
+            to: square as Square,
+            promotion: 'q',
+          });
+          if (move) {
+            const playedUci = `${move.from}${move.to}${move.promotion ?? ''}`;
+            const isCorrect =
+              playedUci.startsWith(activePuzzle.bestMoveUci.slice(0, 4)) ||
+              engine.isCheckmate();
+            setSelectedSquare(null);
+            setLastMove({ from: move.from, to: move.to });
+
+            if (isCorrect) {
+              const rating: FsrsRating = failedOnce ? 1 : hintUsed ? 2 : 3;
+              setSolveState('solved');
+              setFeedback(
+                `Best move found: ${activePuzzle.bestMoveSan}! (${failedOnce ? 'Retry scheduled' : hintUsed ? 'Hard · hint used' : 'Good · scheduled with FSRS-6'})`
+              );
+              await gradeAndSave(activePuzzle, rating);
+            } else {
+              setSolveState('wrong');
+              setFailedOnce(true);
+              setFeedback(
+                `Not quite — ${move.san} misses the tactic. Try again or show hint.`
+              );
+              await gradeAndSave(activePuzzle, 1);
+            }
+            return;
+          }
+        } catch {
+          // Fall through to re-select square
+        }
+      }
+
+      const piece = engine.get(square as Square);
+      setSelectedSquare(piece && piece.color === activePuzzle.sideToMove ? square : null);
+    },
+    [activePuzzle, selectedSquare, solveState, failedOnce, hintUsed, gradeAndSave]
+  );
+
+  const handleNext = useCallback(() => {
+    if (sortedPuzzles.length === 0 || !activePuzzle) return;
+    const idx = sortedPuzzles.findIndex((p) => p.id === activePuzzle.id);
+    const next = sortedPuzzles[(idx + 1) % sortedPuzzles.length];
+    resetPuzzleUi(next.id);
+  }, [sortedPuzzles, activePuzzle, resetPuzzleUi]);
+
+  const arrows: ChessBoardArrow[] = useMemo(() => {
+    if (!activePuzzle) return [];
+    if (hintUsed || solveState === 'solved') {
+      return [
+        {
+          from: activePuzzle.bestMoveUci.slice(0, 2),
+          to: activePuzzle.bestMoveUci.slice(2, 4),
+          color: solveState === 'solved' ? 'rgba(52, 211, 153, 0.85)' : 'rgba(56, 189, 248, 0.85)',
+        },
+      ];
+    }
+    return [];
+  }, [activePuzzle, hintUsed, solveState]);
+
+  if (!activePuzzle) {
+    return (
+      <SurfaceCard className="p-6 text-center space-y-3">
+        <h3 className="text-sm font-semibold text-ink-primary">No Blunder Puzzles Yet</h3>
+        <p className="text-xs text-ink-muted leading-relaxed max-w-md mx-auto">
+          Analyze one of your imported games in Board &amp; Replay. Every blunder and severe mistake
+          becomes a personal FSRS-6 puzzle scheduled right when you need it.
+        </p>
+        <div className="pt-1">
+          <Button variant="secondary" size="sm" onClick={onJumpToBoard}>
+            Open Board &amp; Replay
+          </Button>
+        </div>
+      </SurfaceCard>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      <div className="space-y-3">
+        <ChessBoardSvg
+          fen={activePuzzle.fen}
+          flipped={activePuzzle.sideToMove === 'b'}
+          lastMove={lastMove}
+          selectedSquare={selectedSquare}
+          legalTargets={legalTargets}
+          arrows={arrows}
+          onSquareClick={handleSquareClick}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={solveState === 'solved'}
+            onClick={() => {
+              setHintUsed(true);
+              setFeedback(`Hint: Look at the highlighted arrow (${activePuzzle.bestMoveSan}).`);
+            }}
+          >
+            <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Hint</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSolveState('playing');
+              setSelectedSquare(null);
+              setLastMove(null);
+              setFeedback(null);
+            }}
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={handleNext}>
+            <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Next Puzzle</span>
+          </Button>
+        </div>
+      </div>
+
+      <SurfaceCard className="p-4 space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-semibold text-ink-primary">
+              Find the Best Move ({activePuzzle.sideToMove === 'w' ? 'White' : 'Black'} to play)
+            </h3>
+            <div className="text-[11px] text-ink-muted">
+              {activePuzzle.openingName} · You played {activePuzzle.playedMoveSan}
+            </div>
+          </div>
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-muted">
+            {dueCount}/{sortedPuzzles.length} due
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-ink-secondary">
+          <span>Before {formatEvalLabel(activePuzzle.evalBeforeCp, null)}</span>
+          <span className="text-rose-400">-{activePuzzle.winDropPct.toFixed(0)}% win</span>
+          <span className="text-ink-muted">
+            {formatFsrsStatusLabel(activePuzzle.fsrs, nowMs)}
+          </span>
+        </div>
+
+        {feedback && (
+          <div
+            className={`rounded-lg border px-3 py-2 text-xs flex items-start gap-2 ${
+              solveState === 'solved'
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                : solveState === 'wrong'
+                  ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                  : 'border-sky-500/30 bg-sky-500/10 text-sky-200'
+            }`}
+          >
+            {solveState === 'solved' && (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <span>{feedback}</span>
+          </div>
+        )}
+
+        <div className="pt-2 border-t border-subtle space-y-1.5">
+          <div className="text-[11px] font-medium text-ink-muted">Personal Queue</div>
+          <ul className="space-y-1 max-h-48 overflow-y-auto">
+            {sortedPuzzles.map((p) => {
+              const isCurrent = p.id === activePuzzle.id;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => resetPuzzleUi(p.id)}
+                    className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs text-left cursor-pointer ${
+                      isCurrent
+                        ? 'bg-surface-elevated text-ink-primary font-medium'
+                        : 'text-ink-secondary hover:bg-surface-elevated/40'
+                    }`}
+                  >
+                    <span className="truncate">
+                      {p.sideToMove === 'w' ? 'W' : 'B'} · played {p.playedMoveSan}
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-muted">
+                      {formatFsrsStatusLabel(p.fsrs, nowMs)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </SurfaceCard>
+    </div>
+  );
+});
