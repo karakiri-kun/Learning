@@ -413,9 +413,9 @@ export function resolveLessonChapterPlan(params: {
         id: 'found-bits',
         label: 'Bits & Binary',
         shortLabel: 'Bits & Binary',
-        headline: 'How Computers Count With Switches',
+        headline: 'How Computers Count with Switches',
         subtitle:
-          'Each ON/OFF wire is a bit, so binary (base-2) columns double instead of multiplying by 10.',
+          'Each wire holds 0 or 1, so binary columns double instead of growing by 10.',
         nextCtaLabel: 'Continue',
       },
       {

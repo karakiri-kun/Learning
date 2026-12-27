@@ -35,7 +35,7 @@ function seedSyncedShell(dir: string, canvasHex = '#090B0F', metaHex = canvasHex
   writeFile(
     dir,
     'src/index.css',
-    `:root {\n  --surface-canvas: ${canvasHex};\n}\nhtml { -webkit-font-smoothing: antialiased; }\nh1 { text-wrap: balance; }\np { text-wrap: pretty; }\n`
+    `@theme {\n  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;\n  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;\n}\n:root {\n  --surface-canvas: ${canvasHex};\n}\nhtml { -webkit-font-smoothing: antialiased; }\nh1 { text-wrap: balance; }\np { text-wrap: pretty; }\n`
   );
   writeFile(
     dir,
@@ -201,7 +201,11 @@ test('runStylingAudit flags arbitrary page container max-w-[...px] regressions',
 
 test('runStylingAudit flags missing base typography ergonomics declarations in index.css', () => {
   withTempRepo((dir) => {
-    writeFile(dir, 'src/index.css', ':root {\n  --surface-canvas: #090B0F;\n}\n');
+    writeFile(
+      dir,
+      'src/index.css',
+      '@theme {\n  --font-display: "Inter", sans-serif;\n  --font-sans: "Inter", sans-serif;\n}\n:root {\n  --surface-canvas: #090B0F;\n}\n'
+    );
     writeFile(
       dir,
       'index.html',
@@ -267,5 +271,33 @@ test('runStylingAudit flags foundation chapter subtitles exceeding 105 character
     const result = runStylingAudit(dir);
     assert.equal(result.issues.length, 1);
     assert.ok(result.issues[0].includes('Subtitle copy-economy regression'));
+  });
+});
+
+test('runStylingAudit flags legacy font stacks or positive html letter-spacing in src/index.css', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/index.css',
+      `@theme {\n  --font-display: "Bricolage Grotesque", sans-serif;\n  --font-sans: "Plus Jakarta Sans", sans-serif;\n}\n:root {\n  --surface-canvas: #090B0F;\n}\nhtml { letter-spacing: 0.004em; -webkit-font-smoothing: antialiased; }\nh1 { text-wrap: balance; }\np { text-wrap: pretty; }\n`
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 3);
+    assert.ok(result.issues.every((m) => m.includes('Canonical typeface regression')));
+  });
+});
+
+test('runStylingAudit flags text-ink-secondary on MathTopicLessonStage subtitle', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/math/MathTopicLessonStage.tsx',
+      '<p className="text-sm leading-relaxed text-ink-secondary"><MathInlineText text={activeChapter.subtitle} /></p>'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('Ink hierarchy regression'));
   });
 });
