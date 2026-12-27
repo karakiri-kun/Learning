@@ -58,7 +58,6 @@ const ActiveFoundationLabRunner = memo(function ActiveFoundationLabRunner({
 
   return (
     <div className="rounded-2xl bg-surface-panel border border-subtle p-3.5 sm:p-5 space-y-4">
-      <LabComponent ctrl={ctrl} moduleId={moduleId} />
       <LessonDiscoveryBar
         totalMissions={ctrl.totalMissions}
         missionIdx={ctrl.missionIdx}
@@ -75,6 +74,7 @@ const ActiveFoundationLabRunner = memo(function ActiveFoundationLabRunner({
         onReplay={ctrl.onReplay}
         onStartEndless={ctrl.onStartEndless}
       />
+      <LabComponent ctrl={ctrl} moduleId={moduleId} />
     </div>
   );
 });

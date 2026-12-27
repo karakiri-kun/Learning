@@ -19,9 +19,9 @@ Every page and primary content container must select one of four canonical width
 
 ---
 
-## 2. Grid Geometry & Anti-Stretch Card Proportion Law (All Tier-1 & Tier-2 Grids)
+## 2. Tier 1 & Tier 2 — Grid Geometry & Anti-Stretch Card Proportion Law
 
-Course and topic tiles across **ALL Tier-1 (Home) and Tier-2 (Course Lobby) views** (`src/components/home/HomeCourseBentoGrid.tsx`, `src/components/math/CourseTopicsBentoGrid.tsx`, and `src/components/code/RustCourseLobbyView.tsx`) must preserve uniform, comfortable aspect ratios regardless of enrollment or topic count:
+Course and topic tiles across **ALL Tier 1 (`data-ui-tier="1"`, Home) and Tier 2 (`data-ui-tier="2"`, Course Lobby) views** (`src/components/home/HomeCourseBentoGrid.tsx`, `src/components/math/CourseTopicsBentoGrid.tsx`, and `src/components/code/RustCourseLobbyView.tsx`) must preserve uniform, comfortable aspect ratios regardless of enrollment or topic count:
 
 1. **Canonical Unified Grid (`src/components/ui/SymmetricalCardGrid.tsx`)**: All Tier-1 Home and Tier-2 Course Lobbies (`HomeCourseBentoGrid.tsx`, `CourseTopicsBentoGrid.tsx`, and `RustCourseLobbyView.tsx`) must compose `SymmetricalCardGrid` (`flex flex-wrap justify-center gap-4 items-stretch`) with uniform card widths (`SYMMETRICAL_CARD_ITEM_CLASS`): 4 columns when `count >= 4 && count % 4 === 0` (`4, 8, 12`) and 3 columns otherwise (`1, 2, 3, 5, 6, 9, 10, 11, 14+`). Centering partial final rows guarantees 100% bilateral symmetry and identical card widths for every `N` with zero left-aligned orphan rows.
 2. **Anti-Hero-Hijack Law**: Never hijack item 1 (or the active course/topic) out of its natural grid into a separate Focus/Continue Hero banner above the grid (`showContinueHero: false`, `excludeActiveCourseFromGrid: false`, `excludeActiveTopicFromGrid: false`). Keep every course and every topic (`01..N`) in its natural grid order and highlight the active card cleanly in-place with a subtle accent border, uniform footer, and non-overlapping `• Active` indicator.
@@ -55,7 +55,14 @@ Avoid leaving the lower half of the desktop viewport empty when the learner has 
 
 ---
 
-## 5. Live Browser Geometry Matrix
+## 5. Runtime Tier Contract & Tier 3 Above-the-Fold Complete Loop
+
+1. **Runtime `data-ui-tier` Tagging**: Every primary view root declares its exact spatial tier (`data-ui-tier="1"` on `src/components/home/HomeDashboardView.tsx`; `data-ui-tier="2"` on `src/components/math/MathCoursePane.tsx` and `src/components/code/RustCourseLobbyView.tsx`; `data-ui-tier="3"` on `src/components/math/MathTopicLessonStage.tsx`, `src/components/math/MathProblemLab.tsx`, and `src/components/code/CodeLabWorkspace.tsx`).
+2. **Tier 3 Above-the-Fold Complete Loop (`1280x800`)**: On desktop `1280x800`, interactive Tier 3 lesson stages must keep the complete cognitive loop visible above the fold: `TopicModeHeader` + unclipped `LessonChapterRail` (`top >= 40` when returning) + visible Objective (`[data-testid="lesson-mission-prompt"]`, `bottom <= 800`) positioned above the interactive lab (`prompt.top < lab.top`).
+
+---
+
+## 6. Live Browser Geometry Matrix
 
 Layout invariants are verified against real rendered DOM geometry in `scripts/e2e/e2eDesignAudit.mjs` across two viewports and three enrollment states:
 

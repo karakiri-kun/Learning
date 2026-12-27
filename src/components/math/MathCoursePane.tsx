@@ -262,6 +262,7 @@ export const MathCoursePane = memo(function MathCoursePane({
     <section
       aria-label={`${course.title} Course Navigation`}
       data-testid="math-course-pane"
+      data-ui-tier="2"
       data-course-mode={courseLayout.mode}
       className="@container h-full flex flex-col bg-surface-canvas min-w-0 overflow-hidden"
     >

@@ -289,6 +289,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   return (
     <main
       data-testid="home-dashboard-view"
+      data-ui-tier="1"
       data-home-mode={layout.mode}
       className="flex-1 min-h-0 overflow-y-auto bg-surface-canvas"
     >

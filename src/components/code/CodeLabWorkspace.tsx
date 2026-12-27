@@ -279,6 +279,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
       {/* Main 2-Column Guided IDE Workbench */}
       <main
         id="workbench-main-grid"
+        data-ui-tier="3"
         style={mainGridStyle}
         className="flex-1 min-h-0 min-w-0 grid grid-cols-1 overflow-hidden"
       >

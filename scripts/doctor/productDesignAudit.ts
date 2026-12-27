@@ -1,22 +1,11 @@
 /**
  * Product Design & Standards Audit (`scripts/doctor/productDesignAudit.ts`).
- *
- * Permanent Doctor Check [18] enforcing 5 product-design & governance invariants
- * (separate from Check [17] Styling System Hygiene):
- *  1. Copy-to-State Coherence Guard — bans dangling meta-references and brittle
- *     directional layout copy in non-test `src/` files (ceiling: 0).
- *  2. Affordance Honesty Guard — bans non-interactive `<div>`/`<span>` tags with
- *     `cursor-pointer` lacking `onClick` or an interactive `role=` (ceiling: 0).
- *  3. Component Primary-CTA Discipline Guard — flags non-test `src/components/**\/*.tsx`
- *     files with >= 3 `tactile-primary` solid CTA usages.
- *  4. `AGENTS.md` Executable-Standard Binding Guard — verifies core standard sections
- *     (Pedagogy, Testing, Styling, Product Design) and every `### ... Standard` heading
- *     declare `Enforced by: Doctor Check [N]` pointing to a real Check ID in
- *     `scripts/curriculum-doctor.mjs`.
- *  5. App Constitution Governance Guard — verifies `docs/APP_CONSTITUTION.md` declares
- *     all 7 Articles (I–VII), `HomeCourseBentoGrid.tsx` header utility action bar stays
- *     within `MAX_HOME_HEADER_UTILITY_BUTTONS` and gates onboarding clutter, and
- *     `CourseTopicsBentoGrid.tsx` header action bar stays within `MAX_COURSE_LOBBY_HEADER_BUTTONS`.
+ * Permanent Doctor Check [18] enforcing:
+ *  1. Copy-to-State Coherence Guard (ceiling: 0).
+ *  2. Affordance Honesty & Primary-CTA Discipline Guards (<= 2 tactile-primary/file).
+ *  3. `AGENTS.md` Executable-Standard Binding Guard & Constitutional Mandate preamble.
+ *  4. App Constitution Governance Guard (7 Articles, bidirectional Standards, action budgets).
+ *  5. Three-Tier Law Contract & Tier-3 Signal-First Reading Order Guard.
  */
 import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repoSnapshot.ts';
 
@@ -299,9 +288,7 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
 
   for (const standardDoc of REQUIRED_CONSTITUTION_STANDARD_DOCS) {
     if (!snapshot.hasFile(standardDoc)) {
-      issues.push(
-        `Binding constitutional standard "${standardDoc}" does not exist on disk.`
-      );
+      issues.push(`Binding constitutional standard "${standardDoc}" does not exist on disk.`);
     }
   }
 
@@ -312,53 +299,37 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
   const checkCiteRe = /Doctor Check\s+`?\[(\d+)\]`?/g;
 
   for (const standardDoc of discoveredStandardDocs) {
-    if (constitutionFile && !constitutionFile.content.includes(standardDoc)) {
-      if (!REQUIRED_CONSTITUTION_STANDARD_DOCS.includes(standardDoc)) {
-        issues.push(
-          `docs/APP_CONSTITUTION.md must reference discovered standard "${standardDoc}".`
-        );
-      }
+    if (constitutionFile && !constitutionFile.content.includes(standardDoc) && !REQUIRED_CONSTITUTION_STANDARD_DOCS.includes(standardDoc)) {
+      issues.push(`docs/APP_CONSTITUTION.md must reference discovered standard "${standardDoc}".`);
     }
     const stdFile = snapshot.getFile(standardDoc);
     if (!stdFile) continue;
 
     if (!stdFile.content.includes('docs/APP_CONSTITUTION.md')) {
-      issues.push(
-        `Bidirectional binding violation in ${standardDoc}: must cite \`docs/APP_CONSTITUTION.md\`.`
-      );
+      issues.push(`Bidirectional binding violation in ${standardDoc}: must cite \`docs/APP_CONSTITUTION.md\`.`);
     }
 
     const citedArticles: string[] = [];
     for (const m of stdFile.content.matchAll(articleListRe)) {
-      for (const numeral of m[1].match(/[IVXLCDM]+/g) ?? []) {
-        citedArticles.push(numeral);
-      }
+      for (const numeral of m[1].match(/[IVXLCDM]+/g) ?? []) citedArticles.push(numeral);
     }
     if (citedArticles.length === 0) {
-      issues.push(
-        `Bidirectional binding violation in ${standardDoc}: must cite at least one Article from docs/APP_CONSTITUTION.md.`
-      );
+      issues.push(`Bidirectional binding violation in ${standardDoc}: must cite at least one Article from docs/APP_CONSTITUTION.md.`);
     } else if (constitutionFile) {
       for (const numeral of citedArticles) {
         if (!existingArticles.has(numeral)) {
-          issues.push(
-            `Bidirectional binding violation in ${standardDoc}: cites "Article ${numeral}", which does not exist in docs/APP_CONSTITUTION.md.`
-          );
+          issues.push(`Bidirectional binding violation in ${standardDoc}: cites "Article ${numeral}", which does not exist in docs/APP_CONSTITUTION.md.`);
         }
       }
     }
 
     const citedChecks = [...stdFile.content.matchAll(checkCiteRe)].map((m) => Number(m[1]));
     if (citedChecks.length === 0) {
-      issues.push(
-        `Bidirectional binding violation in ${standardDoc}: must cite at least one \`Doctor Check [N]\`.`
-      );
+      issues.push(`Bidirectional binding violation in ${standardDoc}: must cite at least one \`Doctor Check [N]\`.`);
     } else if (doctorFile) {
       for (const checkId of citedChecks) {
         if (!registeredCheckIds.has(checkId)) {
-          issues.push(
-            `Bidirectional binding violation in ${standardDoc}: cites Doctor Check [${checkId}], which does not exist in scripts/curriculum-doctor.mjs.`
-          );
+          issues.push(`Bidirectional binding violation in ${standardDoc}: cites Doctor Check [${checkId}], which does not exist in scripts/curriculum-doctor.mjs.`);
         }
       }
     }
@@ -439,8 +410,57 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
   return { issues, homeHeaderUtilityButtonCount, courseLobbyHeaderButtonCount };
 }
 
+const TIER_STANDARD_DOCS = ['docs/DESIGN_STANDARD.md', 'docs/LAYOUT_STANDARD.md'] as const;
+const CANONICAL_VIEW_TIERS: readonly { relPath: string; tier: '1' | '2' | '3' }[] = [
+  { relPath: 'src/components/home/HomeDashboardView.tsx', tier: '1' },
+  { relPath: 'src/components/math/MathCoursePane.tsx', tier: '2' },
+  { relPath: 'src/components/code/RustCourseLobbyView.tsx', tier: '2' },
+  { relPath: 'src/components/math/MathTopicLessonStage.tsx', tier: '3' },
+  { relPath: 'src/components/math/MathProblemLab.tsx', tier: '3' },
+  { relPath: 'src/components/code/CodeLabWorkspace.tsx', tier: '3' },
+];
+
+export function auditThreeTierContract(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  for (const docPath of TIER_STANDARD_DOCS) {
+    const doc = snapshot.getFile(docPath);
+    if (!doc) continue;
+    for (const tier of ['Tier 1', 'Tier 2', 'Tier 3'] as const) {
+      if (!new RegExp(`\\b${tier}\\b`).test(doc.content)) {
+        issues.push(`Three-Tier Law Contract violation in ${docPath}: must explicitly declare ${tier} laws.`);
+      }
+    }
+  }
+  for (const { relPath, tier } of CANONICAL_VIEW_TIERS) {
+    const file = snapshot.getFile(relPath);
+    if (!file) continue;
+    const expected = `data-ui-tier="${tier}"`;
+    if (!file.content.includes(expected)) {
+      issues.push(`Three-Tier Law Contract violation in ${relPath}: missing required ${expected} attribute.`);
+    }
+  }
+  const foundations = snapshot.getFile('src/components/math/MathFoundationsStage.tsx');
+  if (foundations) {
+    const barIdx = foundations.content.indexOf('<LessonDiscoveryBar');
+    const labIdx = foundations.content.indexOf('<LabComponent');
+    if (barIdx < 0 || labIdx < 0 || barIdx >= labIdx) {
+      issues.push('Tier-3 Signal-First violation in src/components/math/MathFoundationsStage.tsx: <LessonDiscoveryBar> must render before <LabComponent>.');
+    }
+  }
+  const topicStage = snapshot.getFile('src/components/math/MathTopicLessonStage.tsx');
+  if (topicStage) {
+    const barIdx = topicStage.content.indexOf('<LessonDiscoveryBar');
+    const ieeeIdx = topicStage.content.indexOf('<HeroIeee754Stage');
+    const vizIdx = topicStage.content.indexOf('<MathVisualizerWidget');
+    if (barIdx < 0 || ieeeIdx < 0 || vizIdx < 0 || barIdx >= ieeeIdx || barIdx >= vizIdx) {
+      issues.push('Tier-3 Signal-First violation in src/components/math/MathTopicLessonStage.tsx: <LessonDiscoveryBar> must render before <HeroIeee754Stage> and <MathVisualizerWidget>.');
+    }
+  }
+  return issues;
+}
+
 /**
- * Runs all 5 permanent product-design & standard-binding invariants for Doctor Check [18].
+ * Runs all permanent product-design, standard-binding & Three-Tier invariants for Doctor Check [18].
  */
 export function runProductDesignAudit(
   rootDir: string,
@@ -448,16 +468,13 @@ export function runProductDesignAudit(
 ): ProductDesignAuditResult {
   const snap = snapshot ?? createRepoSnapshot(rootDir);
   const srcFiles = snap.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
-  const componentFiles = snap.getFiles({
-    dir: 'src/components',
-    exts: ['.tsx'],
-    includeTests: false,
-  });
+  const componentFiles = snap.getFiles({ dir: 'src/components', exts: ['.tsx'], includeTests: false });
 
   const copyResult = auditCopyToStateCoherence(srcFiles);
   const uiResult = auditAffordanceHonestyAndCtas(componentFiles);
   const bindingResult = auditAgentsStandardBindings(snap);
   const constitutionResult = auditAppConstitution(snap);
+  const threeTierIssues = auditThreeTierContract(snap);
 
   return {
     issues: [
@@ -465,6 +482,7 @@ export function runProductDesignAudit(
       ...uiResult.issues,
       ...bindingResult.issues,
       ...constitutionResult.issues,
+      ...threeTierIssues,
     ],
     copyLeakCount: copyResult.copyLeakCount,
     fakeAffordanceCount: uiResult.fakeAffordanceCount,

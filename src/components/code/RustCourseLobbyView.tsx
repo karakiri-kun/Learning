@@ -119,6 +119,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
   return (
     <section
       data-testid="rust-course-lobby"
+      data-ui-tier="2"
       aria-label="Rust Language topics"
       className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-surface-canvas"
     >

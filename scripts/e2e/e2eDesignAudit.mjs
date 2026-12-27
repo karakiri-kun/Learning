@@ -5,6 +5,7 @@ const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const MAX_RAF_HEARTBEAT_MS = 1500;
 const MAX_HOME_CARD_WIDTH_PX = 520;
+const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3' };
 
 const DESKTOP_SCREENS = [
   {
@@ -106,9 +107,24 @@ function navigateAndMeasure(screen, viewport) {
       testId: el.getAttribute('data-testid') || '',
       top: Math.round(el.getBoundingClientRect().top),
     }));
+    const tierEl = Array.from(document.querySelectorAll('[data-ui-tier]')).find(isVisible);
+    const uiTier = tierEl ? tierEl.getAttribute('data-ui-tier') : '';
+    const rectOf = (sel) => {
+      const el = document.querySelector(sel);
+      if (!isVisible(el)) return null;
+      const r = el.getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom) };
+    };
+    const lessonSignalFirst = screen.mode === 'math-lesson' ? {
+      prompt: rectOf('[data-testid="lesson-mission-prompt"]'),
+      binaryLab: rectOf('[data-testid="binary-foundations-lab"]'),
+      chapterRail: rectOf('nav[aria-label="Lesson chapters"]'),
+    } : null;
     return {
       url: location.pathname + location.search,
       readyMounted,
+      uiTier,
+      lessonSignalFirst,
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
       overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
@@ -121,12 +137,28 @@ function navigateAndMeasure(screen, viewport) {
   return metrics;
 }
 
-function assertDesktopMetrics(label, m, failures, minHeight = 80) {
+function assertDesktopMetrics(label, m, failures, minHeight = 80, screenMode = null) {
   const topStr = m.primaryInstrument ? `${m.primaryInstrument.top}px` : 'MISSING';
   const hStr = m.primaryInstrument ? `${m.primaryInstrument.height}px` : '0px';
   const ctaCount = m.visiblePrimaryCtas.length;
-  console.log(`  [Desktop] ${label} (${m.url}) -> ready=${m.readyMounted} top=${topStr} h=${hStr} ctas=${ctaCount} overflow=${m.overflowPx}px raf=${Math.round(m.rafMs)}ms`);
+  console.log(`  [Desktop] ${label} (${m.url}) -> ready=${m.readyMounted} tier=${m.uiTier || '-'} top=${topStr} h=${hStr} ctas=${ctaCount} overflow=${m.overflowPx}px raf=${Math.round(m.rafMs)}ms`);
   if (!m.readyMounted) failures.push(`[Desktop] ${label}: expected ready selector to be mounted and visible`);
+  const expectedTier = screenMode ? EXPECTED_UI_TIER[screenMode] : null;
+  if (expectedTier && m.uiTier !== expectedTier) {
+    failures.push(`[Desktop] ${label}: expected data-ui-tier="${expectedTier}", got "${m.uiTier || 'MISSING'}"`);
+  }
+  if (screenMode === 'math-lesson' && m.lessonSignalFirst) {
+    const { prompt, binaryLab, chapterRail } = m.lessonSignalFirst;
+    if (!prompt || prompt.bottom > DESKTOP_VIEWPORT.height) {
+      failures.push(`[Desktop] ${label}: lesson-mission-prompt must be visible above fold (bottom=${prompt?.bottom ?? 'MISSING'}px, need <= ${DESKTOP_VIEWPORT.height}px)`);
+    }
+    if (binaryLab && prompt && !(prompt.top < binaryLab.top)) {
+      failures.push(`[Desktop] ${label}: Signal-First order violated (prompt.top=${prompt.top}px must be < binaryLab.top=${binaryLab.top}px)`);
+    }
+    if (chapterRail && chapterRail.top < 40) {
+      failures.push(`[Desktop] ${label}: LessonChapterRail clipped above header (top=${chapterRail.top}px, need >= 40px)`);
+    }
+  }
   if (!Number.isFinite(m.rafMs) || m.rafMs >= MAX_RAF_HEARTBEAT_MS) {
     failures.push(`[Desktop] ${label}: main-thread rAF heartbeat too slow (${Math.round(m.rafMs)}ms, need < ${MAX_RAF_HEARTBEAT_MS}ms)`);
   }
@@ -336,7 +368,7 @@ export async function runLiveViewportDesignAudit() {
   pw('resize', String(DESKTOP_VIEWPORT.width), String(DESKTOP_VIEWPORT.height));
 
   for (const screen of DESKTOP_SCREENS) {
-    assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures);
+    assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures, 80, screen.mode);
   }
 
   runHomeCardinalityAudit(failures, 'Desktop 1280×800', MAX_HOME_CARD_WIDTH_PX);
@@ -358,7 +390,7 @@ export async function runLiveViewportDesignAudit() {
     return true;
   }`);
   for (const screen of RETURNING_SCREENS) {
-    assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures);
+    assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures, 80, screen.mode);
   }
   assertDesktopMetrics('Study Planner Drawer', measureStudyPlannerDrawer(), failures, 100);
   pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);

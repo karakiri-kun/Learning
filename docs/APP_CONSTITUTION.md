@@ -24,13 +24,13 @@ The learner owns their curriculum scope. The workbench never assumes a learner i
 
 ---
 
-## Article III — Three-Tier Spatial Hierarchy & Hard Action Budgets
+## Article III — The Three-Tier Spatial & Cognitive System
 
-Every view belongs to one of three spatial tiers with strict visual and action budgets:
+The Constitution governs every Binding Standard; each Standard defines enforceable Laws for **Tier 1 (`data-ui-tier="1"`)**, **Tier 2 (`data-ui-tier="2"`)**, and **Tier 3 (`data-ui-tier="3"`)**. No Tier may remain lawless, and every primary view must declare its runtime `data-ui-tier`:
 
-1. **Tier 1 — Home (`/`)**: Orientation and re-entry. A unified `My Courses` grid (with the active course ordered first, never hijacked out of the grid), an optional slim Today/Timer strip only when planner or timer state is active, and a compact header utility bar strictly capped by hard button budgets (`<= 3` header utility buttons when returning, `0` during onboarding).
-2. **Tier 2 — Course Lobby**: Course-level structure, topic map, syllabus progress, and lifecycle-aware exam/review entry points (`<= 2` top-level controls: 1 lifecycle primary tool + 1 compact `Course Tools` menu).
-3. **Tier 3 — Active Study Stage**: Distraction-free execution of one lesson, proof, derivation, or coding task. At most 1–2 primary CTAs (`tactile-primary`) per component; secondary tools stay tucked behind deliberate triggers.
+1. **Tier 1 — Home (`data-ui-tier="1"`, `/`)**: Orientation and re-entry. A unified `My Courses` grid (with the active course ordered first, never hijacked out of the grid), an optional slim Today/Timer strip only when planner or timer state is active, and a compact header utility bar strictly capped by hard button budgets (`<= 3` header utility buttons when returning, `0` during onboarding).
+2. **Tier 2 — Course Lobby (`data-ui-tier="2"`)**: Course-level structure, topic map, syllabus progress, and lifecycle-aware exam/review entry points (`<= 2` top-level controls: 1 lifecycle primary tool + 1 compact `Course Tools` menu).
+3. **Tier 3 — Active Study Stage (`data-ui-tier="3"`)**: Distraction-free execution of one lesson, proof, derivation, or coding task. Signal-First reading order places the active Objective (`LessonDiscoveryBar`) prominently above the interactive instrument, with at most 1–2 primary CTAs (`tactile-primary`) per component and secondary tools tucked behind deliberate triggers.
 
 ---
 
@@ -69,7 +69,7 @@ Mastery claims must be backed by deterministic verification and remain usable of
 Design principles that are not checked in CI decay over time.
 
 1. **Executable Constitution**: This document is registered in `ALLOWED_REPO_DOCS` and checked for conciseness (`<= 220` lines) and real path truth by Doctor Check `[9]` (`scripts/doctor/docsStandardAudit.ts`).
-2. **Structural Invariants**: All 7 Articles, primary-CTA ceilings, affordance honesty, copy coherence, and Home header utility action budgets are mechanically enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`).
+2. **Structural Invariants**: All 7 Articles, primary-CTA ceilings, affordance honesty, copy coherence, Home header utility action budgets, and the Three-Tier Law Contract (all 3 Tiers defined in `docs/DESIGN_STANDARD.md` and `docs/LAYOUT_STANDARD.md`, declared via `data-ui-tier` in primary views, and Signal-First Tier-3 reading order) are mechanically enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`).
 3. **Binding Reference**: `AGENTS.md` binds every engineering and product standard to a live check in `scripts/curriculum-doctor.mjs`. Any constitutional amendment requires updating both this document and its corresponding automated audit.
 
 ---
