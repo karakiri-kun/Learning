@@ -1,7 +1,8 @@
 /**
  * Styling System Hygiene Audit (`scripts/doctor/stylingAudit.ts`).
  *
- * Permanent Doctor Check [17] enforcing 4 structural styling invariants:
+ * Permanent Doctor Check [17] enforcing 8 structural styling & layout invariants
+ * from `docs/STYLING_STANDARD.md` and `docs/LAYOUT_STANDARD.md`:
  *  1. Canvas Token Sync Guard — `--surface-canvas` in `src/index.css` must match
  *     `index.html`'s `<meta name="theme-color">` and `<body class="bg-[#...]">` exactly.
  *  2. Ratcheting Hardcoded-Hex Guard — non-test UI components in `src/components/**\/*.tsx`
@@ -11,21 +12,41 @@
  *  4. Zero Legacy `[var(--...)]` Token Guard — non-test `src/components/**\/*.tsx` must use
  *     `@theme` utility classes (`bg-surface-*`, `text-ink-*`, `border-subtle/strong`) instead
  *     of redundant arbitrary `[var(--...)]` syntax.
+ *  5. Ratcheting Raw Neutral Tailwind Palette Guard — non-test `src/components/**\/*.tsx`
+ *     may not exceed `MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES` raw `slate|zinc|gray` utilities.
+ *  6. Ratcheting Arbitrary Pixel Border-Radius Guard — non-test `src/components/**\/*.tsx`
+ *     may not exceed `MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES` `rounded-[...px]` classes.
+ *  7. Ratcheting Non-Canonical Arbitrary Font-Size Guard — non-test `src/components/**\/*.tsx`
+ *     may not exceed `MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES` `text-[12..24px]` classes.
+ *  8. Ratcheting Arbitrary Page Container Width Guard — non-test `src/components/**\/*.tsx`
+ *     may not exceed `MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES` `max-w-[...px]` containers.
  */
 import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const MAX_LEGACY_UI_HEX_OCCURRENCES = 96;
 export const MAX_LEGACY_MICRO_TEXT_OCCURRENCES = 14;
+export const MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES = 193;
+export const MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES = 192;
+export const MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES = 103;
+export const MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES = 22;
 
 const DATA_VIZ_EXCLUDE_RE = /Svg|Specimen|Visualizer|Canvas|Plot|BitLab|AreaVisualizer/i;
 const HEX_COLOR_RE = /#[0-9a-fA-F]{6}\b/g;
 const MICRO_TEXT_RE = /text-\[(?:8|9|9\.5|10|10\.5|11\.5|13\.5|14\.5)px\]/g;
 const LEGACY_VAR_TOKEN_RE =
   /(?:bg|text|border)-\[var\(--(?:surface-(?:canvas|panel|elevated|overlay|interactive)|text-(?:primary|secondary|muted)|border-(?:subtle|strong))\)\]/g;
+const NEUTRAL_PALETTE_RE = /\b(?:bg|text|border)-(?:slate|zinc|gray)-\d+(?:\/\d+)?\b/g;
+const ARBITRARY_RADIUS_RE = /\brounded-\[\d+(?:\.\d+)?px\]/g;
+const ARBITRARY_TEXT_SIZE_RE = /\btext-\[(?:12|12\.5|13|14|15|16|17|18|19|20|21|22|23|24)px\]/g;
+const ARBITRARY_MAX_WIDTH_RE = /\bmax-w-\[\d{3,4}px\]/g;
 
 export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
   maxLegacyMicroText?: number;
+  maxLegacyNeutralPalette?: number;
+  maxLegacyArbitraryRadius?: number;
+  maxLegacyArbitraryTextSize?: number;
+  maxLegacyArbitraryMaxWidth?: number;
   snapshot?: RepoSnapshot;
 }
 
@@ -38,10 +59,22 @@ export interface StylingAuditResult {
   microTextFileCount: number;
   legacyVarTokenCount: number;
   legacyVarTokenFileCount: number;
+  neutralPaletteCount: number;
+  neutralPaletteFileCount: number;
+  arbitraryRadiusCount: number;
+  arbitraryRadiusFileCount: number;
+  arbitraryTextSizeCount: number;
+  arbitraryTextSizeFileCount: number;
+  arbitraryMaxWidthCount: number;
+  arbitraryMaxWidthFileCount: number;
 }
 
 function normalizeHex(hex: string): string {
   return hex.trim().toUpperCase();
+}
+
+function countMatches(source: string, pattern: RegExp): number {
+  return source.match(pattern)?.length ?? 0;
 }
 
 function auditCanvasTokenSync(snapshot: RepoSnapshot): { issues: string[]; canvasHex: string | null } {
@@ -89,7 +122,7 @@ function auditCanvasTokenSync(snapshot: RepoSnapshot): { issues: string[]; canva
 }
 
 /**
- * Runs all 4 permanent styling-system hygiene invariants for Doctor Check [17].
+ * Runs all 8 permanent styling & layout hygiene invariants for Doctor Check [17].
  */
 export function runStylingAudit(
   rootDir: string,
@@ -98,6 +131,14 @@ export function runStylingAudit(
   const snap = options.snapshot ?? createRepoSnapshot(rootDir);
   const maxHex = options.maxLegacyUiHex ?? MAX_LEGACY_UI_HEX_OCCURRENCES;
   const maxMicroText = options.maxLegacyMicroText ?? MAX_LEGACY_MICRO_TEXT_OCCURRENCES;
+  const maxNeutralPalette =
+    options.maxLegacyNeutralPalette ?? MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES;
+  const maxArbitraryRadius =
+    options.maxLegacyArbitraryRadius ?? MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES;
+  const maxArbitraryTextSize =
+    options.maxLegacyArbitraryTextSize ?? MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES;
+  const maxArbitraryMaxWidth =
+    options.maxLegacyArbitraryMaxWidth ?? MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES;
 
   const canvasResult = auditCanvasTokenSync(snap);
   const issues: string[] = [...canvasResult.issues];
@@ -113,29 +154,60 @@ export function runStylingAudit(
   let microTextFileCount = 0;
   let legacyVarTokenCount = 0;
   let legacyVarTokenFileCount = 0;
+  let neutralPaletteCount = 0;
+  let neutralPaletteFileCount = 0;
+  let arbitraryRadiusCount = 0;
+  let arbitraryRadiusFileCount = 0;
+  let arbitraryTextSizeCount = 0;
+  let arbitraryTextSizeFileCount = 0;
+  let arbitraryMaxWidthCount = 0;
+  let arbitraryMaxWidthFileCount = 0;
 
   for (const file of componentFiles) {
-    const relPath = file.relPath;
-    const source = file.content;
+    const { relPath, content } = file;
 
     if (!DATA_VIZ_EXCLUDE_RE.test(relPath)) {
-      const hexMatches = source.match(HEX_COLOR_RE);
-      if (hexMatches && hexMatches.length > 0) {
-        uiHexCount += hexMatches.length;
+      const hexHits = countMatches(content, HEX_COLOR_RE);
+      if (hexHits > 0) {
+        uiHexCount += hexHits;
         uiHexFileCount += 1;
       }
     }
 
-    const microMatches = source.match(MICRO_TEXT_RE);
-    if (microMatches && microMatches.length > 0) {
-      microTextCount += microMatches.length;
+    const microHits = countMatches(content, MICRO_TEXT_RE);
+    if (microHits > 0) {
+      microTextCount += microHits;
       microTextFileCount += 1;
     }
 
-    const legacyVarMatches = source.match(LEGACY_VAR_TOKEN_RE);
-    if (legacyVarMatches && legacyVarMatches.length > 0) {
-      legacyVarTokenCount += legacyVarMatches.length;
+    const legacyVarHits = countMatches(content, LEGACY_VAR_TOKEN_RE);
+    if (legacyVarHits > 0) {
+      legacyVarTokenCount += legacyVarHits;
       legacyVarTokenFileCount += 1;
+    }
+
+    const neutralHits = countMatches(content, NEUTRAL_PALETTE_RE);
+    if (neutralHits > 0) {
+      neutralPaletteCount += neutralHits;
+      neutralPaletteFileCount += 1;
+    }
+
+    const radiusHits = countMatches(content, ARBITRARY_RADIUS_RE);
+    if (radiusHits > 0) {
+      arbitraryRadiusCount += radiusHits;
+      arbitraryRadiusFileCount += 1;
+    }
+
+    const textSizeHits = countMatches(content, ARBITRARY_TEXT_SIZE_RE);
+    if (textSizeHits > 0) {
+      arbitraryTextSizeCount += textSizeHits;
+      arbitraryTextSizeFileCount += 1;
+    }
+
+    const maxWidthHits = countMatches(content, ARBITRARY_MAX_WIDTH_RE);
+    if (maxWidthHits > 0) {
+      arbitraryMaxWidthCount += maxWidthHits;
+      arbitraryMaxWidthFileCount += 1;
     }
   }
 
@@ -157,6 +229,30 @@ export function runStylingAudit(
     );
   }
 
+  if (neutralPaletteCount > maxNeutralPalette) {
+    issues.push(
+      `Raw neutral Tailwind palette regression: found ${neutralPaletteCount} slate/zinc/gray occurrences across ${neutralPaletteFileCount} component files (ceiling: ${maxNeutralPalette}). Use @theme tokens (bg-surface-*, text-ink-*, border-subtle/strong) per docs/STYLING_STANDARD.md.`
+    );
+  }
+
+  if (arbitraryRadiusCount > maxArbitraryRadius) {
+    issues.push(
+      `Arbitrary pixel border-radius regression: found ${arbitraryRadiusCount} rounded-[...px] occurrences across ${arbitraryRadiusFileCount} component files (ceiling: ${maxArbitraryRadius}). Use canonical radius scale (rounded-md/lg/xl/2xl/full) per docs/STYLING_STANDARD.md.`
+    );
+  }
+
+  if (arbitraryTextSizeCount > maxArbitraryTextSize) {
+    issues.push(
+      `Non-canonical arbitrary font-size regression: found ${arbitraryTextSizeCount} text-[12..24px] occurrences across ${arbitraryTextSizeFileCount} component files (ceiling: ${maxArbitraryTextSize}). Use Tailwind integer scale (text-xs..text-2xl) per docs/STYLING_STANDARD.md.`
+    );
+  }
+
+  if (arbitraryMaxWidthCount > maxArbitraryMaxWidth) {
+    issues.push(
+      `Arbitrary page container width regression: found ${arbitraryMaxWidthCount} max-w-[...px] occurrences across ${arbitraryMaxWidthFileCount} component files (ceiling: ${maxArbitraryMaxWidth}). Use the 4-tier container width ladder (max-w-2xl, max-w-4xl, max-w-6xl, w-full) per docs/LAYOUT_STANDARD.md.`
+    );
+  }
+
   return {
     issues,
     canvasHex: canvasResult.canvasHex,
@@ -166,5 +262,13 @@ export function runStylingAudit(
     microTextFileCount,
     legacyVarTokenCount,
     legacyVarTokenFileCount,
+    neutralPaletteCount,
+    neutralPaletteFileCount,
+    arbitraryRadiusCount,
+    arbitraryRadiusFileCount,
+    arbitraryTextSizeCount,
+    arbitraryTextSizeFileCount,
+    arbitraryMaxWidthCount,
+    arbitraryMaxWidthFileCount,
   };
 }
