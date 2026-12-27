@@ -119,7 +119,7 @@ export const rustWorkbenchTheme = EditorView.theme(
       borderRadius: '2px',
     },
     '.cm-diagnostic': {
-      fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+      fontFamily: '"Inter", system-ui, sans-serif',
       fontSize: '12px',
       lineHeight: '1.45',
       padding: '6px 10px',

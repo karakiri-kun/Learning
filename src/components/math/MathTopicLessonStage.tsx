@@ -305,11 +305,11 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
           )}
 
           {/* Editorial Title + One Calm Guiding Idea */}
-          <div className="space-y-1.5 max-w-prose">
-            <h1 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight leading-tight text-balance">
+          <div className="space-y-2 max-w-prose">
+            <h1 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight leading-snug text-balance">
               <MathInlineText text={activeChapter.headline} />
             </h1>
-            <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
+            <p className="text-sm leading-relaxed text-ink-muted">
               <MathInlineText text={activeChapter.subtitle} />
             </p>
           </div>

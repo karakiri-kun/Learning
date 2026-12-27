@@ -43,6 +43,9 @@ const ARBITRARY_MAX_WIDTH_RE = /\bmax-w-\[\d{3,4}px\]/g;
 const CRAMPED_HEADING_STACK_RE = /\bspace-y-0\.5\b[^>]*>[\s\r\n]*<h[1-3]\b/g;
 const CRAMPED_PARAGRAPH_LEADING_RE = /<p\b[^>]*\bleading-snug\b/g;
 const HEADER_SUBTITLE_MONO_RE = /<span\b[^>]*\bfont-mono\b[^>]*>[\s\r\n]*\{itemSubtitle\}/;
+const LESSON_SUBTITLE_SECONDARY_RE = /<p\b[^>]*\btext-ink-secondary\b[^>]*>[\s\r\n]*<MathInlineText\s+text=\{activeChapter\.subtitle\}/;
+const HTML_RULE_RE = /(?:^|\})\s*html\s*\{([^}]*)\}/;
+const POSITIVE_LETTER_SPACING_RE = /letter-spacing\s*:\s*(?!-)(?:0*[1-9]|\d*\.[0-9]*[1-9])/;
 const SUBTITLE_LITERAL_RE = /subtitle:\s*'([^']*)'/g;
 const FOUNDATION_SUBTITLE_FILES = [
   'src/utils/math/foundationsEngine.ts',
@@ -147,6 +150,22 @@ function auditTypographyErgonomics(
         issues.push(`Typography ergonomics regression: src/index.css is missing "${req}".`);
       }
     }
+    if (!/--font-display\s*:\s*"Inter"/.test(css) || !/--font-sans\s*:\s*"Inter"/.test(css)) {
+      issues.push(
+        'Canonical typeface regression: src/index.css must declare "Inter" for both --font-display and --font-sans.'
+      );
+    }
+    if (/Bricolage Grotesque|Plus Jakarta Sans/.test(css)) {
+      issues.push(
+        'Canonical typeface regression: src/index.css must not reference legacy Bricolage Grotesque or Plus Jakarta Sans fonts.'
+      );
+    }
+    const htmlBlock = css.match(HTML_RULE_RE)?.[1] ?? '';
+    if (POSITIVE_LETTER_SPACING_RE.test(htmlBlock)) {
+      issues.push(
+        'Canonical typeface regression: src/index.css html block must not apply positive letter-spacing (Inter has native optical spacing).'
+      );
+    }
   }
 
   let crampedHeadingStackCount = 0;
@@ -169,6 +188,12 @@ function auditTypographyErgonomics(
   if (headerFile && HEADER_SUBTITLE_MONO_RE.test(headerFile.content)) {
     issues.push(
       'Font-role regression: src/components/navigation/TopicModeHeader.tsx applies font-mono to {itemSubtitle}. Use proportional sans per docs/STYLING_STANDARD.md.'
+    );
+  }
+  const lessonStageFile = snapshot.getFile('src/components/math/MathTopicLessonStage.tsx');
+  if (lessonStageFile && LESSON_SUBTITLE_SECONDARY_RE.test(lessonStageFile.content)) {
+    issues.push(
+      'Ink hierarchy regression: src/components/math/MathTopicLessonStage.tsx subtitle uses text-ink-secondary; use text-ink-muted per docs/STYLING_STANDARD.md.'
     );
   }
   for (const relPath of FOUNDATION_SUBTITLE_FILES) {
