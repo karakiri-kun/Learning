@@ -30,7 +30,7 @@ test('resolveHomeLayoutState hides Resume hero and empty Today card for brand-ne
   assert.equal(state.reviewPlacement, 'hidden');
 });
 
-test('resolveHomeLayoutState promotes active course to Continue hero and removes duplicate from grid', () => {
+test('resolveHomeLayoutState keeps active course inside My Courses without a separate Continue hero', () => {
   const state = resolveHomeLayoutState({
     totalCompletedAcrossCourses: 3,
     activeCourseDone: 3,
@@ -42,12 +42,12 @@ test('resolveHomeLayoutState promotes active course to Continue hero and removes
   });
 
   assert.equal(state.mode, 'returning');
-  assert.equal(state.showContinueHero, true);
+  assert.equal(state.showContinueHero, false);
   assert.equal(state.activeCourseCompleted, false);
   assert.equal(state.showTodayCard, false);
   assert.equal(state.showQuickGoalLink, true);
-  assert.equal(state.excludeActiveCourseFromGrid, true);
-  assert.equal(state.coursesHeading, 'Other courses');
+  assert.equal(state.excludeActiveCourseFromGrid, false);
+  assert.equal(state.coursesHeading, 'Courses');
   assert.equal(state.reviewPlacement, 'compact-bottom');
 });
 
@@ -63,10 +63,11 @@ test('resolveHomeLayoutState surfaces Today card and priority Review banner when
   });
 
   assert.equal(state.mode, 'returning');
-  assert.equal(state.showContinueHero, true);
+  assert.equal(state.showContinueHero, false);
   assert.equal(state.activeCourseCompleted, true);
   assert.equal(state.showTodayCard, true);
   assert.equal(state.showQuickGoalLink, false);
+  assert.equal(state.excludeActiveCourseFromGrid, false);
   assert.equal(state.reviewPlacement, 'priority-top');
 });
 

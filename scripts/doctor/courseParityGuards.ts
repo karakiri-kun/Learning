@@ -217,18 +217,21 @@ function auditHomeBentoSymmetry(snapshot: RepoSnapshot, issues: string[]): void 
   if (bentoFile) {
     const src = bentoFile.content;
     if (src.includes('isFiveCardBento') || src.includes('courses.length === 5')) {
-      issues.push('HomeCourseBentoGrid.tsx must use resolveBentoColumnSpans instead of hardcoded 5-card branches.');
+      issues.push('HomeCourseBentoGrid.tsx must use a uniform responsive 3-column grid instead of hardcoded 5-card branches.');
     }
-    if (!src.includes('resolveBentoColumnSpans')) {
-      issues.push('HomeCourseBentoGrid.tsx must call resolveBentoColumnSpans for zero-orphan symmetry.');
+    if (src.includes('md:col-span-6')) {
+      issues.push('HomeCourseBentoGrid.tsx must not stretch a single enrolled course across 6 columns (md:col-span-6).');
+    }
+    if (!src.includes('lg:grid-cols-3')) {
+      issues.push('HomeCourseBentoGrid.tsx must use a balanced responsive 3-column grid (lg:grid-cols-3).');
     }
   }
   const activeCount = COURSE_CATALOG.length;
-  verifyZeroOrphanRows(resolveBentoColumnSpans(activeCount), `Home bento (${activeCount} courses)`, issues);
+  verifyZeroOrphanRows(resolveBentoColumnSpans(activeCount), `Bento spans (${activeCount} items)`, issues);
   if (activeCount > 1) {
     verifyZeroOrphanRows(
       resolveBentoColumnSpans(activeCount - 1),
-      `Home bento returning (${activeCount - 1} courses)`,
+      `Bento spans returning (${activeCount - 1} items)`,
       issues
     );
   }

@@ -36,10 +36,6 @@ export const EN_TRANSLATIONS = {
   // Home Dashboard
   'home.coursesHeadingOnboarding': 'Choose a course to start',
   'home.coursesHeadingReturning': 'All courses',
-  'home.currentCourseFocus': 'Current course focus',
-  'home.completed': 'Completed',
-  'home.courseComplete': '{title} complete',
-  'home.oneDayCram': '1-Day Cram',
   'home.reviewsCaughtUp': 'Reviews · Caught up',
   'home.setDailyGoal': 'Set daily goal',
   'home.dueCount': '{count} due',
@@ -112,10 +108,6 @@ export const ID_TRANSLATIONS: Record<TranslationKey, string> = {
   // Home Dashboard
   'home.coursesHeadingOnboarding': 'Pilih mata kuliah untuk mulai',
   'home.coursesHeadingReturning': 'Semua mata kuliah',
-  'home.currentCourseFocus': 'Fokus mata kuliah saat ini',
-  'home.completed': 'Selesai',
-  'home.courseComplete': '{title} selesai',
-  'home.oneDayCram': 'Kebut 1 Hari',
   'home.reviewsCaughtUp': 'Ulasan · Tuntas',
   'home.setDailyGoal': 'Atur target harian',
   'home.dueCount': '{count} perlu diulas',
