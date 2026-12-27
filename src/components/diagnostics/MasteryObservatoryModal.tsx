@@ -8,6 +8,8 @@ import {
   type CourseReadinessMetric,
   type MasteryObservatorySnapshot,
 } from '../../utils/diagnostics/masteryAnalyticsEngine';
+import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
+import { Button } from '../ui/Button';
 import { OverlayShell } from '../ui/OverlayShell';
 
 export interface MasteryObservatoryModalProps {
@@ -42,9 +44,12 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
   const [showAllCourses, setShowAllCourses] = useState(false);
 
   const canScopeEnrolled = Boolean(
-    enrolledCourseIds && enrolledCourseIds.length > 0 && enrolledCourseIds.length < COURSE_CATALOG.length
+    enrolledCourseIds !== undefined && enrolledCourseIds.length < COURSE_CATALOG.length && !snapshotOverride
   );
   const scopedToEnrolled = canScopeEnrolled && !showAllCourses;
+  const isEmptyEnrolled = Boolean(
+    enrolledCourseIds !== undefined && enrolledCourseIds.length === 0 && !showAllCourses && !snapshotOverride
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -117,7 +122,42 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
         className="w-full max-w-5xl max-h-[90vh]"
       >
         <div className="overflow-y-auto p-4 sm:p-5 space-y-5 bg-surface-canvas/60">
-          {/* Top KPI Strip */}
+          {isEmptyEnrolled ? (
+            <div
+              data-testid="observatory-empty-enrolled-state"
+              className="flex flex-col items-center justify-center py-12 px-4 text-center"
+            >
+              <div className="max-w-md rounded-2xl border border-subtle bg-surface-panel p-6 space-y-4 shadow-lg">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-tone-ok/30 bg-tone-ok/10">
+                  <Activity className="w-5 h-5 text-tone-ok" aria-hidden="true" />
+                </div>
+                <div className="space-y-1.5">
+                  <h2 className="text-base font-semibold text-ink-primary">No courses in My Courses yet</h2>
+                  <p className="text-xs leading-relaxed text-ink-secondary">
+                    Enroll in at least one course to track readiness, FSRS recall, and focus trends — or preview the full catalog.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <Button
+                    variant="primary"
+                    data-testid="observatory-open-manage-courses-btn"
+                    onClick={() => openUtilityOverlay('manage-courses')}
+                  >
+                    Manage Courses
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    data-testid="observatory-preview-all-btn"
+                    onClick={() => setShowAllCourses(true)}
+                  >
+                    Preview All 8 Courses
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Top KPI Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {kpis.map(({ label, value, sub, Icon, cls }) => (
               <div key={label} className="rounded-xl bg-surface-panel border border-subtle p-3 space-y-1">
@@ -359,6 +399,8 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
               )}
             </div>
           </section>
+            </>
+          )}
         </div>
       </OverlayShell>
     </div>
