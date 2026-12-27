@@ -437,7 +437,7 @@ console.log(
   `  [18] Product Design & Standards: ${productDesignIssues.length === 0 ? `PASS (${productDesignSummary.copyLeakCount} copy leaks, ${productDesignSummary.fakeAffordanceCount} fake affordances, ${productDesignSummary.overloadedCtaFileCount} overloaded CTAs, ${productDesignSummary.boundStandardCount} bound standards)` : `FAIL (${productDesignIssues.length} issues)`}`
 );
 console.log(
-  `  [19] Platform & Full-Code Coverage: ${platformRuntimeIssues.length === 0 ? `PASS (${platformRuntimeSummary.coveredDirCount} dirs covered, ${platformRuntimeSummary.auditedTableCount} RLS tables, ${platformRuntimeSummary.auditedSecurityDefinerCount} hardened RPCs, ${platformRuntimeSummary.checkedApiRouteCount} routes)` : `FAIL (${platformRuntimeIssues.length} issues)`}`
+  `  [19] Platform & Full-Code Coverage: ${platformRuntimeIssues.length === 0 ? `PASS (${platformRuntimeSummary.coveredDirCount} dirs covered, ${platformRuntimeSummary.auditedTableCount} RLS tables, ${platformRuntimeSummary.auditedSecurityDefinerCount} hardened RPCs, ${platformRuntimeSummary.checkedApiRouteCount} routes, ${platformRuntimeSummary.registeredStorageKeyCount} storage keys)` : `FAIL (${platformRuntimeIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

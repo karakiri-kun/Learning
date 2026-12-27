@@ -3,17 +3,9 @@
  *
  * Documents and categorizes browser storage keys across `localStorage` and
  * `sessionStorage` so cache eviction (`useGovernanceRuntime`), diagnostics, and
- * future migrations operate on a single declarative manifest.
+ * Doctor Check [19] completeness enforcement operate on a single declarative
+ * manifest with zero heavy runtime imports.
  */
-
-import { ENROLLED_COURSES_STORAGE_KEY } from './courseEnrollment.ts';
-import { FOCUS_AUDIO_PRESETS_KEY } from './focusAudioYoutube.ts';
-import { MATH_COURSE_PROGRESS_SPECS } from './math/mathProgressMerge.ts';
-import {
-  LAST_ACTIVE_SESSION_KEY,
-  LESSON_PROGRESS_STORAGE_KEY,
-  PROBLEM_DRAFTS_STORAGE_KEY,
-} from './sessionContinuity.ts';
 
 export type StorageBackend = 'localStorage' | 'sessionStorage';
 export type StorageCategory = 'progress' | 'preference' | 'cache' | 'governance';
@@ -25,50 +17,104 @@ export interface StorageKeyDescriptor {
   readonly owner: string;
 }
 
-const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
+export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   // Non-essential caches (safe to evict without losing learner progress)
   { key: 'rbw.execCache.v2', backend: 'sessionStorage', category: 'cache', owner: 'useRustRunner' },
   { key: 'rbw.prefetchQueue.v3', backend: 'sessionStorage', category: 'cache', owner: 'useDrillPrefetchAndQuiz' },
   { key: 'rbw.staleChunkReloadAt', backend: 'sessionStorage', category: 'cache', owner: 'chunkLoadRecovery' },
+  { key: 'rbw.swControllerReloadAt', backend: 'sessionStorage', category: 'cache', owner: 'chunkLoadRecovery' },
   { key: 'mastery-workbench:governance-runtime-cache:v1', backend: 'localStorage', category: 'cache', owner: 'useGovernanceRuntime' },
 
-  // Governance & diagnostics
+  // Governance, auth session & curriculum upgrade metadata
   { key: 'mastery-workbench:governance-preview:v1', backend: 'localStorage', category: 'governance', owner: 'useGovernanceRuntime' },
   { key: 'mastery-workbench:seen-course-revisions:v1', backend: 'localStorage', category: 'governance', owner: 'useGovernanceRuntime' },
+  { key: 'rbw.curriculumRules.v1', backend: 'localStorage', category: 'governance', owner: 'progressStorageKeys' },
+  { key: 'rbw.curriculumVersion.v1', backend: 'localStorage', category: 'governance', owner: 'progressStorageKeys' },
+  { key: 'rbw.lessonRevisions.v1', backend: 'localStorage', category: 'governance', owner: 'progressStorageKeys' },
+  { key: 'rbw.pendingUpgradeReport.v1', backend: 'localStorage', category: 'governance', owner: 'progressStorageKeys' },
+  { key: 'rbw.staleTaskIds.v1', backend: 'localStorage', category: 'governance', owner: 'progressStorageKeys' },
+  { key: 'rbw_last_cloud_owner_uid_v1', backend: 'localStorage', category: 'governance', owner: 'cloudSyncPrimitives' },
+  { key: 'rbw_supabase_pkce_verifier_v1', backend: 'sessionStorage', category: 'governance', owner: 'supabaseRestPrimitives' },
+  { key: 'rbw_supabase_session_v1', backend: 'localStorage', category: 'governance', owner: 'supabaseRestPrimitives' },
 
-  // Retention, BKT & metacognitive telemetry
+  // Retention, BKT, calibration & metacognitive telemetry
   { key: 'rbw.fsrsDeck.v1', backend: 'localStorage', category: 'progress', owner: 'fsrsStorage' },
   { key: 'mw_cram_bkt_v1', backend: 'localStorage', category: 'progress', owner: 'cramBktMastery' },
+  { key: 'mw_cram_calibration_v1', backend: 'localStorage', category: 'progress', owner: 'cramAdaptiveCalibration' },
   { key: 'rbw.mockHistory.v1', backend: 'localStorage', category: 'progress', owner: 'mockExamHistory' },
   { key: 'rbw_focus_drift_log_v1', backend: 'localStorage', category: 'progress', owner: 'metacognitiveDiagnostics' },
 
-  // Course hub & math progress (auto-derived from MATH_COURSE_PROGRESS_SPECS)
+  // Course hub, enrollment & math course progress
   { key: 'rbw.activeCourseId.v1', backend: 'localStorage', category: 'progress', owner: 'useCourseHub' },
-  { key: ENROLLED_COURSES_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'useCourseHub' },
-  ...MATH_COURSE_PROGRESS_SPECS.map(
-    (spec): StorageKeyDescriptor => ({
-      key: spec.storageKey,
-      backend: 'localStorage',
-      category: 'progress',
-      owner: 'mathProgressMerge',
-    })
-  ),
+  { key: 'rbw.enrolledCourses.v1', backend: 'localStorage', category: 'progress', owner: 'courseEnrollment' },
+  { key: 'rbw.courseProgress.engMath.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
+  { key: 'rbw.courseProgress.german-reading.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
+  { key: 'rbw.courseProgress.ieee754.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
+  { key: 'rbw.courseProgress.linalg.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
+  { key: 'rbw.courseProgress.microprocessor.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
+  { key: 'rbw.courseProgress.probability.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
+  { key: 'rbw.courseProgress.signals.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
 
-  // Session continuity (in-progress drafts, lesson checkpoints, last active session)
-  { key: PROBLEM_DRAFTS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
-  { key: LESSON_PROGRESS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
-  { key: LAST_ACTIVE_SESSION_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  // Cram schedules & math scratchpad
+  { key: 'rbw_em_cram_schedule_v1', backend: 'localStorage', category: 'progress', owner: 'cramScheduleHelpers' },
+  { key: 'rbw_ger_cram_schedule_v1', backend: 'localStorage', category: 'progress', owner: 'cramScheduleHelpers' },
+  { key: 'rbw_ieee_cram_schedule_v1', backend: 'localStorage', category: 'progress', owner: 'cramScheduleHelpers' },
+  { key: 'rbw_la_cram_schedule_v1', backend: 'localStorage', category: 'progress', owner: 'cramScheduleHelpers' },
+  { key: 'rbw_mp_cram_schedule_v1', backend: 'localStorage', category: 'progress', owner: 'cramScheduleHelpers' },
+  { key: 'rbw_prob_cram_schedule_v1', backend: 'localStorage', category: 'progress', owner: 'cramScheduleHelpers' },
+  { key: 'rbw_sns_cram_schedule_v1', backend: 'localStorage', category: 'progress', owner: 'cramScheduleHelpers' },
+  { key: 'rbw_math_scratch_v1', backend: 'localStorage', category: 'progress', owner: 'scratchStorage' },
+
+  // Rust workbench progress, drills & mastery state
+  { key: 'rbw.activeLessonId.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.activeTaskByLesson.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.activeDrillByLesson.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.codeByLesson.v2', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.codeByTaskId.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.lastPassingCodeByTaskId.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.completedLessons', backend: 'localStorage', category: 'progress', owner: 'courseEnrollment' },
+  { key: 'rbw.completedLessons.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.completedTasks.v2', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.drillResponseByLesson.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.errorCountsByLesson.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.mastery.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.quirkHistoryByLesson.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.recentDrillTitlesByLesson.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.syntaxHintUsedTasks.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.taskAttemptsById.v1', backend: 'localStorage', category: 'progress', owner: 'progressStorageKeys' },
+  { key: 'rbw.aiPredictQuestions.v1', backend: 'localStorage', category: 'progress', owner: 'aiPredictStorage' },
+  { key: 'rbw.campFrontier.v1', backend: 'localStorage', category: 'progress', owner: 'campTypes' },
+
+  // Session continuity, planner, cloud-sync bank, mentor & restore points
+  { key: 'rbw.problemDrafts.v1', backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  { key: 'rbw.lessonProgress.v1', backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  { key: 'rbw.lastActiveSession.v1', backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  { key: 'rbw.topicSessionMemory.v1', backend: 'localStorage', category: 'progress', owner: 'topicFocusMode' },
+  { key: 'rbw.studyPlanner.v1', backend: 'localStorage', category: 'progress', owner: 'plannerStorage' },
+  { key: 'rbw_study_planner_v1', backend: 'localStorage', category: 'progress', owner: 'workbenchLightSummary' },
+  { key: 'rbw_custom_problem_bank_v1', backend: 'localStorage', category: 'progress', owner: 'cloudSyncLocalStore' },
+  { key: 'rbw_deleted_custom_problem_ids_v1', backend: 'localStorage', category: 'progress', owner: 'cloudSyncLocalStore' },
+  { key: 'rbw_recent_attempts_v1', backend: 'localStorage', category: 'progress', owner: 'cloudSyncLocalStore' },
   { key: 'rbw.lastAutoRestorePointDay.v1', backend: 'localStorage', category: 'progress', owner: 'restorePointDb' },
+  { key: 'rbw.restorePointsFallback.v1', backend: 'localStorage', category: 'progress', owner: 'restorePointDb' },
   { key: 'rbw.germanCustomPassages.v1', backend: 'localStorage', category: 'progress', owner: 'customPassageStore' },
+  { key: 'rbw.mentorHistory.v1', backend: 'localStorage', category: 'progress', owner: 'useMasteryMentor' },
   { key: 'rbw.mentorMemories.v1', backend: 'localStorage', category: 'progress', owner: 'mentorMemoryStore' },
+  { key: 'rbw.mistakeNotebookNotes.v1', backend: 'localStorage', category: 'progress', owner: 'mistakeNotebook' },
 
-  // Preferences & UI state
+  // Preferences & UI layout state
+  { key: 'mw_ui_language', backend: 'localStorage', category: 'preference', owner: 'i18n' },
   { key: 'rbw_cloud_sync_enabled_v1', backend: 'localStorage', category: 'preference', owner: 'useCloudSync' },
   { key: 'rbw.aiProviderConfig.v1', backend: 'localStorage', category: 'preference', owner: 'localLlmClient' },
+  { key: 'rbw.autoTailorPredict.v1', backend: 'localStorage', category: 'preference', owner: 'usePredictSession' },
   { key: 'rbw.fsrsCalibration.v1', backend: 'localStorage', category: 'preference', owner: 'fsrsCalibration' },
   { key: 'rbw_audio_muted_v1', backend: 'localStorage', category: 'preference', owner: 'audioChime' },
-  { key: FOCUS_AUDIO_PRESETS_KEY, backend: 'localStorage', category: 'preference', owner: 'focusAudioYoutube' },
+  { key: 'rbw_focus_audio_presets_v1', backend: 'localStorage', category: 'preference', owner: 'focusAudioYoutube' },
   { key: 'rbw.discordIntegration.v1', backend: 'localStorage', category: 'preference', owner: 'discordIntegration' },
+  { key: 'rbw.googleCalendarMeta.v1', backend: 'localStorage', category: 'preference', owner: 'plannerStorage' },
+  { key: 'rbw.editorSplitPct.v1', backend: 'localStorage', category: 'preference', owner: 'progressStorageKeys' },
+  { key: 'rbw.leftPanePct.v1', backend: 'localStorage', category: 'preference', owner: 'workspaceLayout' },
+  { key: 'rbw.mentorWidthPx.v1', backend: 'localStorage', category: 'preference', owner: 'workspaceLayout' },
 ] as const;
 
 const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(

@@ -1,12 +1,13 @@
 /**
  * Platform, Runtime & Full-Code Coverage Audit (`scripts/doctor/platformRuntimeAudit.ts`).
  *
- * Permanent Doctor Check [19] enforcing 5 platform & governance invariants:
+ * Permanent Doctor Check [19] enforcing 6 platform & governance invariants:
  *  1. 100% Directory-to-Standard Coverage Manifest (`CODE_COVERAGE_MANIFEST`).
  *  2. `supabase/migrations/*.sql` Security Law (RLS on `public` tables + locked `search_path` on `SECURITY DEFINER`).
  *  3. `public/` Integrity Law (`public/_headers` security headers + `public/sw.js` `/assets/` `text/html` guard).
  *  4. Edge/Server Route Parity Law (`worker/index.ts` & `server/routes/*.ts` routes belong to `LIVE_API_ROUTES`).
  *  5. `worker/` Boundary Firewall (`worker/` never imports `src/` or `server/`).
+ *  6. Browser Storage Registry Completeness (`src/` persisted keys registered in `src/utils/storageRegistry.ts`).
  */
 import path from 'node:path';
 import { ALLOWED_REPO_DOCS, LIVE_API_ROUTES } from './docsStandardAudit.ts';
@@ -49,6 +50,8 @@ export interface PlatformRuntimeAuditResult {
   auditedSecurityDefinerCount: number;
   checkedApiRouteCount: number;
   workerBoundaryViolationCount: number;
+  registeredStorageKeyCount: number;
+  unregisteredStorageKeyCount: number;
 }
 
 function discoverCodeDirectories(snapshot: RepoSnapshot): string[] {
@@ -255,8 +258,58 @@ function auditWorkerBoundaryFirewall(snapshot: RepoSnapshot) {
   return { issues, workerBoundaryViolationCount };
 }
 
+const STORAGE_REGISTRY_PATH = 'src/utils/storageRegistry.ts';
+const STORAGE_KEY_LITERAL_RE = /['"`]((?:rbw[._]|mw_|mastery-workbench:)[A-Za-z0-9._:-]+)['"`]/g;
+const STORAGE_PREFIX_PROP_RE = /\b(?:cram)?[Ss]toragePrefix\s*:/;
+
+function auditStorageRegistryCompleteness(snapshot: RepoSnapshot) {
+  const issues: string[] = [];
+  const registryFile = snapshot.getFile(STORAGE_REGISTRY_PATH);
+  if (!registryFile) {
+    issues.push(`Missing required storage registry "${STORAGE_REGISTRY_PATH}".`);
+    return { issues, registeredStorageKeyCount: 0, unregisteredStorageKeyCount: 0 };
+  }
+
+  const registryText = snapshot.getStrippedContent(STORAGE_REGISTRY_PATH) ?? registryFile.content;
+  const registeredKeys = new Set<string>();
+  for (const m of registryText.matchAll(STORAGE_KEY_LITERAL_RE)) {
+    if (!/[._:]$/.test(m[1])) registeredKeys.add(m[1]);
+  }
+
+  const unregistered = new Map<string, string>();
+  const srcFiles = snapshot.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
+  for (const file of srcFiles) {
+    if (file.relPath === STORAGE_REGISTRY_PATH) continue;
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    const lines = stripped.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx += 1) {
+      const line = lines[idx];
+      if (STORAGE_PREFIX_PROP_RE.test(line)) continue;
+      for (const m of line.matchAll(STORAGE_KEY_LITERAL_RE)) {
+        const key = m[1];
+        if (/[._:]$/.test(key)) continue;
+        if (!registeredKeys.has(key) && !unregistered.has(key)) {
+          unregistered.set(key, `${file.relPath}:${idx + 1}`);
+        }
+      }
+    }
+  }
+
+  for (const [key, loc] of [...unregistered.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    issues.push(
+      `Unregistered browser storage key "${key}" at ${loc} (register it in ${STORAGE_REGISTRY_PATH}).`
+    );
+  }
+
+  return {
+    issues,
+    registeredStorageKeyCount: registeredKeys.size,
+    unregisteredStorageKeyCount: unregistered.size,
+  };
+}
+
 /**
- * Runs all 5 platform, runtime, and full-code coverage invariants for Doctor Check [19].
+ * Runs all 6 platform, runtime, and full-code coverage invariants for Doctor Check [19].
  */
 export function runPlatformRuntimeAudit(
   rootDir: string,
@@ -268,6 +321,7 @@ export function runPlatformRuntimeAudit(
   const publicIssues = auditPublicIntegrity(snap);
   const routes = auditEdgeAndServerRouteParity(snap);
   const workerBoundary = auditWorkerBoundaryFirewall(snap);
+  const storageRegistry = auditStorageRegistryCompleteness(snap);
 
   return {
     issues: [
@@ -276,6 +330,7 @@ export function runPlatformRuntimeAudit(
       ...publicIssues,
       ...routes.issues,
       ...workerBoundary.issues,
+      ...storageRegistry.issues,
     ],
     coveredDirCount: coverage.coveredDirCount,
     uncoveredDirCount: coverage.uncoveredDirCount,
@@ -283,5 +338,7 @@ export function runPlatformRuntimeAudit(
     auditedSecurityDefinerCount: migrations.auditedSecurityDefinerCount,
     checkedApiRouteCount: routes.checkedApiRouteCount,
     workerBoundaryViolationCount: workerBoundary.workerBoundaryViolationCount,
+    registeredStorageKeyCount: storageRegistry.registeredStorageKeyCount,
+    unregisteredStorageKeyCount: storageRegistry.unregisteredStorageKeyCount,
   };
 }

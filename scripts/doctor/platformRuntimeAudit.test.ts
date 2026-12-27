@@ -38,6 +38,11 @@ function seedValidPlatformRepo(dir: string): void {
   writeFile(dir, 'src/utils/helper.ts', 'export const ok = true;\n');
   writeFile(
     dir,
+    'src/utils/storageRegistry.ts',
+    "export const STORAGE_REGISTRY = [{ key: 'rbw.activeCourseId.v1', backend: 'localStorage', category: 'progress', owner: 'useCourseHub' }] as const;\n"
+  );
+  writeFile(
+    dir,
     'supabase/migrations/001_init.sql',
     [
       'create table if not exists public.user_profiles (id uuid primary key);',
@@ -76,6 +81,8 @@ test('runPlatformRuntimeAudit passes on the live repository with 100% directory 
   assert.ok(result.auditedSecurityDefinerCount >= 4);
   assert.ok(result.checkedApiRouteCount >= 6);
   assert.equal(result.workerBoundaryViolationCount, 0);
+  assert.ok(result.registeredStorageKeyCount >= 80);
+  assert.equal(result.unregisteredStorageKeyCount, 0);
 });
 
 test('runPlatformRuntimeAudit flags uncovered code directories under src/ or repo root', () => {
@@ -150,5 +157,27 @@ test('runPlatformRuntimeAudit flags unregistered /api routes and worker imports 
     assert.ok(result.issues.some((m) => m.includes('/api/undocumented/debug')));
     assert.ok(result.issues.some((m) => m.includes('../src/utils/helper.ts')));
     assert.ok(result.issues.some((m) => m.includes('../server/routes/rustRoutes.ts')));
+  });
+});
+
+test('runPlatformRuntimeAudit flags unregistered browser storage keys in src/ while ignoring dynamic prefixes', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'src/utils/newFeatureStorage.ts',
+      [
+        "export const REGISTERED = 'rbw.activeCourseId.v1';",
+        "export const SECRET = 'rbw.secretNewKey.v1';",
+        "export const DYNAMIC_PREFIX = 'rbw.courseProgress.';",
+        "export const CRAM_CFG = { storagePrefix: 'rbw_prob' };",
+      ].join('\n')
+    );
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.unregisteredStorageKeyCount, 1);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('rbw.secretNewKey.v1'));
+    assert.ok(result.issues[0].includes('src/utils/storageRegistry.ts'));
   });
 });
