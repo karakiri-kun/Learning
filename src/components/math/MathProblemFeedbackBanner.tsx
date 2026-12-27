@@ -41,7 +41,7 @@ export function MathProblemFeedbackBanner({
     <div
       data-testid="math-verification-feedback"
       data-passed={verification.passed ? 'true' : 'false'}
-      className={`p-4 rounded-xl border text-[13px] space-y-2 ${
+      className={`p-4 rounded-xl border text-sm space-y-2 ${
         verification.passed
           ? 'animate-pop bg-emerald-500/12 border-emerald-500/40 text-emerald-100'
           : 'bg-amber-500/10 border-amber-500/40 text-amber-200'

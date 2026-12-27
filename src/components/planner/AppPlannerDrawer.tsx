@@ -45,7 +45,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
         aria-modal="true"
         aria-label={pick('Study Plan and Focus Timer', 'Rencana Belajar dan Timer Fokus')}
         data-testid="app-planner-drawer"
-        className="w-full max-w-[660px] h-full bg-surface-panel border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-2xl h-full bg-surface-panel border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
       >
         <div className="h-11 px-5 border-b border-white/[0.07] bg-surface-panel flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -54,7 +54,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
               style={{ color: 'var(--course-accent)' }}
               aria-hidden="true"
             />
-            <span className="text-[13px] font-semibold text-ink-primary truncate">
+            <span className="text-sm font-semibold text-ink-primary truncate">
               {pick('Study Plan & Focus Timer', 'Rencana Belajar & Timer Fokus')}
             </span>
             <span aria-hidden="true" className="text-ink-muted">

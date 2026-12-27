@@ -138,7 +138,7 @@ export const TopicModeHeader = memo(function TopicModeHeader({
             style={ACTIVE_CHIP_STYLE}
           >
             <ArrowLeft className="w-3 h-3 shrink-0" aria-hidden="true" />
-            <span className="max-w-[140px] sm:max-w-[200px] truncate">
+            <span className="max-w-36 sm:max-w-52 truncate">
               Back to {returnToProblemLabel}
             </span>
           </Button>

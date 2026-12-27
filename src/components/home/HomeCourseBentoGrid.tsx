@@ -176,7 +176,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                             style={{ color: course.accentColor }}
                             aria-hidden="true"
                           />
-                          <span className="text-sm sm:text-[15px] font-semibold text-ink-primary truncate">
+                          <span className="text-sm font-semibold text-ink-primary truncate">
                             {localizedTitle}
                           </span>
                         </div>

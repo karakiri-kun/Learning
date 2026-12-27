@@ -231,19 +231,19 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
 
           {!showRref && (
             <div className="flex flex-wrap gap-1.5 pt-1">
-              <button type="button" onClick={() => applyRowOp('r2-2r1')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-slate-200">
+              <button type="button" onClick={() => applyRowOp('r2-2r1')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-ink-primary">
                 R₂ − 2R₁
               </button>
-              <button type="button" onClick={() => applyRowOp('r3-r1')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-slate-200">
+              <button type="button" onClick={() => applyRowOp('r3-r1')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-ink-primary">
                 R₃ − R₁
               </button>
-              <button type="button" onClick={() => applyRowOp('r3+r2')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-slate-200">
+              <button type="button" onClick={() => applyRowOp('r3+r2')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-ink-primary">
                 R₃ + R₂
               </button>
-              <button type="button" onClick={() => applyRowOp('swap12')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-slate-200">
+              <button type="button" onClick={() => applyRowOp('swap12')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-ink-primary">
                 R₁ ↔ R₂
               </button>
-              <button type="button" onClick={() => applyRowOp('half-r2')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-slate-200">
+              <button type="button" onClick={() => applyRowOp('half-r2')} className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] font-mono text-ink-primary">
                 ½ R₂
               </button>
               <button type="button" onClick={() => applyPreset(presetId)} className="px-2 py-1 rounded bg-rose-500/15 text-[11px] font-mono text-rose-200">

@@ -82,17 +82,17 @@ export const SprintRoundCard = memo(function SprintRoundCard({
         />
       </div>
 
-      <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-ink-primary leading-snug">
+      <h2 className="text-sm @2xl:text-base font-semibold text-ink-primary leading-snug">
         <InlineFormattedText text={question.title} />
       </h2>
 
       <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3.5 @3xl:gap-5 items-start">
         <div className="space-y-3 min-w-0">
-          <pre className="p-3.5 @2xl:p-4 rounded bg-surface-canvas border border-subtle font-mono text-xs @2xl:text-[13px] leading-relaxed text-ink-primary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+          <pre className="p-3.5 @2xl:p-4 rounded bg-surface-canvas border border-subtle font-mono text-xs @2xl:text-sm leading-relaxed text-ink-primary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
             {formatRustCode(question.code)}
           </pre>
 
-          <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-ink-secondary">
+          <p className="text-xs @2xl:text-sm leading-relaxed font-medium text-ink-secondary">
             <InlineFormattedText text={question.prompt} />
           </p>
         </div>
@@ -109,7 +109,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => onSelectChoice(choice.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-[13px] leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                  className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-sm leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     isSelected
                       ? 'bg-surface-overlay border-[var(--course-accent)]/70 text-white'
                       : 'bg-surface-panel border-subtle text-ink-secondary hover:border-strong'

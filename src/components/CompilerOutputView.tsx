@@ -202,7 +202,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                   </div>
                   {traceToggleButton}
                 </div>
-                <p className="text-[13px] leading-relaxed text-ink-muted">
+                <p className="text-sm leading-relaxed text-ink-muted">
                   Click <strong className="text-ink-primary font-medium">Run with rustc</strong> (or
                   press <code className="font-mono text-xs text-ink-secondary">Ctrl+Enter</code>) to
                   compile and automatically grade your solution against the drill spec—passing counts
@@ -232,7 +232,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                   <h2 className="text-sm font-semibold text-ink-primary">Ready to compile with rustc</h2>
                   {traceToggleButton}
                 </div>
-                <p className="text-[13px] leading-relaxed text-ink-muted">
+                <p className="text-sm leading-relaxed text-ink-muted">
                   Click <strong className="text-ink-primary font-medium">Run with rustc</strong> (or
                   press <code className="font-mono text-xs text-ink-secondary">Ctrl+Enter</code>) to
                   compile your code on the real Rust compiler and inspect{' '}

@@ -432,7 +432,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
                     disabled={feedback !== null}
                     data-testid={`cram-drill-choice-${choice.id}`}
                     onClick={() => handleChooseOption(choice.id)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-md border text-[13px] leading-snug transition-colors ${
+                    className={`w-full text-left px-3.5 py-2.5 rounded-md border text-sm leading-snug transition-colors ${
                       feedback
                         ? isCorrectChoice
                           ? 'bg-emerald-500/14 border-emerald-400/50 text-emerald-100'

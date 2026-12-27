@@ -173,11 +173,11 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
         </div>
       </div>
 
-      <p data-testid="cram-faded-scenario" className="text-[14px] text-ink-secondary leading-relaxed">
+      <p data-testid="cram-faded-scenario" className="text-sm text-ink-secondary leading-relaxed">
         <MathInlineText text={active.scenario} />
       </p>
 
-      <ol className="space-y-2 text-[13px] text-ink-secondary list-decimal pl-5 bg-surface-panel p-4 rounded-lg">
+      <ol className="space-y-2 text-sm text-ink-secondary list-decimal pl-5 bg-surface-panel p-4 rounded-lg">
         {active.givenSteps.map((s, i) => (
           <li key={i} className="leading-relaxed">
             <MathInlineText text={s} />
@@ -192,7 +192,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
         }}
         className="space-y-2.5"
       >
-        <label htmlFor="faded-step-input" className="text-[13px] font-medium text-ink-primary block">
+        <label htmlFor="faded-step-input" className="text-sm font-medium text-ink-primary block">
           <MathInlineText text={active.fadedPrompt} />
         </label>
         <div className="flex items-center gap-2">
@@ -222,7 +222,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
       {fadedResult && (
         <div
           data-testid="cram-faded-feedback"
-          className={`animate-pop p-3.5 rounded-lg border text-[13px] leading-relaxed flex items-center justify-between gap-3 flex-wrap ${
+          className={`animate-pop p-3.5 rounded-lg border text-sm leading-relaxed flex items-center justify-between gap-3 flex-wrap ${
             fadedResult.passed
               ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-100'
               : 'bg-amber-500/10 border-amber-500/35 text-amber-100'

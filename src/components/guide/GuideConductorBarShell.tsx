@@ -121,7 +121,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
             /
           </span>
 
-          <p className="text-xs sm:text-[13px] text-ink-secondary truncate min-w-0">
+          <p className="text-xs sm:text-sm text-ink-secondary truncate min-w-0">
             {headlineText}
           </p>
         </div>

@@ -33,7 +33,7 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
   return (
     <div
       data-testid="cram-drill-feedback"
-      className={`rounded-lg border p-3.5 space-y-3 text-[13px] leading-relaxed ${
+      className={`rounded-lg border p-3.5 space-y-3 text-sm leading-relaxed ${
         feedback.isCorrect
           ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-100'
           : 'bg-amber-500/10 border-amber-500/35 text-amber-100'

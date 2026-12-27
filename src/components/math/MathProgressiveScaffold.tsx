@@ -173,7 +173,7 @@ export const MathProgressiveScaffold = memo(function MathProgressiveScaffold({
               <Sparkles className="w-3 h-3" aria-hidden="true" />
               <span>Step 1 · Model &amp; Strategy Cue</span>
             </div>
-            <p className="text-[13px] text-ink-primary leading-relaxed">
+            <p className="text-sm text-ink-primary leading-relaxed">
               {matchedFormula ? (
                 <>
                   <strong>{matchedFormula.label}</strong>
@@ -200,7 +200,7 @@ export const MathProgressiveScaffold = memo(function MathProgressiveScaffold({
                 Step 2 · Core Formula &amp; Setup
               </div>
               {matchedFormula && (
-                <div className="px-3 py-2 rounded-lg bg-surface-panel text-[14px] text-ink-primary overflow-x-auto">
+                <div className="px-3 py-2 rounded-lg bg-surface-panel text-sm text-ink-primary overflow-x-auto">
                   <MathFormula formulaId={matchedFormula.id} expression={matchedFormula.expression} />
                 </div>
               )}
@@ -222,7 +222,7 @@ export const MathProgressiveScaffold = memo(function MathProgressiveScaffold({
                 </span>
                 {!allStepsRevealed && <span>Try computing before revealing next step</span>}
               </div>
-              <ol className="space-y-1.5 text-[13px] text-ink-secondary leading-relaxed list-decimal pl-4">
+              <ol className="space-y-1.5 text-sm text-ink-secondary leading-relaxed list-decimal pl-4">
                 {problem.derivationSteps.slice(0, shownStepsCount).map((step, i) => (
                   <li key={i} className="animate-pop">
                     <MathInlineText text={step} />

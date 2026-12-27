@@ -201,7 +201,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
             {activeVar && (
               <p
                 data-testid="lesson-active-variable"
-                className="text-center text-sm sm:text-[15px] text-ink-secondary leading-relaxed max-w-xl mx-auto pt-1"
+                className="text-center text-sm text-ink-secondary leading-relaxed max-w-xl mx-auto pt-1"
               >
                 <strong className="font-mono text-ink-primary mr-1.5">
                   <MathInlineText text={activeVar.symbol} />
@@ -441,7 +441,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
             data-testid="lesson-faded-check"
             className="pt-4 border-t border-subtle space-y-2.5"
           >
-            <p className="text-xs sm:text-[13px] font-medium text-ink-primary leading-relaxed">
+            <p className="text-xs sm:text-sm font-medium text-ink-primary leading-relaxed">
               {fadedCheck.prompt}
             </p>
             <div className="flex flex-wrap gap-2">

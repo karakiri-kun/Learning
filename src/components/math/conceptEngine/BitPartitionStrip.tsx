@@ -183,7 +183,7 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
               {formatChamberCount(selectedChamber.bitCount, spec.chamberUnit)}
             </span>
           </div>
-          <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">
+          <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
             {selectedChamber.plainRole}
           </p>
           <div className="pt-1 border-t border-white/10">

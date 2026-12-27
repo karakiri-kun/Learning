@@ -224,7 +224,7 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
               >
                 <div className="min-w-0 flex-1 flex items-baseline gap-1.5 flex-wrap overflow-x-auto">
                   <span className="text-[11px] text-ink-muted shrink-0">L{item.lineIndex + 1}</span>
-                  <span className="text-ink-secondary truncate max-w-[160px]" title={item.raw}>
+                  <span className="text-ink-secondary truncate max-w-40" title={item.raw}>
                     {item.variable ? `${item.variable} = ${item.expression}` : item.expression}
                   </span>
                   <span className="text-ink-muted">→</span>

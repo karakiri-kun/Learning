@@ -114,7 +114,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
               )}
             </div>
             <h3
-              className={`text-[14px] leading-snug mt-0.5 ${
+              className={`text-sm leading-snug mt-0.5 ${
                 isSelected ? 'font-semibold text-ink-primary' : 'font-medium text-ink-secondary'
               }`}
             >

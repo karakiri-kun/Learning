@@ -79,7 +79,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                 <MathInlineText text={m.label} />
               </div>
               <div
-                className={`text-xs sm:text-[13px] font-mono font-semibold tabular-nums ${
+                className={`text-xs sm:text-sm font-mono font-semibold tabular-nums ${
                   m.tone === 'warn'
                     ? 'text-amber-300'
                     : m.tone === 'accent'

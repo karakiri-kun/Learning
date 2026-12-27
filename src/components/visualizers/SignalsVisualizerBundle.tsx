@@ -29,7 +29,7 @@ const FourierAndBodeLab = memo(function FourierAndBodeLab({
           data-testid="sns-m9-tab-bode"
           onClick={() => setSubMode('bode')}
           className={`px-2.5 py-0.5 rounded font-medium ${
-            subMode === 'bode' ? 'bg-amber-500/20 text-amber-200' : 'text-gray-400 hover:text-white'
+            subMode === 'bode' ? 'bg-amber-500/20 text-amber-200' : 'text-ink-muted hover:text-white'
           }`}
         >
           Log-Freq Asymptotic Bode
@@ -39,7 +39,7 @@ const FourierAndBodeLab = memo(function FourierAndBodeLab({
           data-testid="sns-m9-tab-harmonics"
           onClick={() => setSubMode('harmonics')}
           className={`px-2.5 py-0.5 rounded font-medium ${
-            subMode === 'harmonics' ? 'bg-amber-500/20 text-amber-200' : 'text-gray-400 hover:text-white'
+            subMode === 'harmonics' ? 'bg-amber-500/20 text-amber-200' : 'text-ink-muted hover:text-white'
           }`}
         >
           RC Square-Wave Harmonics

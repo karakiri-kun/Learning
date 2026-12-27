@@ -43,7 +43,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
             <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
               100-Tile World · Updating Odds With a Clue
             </div>
-            <p className="text-xs sm:text-[13px] text-ink-secondary">
+            <p className="text-xs sm:text-sm text-ink-secondary">
               {conditioned
                 ? `Clue B happened — so the other ${totalTiles - bCount} tiles are ruled out. Only ${bCount} tiles can still happen!`
                 : `All 100 tiles start possible. ${bCount} match Clue B, and ${abCount} of those also match A (green).`}
@@ -67,7 +67,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
 
         {/* 10x10 Interactive Tile World */}
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_300px] gap-4 items-center">
-          <div className="grid grid-cols-10 gap-1 max-w-[210px] mx-auto w-full">
+          <div className="grid grid-cols-10 gap-1 max-w-56 mx-auto w-full">
             {Array.from({ length: 100 }).map((_, idx) => {
               const row = Math.floor(idx / 10);
               const col = idx % 10;
@@ -101,7 +101,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
                 setConditioned((prev) => !prev);
                 onPrimerExplored?.();
               }}
-              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-[13px] font-semibold transition-all ${
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all ${
                 conditioned
                   ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-100'
                   : 'bg-white/[0.06] hover:bg-white/[0.12] border-white/[0.12] text-white'
@@ -147,7 +147,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
         {conditioned ? (
           <div
             data-testid="prob-primer-aha"
-            className="rounded-xl bg-emerald-500/[0.09] border border-emerald-400/35 px-3.5 py-2.5 flex items-center gap-2.5 text-xs sm:text-[13px] text-emerald-100"
+            className="rounded-xl bg-emerald-500/[0.09] border border-emerald-400/35 px-3.5 py-2.5 flex items-center gap-2.5 text-xs sm:text-sm text-emerald-100"
           >
             <Check className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
             <span>
@@ -155,7 +155,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
             </span>
           </div>
         ) : (
-          <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 flex items-center gap-2.5 text-xs sm:text-[13px] text-ink-secondary">
+          <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 flex items-center gap-2.5 text-xs sm:text-sm text-ink-secondary">
             <Sparkles className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
             <span>
               Click <strong className="text-white">Suppose Clue B Happened</strong> to watch impossible tiles vanish and the odds jump.
@@ -180,7 +180,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-4 items-center">
           <svg
             viewBox="0 0 280 220"
-            className="w-full max-w-[340px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
+            className="w-full max-w-sm mx-auto rounded-xl bg-surface-canvas border border-subtle"
             role="img"
             aria-label={`Vector arrow from origin to (${sx}, ${sy})`}
           >
@@ -311,7 +311,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-4 items-center">
         <svg
           viewBox="0 0 360 170"
-          className="w-full max-w-[420px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
+          className="w-full max-w-md mx-auto rounded-xl bg-surface-canvas border border-subtle"
           role="img"
           aria-label="Signal waveform comparing continuous wave and discrete samples"
         >

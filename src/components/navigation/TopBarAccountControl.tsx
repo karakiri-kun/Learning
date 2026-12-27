@@ -114,7 +114,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
             {initial}
           </span>
         )}
-        <span className="hidden lg:inline max-w-[110px] truncate">
+        <span className="hidden lg:inline max-w-28 truncate">
           {user.displayName || user.email}
         </span>
       </button>

@@ -137,7 +137,7 @@ export function CompilerErrorPanel({
             )}
           </div>
           {liveStreamBody && (
-            <p className="text-[13px] leading-relaxed text-ink-secondary whitespace-pre-line">
+            <p className="text-sm leading-relaxed text-ink-secondary whitespace-pre-line">
               <InlineFormattedText text={liveStreamBody} />
             </p>
           )}
@@ -175,7 +175,7 @@ export function CompilerErrorPanel({
             </h3>
           </div>
 
-          <p className="text-[13px] leading-relaxed text-ink-secondary whitespace-pre-line">
+          <p className="text-sm leading-relaxed text-ink-secondary whitespace-pre-line">
             <InlineFormattedText text={errorExplanation.explanation} />
           </p>
 

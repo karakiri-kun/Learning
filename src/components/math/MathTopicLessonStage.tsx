@@ -291,7 +291,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
 
       {/* Spacious Single-Focus Interactive Canvas */}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-3 sm:py-3.5 flex flex-col">
-        <div className="max-w-[1060px] w-full mx-auto space-y-2.5 sm:space-y-3">
+        <div className="max-w-6xl w-full mx-auto space-y-2.5 sm:space-y-3">
           {/* Chapter Jump Rail Shown Only for Returning Learners */}
           {showJumpChrome && (
             <LessonChapterRail
@@ -466,7 +466,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   variant="primary"
                   data-testid="lesson-next-chapter-btn"
                   onClick={() => goToChapter(nextChapter.id)}
-                  className="ml-auto px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
+                  className="ml-auto px-5 py-2 rounded-xl text-xs sm:text-sm gap-2"
                 >
                   <span>{pick(activeChapter.nextCtaLabel ?? 'Continue', 'Lanjut')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -477,7 +477,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                 variant="primary"
                 data-testid="lesson-start-practice-btn"
                 onClick={onStartPractice}
-                className="ml-auto px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
+                className="ml-auto px-5 py-2 rounded-xl text-xs sm:text-sm gap-2"
               >
                 <span>{nextPracticeLabel}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />

@@ -122,7 +122,7 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
               backgroundColor: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)',
               color: isCompleted ? 'var(--surface-canvas)' : 'var(--course-accent-fg)',
             }}
-            className="px-4 py-2 text-xs sm:text-[13px] gap-2"
+            className="px-4 py-2 text-xs sm:text-sm gap-2"
           >
             <span>
               {isCompleted

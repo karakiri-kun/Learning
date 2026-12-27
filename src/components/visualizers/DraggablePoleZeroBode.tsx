@@ -194,11 +194,11 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
         <div className="flex items-center gap-1 flex-wrap">
           {domain === 'z' ? (
             <>
-              <button type="button" onClick={() => { setRadius(0.92); setAngleDeg(55); setZRocMode('causal'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Resonant</button>
-              <button type="button" onClick={() => { setRadius(0.55); setAngleDeg(25); setZRocMode('causal'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Damped</button>
+              <button type="button" onClick={() => { setRadius(0.92); setAngleDeg(55); setZRocMode('causal'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-ink-primary">Resonant</button>
+              <button type="button" onClick={() => { setRadius(0.55); setAngleDeg(25); setZRocMode('causal'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-ink-primary">Damped</button>
               {showRocAndBode ? (
                 <>
-                  <button type="button" onClick={() => { setRadius(0.6); setOuterRadius(1.35); setZRocMode('annular'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Annulus</button>
+                  <button type="button" onClick={() => { setRadius(0.6); setOuterRadius(1.35); setZRocMode('annular'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-ink-primary">Annulus</button>
                   <div className="inline-flex rounded bg-white/[0.04] border border-white/[0.08] p-0.5">
                     {(['causal', 'anticausal', 'annular'] as const).map((m) => (
                       <button
@@ -207,7 +207,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                         data-testid={`zplane-roc-${m}`}
                         onClick={() => setZRocMode(m)}
                         className={`px-1.5 py-0.5 rounded text-[11px] font-mono ${
-                          zRocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-gray-400 hover:text-white'
+                          zRocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-ink-muted hover:text-white'
                         }`}
                       >
                         {m === 'causal' ? 'Causal (n≥0)' : m === 'anticausal' ? 'Anti-causal (n≤0)' : '2-Sided Ring'}
@@ -216,13 +216,13 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                   </div>
                 </>
               ) : (
-                <button type="button" data-testid="zplane-unlock-full" onClick={() => setUnlockFull(true)} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-300">+ ROC &amp; Bode (Topics 5–9)</button>
+                <button type="button" data-testid="zplane-unlock-full" onClick={() => setUnlockFull(true)} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-ink-secondary">+ ROC &amp; Bode (Topics 5–9)</button>
               )}
             </>
           ) : (
             <>
-              <button type="button" onClick={() => { setSigma0(-0.2); setOmega0(4.2); setRocMode('causal'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Sharp Peak</button>
-              <button type="button" onClick={() => { setSigma0(-1.2); setSecondSigma(0.8); setRocMode('strip'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">2-Sided Strip</button>
+              <button type="button" onClick={() => { setSigma0(-0.2); setOmega0(4.2); setRocMode('causal'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-ink-primary">Sharp Peak</button>
+              <button type="button" onClick={() => { setSigma0(-1.2); setSecondSigma(0.8); setRocMode('strip'); }} className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-ink-primary">2-Sided Strip</button>
               <div className="inline-flex rounded bg-white/[0.04] border border-white/[0.08] p-0.5">
                 {(['causal', 'anticausal', 'strip'] as const).map((m) => (
                   <button
@@ -231,7 +231,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                     data-testid={`splane-roc-${m}`}
                     onClick={() => setRocMode(m)}
                     className={`px-1.5 py-0.5 rounded text-[11px] font-mono ${
-                      rocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-gray-400 hover:text-white'
+                      rocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-ink-muted hover:text-white'
                     }`}
                   >
                     {m === 'causal' ? 'Causal (t≥0)' : m === 'anticausal' ? 'Anti-causal (t≤0)' : '2-Sided Strip'}
@@ -255,7 +255,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Panel 1: Draggable Pole-Zero Plane */}
         <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
             <span>{domain === 'z' ? 'z-Plane (drag ×)' : 's-Plane (drag ×)'}</span>
             <span className="text-violet-300">
               {domain === 'z'
@@ -364,7 +364,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
 
         {/* Panel 2: Impulse Response */}
         <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
             <span>{domain === 'z' ? 'Impulse h[n]' : 'Impulse h(t)'}</span>
             <span className="text-emerald-300">
               {domain === 's' && sAnalysis && sAnalysis.zeta !== null
@@ -412,7 +412,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
         {/* Panel 3: Coupled Live Bode Plot (gated for sns-m3) */}
         {showRocAndBode && (
         <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
             <span>{bodeView === 'mag' ? 'Bode |H| (dB)' : 'Phase ∠H (deg)'}</span>
             <button
               type="button"
@@ -446,7 +446,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
 
       {/* Fine-tune Controls */}
       {domain === 'z' ? (
-        <div className="flex items-center gap-3 flex-wrap text-[11px] font-mono text-gray-300">
+        <div className="flex items-center gap-3 flex-wrap text-[11px] font-mono text-ink-secondary">
           <label className="flex items-center gap-2 flex-1 min-w-[140px]">
             <span>r={radius.toFixed(2)}</span>
             <input type="range" min={0.1} max={1.25} step={0.01} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="flex-1 accent-rose-400" />
@@ -464,7 +464,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
           {showRocAndBode && (
             <div className="flex items-center gap-1">
               {(['none', 'dc-notch', 'nyquist-notch'] as const).map((zm) => (
-                <button key={zm} type="button" onClick={() => setZeroMode(zm)} className={`px-2 py-0.5 rounded text-[11px] border ${zeroMode === zm ? 'bg-sky-500/20 text-sky-200 border-sky-500/40' : 'bg-white/[0.04] text-gray-400 border-white/[0.08]'}`}>
+                <button key={zm} type="button" onClick={() => setZeroMode(zm)} className={`px-2 py-0.5 rounded text-[11px] border ${zeroMode === zm ? 'bg-sky-500/20 text-sky-200 border-sky-500/40' : 'bg-white/[0.04] text-ink-muted border-white/[0.08]'}`}>
                   {zm === 'none' ? 'No Zero' : zm === 'dc-notch' ? 'Zero z=1' : 'Zero z=-1'}
                 </button>
               ))}
@@ -472,7 +472,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
           )}
         </div>
       ) : (
-        <div className="flex items-center gap-3 flex-wrap text-[11px] font-mono text-gray-300">
+        <div className="flex items-center gap-3 flex-wrap text-[11px] font-mono text-ink-secondary">
           <label className="flex items-center gap-2 flex-1 min-w-[140px]">
             <span>σ₀={sigma0.toFixed(2)}</span>
             <input type="range" min={-3.0} max={1.2} step={0.05} value={sigma0} onChange={(e) => setSigma0(Number(e.target.value))} className="flex-1 accent-rose-400" />

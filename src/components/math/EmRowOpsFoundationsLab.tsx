@@ -16,7 +16,7 @@ export const EmRowOpsFoundationsLab = memo(function EmRowOpsFoundationsLab({
           <div className="text-[11px] uppercase tracking-wider text-rose-300 font-semibold">
             Live Augmented Rows
           </div>
-          <div className="text-slate-300">R₁: [ 1   2  −1 |  3 ]</div>
+          <div className="text-ink-secondary">R₁: [ 1   2  −1 |  3 ]</div>
           <div className={r2[0] === 0 ? 'text-emerald-300 font-semibold' : 'text-amber-300'}>
             R₂ + ({k})R₁: [ {r2[0]}   {r2[1]}   {r2[2]} |  {r2[3]} ]
           </div>

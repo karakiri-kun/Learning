@@ -222,7 +222,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
           <h3 className="text-lg font-semibold text-ink-primary">
             {title}
           </h3>
-          <p className="text-[13px] text-ink-secondary leading-relaxed">
+          <p className="text-sm text-ink-secondary leading-relaxed">
             {mode === 'procedural'
               ? 'Generates freshly parameterized exam prompts on-site every run, weighted toward your lowest-mastery concepts. Cue words light up inside each prompt after you pick.'
               : description}
@@ -329,7 +329,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
       </div>
 
       <div className="rounded-xl bg-surface-elevated p-5 space-y-4">
-        <p data-testid="blitz-active-prompt" className="text-[15px] text-ink-primary leading-relaxed">
+        <p data-testid="blitz-active-prompt" className="text-sm text-ink-primary leading-relaxed">
           {highlightCueWords(current.prompt, current.cueWords, picked !== null)}
         </p>
 
@@ -343,7 +343,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
                 type="button"
                 disabled={picked !== null}
                 onClick={() => handlePick(choice)}
-                className={`text-left px-3.5 py-2.5 rounded-md border text-[13px] font-medium transition-colors ${
+                className={`text-left px-3.5 py-2.5 rounded-md border text-sm font-medium transition-colors ${
                   picked !== null
                     ? isCorrect
                       ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-100'
@@ -362,7 +362,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
 
         {picked !== null && (
           <div className="animate-pop pt-3 border-t border-subtle space-y-2.5">
-            <div className="flex items-start gap-2 text-[13px]">
+            <div className="flex items-start gap-2 text-sm">
               {picked === current.correctModel ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
               ) : (

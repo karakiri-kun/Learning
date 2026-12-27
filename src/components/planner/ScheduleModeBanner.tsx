@@ -37,7 +37,7 @@ export function ScheduleModeBanner({
     return (
       <section data-testid="planner-onboarding-card" className="space-y-4">
         <div className="space-y-1">
-          <h2 className="text-[15px] font-semibold text-ink-primary tracking-tight">
+          <h2 className="text-sm font-semibold text-ink-primary tracking-tight">
             {onboardingQuestion}
           </h2>
           <p className="text-xs text-ink-secondary">
@@ -50,7 +50,7 @@ export function ScheduleModeBanner({
           <div className="p-4 rounded-md bg-surface-elevated border border-strong flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold text-ink-primary flex items-center gap-1.5">
+                <span className="text-sm font-semibold text-ink-primary flex items-center gap-1.5">
                   <Zap
                     className="w-3.5 h-3.5 shrink-0"
                     style={{ color: 'var(--course-accent)' }}
@@ -83,7 +83,7 @@ export function ScheduleModeBanner({
           <div className="p-4 rounded-md bg-surface-elevated border border-subtle flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold text-ink-primary flex items-center gap-1.5">
+                <span className="text-sm font-semibold text-ink-primary flex items-center gap-1.5">
                   <CalendarClock className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
                   <span>Custom Schedule</span>
                 </span>

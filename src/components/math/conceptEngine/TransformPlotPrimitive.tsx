@@ -247,7 +247,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
             vec?.collapsed ? 'bg-rose-500/12 border-rose-400/40' : 'bg-sky-500/12 border-sky-400/40'
           }`}
         >
-          <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">{active.plainTakeaway}</p>
+          <p className="text-xs sm:text-sm text-white/90 leading-relaxed">{active.plainTakeaway}</p>
           {active.formalOverlay && (
             <div className="pt-1 border-t border-white/10">
               <span className="inline-block rounded-lg bg-surface-canvas/70 border border-subtle px-2.5 py-1 text-[11px] font-mono text-white/80">

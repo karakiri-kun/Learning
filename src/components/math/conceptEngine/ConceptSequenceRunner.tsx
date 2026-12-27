@@ -165,7 +165,7 @@ export const ConceptSequenceRunner = memo(function ConceptSequenceRunner({
             )}
             <span
               data-testid="concept-stage-guidance"
-              className={`text-xs sm:text-[13px] leading-relaxed ${
+              className={`text-xs sm:text-sm leading-relaxed ${
                 isInteracted ? 'text-emerald-100' : 'text-ink-secondary'
               }`}
             >

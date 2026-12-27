@@ -95,7 +95,7 @@ export const TopicReferenceDrawer = memo(function TopicReferenceDrawer({
               {formulas.map((formula) => (
                 <div key={formula.id} className="py-4 first:pt-1 space-y-2">
                   <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                    <span className="text-[13px] font-semibold text-ink-primary">
+                    <span className="text-sm font-semibold text-ink-primary">
                       {formula.label}
                     </span>
                     {formula.condition && (

@@ -284,7 +284,7 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">{zoneInfo.detail}</p>
+          <p className="text-xs sm:text-sm text-white/90 leading-relaxed">{zoneInfo.detail}</p>
           {spec.showBiasShift && (!zoneCopy || preset.formulaReveal) && (
             <div className="pt-1 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-white/80 tabular-nums">
               {!zoneCopy && (

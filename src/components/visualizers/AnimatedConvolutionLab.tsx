@@ -90,7 +90,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
               setNShift(-1);
             }}
             aria-label="Reset convolution"
-            className="p-1.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-gray-300"
+            className="p-1.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-ink-secondary"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -101,7 +101,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
                 type="button"
                 onClick={() => setSpeed(s)}
                 className={`px-1.5 py-0.5 rounded text-[11px] font-mono ${
-                  speed === s ? 'bg-white/[0.15] text-white' : 'text-gray-400'
+                  speed === s ? 'bg-white/[0.15] text-white' : 'text-ink-muted'
                 }`}
               >
                 {s}×
@@ -122,7 +122,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
               className={`px-2 py-1 rounded text-[11px] font-mono border ${
                 domain === d
                   ? 'bg-sky-500/20 text-sky-200 border-sky-500/40'
-                  : 'bg-white/[0.04] text-gray-400 border-white/[0.08]'
+                  : 'bg-white/[0.04] text-ink-muted border-white/[0.08]'
               }`}
             >
               {d === 'ct' ? 'CT: x(τ)*h(t-τ)' : 'DT: x[k]*h[n-k]'}
@@ -136,7 +136,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
               className={`px-2 py-1 rounded text-[11px] font-mono border ${
                 preset === p
                   ? 'bg-violet-500/20 text-violet-200 border-violet-500/40'
-                  : 'bg-white/[0.04] text-gray-400 border-white/[0.08]'
+                  : 'bg-white/[0.04] text-ink-muted border-white/[0.08]'
               }`}
             >
               {p === 'box' ? 'Box * Box' : 'Exp * Exp'}
@@ -153,7 +153,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
       </p>
 
       {/* Scrubber Slider */}
-      <div className="flex items-center gap-3 text-[11px] font-mono text-gray-300">
+      <div className="flex items-center gap-3 text-[11px] font-mono text-ink-secondary">
         <span>{domain === 'ct' ? `t = ${tShift.toFixed(2)}` : `n = ${nShift}`}</span>
         <input
           type="range"
@@ -183,7 +183,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Flip & Slide + Overlap Area */}
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
+            <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
               <span>Sky: x(τ) · Amber: h(t−τ)</span>
               <span className="text-emerald-300">Shaded = overlap</span>
             </div>
@@ -225,7 +225,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
 
           {/* Output y(t) trace */}
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
+            <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
               <span>Output y(t) = ∫ x(τ)h(t−τ) dτ</span>
               <span className="text-emerald-300">
                 {preset === 'exp' ? 'e⁻ᵗ − e⁻²ᵗ' : 'Triangle'}
@@ -269,7 +269,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
       ) : dt ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-            <div className="text-[11px] font-mono text-gray-400">DT Overlap: x[k] (sky) &amp; h[n−k] (amber) · emerald = product</div>
+            <div className="text-[11px] font-mono text-ink-muted">DT Overlap: x[k] (sky) &amp; h[n−k] (amber) · emerald = product</div>
             <svg viewBox="0 0 360 116" className="w-full h-30">
               <line x1={14} y1={96} x2={346} y2={96} stroke="rgba(255,255,255,0.2)" />
               {dt.kRange.map((k, idx) => {
@@ -294,7 +294,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
           </div>
 
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-            <div className="text-[11px] font-mono text-gray-400">Output y[n] = Σ x[k]h[n − k]</div>
+            <div className="text-[11px] font-mono text-ink-muted">Output y[n] = Σ x[k]h[n − k]</div>
             <svg viewBox="0 0 360 116" className="w-full h-30">
               <line x1={14} y1={96} x2={346} y2={96} stroke="rgba(255,255,255,0.2)" />
               {dt.yCurve.map((pt, idx) => {

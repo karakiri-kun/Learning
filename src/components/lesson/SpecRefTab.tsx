@@ -31,7 +31,7 @@ export const SpecRefTab = memo(function SpecRefTab({
         >
           Quick Coding Rules
         </h2>
-        <ul className="space-y-2 text-[13px] leading-relaxed text-ink-secondary">
+        <ul className="space-y-2 text-sm leading-relaxed text-ink-secondary">
           {lesson.howToCode.map((point, idx) => (
             <li key={idx} className="flex items-start gap-2.5">
               <span className="font-mono text-xs text-[var(--course-accent)] mt-0.5 tabular-nums shrink-0">
@@ -50,7 +50,7 @@ export const SpecRefTab = memo(function SpecRefTab({
         >
           Official Rust Reference Rules ({lesson.sections.join(', ')})
         </h2>
-        <ul className="space-y-2.5 text-[13px] leading-relaxed text-ink-secondary">
+        <ul className="space-y-2.5 text-sm leading-relaxed text-ink-secondary">
           {lesson.referenceNotes.map((note, idx) => (
             <li
               key={idx}
@@ -146,7 +146,7 @@ export const SpecRefTab = memo(function SpecRefTab({
           >
             Your Active Curriculum Note (Topic {lesson.id})
           </h2>
-          <p className="text-[13px] leading-relaxed text-ink-secondary">
+          <p className="text-sm leading-relaxed text-ink-secondary">
             {customNote}
           </p>
         </section>

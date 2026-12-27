@@ -324,7 +324,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
             data-testid="cram-next-roi-btn"
             onClick={primaryCta.onClick}
             style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
-            className="px-5 py-2.5 rounded-md text-[13px] font-semibold hover:brightness-110 inline-flex items-center gap-2 whitespace-nowrap transition-all"
+            className="px-5 py-2.5 rounded-md text-sm font-semibold hover:brightness-110 inline-flex items-center gap-2 whitespace-nowrap transition-all"
           >
             <span>{primaryCta.label}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />

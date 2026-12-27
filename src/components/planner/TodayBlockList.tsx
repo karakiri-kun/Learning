@@ -128,7 +128,7 @@ export function TodayBlockList({
                         )}
                       </div>
                       <div
-                        className={`text-[13px] font-semibold mt-0.5 ${
+                        className={`text-sm font-semibold mt-0.5 ${
                           isDone ? 'line-through text-ink-muted' : 'text-ink-primary'
                         }`}
                       >
