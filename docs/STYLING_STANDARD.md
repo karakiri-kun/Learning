@@ -52,7 +52,7 @@ Enforced by Doctor Check `[17]` (`scripts/doctor/stylingAudit.ts`):
 
 ---
 
-## 3. Canonical Radius Scale
+## 3. Canonical Radius & Border Discipline
 
 Corner radii step cleanly by container scale:
 
@@ -64,6 +64,10 @@ Corner radii step cleanly by container scale:
 
 ### Radius Prohibitions
 - **No arbitrary pixel hacks**: Ban new arbitrary `rounded-[2px]`, `rounded-[3px]`, `rounded-[4px]`, or `rounded-[5px]` classes.
+
+### Border Discipline Law
+- Peer cards in Tier-1 (`HomeCourseBentoGrid.tsx`) and Tier-2 (`CourseTopicsBentoGrid.tsx`, `RustCourseLobbyView.tsx`) grids MUST share uniform neutral structural borders (`border-subtle`, `hover:border-strong`).
+- Active/current state is communicated via grid ordering, semantic footer status (`• Active`), and progress fill — NEVER by applying inline `borderColor` overrides to tint a single resting card's outer border.
 
 ---
 

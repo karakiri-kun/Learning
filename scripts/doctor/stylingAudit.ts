@@ -52,6 +52,12 @@ const FOUNDATION_SUBTITLE_FILES = [
   'src/utils/math/foundationsEngine.ts',
   'src/components/math/foundationLabRegistry.tsx',
 ] as const;
+const LOBBY_CARD_GRID_FILES = [
+  'src/components/home/HomeCourseBentoGrid.tsx',
+  'src/components/math/CourseTopicsBentoGrid.tsx',
+  'src/components/code/RustCourseLobbyView.tsx',
+] as const;
+const INLINE_BORDER_COLOR_RE = /borderColor\s*:/;
 
 export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
@@ -354,6 +360,15 @@ export function runStylingAudit(
 
   const typographyResult = auditTypographyErgonomics(snap, componentFiles);
   issues.push(...typographyResult.issues);
+
+  for (const relPath of LOBBY_CARD_GRID_FILES) {
+    const file = snap.getFile(relPath);
+    if (file && INLINE_BORDER_COLOR_RE.test(file.content)) {
+      issues.push(
+        `Border discipline regression: ${relPath} applies inline borderColor override on peer lobby cards (ceiling: 0). Use uniform border-subtle / hover:border-strong per docs/STYLING_STANDARD.md.`
+      );
+    }
+  }
 
   return {
     issues,

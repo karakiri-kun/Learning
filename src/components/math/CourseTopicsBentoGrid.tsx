@@ -249,11 +249,6 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
           return (
             <SymmetricalCardGridItem key={mod.id} cols={topicGridCols}>
               <div
-                style={
-                  isActiveTopic
-                    ? { borderColor: 'color-mix(in srgb, var(--course-accent) 45%, transparent)' }
-                    : undefined
-                }
                 className={`w-full h-full group rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
                   isUnlocked
                     ? 'bg-surface-panel hover:bg-surface-elevated border-subtle hover:border-strong'
