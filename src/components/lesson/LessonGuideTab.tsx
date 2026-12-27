@@ -18,6 +18,7 @@ import { RustTopicLessonStage } from './RustTopicLessonStage';
 interface LessonGuideTabProps {
   lesson: LessonSpec;
   topicMode?: ActiveTopicMode;
+  onLessonMounted?: () => void;
   onStartPractice?: () => void;
   gateStatus?: LessonMasteryGateStatus;
   completedTaskIds: string[];
@@ -47,6 +48,7 @@ interface LessonGuideTabProps {
 export const LessonGuideTab = memo(function LessonGuideTab({
   lesson,
   topicMode = 'problem',
+  onLessonMounted,
   onStartPractice,
   gateStatus,
   completedTaskIds,
@@ -158,6 +160,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         onLoadPracticeCode={onLoadPracticeCode}
         onPrefetchCode={onPrefetchCode}
         onOpenFullGlossary={onOpenFullGlossary}
+        onLessonMounted={onLessonMounted}
         onStartPractice={onStartPractice}
       />
     );

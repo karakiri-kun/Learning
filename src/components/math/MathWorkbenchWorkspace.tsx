@@ -154,7 +154,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     topicMemory, initialLessonChapter, restartLessonFromStart, lessonLaunchNonce,
     returnFromProblemLabel, showBrowse, showLesson, showSolve,
     mountLesson, mountLab, resetForModule, markPaneOpened, handleOpenLessonFromLab,
-    handleExitToStudio, handleLessonChapterChange, handleLessonStartPractice,
+    handleExitToStudio, handleLessonMounted, handleLessonChapterChange, handleLessonStartPractice,
   } = useMathTopicSessionState({
     courseId, activeModule, activeItem, activeItemId, cramFocusView, setCramFocusView,
     lessonSummary, syncFocusUrl, onSelectProblem: selectProblemRaw, onSelectTrap: selectTrapRaw,
@@ -448,7 +448,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                   key={`${activeModule.id}:${lessonLaunchNonce}`} module={activeModule}
                   doneCount={lessonSummary.doneCount} totalCount={lessonSummary.totalCount}
                   nextPracticeLabel={lessonSummary.nextPracticeLabel} initialChapter={initialLessonChapter}
-                  restartFromStart={restartLessonFromStart}
+                  restartFromStart={restartLessonFromStart} onLessonMounted={handleLessonMounted}
                   returnToProblemLabel={returnFromProblemLabel} onChapterChange={handleLessonChapterChange}
                   onBackToTopics={handleExitStudioWithClear} onStartPractice={handleLessonStartPractice}
                 />

@@ -41,6 +41,7 @@ interface MathTopicLessonStageProps {
   restartFromStart?: boolean;
   returnToProblemLabel?: string | null;
   onChapterChange?: (chapterId: LessonChapterId) => void;
+  onLessonMounted?: () => void;
   onBackToTopics: () => void;
   onStartPractice: () => void;
 }
@@ -62,6 +63,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   restartFromStart = false,
   returnToProblemLabel = null,
   onChapterChange,
+  onLessonMounted,
   onBackToTopics,
   onStartPractice,
 }: MathTopicLessonStageProps) {
@@ -85,7 +87,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
 
   const [savedInitial] = useState(() => loadLessonStageProgress(module.id));
   const resolvedInitialChapter: LessonChapterId = restartFromStart
-    ? chapterPlan.defaultChapterId
+    ? chapterPlan.chapters[0].id
     : initialChapter && chapterPlan.chapters.some((c) => c.id === initialChapter)
       ? initialChapter
       : savedInitial && chapterPlan.chapters.some((c) => c.id === savedInitial.chapterId)
@@ -106,12 +108,12 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
 
   const [chapterId, setChapterId] = useState<LessonChapterId>(resolvedInitialChapter);
   const [completedChapters, setCompletedChapters] = useState<ReadonlySet<LessonChapterId>>(
-    () => new Set((savedInitial?.completedChapters ?? []) as LessonChapterId[])
+    () => new Set(restartFromStart ? [] : ((savedInitial?.completedChapters ?? []) as LessonChapterId[]))
   );
   const [ieeeBits, setIeeeBits] = useState<bigint>(initialBits32);
   const [spotlightRole, setSpotlightRole] = useState<IeeeFieldRole | null>(null);
   const [labMission, setLabMission] = useState<MissionProgress>(() =>
-    savedInitial
+    !restartFromStart && savedInitial
       ? { idx: Math.min(savedInitial.labMissionIdx, Math.max(0, totalLabMissions - 1)), solved: false, complete: savedInitial.labMissionComplete }
       : INITIAL_MISSION
   );
@@ -142,6 +144,9 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   initialChapterRef.current = resolvedInitialChapter;
   const totalLabMissionsRef = useRef(totalLabMissions);
   totalLabMissionsRef.current = totalLabMissions;
+  const onLessonMountedRef = useRef(onLessonMounted);
+  onLessonMountedRef.current = onLessonMounted;
+  useEffect(() => { onLessonMountedRef.current?.(); }, []);
 
   useEffect(() => {
     if (lastModuleIdRef.current === module.id) return;
@@ -176,11 +181,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     }
   }, [activeConceptSequence, chapterId, chapterPlan.defaultChapterId, initialChapter, module.id]);
 
-  useEffect(() => {
-    if (chapterId === 'lab' || chapterId === 'formula' || chapterId === 'example') {
-      setIntuitionRequested(true);
-    }
-  }, [chapterId]);
+  useEffect(() => { if (chapterId === 'lab' || chapterId === 'formula' || chapterId === 'example') setIntuitionRequested(true); }, [chapterId]);
 
   useEffect(() => {
     if (lastModuleIdRef.current !== module.id) return;
@@ -226,26 +227,16 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     (chapterId === 'bridge' && Boolean(activeConceptSequence) && !completedChapters.has('bridge')) ||
     (chapterId === 'lab' && totalLabMissions > 0 && !labMission.complete);
 
-  const handleIeeeBitsChange = useCallback(
-    (nextBits: bigint, _touchedRole: IeeeFieldRole | null) => {
-      setIeeeBits(nextBits);
-      if (!activeIeeeMission || labMission.solved) return;
-      if (activeIeeeMission.check(decodeIeee754Bits(nextBits, 'f32'))) {
-        setLabMission((m) => ({ ...m, solved: true }));
-      }
-    },
-    [activeIeeeMission, labMission.solved]
-  );
+  const handleIeeeBitsChange = useCallback((nextBits: bigint, _touchedRole: IeeeFieldRole | null) => {
+    setIeeeBits(nextBits);
+    if (!activeIeeeMission || labMission.solved) return;
+    if (activeIeeeMission.check(decodeIeee754Bits(nextBits, 'f32'))) setLabMission((m) => ({ ...m, solved: true }));
+  }, [activeIeeeMission, labMission.solved]);
 
-  const handleBayesStateChange = useCallback(
-    (state: BayesLiveState) => {
-      if (!activeBayesMission || labMission.solved) return;
-      if (activeBayesMission.check(state)) {
-        setLabMission((m) => ({ ...m, solved: true }));
-      }
-    },
-    [activeBayesMission, labMission.solved]
-  );
+  const handleBayesStateChange = useCallback((state: BayesLiveState) => {
+    if (!activeBayesMission || labMission.solved) return;
+    if (activeBayesMission.check(state)) setLabMission((m) => ({ ...m, solved: true }));
+  }, [activeBayesMission, labMission.solved]);
 
   const handleLoadWorkedInLab = () => {
     if (isIeee && workedPreset) {

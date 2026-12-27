@@ -32,11 +32,13 @@ export type LeftPaneTab = 'plan' | 'lesson' | 'courses' | 'mastery' | 'quirk';
 
 export interface LessonPaneProps {
   topicMode?: ActiveTopicMode;
+  onLessonMounted?: () => void;
   onStartPractice?: () => void;
 }
 
 export const LessonPane = memo(function LessonPane({
   topicMode = 'problem',
+  onLessonMounted,
   onStartPractice,
 }: LessonPaneProps = {}) {
   const {
@@ -388,6 +390,7 @@ export const LessonPane = memo(function LessonPane({
                 key={lesson.id}
                 lesson={lesson}
                 topicMode={topicMode}
+                onLessonMounted={onLessonMounted}
                 onStartPractice={onStartPractice}
                 gateStatus={activeLessonGateStatus}
                 completedTaskIds={completedTaskIds}

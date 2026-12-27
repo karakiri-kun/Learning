@@ -127,11 +127,13 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
       setReturnToProblemLabel(null);
       setTopicMode(
         leftPaneTab === 'lesson'
-          ? resolveDefaultTopicEntryMode({
-              topicKey,
-              completedCount: completedInLesson,
-              memory: topicMemory,
-            })
+          ? initialTopicMode === 'lesson'
+            ? 'lesson'
+            : resolveDefaultTopicEntryMode({
+                topicKey,
+                completedCount: completedInLesson,
+                memory: topicMemory,
+              })
           : 'problem'
       );
       return;
@@ -150,7 +152,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
         setTopicMode('problem');
       }
     }
-  }, [activeTaskId, completedInLesson, leftPaneTab, lesson.id, topicKey, topicMemory, topicMode]);
+  }, [activeTaskId, completedInLesson, initialTopicMode, leftPaneTab, lesson.id, topicKey, topicMemory, topicMode]);
 
   useEffect(() => {
     if (runSeq > 0 || isRunningRust) {
@@ -167,14 +169,13 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
     memory: topicMemory,
   });
 
-  useEffect(() => {
-    if (!isRustLessonOnly) return;
+  const handleLessonMounted = useCallback(() => {
     setTopicMemory((prev) => {
       const next = markTopicLessonSeenRevision(prev, topicKey, rustContentRevision);
       if (next !== prev) saveTopicSessionMemory(next);
       return next;
     });
-  }, [isRustLessonOnly, rustContentRevision, topicKey]);
+  }, [rustContentRevision, topicKey]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -290,6 +291,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
             <PaneErrorBoundary paneName="Lesson Guide">
               <LessonPane
                 topicMode={effectiveTopicMode}
+                onLessonMounted={handleLessonMounted}
                 onStartPractice={() => handleSelectMode('problem')}
               />
             </PaneErrorBoundary>
