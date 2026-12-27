@@ -1,11 +1,20 @@
-import type { ChessGameRecord, ChessPrefs } from './chessTypes.ts';
+import type {
+  ChessBlunderPuzzle,
+  ChessGameAnalysis,
+  ChessGameRecord,
+  ChessPrefs,
+} from './chessTypes.ts';
 
 const DB_NAME = 'rbw-chess-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_GAMES = 'games';
+const STORE_ANALYSES = 'analyses';
+const STORE_PUZZLES = 'puzzles';
 const PREFS_KEY = 'rbw.chessPrefs.v1';
 
-const memoryFallback = new Map<string, ChessGameRecord>();
+const memoryGames = new Map<string, ChessGameRecord>();
+const memoryAnalyses = new Map<string, ChessGameAnalysis>();
+const memoryPuzzles = new Map<string, ChessBlunderPuzzle>();
 
 function hasIndexedDb(): boolean {
   return typeof indexedDB !== 'undefined';
@@ -19,6 +28,12 @@ function openChessDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_GAMES)) {
         db.createObjectStore(STORE_GAMES, { keyPath: 'id' });
       }
+      if (!db.objectStoreNames.contains(STORE_ANALYSES)) {
+        db.createObjectStore(STORE_ANALYSES, { keyPath: 'gameId' });
+      }
+      if (!db.objectStoreNames.contains(STORE_PUZZLES)) {
+        db.createObjectStore(STORE_PUZZLES, { keyPath: 'id' });
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('Failed to open Chess IndexedDB'));
@@ -27,7 +42,7 @@ function openChessDb(): Promise<IDBDatabase> {
 
 export async function loadChessGames(): Promise<ChessGameRecord[]> {
   if (!hasIndexedDb()) {
-    return Array.from(memoryFallback.values()).sort((a, b) => b.playedAt - a.playedAt);
+    return Array.from(memoryGames.values()).sort((a, b) => b.playedAt - a.playedAt);
   }
   try {
     const db = await openChessDb();
@@ -42,14 +57,14 @@ export async function loadChessGames(): Promise<ChessGameRecord[]> {
       req.onerror = () => reject(req.error ?? new Error('Failed to read Chess games'));
     });
   } catch {
-    return Array.from(memoryFallback.values()).sort((a, b) => b.playedAt - a.playedAt);
+    return Array.from(memoryGames.values()).sort((a, b) => b.playedAt - a.playedAt);
   }
 }
 
 export async function upsertChessGames(games: readonly ChessGameRecord[]): Promise<number> {
   if (games.length === 0) return 0;
   for (const game of games) {
-    memoryFallback.set(game.id, game);
+    memoryGames.set(game.id, game);
   }
   if (!hasIndexedDb()) return games.length;
   try {
@@ -70,20 +85,95 @@ export async function upsertChessGames(games: readonly ChessGameRecord[]): Promi
 }
 
 export async function clearChessGames(): Promise<void> {
-  memoryFallback.clear();
+  memoryGames.clear();
   if (!hasIndexedDb()) return;
   try {
     const db = await openChessDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_GAMES, 'readwrite');
-      const store = tx.objectStore(STORE_GAMES);
-      store.clear();
+      tx.objectStore(STORE_GAMES).clear();
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('Failed to clear Chess games'));
     });
   } catch {
     // Ignore IDB clear failure
   }
+}
+
+export async function saveChessAnalysis(analysis: ChessGameAnalysis): Promise<void> {
+  memoryAnalyses.set(analysis.gameId, analysis);
+  if (!hasIndexedDb()) return;
+  try {
+    const db = await openChessDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_ANALYSES, 'readwrite');
+      tx.objectStore(STORE_ANALYSES).put(analysis);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess analysis'));
+    });
+  } catch {
+    // Already persisted in memory fallback
+  }
+}
+
+export async function loadChessAnalysis(gameId: string): Promise<ChessGameAnalysis | null> {
+  if (!hasIndexedDb()) {
+    return memoryAnalyses.get(gameId) ?? null;
+  }
+  try {
+    const db = await openChessDb();
+    return await new Promise<ChessGameAnalysis | null>((resolve, reject) => {
+      const tx = db.transaction(STORE_ANALYSES, 'readonly');
+      const req = tx.objectStore(STORE_ANALYSES).get(gameId);
+      req.onsuccess = () => resolve((req.result as ChessGameAnalysis | undefined) ?? null);
+      req.onerror = () => reject(req.error ?? new Error('Failed to load Chess analysis'));
+    });
+  } catch {
+    return memoryAnalyses.get(gameId) ?? null;
+  }
+}
+
+export async function loadChessPuzzles(): Promise<ChessBlunderPuzzle[]> {
+  if (!hasIndexedDb()) {
+    return Array.from(memoryPuzzles.values()).sort((a, b) => a.fsrs.due - b.fsrs.due);
+  }
+  try {
+    const db = await openChessDb();
+    return await new Promise<ChessBlunderPuzzle[]>((resolve, reject) => {
+      const tx = db.transaction(STORE_PUZZLES, 'readonly');
+      const req = tx.objectStore(STORE_PUZZLES).getAll();
+      req.onsuccess = () => {
+        const list = (req.result as ChessBlunderPuzzle[]) ?? [];
+        resolve(list.sort((a, b) => a.fsrs.due - b.fsrs.due));
+      };
+      req.onerror = () => reject(req.error ?? new Error('Failed to load Chess puzzles'));
+    });
+  } catch {
+    return Array.from(memoryPuzzles.values()).sort((a, b) => a.fsrs.due - b.fsrs.due);
+  }
+}
+
+export async function upsertChessPuzzles(puzzles: readonly ChessBlunderPuzzle[]): Promise<number> {
+  if (puzzles.length === 0) return 0;
+  for (const puzzle of puzzles) {
+    memoryPuzzles.set(puzzle.id, puzzle);
+  }
+  if (!hasIndexedDb()) return puzzles.length;
+  try {
+    const db = await openChessDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_PUZZLES, 'readwrite');
+      const store = tx.objectStore(STORE_PUZZLES);
+      for (const puzzle of puzzles) {
+        store.put(puzzle);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess puzzles'));
+    });
+  } catch {
+    // Already persisted in memory fallback
+  }
+  return puzzles.length;
 }
 
 const DEFAULT_PREFS: ChessPrefs = {
