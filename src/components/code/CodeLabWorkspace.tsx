@@ -25,11 +25,12 @@ import { TopicModeHeader } from '../navigation/TopicModeHeader';
 import {
   buildTopicMemoryKey,
   loadTopicSessionMemory,
-  markTopicLessonVisited,
+  markTopicLessonSeenRevision,
   resolveDefaultTopicEntryMode,
   saveTopicSessionMemory,
   type ActiveTopicMode,
 } from '../../utils/topicFocusMode';
+import { COURSE_RELEASE_MANIFEST } from '../../utils/governance/releaseManifest';
 import {
   clearLastActiveSession,
   saveLastActiveSession,
@@ -65,6 +66,7 @@ const ConnectedRustEditorPane = memo(function ConnectedRustEditorPane() {
 
 interface CodeLabWorkspaceProps {
   onBackToLessons?: () => void;
+  initialTopicMode?: ActiveTopicMode;
 }
 
 /**
@@ -73,6 +75,7 @@ interface CodeLabWorkspaceProps {
  */
 export const CodeLabWorkspace = memo(function CodeLabWorkspace({
   onBackToLessons,
+  initialTopicMode,
 }: CodeLabWorkspaceProps = {}) {
   const { lesson, completedTaskIds, activeTaskId, paneTab, onPaneTabChange } = useLessonPaneState();
   const {
@@ -99,13 +102,16 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
   const leftPaneTab = paneTab === 'plan' ? 'lesson' : paneTab;
 
   const [topicMemory, setTopicMemory] = useState(() => loadTopicSessionMemory());
-  const [topicMode, setTopicMode] = useState<ActiveTopicMode>(() =>
-    resolveDefaultTopicEntryMode({
-      topicKey,
-      completedCount: completedInLesson,
-      memory: topicMemory,
-    })
+  const [topicMode, setTopicMode] = useState<ActiveTopicMode>(
+    () =>
+      initialTopicMode ??
+      resolveDefaultTopicEntryMode({
+        topicKey,
+        completedCount: completedInLesson,
+        memory: topicMemory,
+      })
   );
+  const rustContentRevision = COURSE_RELEASE_MANIFEST.rust.contentRevision;
   const [returnToProblemLabel, setReturnToProblemLabel] = useState<string | null>(null);
 
   const prevLessonIdRef = useRef(lesson.id);
@@ -155,6 +161,15 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
   const isRustLessonOnly = effectiveTopicMode === 'lesson';
 
   useEffect(() => {
+    if (!isRustLessonOnly) return;
+    setTopicMemory((prev) => {
+      const next = markTopicLessonSeenRevision(prev, topicKey, rustContentRevision);
+      if (next !== prev) saveTopicSessionMemory(next);
+      return next;
+    });
+  }, [isRustLessonOnly, rustContentRevision, topicKey]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const url = buildWorkbenchUrl({
       courseId: 'rust',
@@ -176,7 +191,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
   const handleSelectMode = useCallback(
     (nextMode: ActiveTopicMode) => {
       if (nextMode === 'problem') {
-        const nextMemory = markTopicLessonVisited(topicMemory, topicKey);
+        const nextMemory = markTopicLessonSeenRevision(topicMemory, topicKey, rustContentRevision);
         if (nextMemory !== topicMemory) {
           setTopicMemory(nextMemory);
           saveTopicSessionMemory(nextMemory);
@@ -203,6 +218,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
       leftPaneTab,
       lesson.miniTasks,
       onPaneTabChange,
+      rustContentRevision,
       topicKey,
       topicMemory,
     ]

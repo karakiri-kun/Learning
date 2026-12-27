@@ -5,6 +5,7 @@ import type { CourseCatalogEntry, CourseId, MathConfidenceRating, MathCourseId, 
 import type { FsrsReviewQueueItem } from '../../types/fsrs';
 import type { LeftPaneTab } from '../LessonPane';
 import type { MathLaunchIntent } from '../../hooks/useCourseHub';
+import type { ActiveTopicMode } from '../../utils/topicFocusMode';
 import type { RoutableMathTab } from '../../utils/urlRouter';
 
 const HomeDashboardView = lazy(() =>
@@ -47,8 +48,13 @@ interface WorkbenchMainStageProps {
   rustCompletedLessonsCount: number;
   rustActiveLessonNumber: number;
   rustActiveLessonTitle: string;
+  rustInitialTopicMode?: ActiveTopicMode;
   onOpenCourseFromNav: (courseId: CourseId, options?: { mathTab?: RoutableMathTab }) => void;
-  onLaunchRustLesson: (lessonId: number, targetTab?: 'lesson' | 'mastery' | 'quirk') => void;
+  onLaunchRustLesson: (
+    lessonId: number,
+    targetTab?: 'lesson' | 'mastery' | 'quirk',
+    options?: { forceLessonMode?: boolean }
+  ) => void;
   onBackToRustLobby: () => void;
   onOpenPlanner: () => void;
   onLaunchFsrsReviewItem: (item: FsrsReviewQueueItem) => void;
@@ -80,6 +86,7 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     rustCompletedLessonsCount,
     rustActiveLessonNumber,
     rustActiveLessonTitle,
+    rustInitialTopicMode,
     onOpenCourseFromNav,
     onLaunchRustLesson,
     onBackToRustLobby,
@@ -127,7 +134,10 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     return (
       <PaneErrorBoundary paneName="Code Lab Workspace">
         <Suspense fallback={<WorkspaceSkeleton />}>
-          <CodeLabWorkspace onBackToLessons={onBackToRustLobby} />
+          <CodeLabWorkspace
+            onBackToLessons={onBackToRustLobby}
+            initialTopicMode={rustInitialTopicMode}
+          />
         </Suspense>
       </PaneErrorBoundary>
     );

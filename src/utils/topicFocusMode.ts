@@ -3,6 +3,7 @@ export type ActiveTopicMode = 'lesson' | 'problem';
 export interface TopicSessionMemory {
   readonly visitedLessonKeys: readonly string[];
   readonly lastLessonChapterByKey: Readonly<Record<string, string>>;
+  readonly seenLessonRevisionByKey: Readonly<Record<string, number>>;
 }
 
 export const TOPIC_SESSION_MEMORY_KEY = 'rbw.topicSessionMemory.v1';
@@ -17,6 +18,7 @@ export function createEmptyTopicSessionMemory(): TopicSessionMemory {
   return {
     visitedLessonKeys: [],
     lastLessonChapterByKey: {},
+    seenLessonRevisionByKey: {},
   };
 }
 
@@ -50,6 +52,21 @@ function sanitizeChapterMap(raw: unknown): Record<string, string> {
   return Object.fromEntries(capped);
 }
 
+function sanitizeRevisionMap(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const entries: Array<[string, number]> = [];
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (key.length > 0 && typeof value === 'number' && Number.isInteger(value) && value > 0) {
+      entries.push([key, value]);
+    }
+  }
+  const capped =
+    entries.length > MAX_TRACKED_TOPICS
+      ? entries.slice(entries.length - MAX_TRACKED_TOPICS)
+      : entries;
+  return Object.fromEntries(capped);
+}
+
 export function loadTopicSessionMemory(): TopicSessionMemory {
   if (typeof window === 'undefined') {
     return createEmptyTopicSessionMemory();
@@ -65,6 +82,7 @@ export function loadTopicSessionMemory(): TopicSessionMemory {
     return {
       visitedLessonKeys: sanitizeVisitedKeys(record.visitedLessonKeys),
       lastLessonChapterByKey: sanitizeChapterMap(record.lastLessonChapterByKey),
+      seenLessonRevisionByKey: sanitizeRevisionMap(record.seenLessonRevisionByKey),
     };
   } catch {
     return createEmptyTopicSessionMemory();
@@ -95,7 +113,49 @@ export function markTopicLessonVisited(
   return {
     visitedLessonKeys: cappedKeys,
     lastLessonChapterByKey: memory.lastLessonChapterByKey,
+    seenLessonRevisionByKey: memory.seenLessonRevisionByKey,
   };
+}
+
+export function markTopicLessonSeenRevision(
+  memory: TopicSessionMemory,
+  topicKey: string,
+  revision: number,
+): TopicSessionMemory {
+  if (!topicKey) return memory;
+  const visitedMemory = markTopicLessonVisited(memory, topicKey);
+  if (!Number.isInteger(revision) || revision <= 0) {
+    return visitedMemory;
+  }
+  if (visitedMemory.seenLessonRevisionByKey[topicKey] === revision) {
+    return visitedMemory;
+  }
+  const entries = Object.entries(visitedMemory.seenLessonRevisionByKey).filter(
+    ([key]) => key !== topicKey,
+  );
+  entries.push([topicKey, revision]);
+  const cappedEntries =
+    entries.length > MAX_TRACKED_TOPICS
+      ? entries.slice(entries.length - MAX_TRACKED_TOPICS)
+      : entries;
+  return {
+    visitedLessonKeys: visitedMemory.visitedLessonKeys,
+    lastLessonChapterByKey: visitedMemory.lastLessonChapterByKey,
+    seenLessonRevisionByKey: Object.fromEntries(cappedEntries),
+  };
+}
+
+export function isTopicLessonUpdated(args: {
+  topicKey: string;
+  completedCount: number;
+  currentRevision: number;
+  memory: TopicSessionMemory;
+}): boolean {
+  if (args.currentRevision <= 0) return false;
+  const isReturningLearner =
+    args.completedCount > 0 || args.memory.visitedLessonKeys.includes(args.topicKey);
+  if (!isReturningLearner) return false;
+  return (args.memory.seenLessonRevisionByKey[args.topicKey] ?? 0) < args.currentRevision;
 }
 
 export function setTopicLessonChapter(
@@ -118,6 +178,7 @@ export function setTopicLessonChapter(
   return {
     visitedLessonKeys: memory.visitedLessonKeys,
     lastLessonChapterByKey: Object.fromEntries(cappedEntries),
+    seenLessonRevisionByKey: memory.seenLessonRevisionByKey,
   };
 }
 

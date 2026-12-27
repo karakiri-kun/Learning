@@ -38,6 +38,7 @@ interface MathTopicLessonStageProps {
   totalCount: number;
   nextPracticeLabel: string;
   initialChapter?: LessonChapterId;
+  restartFromStart?: boolean;
   returnToProblemLabel?: string | null;
   onChapterChange?: (chapterId: LessonChapterId) => void;
   onBackToTopics: () => void;
@@ -58,6 +59,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   totalCount,
   nextPracticeLabel,
   initialChapter,
+  restartFromStart = false,
   returnToProblemLabel = null,
   onChapterChange,
   onBackToTopics,
@@ -82,8 +84,9 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   }), [bridgeChapters, doneCount, intuition.coreIdea, isIeee, module.id, module.number, module.shortTitle, module.title]);
 
   const [savedInitial] = useState(() => loadLessonStageProgress(module.id));
-  const resolvedInitialChapter: LessonChapterId =
-    initialChapter && chapterPlan.chapters.some((c) => c.id === initialChapter)
+  const resolvedInitialChapter: LessonChapterId = restartFromStart
+    ? chapterPlan.defaultChapterId
+    : initialChapter && chapterPlan.chapters.some((c) => c.id === initialChapter)
       ? initialChapter
       : savedInitial && chapterPlan.chapters.some((c) => c.id === savedInitial.chapterId)
         ? (savedInitial.chapterId as LessonChapterId)

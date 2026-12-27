@@ -149,7 +149,8 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   }, [activeModule.id, onSelectModule, syncFocusUrl]);
 
   const {
-    initialLessonChapter, returnFromProblemLabel, showBrowse, showLesson, showSolve,
+    topicMemory, initialLessonChapter, restartLessonFromStart, lessonLaunchNonce,
+    returnFromProblemLabel, showBrowse, showLesson, showSolve,
     mountLesson, mountLab, resetForModule, markPaneOpened, handleOpenLessonFromLab,
     handleExitToStudio, handleLessonChapterChange, handleLessonStartPractice,
   } = useMathTopicSessionState({
@@ -226,16 +227,19 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     return () => window.removeEventListener('popstate', onPopstate);
   }, []);
 
-  const handleSelectLesson = useCallback((moduleId: string) => {
-    if (!(topicLocks.get(moduleId)?.isUnlocked ?? true)) return;
-    if (moduleId !== activeModule.id) onSelectModule(moduleId);
-    const targetMod = getMathModuleById(courseId, moduleId);
-    const firstUnsolved = targetMod.problems.find((p) => !progress.completedProblemIds.includes(p.id));
-    setSelectedItemId(firstUnsolved?.id ?? targetMod.problems[0]?.id ?? '');
-    markPaneOpened(moduleId, 'lesson');
-    setCramFocusView('lesson');
-    syncFocusUrl(moduleId, undefined, 'lesson');
-  }, [activeModule.id, courseId, markPaneOpened, onSelectModule, progress.completedProblemIds, syncFocusUrl, topicLocks]);
+  const handleSelectLesson = useCallback(
+    (moduleId: string, options?: { restartFromStart?: boolean }) => {
+      if (!(topicLocks.get(moduleId)?.isUnlocked ?? true)) return;
+      if (moduleId !== activeModule.id) onSelectModule(moduleId);
+      const targetMod = getMathModuleById(courseId, moduleId);
+      const firstUnsolved = targetMod.problems.find((p) => !progress.completedProblemIds.includes(p.id));
+      setSelectedItemId(firstUnsolved?.id ?? targetMod.problems[0]?.id ?? '');
+      markPaneOpened(moduleId, 'lesson', true, options);
+      setCramFocusView('lesson');
+      syncFocusUrl(moduleId, undefined, 'lesson');
+    },
+    [activeModule.id, courseId, markPaneOpened, onSelectModule, progress.completedProblemIds, syncFocusUrl, topicLocks]
+  );
 
   const handleSelectProblem = useCallback((moduleId: string, problemId: string) => {
     markPaneOpened(moduleId, 'lab');
@@ -384,6 +388,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 requestedTab={requestedMathTab}
                 onConsumeRequestedTab={onConsumeRequestedMathTab}
                 onActiveTabChange={handleCourseTabChange}
+                topicSessionMemory={topicMemory}
                   cramContent={
                     <Suspense fallback={<div className="p-6 text-xs text-ink-muted">Loading 1-Day Cram…</div>}>
                       <LazyProbabilityCramStudio
@@ -434,9 +439,10 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
             <PaneErrorBoundary paneName="Math Topic Lesson">
               <Suspense fallback={<div className="p-6 text-xs text-ink-muted">Loading Lesson…</div>}>
                 <LazyMathTopicLessonStage
-                  key={activeModule.id} module={activeModule}
+                  key={`${activeModule.id}:${lessonLaunchNonce}`} module={activeModule}
                   doneCount={lessonSummary.doneCount} totalCount={lessonSummary.totalCount}
                   nextPracticeLabel={lessonSummary.nextPracticeLabel} initialChapter={initialLessonChapter}
+                  restartFromStart={restartLessonFromStart}
                   returnToProblemLabel={returnFromProblemLabel} onChapterChange={handleLessonChapterChange}
                   onBackToTopics={handleExitStudioWithClear} onStartPractice={handleLessonStartPractice}
                 />
