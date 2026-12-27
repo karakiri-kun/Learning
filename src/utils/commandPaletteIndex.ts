@@ -10,6 +10,7 @@ export type CommandPaletteItemKind = 'course' | 'topic' | 'rust-error' | 'action
 
 export type CommandPaletteActionId =
   | 'home'
+  | 'open-manage-courses'
   | 'open-planner'
   | 'open-knowledge-graph'
   | 'open-observatory'
@@ -44,6 +45,7 @@ const RUST_ERROR_ROWS: ReadonlyArray<readonly [string, string, string, string, n
 
 const GLOBAL_ACTION_ROWS: ReadonlyArray<readonly [CommandPaletteActionId, string, string, string, string]> = [
   ['home', 'NAV', 'Go to Home Dashboard', 'Return to the all-courses overview and study queue', 'home dashboard overview courses start menu'],
+  ['open-manage-courses', 'MANAGE', 'Manage My Courses', 'Enroll or remove courses across Home, Knowledge Graph, Observatory, and Planner', 'manage courses enroll remove add catalog my courses customize tracks'],
   ['open-knowledge-graph', 'GRAPH', 'Open Knowledge Graph / Skill Tree', 'Visualize cross-course prerequisites, mastery status, and conceptual bridges', 'knowledge graph skill tree prerequisite dag map bridges cross course'],
   ['open-observatory', 'OBS', 'Open Mastery Observatory', 'View 30-day activity heatmap, circadian peak accuracy, exam readiness & focus drift', 'observatory analytics longitudinal heatmap circadian peak performance exam readiness focus drift'],
   ['open-planner', 'PLAN', 'Open Study Planner', 'View daily blocks, schedule sessions, and track focus time', 'planner schedule study plan timer blocks calendar'],

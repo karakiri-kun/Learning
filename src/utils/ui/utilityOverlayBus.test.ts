@@ -17,6 +17,7 @@ test('openUtilityOverlay delivers every overlay id to active subscribers', () =>
       'knowledge-graph',
       'observatory',
       'shortcuts',
+      'manage-courses',
     ];
     for (const id of ids) {
       openUtilityOverlay(id);
