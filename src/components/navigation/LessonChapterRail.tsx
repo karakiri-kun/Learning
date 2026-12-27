@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 
 export interface LessonChapterRailItem<TId extends string> {
   readonly id: TId;
@@ -12,6 +12,7 @@ interface LessonChapterRailProps<TId extends string> {
   completedIds: ReadonlySet<TId>;
   testIdPrefix: string;
   onSelect: (id: TId) => void;
+  onRestartLesson?: () => void;
 }
 
 /**
@@ -24,6 +25,7 @@ export function LessonChapterRail<TId extends string>({
   completedIds,
   testIdPrefix,
   onSelect,
+  onRestartLesson,
 }: LessonChapterRailProps<TId>) {
   return (
     <nav
@@ -55,6 +57,18 @@ export function LessonChapterRail<TId extends string>({
           </button>
         );
       })}
+      {onRestartLesson && (
+        <button
+          type="button"
+          data-testid="lesson-restart-btn"
+          title="Restart lesson from Chapter 1 (keeps solved practice progress)"
+          onClick={onRestartLesson}
+          className="ml-auto text-xs font-medium text-ink-muted hover:text-ink-primary hover:bg-surface-elevated/50 px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+        >
+          <RotateCcw className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <span>Restart</span>
+        </button>
+      )}
     </nav>
   );
 }

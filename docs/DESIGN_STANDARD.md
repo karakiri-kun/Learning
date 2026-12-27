@@ -1,6 +1,6 @@
 # Mastery Workbench — Product Design Standard
 
-Rooted in `docs/APP_CONSTITUTION.md` (Articles I, II, IV, V) and enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`). Every screen, surface, and interaction in **Mastery Workbench** must satisfy these five laws.
+Rooted in `docs/APP_CONSTITUTION.md` (Articles I, II, IV, V) and enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`). Every screen, surface, and interaction in **Mastery Workbench** must satisfy these six laws.
 
 ---
 
@@ -59,3 +59,12 @@ Duplicate pedagogy surfaces fragment mental models and split mastery telemetry:
 1. **Canonical Learning Homes**: Each workflow lives in one canonical surface (Course Study Stage for concept instruction and practice; FSRS Review Queue & Surgical Drill for spaced retrieval; Release Notes for version history).
 2. **No Disconnected Trivia Modals**: Standalone MCQ or trivia modals disconnected from course enrollment, progression, and verified mastery state are prohibited.
 3. **Single Root Utility Host**: Global utility overlays mount lazily through one shared host rather than duplicating modal state across views.
+
+---
+
+## 6. Lesson Re-Entry & Content-Revision Sovereignty
+
+Returning learners must never be locked out of foundational instruction or blind to updated lessons:
+
+1. **Direct Re-Entry & Safe Restart**: Started Course Lobby cards (`src/components/math/CourseTopicsBentoGrid.tsx`, `src/components/code/RustCourseLobbyView.tsx`) always expose 1-click **Lesson** re-entry, and lesson rails (`src/components/navigation/LessonChapterRail.tsx`) expose 1-click **Restart from Chapter 1** without ever erasing Practice mastery.
+2. **Revision-Aware Update Cues**: Lesson content revisions (`COURSE_RELEASE_MANIFEST`) surface cleanly via `src/utils/topicFocusMode.ts` (`seenLessonRevisionByKey` / `isTopicLessonUpdated`) on both Course Lobby cards and the in-Practice `TopicModeHeader`.

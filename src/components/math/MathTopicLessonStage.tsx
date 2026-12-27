@@ -207,6 +207,14 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const nextChapter = activeChapterIdx < chapterPlan.chapters.length - 1 ? chapterPlan.chapters[activeChapterIdx + 1] : null;
   const selectChapter = useCallback((target: LessonChapterId) => { userNavigatedRef.current = true; setChapterId(target); onChapterChange?.(target); }, [onChapterChange]);
   const goToChapter = useCallback((target: LessonChapterId) => { markChapterDone(chapterId); selectChapter(target); }, [chapterId, markChapterDone, selectChapter]);
+  const handleRestartLesson = useCallback(() => {
+    const firstId = chapterPlan.chapters[0].id;
+    userNavigatedRef.current = true;
+    setChapterId(firstId); setCompletedChapters(new Set()); setLabMission(INITIAL_MISSION);
+    setIeeeBits(initialBits32); setSpotlightRole(null); setBayesRequest(null);
+    saveLessonStageProgress(module.id, { chapterId: firstId, completedChapters: [], labMissionIdx: 0, labMissionComplete: false });
+    onChapterChange?.(firstId);
+  }, [chapterPlan.chapters, initialBits32, module.id, onChapterChange]);
   const activeIeeeMission = isIeee && !labMission.complete ? ieeeMissions[labMission.idx] ?? null : null;
   const activeBayesMission = isBayes && !labMission.complete ? bayesMissions[labMission.idx] ?? null : null;
   const activeGuidedMission = !isIeee && !isBayes && !labMission.complete ? guidedLabMissions[labMission.idx] ?? null : null;
@@ -298,12 +306,9 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
           {/* Chapter Jump Rail Shown Only for Returning Learners */}
           {showJumpChrome && (
             <LessonChapterRail
-              ariaLabel="Lesson chapters"
-              chapters={chapterPlan.chapters}
-              activeId={chapterId}
-              completedIds={completedChapters}
-              testIdPrefix="lesson-chapter-"
-              onSelect={goToChapter}
+              ariaLabel="Lesson chapters" chapters={chapterPlan.chapters} activeId={chapterId}
+              completedIds={completedChapters} testIdPrefix="lesson-chapter-" onSelect={goToChapter}
+              onRestartLesson={activeChapterIdx > 0 || completedChapters.size > 0 ? handleRestartLesson : undefined}
             />
           )}
 

@@ -19,6 +19,7 @@ export interface TopicModeHeaderProps {
   rightSlot?: ReactNode;
   lessonTabLabel?: string;
   practiceTabLabel?: string;
+  lessonUpdated?: boolean;
 }
 
 const ACTIVE_CHIP_STYLE = {
@@ -41,6 +42,7 @@ export const TopicModeHeader = memo(function TopicModeHeader({
   rightSlot,
   lessonTabLabel = 'Lesson',
   practiceTabLabel = 'Practice',
+  lessonUpdated = false,
 }: TopicModeHeaderProps) {
   const isLesson = mode === 'lesson';
   const isPractice = mode === 'problem';
@@ -56,6 +58,14 @@ export const TopicModeHeader = memo(function TopicModeHeader({
           <>
             <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{lessonTabLabel}</span>
+            {lessonUpdated && isPractice && (
+              <span
+                data-testid="topic-mode-lesson-updated-dot"
+                aria-label="Lesson updated"
+                title="Lesson updated since you last viewed it"
+                className="w-1.5 h-1.5 rounded-full bg-tone-info shrink-0"
+              />
+            )}
           </>
         ),
       },
@@ -88,7 +98,7 @@ export const TopicModeHeader = memo(function TopicModeHeader({
         ) : undefined,
       },
     ],
-    [isPractice, lessonTabLabel, practiceProgressLabel, practiceTabLabel]
+    [isPractice, lessonTabLabel, lessonUpdated, practiceProgressLabel, practiceTabLabel]
   );
 
   return (
