@@ -334,7 +334,7 @@ export function resolveLessonChapterPlan(params: {
       shortLabel: 'Float Lab',
       headline: 'Packing Huge and Tiny Numbers Into One Row',
       subtitle:
-        'Now assemble sign (+/−), biased exponent (E = e + 127), and hidden-1 fraction into one 32-bit IEEE 754 row — one chamber at a time.',
+        'Assemble sign, biased exponent (E = e + 127), and fraction into one 32-bit float row.',
       nextCtaLabel: 'Continue',
     },
     {
@@ -377,7 +377,7 @@ export function resolveLessonChapterPlan(params: {
         subtitle: withFoundations
           ? isGerman
             ? 'Every German clue you just explored boils down to the reading rule below. Tap any piece to inspect it.'
-            : 'Every slider and visual you just explored translates cleanly into these symbols. Tap any piece to inspect it.'
+            : 'Each slider and visual maps to a symbol below. Tap any piece to inspect its role.'
           : isGerman
             ? 'See how the clause slots from the lab combine into one reliable reading rule.'
             : 'See how the moving pieces from the lab fit into the exact mathematical relationship.',
@@ -415,7 +415,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Bits & Binary',
         headline: 'How Computers Count With Switches',
         subtitle:
-          'Everyday numbers use decimal (base-10). Inside a computer, each ON/OFF wire is called a bit, so columns double in binary (base-2).',
+          'Each ON/OFF wire is a bit, so binary (base-2) columns double instead of multiplying by 10.',
         nextCtaLabel: 'Continue',
       },
       {
@@ -424,7 +424,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Fractions',
         headline: 'Counting Between Zero and One',
         subtitle:
-          'Moving right of the binary point (the base-2 dot) splits each column in half: ½, ¼, ⅛, and so on. Flip the switches to build fractions piece by piece.',
+          'Right of the binary point, each column halves (½, ¼, ⅛). Flip switches to build fractions.',
         nextCtaLabel: 'Continue',
       },
       {
@@ -433,7 +433,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Normalize',
         headline: 'How Computers Normalize and Scale Numbers',
         subtitle:
-          'You built whole numbers and fractions separately. Slide the dot on 6.5 = 110.1₂ to see the hidden leading "1.", then see how the exponent e zooms values smaller or larger.',
+          'Slide the dot on 6.5 = 110.1₂ to find the hidden "1.", then zoom with exponent e.',
         nextCtaLabel: 'Continue',
       },
       {
@@ -442,7 +442,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Normal & Bias',
         headline: 'How Normal Numbers, Bias, and Big Values Work',
         subtitle:
-          'Walk through four small visual steps: count the colored bit boxes, see which two codes are set aside, slide zero to the middle, and flip switches to find the biggest normal number.',
+          'Count bit boxes, spot reserved codes, center zero with bias, and build the max normal.',
         nextCtaLabel: 'Continue',
       },
     ];

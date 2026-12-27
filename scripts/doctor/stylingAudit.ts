@@ -29,6 +29,7 @@ export const MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES = 0;
 export const MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES = 0;
 export const MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES = 0;
 export const MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES = 0;
+export const MAX_FOUNDATION_SUBTITLE_CHARS = 105;
 
 const DATA_VIZ_EXCLUDE_RE = /Svg|Specimen|Visualizer|Canvas|Plot|BitLab|AreaVisualizer/i;
 const HEX_COLOR_RE = /#[0-9a-fA-F]{6}\b/g;
@@ -41,6 +42,12 @@ const ARBITRARY_TEXT_SIZE_RE = /\btext-\[(?:12|12\.5|13|14|15|16|17|18|19|20|21|
 const ARBITRARY_MAX_WIDTH_RE = /\bmax-w-\[\d{3,4}px\]/g;
 const CRAMPED_HEADING_STACK_RE = /\bspace-y-0\.5\b[^>]*>[\s\r\n]*<h[1-3]\b/g;
 const CRAMPED_PARAGRAPH_LEADING_RE = /<p\b[^>]*\bleading-snug\b/g;
+const HEADER_SUBTITLE_MONO_RE = /<span\b[^>]*\bfont-mono\b[^>]*>[\s\r\n]*\{itemSubtitle\}/;
+const SUBTITLE_LITERAL_RE = /subtitle:\s*'([^']*)'/g;
+const FOUNDATION_SUBTITLE_FILES = [
+  'src/utils/math/foundationsEngine.ts',
+  'src/components/math/foundationLabRegistry.tsx',
+] as const;
 
 export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
@@ -157,6 +164,24 @@ function auditTypographyErgonomics(
     issues.push(
       `Paragraph leading regression: found ${crampedParagraphLeadingCount} <p> element(s) using leading-snug in src/components (ceiling: 0). Use leading-relaxed per docs/STYLING_STANDARD.md.`
     );
+  }
+  const headerFile = snapshot.getFile('src/components/navigation/TopicModeHeader.tsx');
+  if (headerFile && HEADER_SUBTITLE_MONO_RE.test(headerFile.content)) {
+    issues.push(
+      'Font-role regression: src/components/navigation/TopicModeHeader.tsx applies font-mono to {itemSubtitle}. Use proportional sans per docs/STYLING_STANDARD.md.'
+    );
+  }
+  for (const relPath of FOUNDATION_SUBTITLE_FILES) {
+    const file = snapshot.getFile(relPath);
+    if (!file) continue;
+    for (const match of file.content.matchAll(SUBTITLE_LITERAL_RE)) {
+      const len = match[1].length;
+      if (len > MAX_FOUNDATION_SUBTITLE_CHARS) {
+        issues.push(
+          `Subtitle copy-economy regression: ${relPath} has subtitle of ${len} chars (max ${MAX_FOUNDATION_SUBTITLE_CHARS}): "${match[1].slice(0, 40)}..."`
+        );
+      }
+    }
   }
   return { issues, crampedHeadingStackCount, crampedParagraphLeadingCount };
 }

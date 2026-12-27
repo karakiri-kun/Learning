@@ -46,6 +46,7 @@ Enforced by Doctor Check `[17]` (`scripts/doctor/stylingAudit.ts`):
 2. **Orphan/Widow Prevention**: `src/index.css` declares `p { text-wrap: pretty; }` alongside `h1, h2, h3, h4 { text-wrap: balance; }`.
 3. **Optimal Reading Measure**: Explanatory subtitles and prose paragraphs use `max-w-prose` (`65ch`), never wide `max-w-3xl` or unconstrained full-width lines.
 4. **Heading & Paragraph Rhythm**: Heading-to-subtitle stacks use `>= space-y-1.5` (ban `space-y-0.5` on `<h1>`–`<h3>` containers) and prose `<p>` elements use `leading-relaxed` (ban `leading-snug` on `<p>` elements).
+5. **Font-Role Discipline**: `font-mono` (`JetBrains Mono`) is strictly reserved for code, numeric counters/readouts, bit strings, and keyboard shortcuts; human prose titles and breadcrumbs (`src/components/navigation/TopicModeHeader.tsx`) MUST use proportional sans (`font-sans`).
 
 ---
 
