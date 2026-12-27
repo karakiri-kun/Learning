@@ -92,6 +92,11 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
       connectSrc: ['https://discord.com', 'https://discordapp.com'],
       navigationalOrigins: ['https://discord.gg'],
     },
+    {
+      id: 'lichess-api',
+      description: 'Lichess public games export API (CORS-enabled)',
+      connectSrc: ['https://lichess.org'],
+    },
   ];
 }
 

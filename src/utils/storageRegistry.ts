@@ -115,6 +115,7 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw.editorSplitPct.v1', backend: 'localStorage', category: 'preference', owner: 'progressStorageKeys' },
   { key: 'rbw.leftPanePct.v1', backend: 'localStorage', category: 'preference', owner: 'workspaceLayout' },
   { key: 'rbw.mentorWidthPx.v1', backend: 'localStorage', category: 'preference', owner: 'workspaceLayout' },
+  { key: 'rbw.chessPrefs.v1', backend: 'localStorage', category: 'preference', owner: 'chessStorageDb' },
 ] as const;
 
 const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(

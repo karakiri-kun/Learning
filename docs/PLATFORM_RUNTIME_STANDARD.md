@@ -29,7 +29,7 @@ Static delivery under `public/` must preserve browser security posture and preve
 
 Cloudflare Workers (`worker/index.ts`) and the local Express runtime (`server/routes/rustRoutes.ts`, `server/routes/runtimeRoute.ts`, `server.ts`) share one canonical HTTP API contract:
 
-1. **Single Canonical Route Manifest**: Every literal `/api/...` route registered in `worker/index.ts` and `server/routes/*.ts` must belong to `LIVE_API_ROUTES` in `scripts/doctor/docsStandardAudit.ts` (`/api/health`, `/api/runtime/capabilities`, `/api/rust/execute`, `/api/rust/warm`).
+1. **Single Canonical Route Manifest**: Every literal `/api/...` route registered in `worker/index.ts` and `server/routes/*.ts` must belong to `LIVE_API_ROUTES` in `scripts/doctor/docsStandardAudit.ts` (`/api/health`, `/api/runtime/capabilities`, `/api/rust/execute`, `/api/rust/warm`, `/api/chess/import`).
 2. **No Shadow or Undocumented Endpoints**: Adding a new backend endpoint requires registering it in `LIVE_API_ROUTES`, implementing parity across `worker/` and `server/`, and documenting it under Doctor Check `[9]`.
 3. **Strict `worker/` Boundary Firewall**: Files under `worker/` execute in the Cloudflare Workers isolate runtime and must never import from `src/` or `server/`.
 4. **Loopback & Same-Origin Guards**: Mutating Rust execution endpoints enforce same-origin checks and rate limiting in both edge and local runtimes.

@@ -1,0 +1,142 @@
+import { memo } from 'react';
+import type { ChessAggregateStats } from '../../utils/chess/chessTypes';
+import { SurfaceCard } from '../ui/SurfaceCard';
+
+export interface ChessAnalyticsPanelProps {
+  stats: ChessAggregateStats;
+}
+
+export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
+  stats,
+}: ChessAnalyticsPanelProps) {
+  if (stats.totalGames === 0) {
+    return (
+      <SurfaceCard className="p-6 text-center space-y-1.5">
+        <h3 className="text-sm font-semibold text-ink-primary">No games imported yet</h3>
+        <p className="text-xs text-ink-muted leading-relaxed">
+          Sync your Chess.com or Lichess games, or paste a PGN batch in the Import &amp; Games tab to unlock opening and clock analytics.
+        </p>
+      </SurfaceCard>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <SurfaceCard className="p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-ink-muted">Games</div>
+          <div className="text-xl font-semibold tabular-nums text-ink-primary mt-0.5">
+            {stats.totalGames}
+          </div>
+        </SurfaceCard>
+        <SurfaceCard className="p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-ink-muted">Win Rate</div>
+          <div className="text-xl font-semibold tabular-nums text-emerald-400 mt-0.5">
+            {stats.winRatePct}%
+          </div>
+        </SurfaceCard>
+        <SurfaceCard className="p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-ink-muted">W / D / L</div>
+          <div className="text-lg font-semibold tabular-nums text-ink-primary mt-0.5">
+            {stats.wins} / {stats.draws} / {stats.losses}
+          </div>
+        </SurfaceCard>
+        <SurfaceCard className="p-3.5">
+          <div className="text-[11px] uppercase tracking-wider text-ink-muted">Timeout Loss</div>
+          <div className="text-xl font-semibold tabular-nums text-amber-400 mt-0.5">
+            {stats.clockStats.timeoutLossRatePct}%
+          </div>
+        </SurfaceCard>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <SurfaceCard className="p-4 space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            White vs. Black Split
+          </h3>
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-ink-primary font-medium">White ({stats.white.games})</span>
+              <span className="font-mono tabular-nums text-ink-secondary">
+                {stats.white.wins}W · {stats.white.draws}D · {stats.white.losses}L ({stats.white.winRatePct}%)
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-ink-primary font-medium">Black ({stats.black.games})</span>
+              <span className="font-mono tabular-nums text-ink-secondary">
+                {stats.black.wins}W · {stats.black.draws}D · {stats.black.losses}L ({stats.black.winRatePct}%)
+              </span>
+            </div>
+          </div>
+        </SurfaceCard>
+
+        <SurfaceCard className="p-4 space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            Termination &amp; Clock Pressure
+          </h3>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Checkmate</span>
+              <span className="font-mono tabular-nums text-ink-primary">{stats.terminations.checkmate}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Resignation</span>
+              <span className="font-mono tabular-nums text-ink-primary">{stats.terminations.resignation}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Timeout</span>
+              <span className="font-mono tabular-nums text-ink-primary">{stats.terminations.timeout}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-ink-muted">Low Clock (&lt;30s)</span>
+              <span className="font-mono tabular-nums text-ink-primary">{stats.clockStats.lowClockGames}</span>
+            </div>
+          </div>
+        </SurfaceCard>
+      </div>
+
+      {stats.topOpenings.length > 0 && (
+        <SurfaceCard className="overflow-hidden">
+          <div className="border-b border-subtle px-4 py-2.5">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Top Openings
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-subtle text-ink-muted">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Opening</th>
+                  <th className="px-3 py-2 font-medium">Side</th>
+                  <th className="px-3 py-2 font-medium text-right">Games</th>
+                  <th className="px-3 py-2 font-medium text-right">W/D/L</th>
+                  <th className="px-4 py-2 font-medium text-right">Win %</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-subtle">
+                {stats.topOpenings.map((row) => (
+                  <tr key={row.key} className="hover:bg-surface-elevated/40">
+                    <td className="px-4 py-2 text-ink-primary">
+                      <span className="font-mono text-ink-muted mr-1.5">{row.eco}</span>
+                      <span>{row.openingName}</span>
+                    </td>
+                    <td className="px-3 py-2 capitalize text-ink-secondary">{row.color}</td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-primary">
+                      {row.games}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums text-ink-secondary">
+                      {row.wins}/{row.draws}/{row.losses}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono tabular-nums text-ink-primary">
+                      {row.winRatePct}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SurfaceCard>
+      )}
+    </div>
+  );
+});

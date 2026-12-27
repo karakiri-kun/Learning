@@ -23,6 +23,7 @@ import {
   resolveDynamicRuntimePolicy,
   type AdaptiveInfrastructureSignals,
 } from './server/runtimeConfig.ts';
+import { createChessRouter } from './server/routes/chessRoutes.ts';
 import { createRustRouter } from './server/routes/rustRoutes.ts';
 import { createRuntimeRouter } from './server/routes/runtimeRoute.ts';
 
@@ -98,6 +99,11 @@ async function createServer() {
       resolveDynamicRateBudget('rustWarm', collectLiveInfrastructureSignals().signals).effectiveMax,
     message: 'Warm-up rate limit reached.',
   });
+  const chessImportLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 12,
+    message: 'Chess import rate limit reached. Please pause a few seconds and try again.',
+  });
 
   let isFrontendReady = isProd;
 
@@ -140,6 +146,7 @@ async function createServer() {
       warmLimiter: rustWarmLimiter,
     })
   );
+  app.use(createChessRouter({ importLimiter: chessImportLimiter }));
 
   // Prevent unmatched /api/* routes from falling through to Vite/SPA index.html (HTTP 200 HTML)
   app.use('/api', (_req, res) => {

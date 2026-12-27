@@ -1,0 +1,110 @@
+import type {
+  ChessAggregateStats,
+  ChessColorSplit,
+  ChessGameRecord,
+  ChessOpeningStat,
+  ChessTerminationKind,
+} from './chessTypes.ts';
+
+function toPct(part: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.round((part / total) * 1000) / 10;
+}
+
+function emptySplit(): ChessColorSplit {
+  return { games: 0, wins: 0, draws: 0, losses: 0, winRatePct: 0 };
+}
+
+export function computeChessStats(
+  games: readonly ChessGameRecord[]
+): ChessAggregateStats {
+  let wins = 0;
+  let draws = 0;
+  let losses = 0;
+  const white = emptySplit();
+  const black = emptySplit();
+
+  const terminations: Record<ChessTerminationKind, number> = {
+    checkmate: 0,
+    resignation: 0,
+    timeout: 0,
+    draw: 0,
+    other: 0,
+  };
+
+  let gamesWithClock = 0;
+  let timeoutLosses = 0;
+  let lowClockGames = 0;
+
+  const openingMap = new Map<string, ChessOpeningStat>();
+
+  for (const game of games) {
+    if (game.result === 'win') wins += 1;
+    else if (game.result === 'draw') draws += 1;
+    else losses += 1;
+
+    const split = game.userColor === 'white' ? white : black;
+    split.games += 1;
+    if (game.result === 'win') split.wins += 1;
+    else if (game.result === 'draw') split.draws += 1;
+    else split.losses += 1;
+
+    terminations[game.terminationKind] = (terminations[game.terminationKind] ?? 0) + 1;
+
+    if (game.clocksSec.length > 0) {
+      gamesWithClock += 1;
+      if (game.lowClockHit) lowClockGames += 1;
+    }
+    if (game.terminationKind === 'timeout' && game.result === 'loss') {
+      timeoutLosses += 1;
+    }
+
+    const key = `${game.userColor}|${game.eco}|${game.openingName}`;
+    let entry = openingMap.get(key);
+    if (!entry) {
+      entry = {
+        key,
+        eco: game.eco,
+        openingName: game.openingName,
+        color: game.userColor,
+        games: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        winRatePct: 0,
+      };
+      openingMap.set(key, entry);
+    }
+    entry.games += 1;
+    if (game.result === 'win') entry.wins += 1;
+    else if (game.result === 'draw') entry.draws += 1;
+    else entry.losses += 1;
+  }
+
+  const totalGames = games.length;
+  white.winRatePct = toPct(white.wins, white.games);
+  black.winRatePct = toPct(black.wins, black.games);
+
+  const topOpenings = Array.from(openingMap.values())
+    .map((entry) => ({ ...entry, winRatePct: toPct(entry.wins, entry.games) }))
+    .sort((a, b) => b.games - a.games || b.winRatePct - a.winRatePct)
+    .slice(0, 12);
+
+  return {
+    totalGames,
+    wins,
+    draws,
+    losses,
+    winRatePct: toPct(wins, totalGames),
+    white,
+    black,
+    topOpenings,
+    terminations,
+    clockStats: {
+      gamesWithClock,
+      timeoutLosses,
+      timeoutLossRatePct: toPct(timeoutLosses, losses),
+      lowClockGames,
+    },
+  };
+}
