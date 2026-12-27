@@ -380,7 +380,7 @@ export const LessonPane = memo(function LessonPane({
                   <h1 className="text-xl font-semibold text-ink-primary tracking-tight leading-snug">
                     {lesson.title}
                   </h1>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                     {lesson.summary}
                   </p>
                 </header>

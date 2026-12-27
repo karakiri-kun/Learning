@@ -195,7 +195,7 @@ export function StudyGroupsModal({
                 </div>
                 <div className="space-y-1.5 max-w-md mx-auto">
                   <h2 className="text-sm font-semibold text-ink-primary">Sign in to join Study Groups</h2>
-                  <p className="text-xs text-ink-secondary leading-relaxed">
+                  <p className="text-xs text-ink-muted leading-relaxed">
                     Study Groups sync securely with Cloud Sync so you can share invite codes, track weekly mastery, and study with classmates.
                   </p>
                 </div>

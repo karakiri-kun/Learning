@@ -37,7 +37,7 @@ export const StudyPlannerHeader = memo(function StudyPlannerHeader({
         )}
         <p
           data-testid="planner-course-summary"
-          className={`text-xs text-ink-secondary truncate ${inDrawer ? 'flex items-center gap-2' : 'mt-0.5'}`}
+          className={`text-xs text-ink-muted truncate ${inDrawer ? 'flex items-center gap-2' : 'mt-0.5'}`}
         >
           {inDrawer && (
             <span

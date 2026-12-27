@@ -66,7 +66,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                   ? `Strict Lock-In Active`
                   : `End Focus Block Early?`}
               </h2>
-              <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
+              <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
                 {mode === 'violation' && violation
                   ? violation.reason
                   : `You are currently committed to "${activeBlockTitle ?? 'your active focus block'}". Logging a brief reason keeps your adherence history honest.`}

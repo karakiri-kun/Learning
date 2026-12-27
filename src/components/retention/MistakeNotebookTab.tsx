@@ -88,7 +88,7 @@ export const MistakeNotebookTab = memo(function MistakeNotebookTab({
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <Radar className="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true" />
-            <h3 className="text-xs font-semibold text-ink-primary uppercase tracking-wider font-mono">
+            <h3 className="text-[11px] font-semibold text-ink-primary uppercase tracking-[0.14em]">
               Error-Pattern Radar
             </h3>
           </div>

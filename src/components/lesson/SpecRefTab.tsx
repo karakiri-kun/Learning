@@ -142,11 +142,11 @@ export const SpecRefTab = memo(function SpecRefTab({
         >
           <h2
             id="custom-note-heading"
-            className="text-xs font-semibold text-[var(--course-accent)] mb-1"
+            className="text-xs font-semibold text-[var(--course-accent)] mb-1.5"
           >
             Your Active Curriculum Note (Topic {lesson.id})
           </h2>
-          <p className="text-sm leading-relaxed text-ink-secondary">
+          <p className="text-sm leading-relaxed text-ink-muted">
             {customNote}
           </p>
         </section>

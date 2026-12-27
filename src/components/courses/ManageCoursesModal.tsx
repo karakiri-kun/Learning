@@ -178,7 +178,7 @@ export const ManageCoursesModal = memo(function ManageCoursesModal({
                 <div className="flex items-center justify-between gap-2 border-b border-subtle px-3.5 py-2">
                   <h3
                     id="manage-courses-enrolled-heading"
-                    className="text-xs font-mono uppercase tracking-wider text-ink-muted"
+                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted"
                   >
                     {pick('My Courses', 'Kursus Saya')}
                   </h3>
@@ -201,7 +201,7 @@ export const ManageCoursesModal = memo(function ManageCoursesModal({
                 <div className="flex items-center justify-between gap-2 border-b border-subtle px-3.5 py-2">
                   <h3
                     id="manage-courses-catalog-heading"
-                    className="text-xs font-mono uppercase tracking-wider text-ink-muted"
+                    className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted"
                   >
                     {pick('Course Catalog', 'Katalog Kursus')}
                   </h3>

@@ -43,7 +43,8 @@ const ARBITRARY_MAX_WIDTH_RE = /\bmax-w-\[\d{3,4}px\]/g;
 const CRAMPED_HEADING_STACK_RE = /\bspace-y-0\.5\b[^>]*>[\s\r\n]*<h[1-3]\b/g;
 const CRAMPED_PARAGRAPH_LEADING_RE = /<p\b[^>]*\bleading-snug\b/g;
 const HEADER_SUBTITLE_MONO_RE = /<span\b[^>]*\bfont-mono\b[^>]*>[\s\r\n]*\{itemSubtitle\}/;
-const LESSON_SUBTITLE_SECONDARY_RE = /<p\b[^>]*\btext-ink-secondary\b[^>]*>[\s\r\n]*<MathInlineText\s+text=\{activeChapter\.subtitle\}/;
+const SUBTITLE_SECONDARY_INK_RE = /<h[12][^>]*>[\s\S]{0,220}<p[^>]*text-ink-secondary/g;
+const HEADING_FONT_MONO_RE = /<h[123][^>]*font-mono/g;
 const HTML_RULE_RE = /(?:^|\})\s*html\s*\{([^}]*)\}/;
 const POSITIVE_LETTER_SPACING_RE = /letter-spacing\s*:\s*(?!-)(?:0*[1-9]|\d*\.[0-9]*[1-9])/;
 const SUBTITLE_LITERAL_RE = /subtitle:\s*'([^']*)'/g;
@@ -170,9 +171,13 @@ function auditTypographyErgonomics(
 
   let crampedHeadingStackCount = 0;
   let crampedParagraphLeadingCount = 0;
+  let subtitleSecondaryCount = 0;
+  let headingMonoCount = 0;
   for (const file of componentFiles) {
     crampedHeadingStackCount += countMatches(file.content, CRAMPED_HEADING_STACK_RE);
     crampedParagraphLeadingCount += countMatches(file.content, CRAMPED_PARAGRAPH_LEADING_RE);
+    subtitleSecondaryCount += countMatches(file.content, SUBTITLE_SECONDARY_INK_RE);
+    headingMonoCount += countMatches(file.content, HEADING_FONT_MONO_RE);
   }
   if (crampedHeadingStackCount > 0) {
     issues.push(
@@ -184,16 +189,20 @@ function auditTypographyErgonomics(
       `Paragraph leading regression: found ${crampedParagraphLeadingCount} <p> element(s) using leading-snug in src/components (ceiling: 0). Use leading-relaxed per docs/STYLING_STANDARD.md.`
     );
   }
+  if (subtitleSecondaryCount > 0) {
+    issues.push(
+      `Ink hierarchy regression: found ${subtitleSecondaryCount} <h1|h2> subtitle <p> element(s) using text-ink-secondary in src/components (ceiling: 0). Use text-ink-muted per docs/STYLING_STANDARD.md.`
+    );
+  }
+  if (headingMonoCount > 0) {
+    issues.push(
+      `Font-role regression: found ${headingMonoCount} <h1|h2|h3> heading(s) using font-mono in src/components (ceiling: 0). Use proportional sans per docs/STYLING_STANDARD.md.`
+    );
+  }
   const headerFile = snapshot.getFile('src/components/navigation/TopicModeHeader.tsx');
   if (headerFile && HEADER_SUBTITLE_MONO_RE.test(headerFile.content)) {
     issues.push(
       'Font-role regression: src/components/navigation/TopicModeHeader.tsx applies font-mono to {itemSubtitle}. Use proportional sans per docs/STYLING_STANDARD.md.'
-    );
-  }
-  const lessonStageFile = snapshot.getFile('src/components/math/MathTopicLessonStage.tsx');
-  if (lessonStageFile && LESSON_SUBTITLE_SECONDARY_RE.test(lessonStageFile.content)) {
-    issues.push(
-      'Ink hierarchy regression: src/components/math/MathTopicLessonStage.tsx subtitle uses text-ink-secondary; use text-ink-muted per docs/STYLING_STANDARD.md.'
     );
   }
   for (const relPath of FOUNDATION_SUBTITLE_FILES) {

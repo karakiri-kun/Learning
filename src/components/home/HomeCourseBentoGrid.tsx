@@ -83,7 +83,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
             {heading}
           </h1>
         ) : (
-          <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
+          <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
             {heading}
           </h2>
         )}

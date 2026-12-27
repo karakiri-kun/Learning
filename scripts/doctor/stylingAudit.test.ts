@@ -288,16 +288,40 @@ test('runStylingAudit flags legacy font stacks or positive html letter-spacing i
   });
 });
 
-test('runStylingAudit flags text-ink-secondary on MathTopicLessonStage subtitle', () => {
+test('runStylingAudit flags text-ink-secondary subtitle under h1/h2 across src/components', () => {
   withTempRepo((dir) => {
     seedSyncedShell(dir);
     writeFile(
       dir,
-      'src/components/math/MathTopicLessonStage.tsx',
-      '<p className="text-sm leading-relaxed text-ink-secondary"><MathInlineText text={activeChapter.subtitle} /></p>'
+      'src/components/SomeModal.tsx',
+      '<div><h1>Title</h1><p className="text-sm leading-relaxed text-ink-secondary">Subtitle</p></div>'
+    );
+    writeFile(
+      dir,
+      'src/components/SomeModal.test.tsx',
+      'export const ignore = `<h2>T</h2><p className="text-ink-secondary">S</p>`;'
     );
     const result = runStylingAudit(dir);
     assert.equal(result.issues.length, 1);
-    assert.ok(result.issues[0].includes('Ink hierarchy regression'));
+    assert.match(result.issues[0], /Ink hierarchy regression: found 1/);
+  });
+});
+
+test('runStylingAudit flags font-mono on h1/h2/h3 headings across src/components', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/SectionHeader.tsx',
+      '<div><h2 className="text-xs font-mono uppercase text-ink-muted">Heading</h2></div>'
+    );
+    writeFile(
+      dir,
+      'src/components/SectionHeader.test.tsx',
+      'export const ignore = `<h3 className="font-mono">X</h3>`;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Font-role regression: found 1/);
   });
 });

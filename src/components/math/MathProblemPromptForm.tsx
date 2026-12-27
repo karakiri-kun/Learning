@@ -64,7 +64,7 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
         </h2>
         <p
           data-testid="math-problem-prompt"
-          className="text-sm leading-[1.7] text-ink-secondary"
+          className="text-sm leading-[1.7] text-ink-primary"
         >
           <MathInlineText text={problem.prompt} />
         </p>

@@ -286,11 +286,11 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
 
           {stage === 'idea' && (
             <div data-testid="rust-brief-idea-pane" className="space-y-3">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h2 id="plain-idea-heading" className="text-xs font-semibold text-ink-primary">
                   Plain-English Mental Model
                 </h2>
-                <p className="text-sm leading-relaxed text-ink-secondary">
+                <p className="text-sm leading-relaxed text-ink-muted">
                   {renderInlineRichText(lesson.everydayAnalogy)}
                 </p>
               </div>
