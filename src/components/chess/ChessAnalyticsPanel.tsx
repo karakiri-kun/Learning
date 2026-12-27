@@ -1,14 +1,22 @@
-import { memo } from 'react';
-import type { ChessAggregateStats } from '../../utils/chess/chessTypes';
+import { memo, useCallback } from 'react';
+import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
+import type { ChessAggregateStats, ChessBlunderPuzzle } from '../../utils/chess/chessTypes';
 import { SurfaceCard } from '../ui/SurfaceCard';
+import { ChessCoachCard } from './ChessCoachCard';
 
 export interface ChessAnalyticsPanelProps {
   stats: ChessAggregateStats;
+  puzzles?: readonly ChessBlunderPuzzle[];
 }
 
 export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   stats,
+  puzzles = [],
 }: ChessAnalyticsPanelProps) {
+  const getCoachMessages = useCallback(
+    () => buildProfileCoachingMessages(stats, puzzles),
+    [stats, puzzles]
+  );
   if (stats.totalGames === 0) {
     return (
       <SurfaceCard className="p-6 text-center space-y-1.5">
@@ -137,6 +145,13 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
           </div>
         </SurfaceCard>
       )}
+
+      <ChessCoachCard
+        title="Gemma Training Focus"
+        actionLabel="Build 3-Point Plan"
+        getMessages={getCoachMessages}
+        resetKey={`${stats.totalGames}:${puzzles.length}`}
+      />
     </div>
   );
 });

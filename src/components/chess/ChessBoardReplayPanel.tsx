@@ -31,6 +31,7 @@ import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessBoardSvg, type ChessBoardArrow } from './ChessBoardSvg';
 import { ChessEvalBar } from './ChessEvalBar';
+import { ChessMoveCoachSection } from './ChessMoveCoachSection';
 
 function formatClock(seconds: number | undefined): string {
   if (seconds === undefined) return '';
@@ -474,6 +475,10 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
                 );
               })}
             </div>
+
+            {currentPlyAnalysis && replayFrames[safeFrameIdx - 1] && replayFrames[safeFrameIdx] && (
+              <ChessMoveCoachSection activeGame={activeGame} plyAnalysis={currentPlyAnalysis} fenBefore={replayFrames[safeFrameIdx - 1].fen} frame={replayFrames[safeFrameIdx]} plyIndex={safeFrameIdx} />
+            )}
           </>
         ) : (
           <div className="space-y-1.5">

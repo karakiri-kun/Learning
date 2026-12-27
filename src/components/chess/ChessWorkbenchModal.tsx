@@ -453,7 +453,7 @@ export const ChessWorkbenchModal = memo(function ChessWorkbenchModal({
               </div>
             )}
 
-            {tab === 'analytics' && <ChessAnalyticsPanel stats={stats} />}
+            {tab === 'analytics' && <ChessAnalyticsPanel stats={stats} puzzles={puzzles} />}
 
             {tab === 'board' && (
               <ChessBoardReplayPanel
