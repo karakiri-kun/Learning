@@ -25,7 +25,7 @@ interface LessonDiscoveryBarProps {
 }
 
 /**
- * Unified reactive discovery footer inside every interactive lesson lab
+ * Unified Signal-First interactive objective header inside every interactive lesson lab
  * (Binary switches, Binary Fractions, Hex nibbles, 32-bit IEEE stage, and Bayes).
  */
 export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
@@ -139,10 +139,11 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
 
   return (
     <SurfaceCard
-      elevation="inset"
+      elevation="elevated"
       padding="none"
       data-testid="lesson-mission-prompt"
-      className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
+      style={{ borderLeftColor: 'var(--course-accent)' }}
+      className="border-l-2 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
     >
       <div className="flex items-start gap-2.5 flex-1 min-w-0">
         <Sparkles
@@ -150,9 +151,16 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
           style={{ color: 'var(--course-accent)' }}
           aria-hidden="true"
         />
-        <span className="text-xs sm:text-sm text-ink-primary leading-relaxed">
-          <MathInlineText text={prompt} />
-        </span>
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
+          {!endlessMode && (
+            <span className="text-[11px] font-mono text-ink-muted tabular-nums shrink-0">
+              {pick(`Step ${missionIdx + 1}/${totalMissions}`, `Langkah ${missionIdx + 1}/${totalMissions}`)}
+            </span>
+          )}
+          <span className="text-sm font-medium text-ink-primary leading-relaxed">
+            <MathInlineText text={prompt} />
+          </span>
+        </div>
       </div>
 
       <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">

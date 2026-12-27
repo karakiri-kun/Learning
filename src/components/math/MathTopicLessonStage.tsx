@@ -265,6 +265,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     <section
       aria-label={`Lesson for Topic ${module.number}: ${module.shortTitle}`}
       data-testid="math-topic-lesson-stage"
+      data-ui-tier="3"
       data-lesson-chapter={chapterId}
       className="h-full flex flex-col bg-surface-canvas min-h-0 overflow-hidden"
     >
@@ -343,27 +344,6 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
 
           {chapterId === 'lab' && (
             <SurfaceCard elevation="panel" padding="none" className="p-3.5 sm:p-5 space-y-4">
-              {isIeee ? (
-                <HeroIeee754Stage
-                  bits={ieeeBits}
-                  spotlightRole={effectiveSpotlight}
-                  progressiveStage={
-                    module.id === 'ieee-m1' && !labMission.complete
-                      ? (Math.min(2, labMission.idx) as 0 | 1 | 2)
-                      : 'full'
-                  }
-                  onChangeBits={handleIeeeBitsChange}
-                  onSelectSpotlight={setSpotlightRole}
-                />
-              ) : (
-                <MathVisualizerWidget
-                  kind={module.visualizerKind}
-                  moduleId={module.id}
-                  bayesStateRequest={isBayes ? bayesRequest : null}
-                  onBayesStateChange={isBayes ? handleBayesStateChange : undefined}
-                />
-              )}
-
               <LessonDiscoveryBar
                 totalMissions={totalLabMissions}
                 missionIdx={labMission.idx}
@@ -417,6 +397,27 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   }
                 }}
               />
+
+              {isIeee ? (
+                <HeroIeee754Stage
+                  bits={ieeeBits}
+                  spotlightRole={effectiveSpotlight}
+                  progressiveStage={
+                    module.id === 'ieee-m1' && !labMission.complete
+                      ? (Math.min(2, labMission.idx) as 0 | 1 | 2)
+                      : 'full'
+                  }
+                  onChangeBits={handleIeeeBitsChange}
+                  onSelectSpotlight={setSpotlightRole}
+                />
+              ) : (
+                <MathVisualizerWidget
+                  kind={module.visualizerKind}
+                  moduleId={module.id}
+                  bayesStateRequest={isBayes ? bayesRequest : null}
+                  onBayesStateChange={isBayes ? handleBayesStateChange : undefined}
+                />
+              )}
             </SurfaceCard>
           )}
 

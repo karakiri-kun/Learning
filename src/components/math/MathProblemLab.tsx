@@ -169,6 +169,7 @@ export const MathProblemLab = memo(function MathProblemLab({
     <section
       aria-label="Interactive Math Problem Lab"
       data-testid="math-problem-lab"
+      data-ui-tier="3"
       className="h-full flex flex-col bg-surface-canvas min-h-0 overflow-hidden"
     >
       <MathProblemLabHeader

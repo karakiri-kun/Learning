@@ -82,7 +82,7 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     writeFile(
       dir,
       doc,
-      `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n`
+      `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n\nTier 1, Tier 2, Tier 3.\n`
     );
   }
 }
@@ -466,6 +466,60 @@ test('runProductDesignAudit bans md:col-span-6, resolveBentoColumnSpans, and Cou
     assert.ok(
       result.issues.some((m) => m.includes('MathCoursePane.tsx: CourseTopicHeroCard is banned')),
       result.issues.join('\n')
+    );
+  });
+});
+
+test('runProductDesignAudit enforces Three-Tier Law Contract and Tier-3 Signal-First reading order', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'docs/DESIGN_STANDARD.md',
+      '# Design Standard\n\nRooted in `docs/APP_CONSTITUTION.md` (Article I) and enforced by Doctor Check `[18]`.\n\nTier 1 and Tier 2 only.\n'
+    );
+    const missingTierDoc = runProductDesignAudit(dir);
+    assert.ok(
+      missingTierDoc.issues.some((m) => m.includes('docs/DESIGN_STANDARD.md: must explicitly declare Tier 3 laws')),
+      missingTierDoc.issues.join('\n')
+    );
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(dir, 'src/components/home/HomeDashboardView.tsx', 'export const HomeDashboardView = () => <main />;');
+    writeFile(dir, 'src/components/code/CodeLabWorkspace.tsx', 'export const CodeLabWorkspace = () => <main />;');
+    const missingAttr = runProductDesignAudit(dir);
+    assert.ok(
+      missingAttr.issues.some((m) => m.includes('HomeDashboardView.tsx: missing required data-ui-tier="1"')),
+      missingAttr.issues.join('\n')
+    );
+    assert.ok(
+      missingAttr.issues.some((m) => m.includes('CodeLabWorkspace.tsx: missing required data-ui-tier="3"')),
+      missingAttr.issues.join('\n')
+    );
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/math/MathFoundationsStage.tsx',
+      'export const MathFoundationsStage = () => <div><LabComponent /><LessonDiscoveryBar /></div>;'
+    );
+    writeFile(
+      dir,
+      'src/components/math/MathTopicLessonStage.tsx',
+      'export const MathTopicLessonStage = () => <section data-ui-tier="3"><HeroIeee754Stage /><MathVisualizerWidget /><LessonDiscoveryBar /></section>;'
+    );
+    const inverted = runProductDesignAudit(dir);
+    assert.ok(
+      inverted.issues.some((m) => m.includes('MathFoundationsStage.tsx: <LessonDiscoveryBar> must render before <LabComponent>')),
+      inverted.issues.join('\n')
+    );
+    assert.ok(
+      inverted.issues.some((m) => m.includes('MathTopicLessonStage.tsx: <LessonDiscoveryBar> must render before <HeroIeee754Stage> and <MathVisualizerWidget>')),
+      inverted.issues.join('\n')
     );
   });
 });

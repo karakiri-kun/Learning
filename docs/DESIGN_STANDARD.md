@@ -1,10 +1,10 @@
 # Mastery Workbench — Product Design Standard
 
-Rooted in `docs/APP_CONSTITUTION.md` (Articles I, II, IV, V) and enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`). Every screen, surface, and interaction in **Mastery Workbench** must satisfy these six laws.
+Rooted in `docs/APP_CONSTITUTION.md` (Articles I, II, III, IV, V) and enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`). Every screen, surface, and interaction across **Tier 1**, **Tier 2**, and **Tier 3** must satisfy these seven laws.
 
 ---
 
-## 1. State-Cardinality Completeness Law
+## 1. Tier 1 & Tier 2 — State-Cardinality Completeness Law
 
 Never design a surface assuming `N >= 3` or `N == 8` items. Every collection, grid, filter, and summary view must be explicitly designed and verified across all four cardinality states:
 
@@ -15,7 +15,7 @@ Never design a surface assuming `N >= 3` or `N == 8` items. Every collection, gr
 
 ---
 
-## 2. Zero-Ghost-Section Law
+## 2. Tier 1 & Tier 2 — Zero-Ghost-Section Law
 
 Collection headings must reflect live, visible content:
 
@@ -62,9 +62,19 @@ Duplicate pedagogy surfaces fragment mental models and split mastery telemetry:
 
 ---
 
-## 6. Lesson Re-Entry & Content-Revision Sovereignty
+## 6. Tier 2 & Tier 3 — Lesson Re-Entry & Content-Revision Sovereignty
 
 Returning learners must never be locked out of foundational instruction or blind to updated lessons:
 
 1. **Direct Re-Entry & Safe Restart**: Started Course Lobby cards (`src/components/math/CourseTopicsBentoGrid.tsx`, `src/components/code/RustCourseLobbyView.tsx`) always expose 1-click **Lesson** re-entry, and lesson rails (`src/components/navigation/LessonChapterRail.tsx`) expose 1-click **Restart from Chapter 1** without ever erasing Practice mastery.
 2. **Revision-Aware Update Cues**: Lesson content revisions (`COURSE_RELEASE_MANIFEST`) surface cleanly via `src/utils/topicFocusMode.ts` (`seenLessonRevisionByKey` / `isTopicLessonUpdated`) on both Course Lobby cards and the in-Practice `TopicModeHeader`.
+
+---
+
+## 7. Tier 3 — Cognitive Ergonomics Laws (Active Study Stage)
+
+Every Tier 3 study stage (`src/components/math/MathTopicLessonStage.tsx`, `src/components/math/MathFoundationsStage.tsx`, `src/components/math/MathProblemLab.tsx`, `src/components/code/CodeLabWorkspace.tsx`) obeys three cognitive-ergonomics invariants:
+
+1. **Signal-First Reading Order**: The active Objective (`src/components/math/LessonDiscoveryBar.tsx`) renders **above** the interactive instrument (`LabComponent`, `HeroIeee754Stage`, `MathVisualizerWidget`) so the learner reads what to discover before manipulating controls.
+2. **Focal Objective Prominence**: The active Objective card uses elevated contrast (`bg-surface-elevated`), a left course accent (`border-l-2` with `var(--course-accent)`), an explicit `Step X/N` micro-pill, and crisp `text-ink-primary` prompt typography — never recessed `inset` footnote styling.
+3. **Calm De-Boxing & Zero Redundant Prose**: Inside interactive labs, avoid nested decorative boxes, duplicate subtitles, and explanatory walls of text that compete with live manipulation.
