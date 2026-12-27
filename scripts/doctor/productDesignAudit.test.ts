@@ -45,6 +45,9 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     dir,
     'AGENTS.md',
     [
+      '# AGENTS.md',
+      '## 0. Constitutional Mandate (Read First)',
+      'Every agent MUST abide by `docs/APP_CONSTITUTION.md`.',
       '### Pedagogy Standard',
       'Enforced by: Doctor Check [14]',
       '### Ground-Truth Oracle Standard',
@@ -364,5 +367,66 @@ test('runProductDesignAudit enforces bidirectional Constitution <-> Standards bi
       result.issues.some((m) => m.includes('cites Doctor Check [99], which does not exist')),
       result.issues.join('\n')
     );
+  });
+});
+
+test('runProductDesignAudit enforces Constitutional Mandate preamble at top of AGENTS.md', () => {
+  const liveResult = runProductDesignAudit(REPO_ROOT);
+  assert.deepEqual(liveResult.issues, [], liveResult.issues.join('\n'));
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'AGENTS.md',
+      [
+        '# AGENTS.md',
+        ...Array.from({ length: 26 }, (_, i) => `Filler line ${i + 1}`),
+        'Buried reference to `docs/APP_CONSTITUTION.md`.',
+        '### Pedagogy Standard',
+        'Enforced by: Doctor Check [14]',
+        '### Ground-Truth Oracle Standard',
+        'Enforced by: Doctor Check [15]',
+        '### Testing Standard',
+        'Enforced by: Doctor Check [16]',
+        '### Styling Standard',
+        'Enforced by: Doctor Check [17]',
+        '### Product Design Standard',
+        'Enforced by: Doctor Check [18]',
+        '### Platform & Runtime Standard',
+        'Enforced by: Doctor Check [19]',
+      ].join('\n')
+    );
+
+    const buriedResult = runProductDesignAudit(dir);
+    assert.equal(buriedResult.issues.length, 1);
+    assert.match(buriedResult.issues[0], /AGENTS\.md must cite `docs\/APP_CONSTITUTION\.md` within its opening 25 lines/);
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'AGENTS.md',
+      [
+        '# AGENTS.md',
+        '### Pedagogy Standard',
+        'Enforced by: Doctor Check [14]',
+        '### Ground-Truth Oracle Standard',
+        'Enforced by: Doctor Check [15]',
+        '### Testing Standard',
+        'Enforced by: Doctor Check [16]',
+        '### Styling Standard',
+        'Enforced by: Doctor Check [17]',
+        '### Product Design Standard',
+        'Enforced by: Doctor Check [18]',
+        '### Platform & Runtime Standard',
+        'Enforced by: Doctor Check [19]',
+      ].join('\n')
+    );
+
+    const removedResult = runProductDesignAudit(dir);
+    assert.equal(removedResult.issues.length, 1);
+    assert.match(removedResult.issues[0], /AGENTS\.md must cite `docs\/APP_CONSTITUTION\.md` within its opening 25 lines/);
   });
 });

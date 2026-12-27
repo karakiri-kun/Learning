@@ -4,6 +4,12 @@
 
 Read this file before structural, curriculum, schema, or Supabase changes. Rules below are mechanically enforced by `npm run doctor` and `npm run verify`.
 
+## 0. Constitutional Mandate (Read First)
+
+1. **Supreme Charter**: Every AI agent and maintainer MUST read and abide by `docs/APP_CONSTITUTION.md` (Articles I–VII) before writing or modifying any code, UI, test, or doc.
+2. **Full Standard Alignment (Zero Standardless Code)**: Every file and directory MUST comply with its governing Constitutional Standard (`docs/DESIGN_STANDARD.md`, `docs/STYLING_STANDARD.md`, `docs/LAYOUT_STANDARD.md`, `docs/PLATFORM_RUNTIME_STANDARD.md`, `docs/CODE_ARCHITECTURE_STANDARD.md`, `docs/TESTING_STANDARD.md`). Any new code directory, standard doc, or persisted browser storage key MUST be registered and covered by automated tests.
+3. **Zero Silent Bypass**: Never weaken a Doctor Check, raise a `0` ratchet ceiling, add `.skip`/`.only`/`.todo` test bypasses, or ship UI/layout changes outside the Constitution.
+
 ## 1. Architecture & Hard Boundaries
 
 Governed by `docs/CODE_ARCHITECTURE_STANDARD.md` and `docs/PLATFORM_RUNTIME_STANDARD.md`:
@@ -121,6 +127,7 @@ Governs backend, edge, database, static delivery, and full-codebase standard cov
 2. **SQL Migration Security**: Every `public` table in `supabase/migrations/*.sql` enables RLS; every `security definer` function locks `search_path = ''`.
 3. **Edge Headers & SW Guard**: `public/_headers` declares `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`; `public/sw.js` blocks `/assets/` `text/html` cache poisoning.
 4. **Route Parity & `worker/` Firewall**: Every `/api/...` route in `worker/index.ts` and `server/routes/*.ts` belongs to `LIVE_API_ROUTES`; `worker/` never imports `src/` or `server/`.
+5. **Storage Key Sovereignty**: Every persisted browser storage key in `src/` MUST be registered in `src/utils/storageRegistry.ts`.
 
 ## 4. Version Control & Verification Gate
 
