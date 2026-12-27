@@ -107,7 +107,7 @@ export function PlannerCalendarPanel({
             type="button"
             onClick={() => shiftMonth(-1)}
             aria-label="Previous month"
-            className="p-1.5 rounded-[4px] bg-surface-elevated border border-subtle text-ink-muted hover:text-ink-primary"
+            className="p-1.5 rounded bg-surface-elevated border border-subtle text-ink-muted hover:text-ink-primary"
           >
             <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -118,7 +118,7 @@ export function PlannerCalendarPanel({
             type="button"
             onClick={() => shiftMonth(1)}
             aria-label="Next month"
-            className="p-1.5 rounded-[4px] bg-surface-elevated border border-subtle text-ink-muted hover:text-ink-primary"
+            className="p-1.5 rounded bg-surface-elevated border border-subtle text-ink-muted hover:text-ink-primary"
           >
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -130,7 +130,7 @@ export function PlannerCalendarPanel({
               setViewMonth(dt.getMonth());
               setSelectedDateKey(todayKey);
             }}
-            className="ml-1 px-2 py-1 text-xs text-ink-muted hover:text-ink-primary bg-surface-elevated border border-subtle rounded-[4px] whitespace-nowrap shrink-0"
+            className="ml-1 px-2 py-1 text-xs text-ink-muted hover:text-ink-primary bg-surface-elevated border border-subtle rounded whitespace-nowrap shrink-0"
           >
             Today
           </button>
@@ -143,7 +143,7 @@ export function PlannerCalendarPanel({
             disabled={blocks.length === 0}
             onClick={onExportIcs}
             title="Download .ics calendar file with 10-minute session reminders for Thunderbird, Nextcloud, Apple, Google, or Outlook"
-            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <Download className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.ics</span>
@@ -154,7 +154,7 @@ export function PlannerCalendarPanel({
             disabled={blocks.length === 0}
             onClick={onExportMarkdown}
             title="Download open Markdown checklist for Obsidian, Logseq, or Notion"
-            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <FileText className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.md</span>
@@ -165,7 +165,7 @@ export function PlannerCalendarPanel({
             disabled={blocks.length === 0}
             onClick={onExportJson}
             title="Download open JSON schedule snapshot"
-            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <FileJson className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.json</span>
@@ -345,7 +345,7 @@ export function PlannerCalendarPanel({
                     <button
                       type="button"
                       onClick={() => onLaunchBlock(blk)}
-                      className="tactile-surface px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="tactile-surface px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                       <span>Start</span>

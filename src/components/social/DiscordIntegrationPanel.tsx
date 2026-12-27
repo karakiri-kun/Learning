@@ -121,7 +121,7 @@ export function DiscordIntegrationPanel({
             target="_blank"
             rel="noopener noreferrer"
             data-testid="discord-join-vc-link"
-            className="px-3 py-1.5 rounded-[4px] bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors shrink-0"
+            className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors shrink-0"
           >
             <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Join Study VC on Discord</span>
@@ -234,7 +234,7 @@ export function DiscordIntegrationPanel({
           data-testid="discord-send-test-btn"
           disabled={!webhookValid || sendingKind !== null}
           onClick={() => void handleSend('test')}
-          className="px-3 py-1.5 rounded-[4px] text-xs font-medium bg-surface-overlay hover:bg-surface-interactive border border-strong text-ink-primary disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded text-xs font-medium bg-surface-overlay hover:bg-surface-interactive border border-strong text-ink-primary disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
         >
           {sendingKind === 'test' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Send className="w-3.5 h-3.5" aria-hidden="true" />}
           <span>Send Test Check-In</span>
@@ -245,7 +245,7 @@ export function DiscordIntegrationPanel({
           data-testid="discord-share-progress-btn"
           disabled={!webhookValid || sendingKind !== null}
           onClick={() => void handleSend('daily-checkin')}
-          className="px-3 py-1.5 rounded-[4px] text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          className="px-3 py-1.5 rounded text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
         >
           {sendingKind === 'daily-checkin' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Share2 className="w-3.5 h-3.5" aria-hidden="true" />}
           <span>Share Current Progress Card to Discord</span>

@@ -328,18 +328,18 @@ export const LaCombineLab = memo(function LaCombineLab({ a, b, target, lockA = f
           />
         ))}
         {/* Target star */}
-        <circle cx={starX} cy={starY} r={8} fill="rgba(251,191,36,0.18)" stroke="#FBBF24" strokeWidth={1.5} />
-        <text x={starX + 10} y={starY + 4} fill="#FCD34D" fontSize="11" fontFamily="monospace">
+        <circle cx={starX} cy={starY} r={8} fill="rgba(251,191,36,0.18)" stroke="var(--tone-warn)" strokeWidth={1.5} />
+        <text x={starX + 10} y={starY + 4} fill="var(--tone-warn)" fontSize="11" fontFamily="monospace">
           ★ [{s.targetX}, {s.targetY}]
         </text>
         {/* Move 1: a * u */}
-        <line x1={cx} y1={cy} x2={uTipX} y2={uTipY} stroke="#38BDF8" strokeWidth={3} strokeLinecap="round" />
-        <circle cx={uTipX} cy={uTipY} r={4} fill="#38BDF8" />
+        <line x1={cx} y1={cy} x2={uTipX} y2={uTipY} stroke="var(--tone-info)" strokeWidth={3} strokeLinecap="round" />
+        <circle cx={uTipX} cy={uTipY} r={4} fill="var(--tone-info)" />
         {/* Move 2: b * v starting from tip of Move 1 */}
-        <line x1={uTipX} y1={uTipY} x2={endX} y2={endY} stroke="#34D399" strokeWidth={3} strokeLinecap="round" />
+        <line x1={uTipX} y1={uTipY} x2={endX} y2={endY} stroke="var(--tone-ok)" strokeWidth={3} strokeLinecap="round" />
         {/* Combined dashed landing line */}
         <line x1={cx} y1={cy} x2={endX} y2={endY} stroke="rgba(255,255,255,0.55)" strokeWidth={1.5} strokeDasharray="4 3" />
-        <circle cx={endX} cy={endY} r={5.5} fill={s.hitTarget ? '#FBBF24' : '#F8FAFC'} />
+        <circle cx={endX} cy={endY} r={5.5} fill={s.hitTarget ? 'var(--tone-warn)' : 'var(--text-primary)'} />
       </svg>
 
       <div className="space-y-3">
@@ -440,7 +440,7 @@ export const SnsShiftLab = memo(function SnsShiftLab({
           t = 0
         </text>
         <path d={refPath} fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth={2} strokeDasharray="4 4" />
-        <path d={livePath} fill="none" stroke="#38BDF8" strokeWidth={3} />
+        <path d={livePath} fill="none" stroke="var(--tone-info)" strokeWidth={3} />
       </svg>
 
       <div className="space-y-3">

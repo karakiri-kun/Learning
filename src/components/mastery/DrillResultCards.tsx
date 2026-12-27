@@ -77,7 +77,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                 <button
                   type="button"
                   onClick={onCancelTutor}
-                  className="px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1 shrink-0"
+                  className="px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded flex items-center gap-1 shrink-0"
                 >
                   <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                   <span>Stop</span>
@@ -185,7 +185,7 @@ export const DrillResultCards = memo(function DrillResultCards({
               <button
                 type="button"
                 onClick={onCancelTutor}
-                className="px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1 shrink-0"
+                className="px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded flex items-center gap-1 shrink-0"
               >
                 <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                 <span>Stop</span>
@@ -265,7 +265,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                     type="button"
                     data-testid="load-drill-btn"
                     onClick={() => onLoadDrillClick(drillResponse)}
-                    className={`tactile-primary px-3 py-1.5 text-xs font-semibold text-white rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                    className={`tactile-primary px-3 py-1.5 text-xs font-semibold text-white rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                       justLoadedDrill
                         ? 'bg-emerald-600 hover:bg-emerald-500'
                         : 'bg-[var(--course-accent)] hover:brightness-110'

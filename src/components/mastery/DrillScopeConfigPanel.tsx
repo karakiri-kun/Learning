@@ -107,7 +107,7 @@ export function DrillScopeConfigPanel({
                     : `${l.id}. ${l.shortLabel}`
                 }
                 onClick={() => onToggleFocusedLesson(l.id)}
-                className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                   isLocked
                     ? 'bg-surface-canvas text-ink-muted border-subtle opacity-65 cursor-not-allowed'
                     : selected
@@ -137,7 +137,7 @@ export function DrillScopeConfigPanel({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onDrillConfigChange({ ...drillConfig, difficulty: key })}
-                className={`px-2 py-1.5 text-xs font-medium rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                className={`px-2 py-1.5 text-xs font-medium rounded border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                   active
                     ? 'bg-surface-interactive text-white border-[var(--course-accent)]/70'
                     : 'bg-surface-panel text-ink-muted border-subtle hover:text-ink-primary'

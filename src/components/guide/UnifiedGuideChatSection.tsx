@@ -208,7 +208,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
       onClick={() => setShowMemories((prev) => !prev)}
       aria-expanded={showMemories}
       aria-label="Toggle Mentor Memories"
-      className={`px-2 ${compactBtn ? 'py-0.5 rounded' : 'py-1 rounded-[4px]'} text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors`}
+      className={`px-2 ${compactBtn ? 'py-0.5 rounded' : 'py-1 rounded'} text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors`}
     >
       <Brain className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
       <span>Memories</span>
@@ -248,7 +248,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                 onClick={onClearHistory}
                 aria-label="Clear guide conversation"
                 title="Clear conversation history"
-                className="px-2 py-1 text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] rounded-[4px] inline-flex items-center gap-1 transition-colors"
+                className="px-2 py-1 text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] rounded inline-flex items-center gap-1 transition-colors"
               >
                 <Trash2 className="w-3 h-3" aria-hidden="true" />
                 <span>Clear</span>
@@ -260,7 +260,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                 onClick={onClose}
                 aria-label="Close Guide chat"
                 title="Minimize Guide chat"
-                className="p-1 text-ink-muted hover:text-white hover:bg-white/[0.06] rounded-[4px] transition-colors"
+                className="p-1 text-ink-muted hover:text-white hover:bg-white/[0.06] rounded transition-colors"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -305,7 +305,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
         )}
         {/* Proactive Mastery Signal Nudge (code-lab tracks) */}
         {!courseContextPrefix && nudge && messages.length === 0 && (
-          <div className="p-2.5 rounded-[4px] bg-surface-interactive border border-strong flex items-center justify-between gap-2.5">
+          <div className="p-2.5 rounded bg-surface-interactive border border-strong flex items-center justify-between gap-2.5">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-ink-primary truncate">
                 {normalizeCourseScopedLessonCopy(nudge.headline, activeCourseId)}
@@ -318,7 +318,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               type="button"
               disabled={isLoading}
               onClick={() => dispatchMessage(nudge.prompt)}
-              className="min-h-8 px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-white/[0.08] border border-strong rounded-[4px] whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors"
+              className="min-h-8 px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-white/[0.08] border border-strong rounded whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors"
             >
               <span>Coach me</span>
               <ArrowUpRight className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
@@ -333,7 +333,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               type="button"
               disabled={isLoading}
               onClick={() => dispatchMessage(stepWalkthroughPrompt)}
-              className="px-2.5 py-1 text-[11px] font-medium text-[var(--course-accent)] hover:text-white bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/40 rounded-[4px] inline-flex items-center gap-1 transition-colors"
+              className="px-2.5 py-1 text-[11px] font-medium text-[var(--course-accent)] hover:text-white bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/40 rounded inline-flex items-center gap-1 transition-colors"
             >
               <Compass
                 className="w-3 h-3 text-[var(--course-accent)] shrink-0"
@@ -356,8 +356,8 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                 onClick={() => dispatchMessage(qp.prompt)}
                 className={
                   isLeadPrompt
-                    ? 'px-2.5 py-1 rounded-[4px] text-[11px] font-medium text-ink-primary bg-surface-interactive hover:bg-white/[0.08] border border-strong inline-flex items-center gap-1 transition-colors'
-                    : 'px-2.5 py-1 text-[11px] text-ink-secondary hover:text-white bg-surface-canvas hover:bg-surface-interactive border border-subtle rounded-[4px] transition-colors'
+                    ? 'px-2.5 py-1 rounded text-[11px] font-medium text-ink-primary bg-surface-interactive hover:bg-white/[0.08] border border-strong inline-flex items-center gap-1 transition-colors'
+                    : 'px-2.5 py-1 text-[11px] text-ink-secondary hover:text-white bg-surface-canvas hover:bg-surface-interactive border border-subtle rounded transition-colors'
                 }
               >
                 {isLeadPrompt && (
@@ -390,7 +390,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                       <img
                         src={msg.transientImageDataUrl}
                         alt={msg.attachment?.label ?? 'Attached image'}
-                        className="max-h-36 max-w-full rounded-[3px] border border-subtle object-contain"
+                        className="max-h-36 max-w-full rounded-sm border border-subtle object-contain"
                       />
                     )}
                     {msg.attachment && (
@@ -449,7 +449,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-2 py-0.5 text-[11px] text-ink-secondary hover:text-white bg-surface-interactive border border-strong rounded-[4px] inline-flex items-center gap-1 shrink-0"
+                className="px-2 py-0.5 text-[11px] text-ink-secondary hover:text-white bg-surface-interactive border border-strong rounded inline-flex items-center gap-1 shrink-0"
               >
                 <Square className="w-2.5 h-2.5" aria-hidden="true" />
                 <span>Stop</span>
@@ -467,14 +467,14 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
         {error && !isLoading && (
           <div
             role="alert"
-            className="p-2.5 rounded-[4px] bg-rose-950/40 border border-rose-500/35 flex items-center justify-between gap-2"
+            className="p-2.5 rounded bg-rose-950/40 border border-rose-500/35 flex items-center justify-between gap-2"
           >
             <p className="text-xs text-rose-200">{error}</p>
             {lastFailedPrompt && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="px-2 py-1 text-[11px] font-medium text-ink-primary bg-rose-950/60 hover:bg-rose-900/50 border border-rose-500/45 rounded-[4px] inline-flex items-center gap-1 shrink-0"
+                className="px-2 py-1 text-[11px] font-medium text-ink-primary bg-rose-950/60 hover:bg-rose-900/50 border border-rose-500/45 rounded inline-flex items-center gap-1 shrink-0"
               >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 <span>Retry</span>

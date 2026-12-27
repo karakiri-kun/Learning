@@ -148,7 +148,7 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
             data-testid={primaryAction.testId}
             onClick={primaryAction.onClick}
             style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
-            className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
+            className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded border text-white hover:brightness-110 transition-all whitespace-nowrap"
           >
             {primaryAction.label}
           </button>
@@ -188,7 +188,7 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
                 type="button"
                 data-testid={`mastery-kc-chip-${kc.id}`}
                 onClick={() => onProveSkillInDrill(kc.parentSkill, kc.id)}
-                className={`min-h-8 px-2.5 py-1 text-xs font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
+                className={`min-h-8 px-2.5 py-1 text-xs font-mono rounded border inline-flex items-center gap-1 transition-colors ${
                   verified
                     ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
                     : 'bg-surface-interactive hover:bg-white/[0.08] text-ink-secondary hover:text-white border-strong'

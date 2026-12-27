@@ -122,7 +122,7 @@ export const NotificationCenterPopover = memo(function NotificationCenterPopover
                 type="button"
                 onClick={onToggleMute1h}
                 title={muted ? 'Unmute notifications' : 'Snooze non-urgent alerts for 1 hour'}
-                className={`min-h-7 px-2.5 py-1 text-xs rounded-[4px] border transition-colors ${
+                className={`min-h-7 px-2.5 py-1 text-xs rounded border transition-colors ${
                   muted
                     ? 'text-amber-300 bg-amber-500/15 border-amber-500/40'
                     : 'text-ink-muted hover:text-ink-primary bg-surface-elevated border-strong'

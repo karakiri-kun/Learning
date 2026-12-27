@@ -103,10 +103,10 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
               data-testid="google-signin-calendar-btn"
               disabled={isBusy}
               onClick={() => void handleInitialConnect()}
-              className="gsi-material-button inline-flex items-center gap-2.5 px-3.5 py-2 rounded-[4px] bg-white hover:bg-neutral-100 text-[#1F1F1F] text-xs font-medium border border-[#DADCE0] shadow-xs transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="gsi-material-button inline-flex items-center gap-2.5 px-3.5 py-2 rounded bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-medium border border-neutral-300 shadow-xs transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               {isBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin text-[#4285F4]" aria-hidden="true" />
+                <Loader2 className="w-4 h-4 animate-spin text-blue-500" aria-hidden="true" />
               ) : (
                 <svg
                   version="1.1"
@@ -116,19 +116,19 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                   aria-hidden="true"
                 >
                   <path
-                    fill="#EA4335"
+                    fill="rgb(234, 67, 53)"
                     d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
                   />
                   <path
-                    fill="#4285F4"
+                    fill="rgb(66, 133, 244)"
                     d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
                   />
                   <path
-                    fill="#FBBC05"
+                    fill="rgb(251, 188, 5)"
                     d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
                   />
                   <path
-                    fill="#34A853"
+                    fill="rgb(52, 168, 83)"
                     d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
                   />
                   <path fill="none" d="M0 0h48v48H0z" />
@@ -143,7 +143,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 data-testid="google-sync-plan-btn"
                 disabled={isBusy || preview.pendingCount === 0}
                 onClick={() => setConfirmAction('sync')}
-                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-45 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-45 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 {isBusy ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -159,7 +159,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 disabled={isBusy}
                 onClick={() => setConfirmAction('remove')}
                 title="Remove only Rust Mastery events created by this workbench"
-                className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-rose-300 bg-surface-elevated hover:bg-rose-500/10 border border-strong hover:border-rose-500/35 rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-rose-300 bg-surface-elevated hover:bg-rose-500/10 border border-strong hover:border-rose-500/35 rounded flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Clear Synced</span>
@@ -171,7 +171,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 disabled={isBusy}
                 onClick={() => void onDisconnect()}
                 aria-label="Sign out of Google Calendar"
-                className="min-h-8 min-w-8 inline-flex items-center justify-center p-1.5 text-ink-muted hover:text-ink-primary bg-surface-elevated border border-strong rounded-[4px]"
+                className="min-h-8 min-w-8 inline-flex items-center justify-center p-1.5 text-ink-muted hover:text-ink-primary bg-surface-elevated border border-strong rounded"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -205,7 +205,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
         {error && (
           <div
             role="alert"
-            className="px-2.5 py-2 rounded-[4px] bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200"
+            className="px-2.5 py-2 rounded bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200"
           >
             {error}
           </div>
@@ -252,7 +252,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 type="button"
                 disabled={isBusy}
                 onClick={handleCloseConfirm}
-                className="px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated border border-strong rounded-[4px]"
+                className="px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated border border-strong rounded"
               >
                 Cancel
               </button>
@@ -261,7 +261,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 data-testid="google-calendar-confirm-proceed-btn"
                 disabled={isBusy}
                 onClick={() => void handleConfirmProceed()}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-[4px] flex items-center gap-1.5 whitespace-nowrap ${
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded flex items-center gap-1.5 whitespace-nowrap ${
                   confirmAction === 'remove'
                     ? 'text-rose-100 bg-rose-600 hover:bg-rose-500'
                     : 'tactile-primary text-white bg-[var(--course-accent)] hover:brightness-110'

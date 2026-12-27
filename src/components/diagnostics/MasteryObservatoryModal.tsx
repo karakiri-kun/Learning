@@ -193,7 +193,7 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
                   {([0, 1, 2, 3, 4] as const).map((level) => (
                     <span
                       key={level}
-                      className="w-3 h-3 rounded-[3px] border border-subtle inline-block"
+                      className="w-3 h-3 rounded-sm border border-subtle inline-block"
                       style={{ backgroundColor: level === 0 ? 'var(--text-muted)' : 'var(--tone-ok)', opacity: HEATMAP_OPACITY[level] }}
                     />
                   ))}

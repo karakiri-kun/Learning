@@ -43,7 +43,7 @@ export function MobileWorkspaceTablist<T extends string>({
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelectTab(id)}
-            className={`flex-1 min-h-7 py-1 text-xs font-medium rounded-[4px] flex items-center justify-center gap-1.5 transition-colors ${
+            className={`flex-1 min-h-7 py-1 text-xs font-medium rounded flex items-center justify-center gap-1.5 transition-colors ${
               isSelected
                 ? 'bg-surface-interactive text-ink-primary'
                 : 'text-ink-muted hover:text-ink-primary'

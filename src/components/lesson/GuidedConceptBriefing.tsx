@@ -216,7 +216,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                     type="button"
                     data-testid="rust-brief-fresh-example-btn"
                     onClick={() => setExampleSeed(dynamicBrief.nextSeed)}
-                    className="min-h-7 px-2 py-1 text-[11px] font-medium rounded-[4px] border border-strong bg-white/[0.04] hover:bg-white/[0.09] text-ink-primary inline-flex items-center gap-1 transition-colors"
+                    className="min-h-7 px-2 py-1 text-[11px] font-medium rounded border border-strong bg-white/[0.04] hover:bg-white/[0.09] text-ink-primary inline-flex items-center gap-1 transition-colors"
                   >
                     <RefreshCw className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
                     <span>Fresh Example</span>
@@ -225,7 +225,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                     type="button"
                     data-testid="rust-brief-load-trace-btn"
                     onClick={handleLoadLiveTrace}
-                    className="min-h-7 px-2 py-1 text-[11px] font-medium rounded-[4px] border border-strong bg-white/[0.04] hover:bg-white/[0.09] text-emerald-300 inline-flex items-center gap-1 transition-colors"
+                    className="min-h-7 px-2 py-1 text-[11px] font-medium rounded border border-strong bg-white/[0.04] hover:bg-white/[0.09] text-emerald-300 inline-flex items-center gap-1 transition-colors"
                   >
                     {loadedTraceFlash ? (
                       <Check className="w-3 h-3" aria-hidden="true" />
@@ -348,7 +348,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                               ? { borderColor: 'color-mix(in srgb, var(--course-accent) 70%, transparent)' }
                               : undefined
                           }
-                          className={`min-h-8 px-2.5 py-1.5 rounded-[4px] border text-left transition-colors ${
+                          className={`min-h-8 px-2.5 py-1.5 rounded border text-left transition-colors ${
                             isSelected
                               ? 'bg-surface-interactive text-white'
                               : 'bg-[var(--surface-code)] border-strong text-ink-secondary hover:border-white/25'
@@ -362,7 +362,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                     })}
                   </div>
                   {activePiece && (
-                    <div className="p-2.5 rounded-[4px] bg-[var(--surface-code)] border border-strong space-y-1">
+                    <div className="p-2.5 rounded bg-[var(--surface-code)] border border-strong space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <code className="font-mono text-xs text-sky-300">{activePiece.code}</code>
                         <span className="text-xs font-mono" style={{ color: 'var(--course-accent)' }}>

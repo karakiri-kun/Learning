@@ -235,7 +235,7 @@ export const RtosGanttTimeline = memo(function RtosGanttTimeline({
           <div
             key={idx}
             title={`t=${idx} ms: ${s}`}
-            className={`flex-1 rounded-[2px] ${
+            className={`flex-1 rounded-sm ${
               s === 'T1' ? 'bg-cyan-400/80' : s === 'T2' ? 'bg-emerald-400/75' : 'bg-white/[0.06]'
             }`}
           />

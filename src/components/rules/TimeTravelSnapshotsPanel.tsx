@@ -133,7 +133,7 @@ export function TimeTravelSnapshotsPanel({
           data-testid="create-restore-point-btn"
           disabled={busy}
           onClick={handleCaptureManual}
-          className="px-3 py-1.5 text-xs font-medium text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap transition-colors"
+          className="px-3 py-1.5 text-xs font-medium text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded flex items-center gap-1.5 whitespace-nowrap transition-colors"
         >
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Camera className="w-3.5 h-3.5" aria-hidden="true" />}
           <span>Create Snapshot Now</span>
@@ -197,22 +197,22 @@ export function TimeTravelSnapshotsPanel({
                 <div className="flex items-center gap-1.5 shrink-0">
                   {isConfirming ? (
                     <>
-                      <button type="button" disabled={busy} onClick={() => setConfirmRestoreId(null)} className="px-2 py-1 text-[11px] font-medium text-ink-secondary bg-surface-canvas hover:bg-surface-interactive border border-subtle rounded-[4px]">
+                      <button type="button" disabled={busy} onClick={() => setConfirmRestoreId(null)} className="px-2 py-1 text-[11px] font-medium text-ink-secondary bg-surface-canvas hover:bg-surface-interactive border border-subtle rounded">
                         Cancel
                       </button>
-                      <button type="button" disabled={busy} onClick={() => handleConfirmRestore(point.id)} className="px-2 py-1 text-[11px] font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1">
+                      <button type="button" disabled={busy} onClick={() => handleConfirmRestore(point.id)} className="px-2 py-1 text-[11px] font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded flex items-center gap-1">
                         <RotateCcw className="w-3 h-3" aria-hidden="true" />
                         <span>Confirm</span>
                       </button>
                     </>
                   ) : (
-                    <button type="button" disabled={busy} onClick={() => setConfirmRestoreId(point.id)} className="px-2.5 py-1 text-[11px] font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1">
+                    <button type="button" disabled={busy} onClick={() => setConfirmRestoreId(point.id)} className="px-2.5 py-1 text-[11px] font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1">
                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
                       <span>Restore</span>
                     </button>
                   )}
 
-                  <button type="button" disabled={busy} aria-label="Delete restore point" onClick={() => handleDelete(point.id)} className="p-1.5 text-ink-muted hover:text-red-300 bg-surface-canvas hover:bg-red-500/10 border border-subtle hover:border-red-500/30 rounded-[4px]">
+                  <button type="button" disabled={busy} aria-label="Delete restore point" onClick={() => handleDelete(point.id)} className="p-1.5 text-ink-muted hover:text-red-300 bg-surface-canvas hover:bg-red-500/10 border border-subtle hover:border-red-500/30 rounded">
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>

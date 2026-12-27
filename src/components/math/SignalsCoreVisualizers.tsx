@@ -199,13 +199,13 @@ export function AdcSamplingVisualizer({ activeProblem }: { activeProblem?: MathP
                 </g>
               );
             })}
-            <text x={freqToX(-nyquistHz)} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[9px] font-mono">
+            <text x={freqToX(-nyquistHz)} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[11px] font-mono">
               −fₛ/2
             </text>
-            <text x={160} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[9px] font-mono">
+            <text x={160} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[11px] font-mono">
               0 Hz
             </text>
-            <text x={freqToX(nyquistHz)} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[9px] font-mono">
+            <text x={freqToX(nyquistHz)} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[11px] font-mono">
               +fₛ/2
             </text>
           </svg>

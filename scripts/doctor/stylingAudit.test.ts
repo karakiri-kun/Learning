@@ -44,12 +44,15 @@ test('runStylingAudit passes on the live repository with exact synced canvas tok
   const result = runStylingAudit(REPO_ROOT);
   assert.deepEqual(result.issues, [], result.issues.join('\n'));
   assert.equal(result.canvasHex, '#090B0F');
-  assert.ok(result.uiHexCount <= MAX_LEGACY_UI_HEX_OCCURRENCES);
-  assert.ok(result.microTextCount <= MAX_LEGACY_MICRO_TEXT_OCCURRENCES);
+  assert.equal(result.uiHexCount, 0);
+  assert.equal(MAX_LEGACY_UI_HEX_OCCURRENCES, 0);
+  assert.equal(result.microTextCount, 0);
+  assert.equal(MAX_LEGACY_MICRO_TEXT_OCCURRENCES, 0);
   assert.equal(result.legacyVarTokenCount, 0);
   assert.equal(result.neutralPaletteCount, 0);
   assert.equal(MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES, 0);
-  assert.ok(result.arbitraryRadiusCount <= MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES);
+  assert.equal(result.arbitraryRadiusCount, 0);
+  assert.equal(MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES, 0);
   assert.equal(result.arbitraryTextSizeCount, 0);
   assert.equal(MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES, 0);
   assert.equal(result.arbitraryMaxWidthCount, 0);

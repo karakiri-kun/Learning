@@ -136,7 +136,7 @@ export function OfflineCoursePacksPanel() {
           data-testid="download-all-offline-packs-btn"
           disabled={Boolean(activeTarget) || allCached}
           onClick={handleDownloadAll}
-          className="px-3 py-1.5 text-xs font-medium text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap transition-colors"
+          className="px-3 py-1.5 text-xs font-medium text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed rounded flex items-center gap-1.5 whitespace-nowrap transition-colors"
         >
           {activeTarget === 'all' ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -209,7 +209,7 @@ export function OfflineCoursePacksPanel() {
                     type="button"
                     disabled={Boolean(activeTarget)}
                     onClick={() => handleEvictCourse(course.id)}
-                    className="px-2 py-1 text-[11px] font-medium text-ink-secondary hover:text-red-300 bg-surface-canvas hover:bg-red-500/10 border border-subtle hover:border-red-500/30 rounded-[4px] flex items-center gap-1 disabled:opacity-50"
+                    className="px-2 py-1 text-[11px] font-medium text-ink-secondary hover:text-red-300 bg-surface-canvas hover:bg-red-500/10 border border-subtle hover:border-red-500/30 rounded flex items-center gap-1 disabled:opacity-50"
                   >
                     <Trash2 className="w-3 h-3" aria-hidden="true" />
                     <span>Remove</span>
@@ -219,7 +219,7 @@ export function OfflineCoursePacksPanel() {
                     type="button"
                     disabled={Boolean(activeTarget)}
                     onClick={() => handleDownloadCourse(course.id)}
-                    className="px-2 py-1 text-[11px] font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1 disabled:opacity-50"
+                    className="px-2 py-1 text-[11px] font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1 disabled:opacity-50"
                   >
                     {activeTarget === course.id ? (
                       <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />

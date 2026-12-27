@@ -27,7 +27,7 @@ export const StudyPlannerHeader = memo(function StudyPlannerHeader({
           <div className="flex items-center gap-2 min-w-0">
             <span
               aria-hidden="true"
-              className="w-2 h-2 rounded-[2px] shrink-0"
+              className="w-2 h-2 rounded-sm shrink-0"
               style={{ backgroundColor: summary.accentColor }}
             />
             <h2 className="text-sm font-semibold text-ink-primary tracking-tight truncate">
@@ -60,7 +60,7 @@ export const StudyPlannerHeader = memo(function StudyPlannerHeader({
             <button
               type="button"
               onClick={() => onScopeChange('course')}
-              className={`px-2 py-0.5 text-[11px] rounded-[3px] whitespace-nowrap transition-colors ${
+              className={`px-2 py-0.5 text-[11px] rounded-sm whitespace-nowrap transition-colors ${
                 scope === 'course'
                   ? 'bg-surface-interactive text-ink-primary'
                   : 'text-ink-muted hover:text-ink-primary'
@@ -71,7 +71,7 @@ export const StudyPlannerHeader = memo(function StudyPlannerHeader({
             <button
               type="button"
               onClick={() => onScopeChange('all')}
-              className={`px-2 py-0.5 text-[11px] rounded-[3px] whitespace-nowrap transition-colors ${
+              className={`px-2 py-0.5 text-[11px] rounded-sm whitespace-nowrap transition-colors ${
                 scope === 'all' ? 'bg-surface-interactive text-ink-primary' : 'text-ink-muted hover:text-ink-primary'
               }`}
             >

@@ -29,7 +29,7 @@ export function NotificationPrefsSection({
           type="button"
           data-testid="send-test-notification-btn"
           onClick={onSendTestNotification}
-          className="tactile-surface px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] whitespace-nowrap shrink-0"
+          className="tactile-surface px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded whitespace-nowrap shrink-0"
         >
           Send Test Alert
         </button>
@@ -85,7 +85,7 @@ export function NotificationPrefsSection({
             <button
               type="button"
               onClick={() => void onRequestBrowserPermission()}
-              className="px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] whitespace-nowrap shrink-0"
+              className="px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded whitespace-nowrap shrink-0"
             >
               Enable Desktop Alerts
             </button>
@@ -107,7 +107,7 @@ export function NotificationPrefsSection({
                 idleReminderMinutes: Math.max(0, Math.min(30, Number(e.target.value) || 0)),
               })
             }
-            className="w-20 px-2 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
+            className="w-20 px-2 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
           />
         </div>
 
@@ -132,7 +132,7 @@ export function NotificationPrefsSection({
                 onChange={(e) =>
                   onUpdateNotificationPrefs({ quietHoursStart: e.target.value || '22:30' })
                 }
-                className="px-2 py-1 font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
+                className="px-2 py-1 font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
               />
               <span>to</span>
               <input
@@ -141,7 +141,7 @@ export function NotificationPrefsSection({
                 onChange={(e) =>
                   onUpdateNotificationPrefs({ quietHoursEnd: e.target.value || '07:30' })
                 }
-                className="px-2 py-1 font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
+                className="px-2 py-1 font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
               />
             </div>
           )}

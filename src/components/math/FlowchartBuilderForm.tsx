@@ -110,10 +110,10 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
         >
           <defs>
             <marker id="fc-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B" />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--text-muted)" />
             </marker>
             <marker id="fc-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38BDF8" />
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--tone-info)" />
             </marker>
           </defs>
 
@@ -125,7 +125,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
             if (!from || !to) return null;
 
             const isHighlighted = highlightedSlotId === slot.id;
-            const stroke = isHighlighted ? '#38BDF8' : slot.locked ? '#475569' : '#94A3B8';
+            const stroke = isHighlighted ? 'var(--tone-info)' : slot.locked ? 'var(--border-strong)' : 'var(--text-muted)';
             const marker = isHighlighted ? 'url(#fc-arrow-active)' : 'url(#fc-arrow)';
             const threshVal =
               slot.editableThreshold !== undefined
@@ -151,7 +151,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                     x={from.x}
                     y={loopTop + 2}
                     textAnchor="middle"
-                    fill={isHighlighted ? '#7DD3FC' : '#CBD5E1'}
+                    fill={isHighlighted ? 'var(--tone-info)' : 'var(--text-secondary)'}
                     fontSize="9.5"
                     fontFamily="monospace"
                   >
@@ -191,15 +191,15 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                   width={Math.max(36, edgeText.length * 6.2)}
                   height={15}
                   rx={4}
-                  fill="#0B0F17"
-                  stroke={isHighlighted ? '#38BDF8' : '#334155'}
+                  fill="var(--surface-canvas)"
+                  stroke={isHighlighted ? 'var(--tone-info)' : 'var(--border-strong)'}
                   strokeWidth="0.8"
                 />
                 <text
                   x={cx}
                   y={cy + 3}
                   textAnchor="middle"
-                  fill={isHighlighted ? '#7DD3FC' : '#E2E8F0'}
+                  fill={isHighlighted ? 'var(--tone-info)' : 'var(--text-primary)'}
                   fontSize="9"
                   fontFamily="monospace"
                 >
@@ -215,17 +215,17 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
             const isStart = node.id === spec.initialNodeId;
             const fill =
               node.shape === 'terminal'
-                ? '#0F291E'
+                ? 'color-mix(in srgb, var(--tone-ok) 14%, var(--surface-panel))'
                 : node.shape === 'decision'
-                  ? '#1E1B3A'
-                  : '#111827';
+                  ? 'color-mix(in srgb, var(--tone-info) 14%, var(--surface-panel))'
+                  : 'var(--surface-panel)';
             const stroke = isActive
-              ? '#38BDF8'
+              ? 'var(--tone-info)'
               : node.shape === 'terminal'
-                ? '#34D399'
+                ? 'var(--tone-ok)'
                 : node.shape === 'decision'
-                  ? '#A78BFA'
-                  : '#475569';
+                  ? 'var(--course-accent)'
+                  : 'var(--border-strong)';
 
             return (
               <g key={node.id}>
@@ -253,7 +253,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                     x={node.x}
                     y={node.y - 25}
                     textAnchor="middle"
-                    fill="#34D399"
+                    fill="var(--tone-ok)"
                     fontSize="8.5"
                     fontFamily="monospace"
                     fontWeight="bold"
@@ -265,7 +265,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                   x={node.x}
                   y={node.output && node.shape === 'state' ? node.y - 2 : node.y + 3}
                   textAnchor="middle"
-                  fill="#F8FAFC"
+                  fill="var(--text-primary)"
                   fontSize="10"
                   fontFamily="monospace"
                   fontWeight="600"
@@ -277,7 +277,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                     x={node.x}
                     y={node.y + 11}
                     textAnchor="middle"
-                    fill="#94A3B8"
+                    fill="var(--text-muted)"
                     fontSize="8.5"
                     fontFamily="monospace"
                   >

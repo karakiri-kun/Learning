@@ -109,7 +109,7 @@ export function TodayFocusPanel({
             type="button"
             data-testid="rebalance-overdue-btn"
             onClick={onRebalanceOverdue}
-            className="tactile-surface px-3 py-1.5 text-xs font-semibold text-amber-100 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-surface px-3 py-1.5 text-xs font-semibold text-amber-100 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Auto-Rebalance</span>

@@ -128,7 +128,7 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
               type="button"
               disabled={session.isGeneratingQuiz}
               onClick={() => void session.handleGenerateAiQuiz()}
-              className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded-[4px] flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               {session.isGeneratingQuiz ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -142,7 +142,7 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
             <button
               type="button"
               onClick={session.handleClearPredictFilters}
-              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               Reset Filters
             </button>

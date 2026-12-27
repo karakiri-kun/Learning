@@ -94,7 +94,7 @@ export function CompilerVerificationBanners({
               <button
                 type="button"
                 onClick={onLoadNextTask}
-                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end sm:self-center focus-visible:outline-2 focus-visible:outline-emerald-400"
+                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end sm:self-center focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
                 <span>Load Next Step</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -105,7 +105,7 @@ export function CompilerVerificationBanners({
               <button
                 type="button"
                 onClick={onVerifyLessonMastery}
-                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end sm:self-center focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end sm:self-center focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 <span>
                   {displayLessonNumber ? `Verify Lesson ${displayLessonNumber} Mastery` : 'Verify Mastery'}
@@ -202,7 +202,7 @@ export function CompilerVerificationBanners({
                 <button
                   type="button"
                   onClick={onCancelTutor}
-                  className="tactile-surface px-2 py-1 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1"
+                  className="tactile-surface px-2 py-1 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1"
                 >
                   <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                   <span>Stop</span>
@@ -212,7 +212,7 @@ export function CompilerVerificationBanners({
                   type="button"
                   onClick={onCheckDrillCode}
                   disabled={isTutorLoading}
-                  className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-ink-primary bg-surface-overlay hover:bg-surface-interactive disabled:opacity-50 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                  className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-ink-primary bg-surface-overlay hover:bg-surface-interactive disabled:opacity-50 border border-strong rounded flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                 >
                   <ClipboardCheck
                     className="w-3.5 h-3.5 text-emerald-400"
@@ -245,7 +245,7 @@ export function CompilerVerificationBanners({
           ) : drillCheckResult ? (
             <div className="space-y-2.5">
               {drillCheckResult.verdict === 'pass' && activeDrill && (
-                <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-[4px] px-2.5 py-1.5">
+                <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded px-2.5 py-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     Mastery credited · +coding proof for{' '}

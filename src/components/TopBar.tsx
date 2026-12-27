@@ -220,7 +220,7 @@ export const TopBar = memo(function TopBar({
           title={t('nav.home')}
           className="h-8 px-1.5 rounded-md inline-flex items-center gap-2 shrink-0 text-xs font-semibold text-ink-primary hover:bg-surface-elevated transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
         >
-          <span className="w-5 h-5 rounded-[5px] bg-surface-elevated border border-[var(--course-accent)] flex items-center justify-center text-[11px] font-mono font-bold text-[var(--course-accent)] shrink-0">
+          <span className="w-5 h-5 rounded-md bg-surface-elevated border border-[var(--course-accent)] flex items-center justify-center text-[11px] font-mono font-bold text-[var(--course-accent)] shrink-0">
             M
           </span>
           <span className={isHomeView ? 'inline' : 'hidden sm:inline'}>

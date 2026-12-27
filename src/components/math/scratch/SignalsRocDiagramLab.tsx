@@ -55,7 +55,7 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
   const sScale = 36; // 1 unit = 36px in s-plane (-4..4)
   const zScale = 44; // 1 unit = 44px in z-plane (unit circle r = 44px)
   const rocFill = analysis.isStable ? 'rgba(52, 211, 153, 0.18)' : 'rgba(251, 191, 36, 0.16)';
-  const rocStroke = analysis.isStable ? '#34d399' : '#fbbf24';
+  const rocStroke = analysis.isStable ? 'var(--tone-ok)' : 'var(--tone-warn)';
 
   const minP = analysis.sortedPoles[0] ?? 0;
   const maxP = analysis.sortedPoles[analysis.sortedPoles.length - 1] ?? 0;
@@ -162,13 +162,13 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
           )}
 
           {/* Axes */}
-          <line x1={8} y1={cy} x2={312} y2={cy} stroke="#475569" strokeWidth={1} />
+          <line x1={8} y1={cy} x2={312} y2={cy} stroke="var(--border-strong)" strokeWidth={1} />
           <line
             x1={cx}
             y1={6}
             x2={cx}
             y2={194}
-            stroke={plane === 's' ? (analysis.isStable ? '#34d399' : '#f43f5e') : '#475569'}
+            stroke={plane === 's' ? (analysis.isStable ? 'var(--tone-ok)' : 'var(--tone-error)') : 'var(--border-strong)'}
             strokeWidth={plane === 's' ? 1.8 : 1}
           />
 
@@ -179,20 +179,20 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
               cy={cy}
               r={zScale}
               fill="none"
-              stroke={analysis.isStable ? '#34d399' : '#f43f5e'}
+              stroke={analysis.isStable ? 'var(--tone-ok)' : 'var(--tone-error)'}
               strokeWidth={1.8}
             />
           )}
 
           {/* Axis Labels */}
-          <text x={306} y={cy - 6} fill="#94a3b8" fontSize={9.5} textAnchor="end">
+          <text x={306} y={cy - 6} fill="var(--text-muted)" fontSize={9.5} textAnchor="end">
             {plane === 's' ? 'Re(s) = σ' : 'Re(z)'}
           </text>
-          <text x={cx + 6} y={16} fill="#94a3b8" fontSize={9.5}>
+          <text x={cx + 6} y={16} fill="var(--text-muted)" fontSize={9.5}>
             {plane === 's' ? 'jω' : 'Im(z)'}
           </text>
           {plane === 'z' && (
-            <text x={cx + zScale + 4} y={cy + 11} fill={analysis.isStable ? '#34d399' : '#fb7185'} fontSize={8.5}>
+            <text x={cx + zScale + 4} y={cy + 11} fill={analysis.isStable ? 'var(--tone-ok)' : 'var(--tone-error)'} fontSize={8.5}>
               |z|=1
             </text>
           )}
@@ -203,11 +203,11 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
             return (
               <g key={idx}>
                 {plane === 's' && (
-                  <line x1={px} y1={6} x2={px} y2={194} stroke="#38bdf8" strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
+                  <line x1={px} y1={6} x2={px} y2={194} stroke="var(--tone-info)" strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
                 )}
-                <line x1={px - 5} y1={cy - 5} x2={px + 5} y2={cy + 5} stroke="#f43f5e" strokeWidth={2} />
-                <line x1={px - 5} y1={cy + 5} x2={px + 5} y2={cy - 5} stroke="#f43f5e" strokeWidth={2} />
-                <text x={px} y={cy - 10} fill="#fda4af" fontSize={9} textAnchor="middle">
+                <line x1={px - 5} y1={cy - 5} x2={px + 5} y2={cy + 5} stroke="var(--tone-error)" strokeWidth={2} />
+                <line x1={px - 5} y1={cy + 5} x2={px + 5} y2={cy - 5} stroke="var(--tone-error)" strokeWidth={2} />
+                <text x={px} y={cy - 10} fill="var(--tone-error)" fontSize={9} textAnchor="middle">
                   p{idx + 1}={formatEvalNumber(p)}
                 </text>
               </g>

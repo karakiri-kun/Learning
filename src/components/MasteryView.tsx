@@ -225,7 +225,7 @@ export const MasteryView = memo(function MasteryView() {
               aria-selected={subTab === id}
               tabIndex={subTab === id ? 0 : -1}
               onClick={() => setSubTab(id)}
-              className={`min-h-8 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 ${
+              className={`min-h-8 px-2 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 ${
                 subTab === id ? 'bg-surface-interactive text-white' : 'text-ink-muted hover:text-ink-primary'
               }`}
             >
@@ -272,7 +272,7 @@ export const MasteryView = memo(function MasteryView() {
                 type="button"
                 aria-expanded={showSkillBreakdown}
                 onClick={() => setShowSkillBreakdown((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-ink-secondary hover:text-white transition-colors rounded-[3px]"
+                className="inline-flex items-center gap-1 text-ink-secondary hover:text-white transition-colors rounded-sm"
               >
                 {showSkillBreakdown ? (
                   <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
