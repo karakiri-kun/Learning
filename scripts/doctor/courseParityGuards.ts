@@ -1,6 +1,5 @@
 import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { COURSE_CATALOG } from '../../src/data/courseCatalog.ts';
 import {
   ALL_MATH_MODULES,
   getMathCourseSpec,
@@ -25,7 +24,6 @@ import { computeCalibrationMatrix } from '../../src/utils/fsrs/fsrsCalibrationMa
 import { buildPersonalizedCribSheet } from '../../src/utils/fsrs/fsrsCribSheet.ts';
 import { buildCourseStudyUnits } from '../../src/utils/planner/coursePlannerAdapter.ts';
 import { DEFAULT_MASTERY_STATS } from '../../src/utils/masteryEngine.ts';
-import { resolveBentoColumnSpans } from '../../src/utils/ui/adaptiveShellState.ts';
 import { CONCEPT_SEQUENCE_REGISTRY } from '../../src/data/courses/conceptSequenceRegistry.ts';
 import { LAB_MISSION_REGISTRY } from '../../src/components/math/labMissionRegistry.ts';
 import { getFoundationChaptersForModule } from '../../src/components/math/foundationLabRegistry.tsx';
@@ -36,26 +34,6 @@ import type { MathCourseProgress } from '../../src/types/course.ts';
 import { auditDistractorQuality } from './distractorQualityGuard.ts';
 import { auditConceptBudgetAndDag } from './conceptBudgetGuard.ts';
 import { auditHeadlineAndInlineMath } from './headlineAndMathGuard.ts';
-
-function verifyZeroOrphanRows(spans: readonly number[], label: string, issues: string[]): void {
-  let rowSum = 0;
-  for (const span of spans) {
-    if (span !== 2 && span !== 3 && span !== 6) {
-      issues.push(`${label}: invalid bento span ${span} (expected 2, 3, or 6).`);
-      return;
-    }
-    rowSum += span;
-    if (rowSum === 6) {
-      rowSum = 0;
-    } else if (rowSum > 6) {
-      issues.push(`${label}: bento row overflowed 6 columns (${spans.join(',')}).`);
-      return;
-    }
-  }
-  if (rowSum !== 0) {
-    issues.push(`${label}: bento grid leaves an orphan row summing to ${rowSum}/6 (${spans.join(',')}).`);
-  }
-}
 
 function auditTopicSpecimenUniqueness(issues: string[]): void {
   const defaultProbPdfSvg = renderToStaticMarkup(renderTopicSpecimenSvg('continuous-curves'));
@@ -213,27 +191,28 @@ function auditRoundTripSyncFsrsPlannerParity(issues: string[]): void {
 }
 
 function auditHomeBentoSymmetry(snapshot: RepoSnapshot, issues: string[]): void {
-  const bentoFile = snapshot.getFile('src/components/home/HomeCourseBentoGrid.tsx');
-  if (bentoFile) {
-    const src = bentoFile.content;
-    if (src.includes('isFiveCardBento') || src.includes('courses.length === 5')) {
+  const unifiedGridFiles = [
+    'src/components/home/HomeCourseBentoGrid.tsx',
+    'src/components/math/CourseTopicsBentoGrid.tsx',
+    'src/components/code/RustCourseLobbyView.tsx',
+  ] as const;
+
+  for (const relPath of unifiedGridFiles) {
+    const file = snapshot.getFile(relPath);
+    if (!file) continue;
+    const src = file.content;
+    if (relPath.endsWith('HomeCourseBentoGrid.tsx') && (src.includes('isFiveCardBento') || src.includes('courses.length === 5'))) {
       issues.push('HomeCourseBentoGrid.tsx must use a uniform responsive 3/4-column grid instead of hardcoded 5-card branches.');
     }
     if (src.includes('md:col-span-6')) {
-      issues.push('HomeCourseBentoGrid.tsx must not stretch a single enrolled course across 6 columns (md:col-span-6).');
+      issues.push(`${relPath} must not stretch cards across 6 columns (md:col-span-6).`);
+    }
+    if (src.includes('resolveBentoColumnSpans')) {
+      issues.push(`${relPath} must not use asymmetric resolveBentoColumnSpans stretching.`);
     }
     if (!src.includes('lg:grid-cols-3') || !src.includes('lg:grid-cols-4')) {
-      issues.push('HomeCourseBentoGrid.tsx must support balanced responsive 3-column (lg:grid-cols-3) and 4-column (lg:grid-cols-4) grids.');
+      issues.push(`${relPath} must support balanced responsive 3-column (lg:grid-cols-3) and 4-column (lg:grid-cols-4) grids.`);
     }
-  }
-  const activeCount = COURSE_CATALOG.length;
-  verifyZeroOrphanRows(resolveBentoColumnSpans(activeCount), `Bento spans (${activeCount} items)`, issues);
-  if (activeCount > 1) {
-    verifyZeroOrphanRows(
-      resolveBentoColumnSpans(activeCount - 1),
-      `Bento spans returning (${activeCount - 1} items)`,
-      issues
-    );
   }
 }
 

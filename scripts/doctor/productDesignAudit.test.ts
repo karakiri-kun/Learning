@@ -430,3 +430,42 @@ test('runProductDesignAudit enforces Constitutional Mandate preamble at top of A
     assert.match(removedResult.issues[0], /AGENTS\.md must cite `docs\/APP_CONSTITUTION\.md` within its opening 25 lines/);
   });
 });
+
+test('runProductDesignAudit bans md:col-span-6, resolveBentoColumnSpans, and CourseTopicHeroCard across Tier-1 and Tier-2 grids', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/math/CourseTopicsBentoGrid.tsx',
+      'export const CourseTopicsBentoGrid = () => <div className="md:col-span-6">{resolveBentoColumnSpans(4)}</div>;'
+    );
+    writeFile(
+      dir,
+      'src/components/code/RustCourseLobbyView.tsx',
+      'export const RustCourseLobbyView = () => <div className="md:col-span-6" />;'
+    );
+    writeFile(
+      dir,
+      'src/components/math/MathCoursePane.tsx',
+      'export const MathCoursePane = () => <CourseTopicHeroCard />;'
+    );
+
+    const result = runProductDesignAudit(dir);
+    assert.ok(
+      result.issues.some((m) => m.includes('CourseTopicsBentoGrid.tsx: banned "md:col-span-6"')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('CourseTopicsBentoGrid.tsx: banned "resolveBentoColumnSpans"')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('RustCourseLobbyView.tsx: banned "md:col-span-6"')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('MathCoursePane.tsx: CourseTopicHeroCard is banned')),
+      result.issues.join('\n')
+    );
+  });
+});

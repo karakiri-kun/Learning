@@ -98,56 +98,6 @@ export function resolveTopBarAdaptiveState(input: TopBarAdaptiveInput): TopBarAd
   };
 }
 
-export interface TopicPrimaryActionInput {
-  nextProblemStep: number | null;
-  hasNextTrap: boolean;
-  problemsDoneCount: number;
-  nextTopicNumber: number | null;
-  hasCram: boolean;
-}
-
-export interface TopicPrimaryAction {
-  kind: 'lesson' | 'problem' | 'trap' | 'next-topic' | 'cram' | 'review';
-  label: string;
-}
-
-export function resolveTopicPrimaryAction(input: TopicPrimaryActionInput): TopicPrimaryAction {
-  if (input.nextProblemStep !== null) {
-    if (input.problemsDoneCount === 0) {
-      return {
-        kind: 'lesson',
-        label: 'Start Lesson',
-      };
-    }
-    return {
-      kind: 'problem',
-      label: `Continue Problem ${input.nextProblemStep}`,
-    };
-  }
-  if (input.hasNextTrap) {
-    return {
-      kind: 'trap',
-      label: 'Try Concept Check',
-    };
-  }
-  if (input.nextTopicNumber !== null) {
-    return {
-      kind: 'next-topic',
-      label: `Next: Topic ${input.nextTopicNumber}`,
-    };
-  }
-  if (input.hasCram) {
-    return {
-      kind: 'cram',
-      label: 'Open 1-Day Cram',
-    };
-  }
-  return {
-    kind: 'review',
-    label: 'Review Topic',
-  };
-}
-
 export interface CourseLayoutInput {
   totalDoneAcrossCourse: number;
   totalItemsAcrossCourse: number;
@@ -167,10 +117,11 @@ export interface CourseLayoutState {
 }
 
 /**
- * Pure state machine mirroring Home's adaptive layout inside every course:
- * - onboarding (0 done): clean "Choose a topic" visual bento; hides Continue hero & Problem Bank
- * - returning (in progress): promotes active topic to Continue hero, removes duplicate from grid, reveals Bank
- * - completed (all done): switches hero to Mastery/Cram state and displays all topics for review
+ * Pure state machine mirroring Home's unified grid layout inside every course:
+ * - Never hijacks the active topic into a separate Focus/Continue Hero card
+ * - Never excludes the active topic from its natural 01..N sequence in the grid
+ * - onboarding (0 done): clean "Choose a topic" heading; reveals Bank only when custom items exist
+ * - returning / completed: clean "Topics" heading with full Course Tools access
  */
 export function resolveCourseLayoutState(input: CourseLayoutInput): CourseLayoutState {
   const hasProgress = input.totalDoneAcrossCourse > 0;
@@ -193,41 +144,22 @@ export function resolveCourseLayoutState(input: CourseLayoutInput): CourseLayout
   if (isCompleted) {
     return {
       mode: 'completed',
-      showContinueHero: true,
+      showContinueHero: false,
       excludeActiveTopicFromGrid: false,
-      topicsHeading: 'Review any topic',
-      showCramLink: false,
-      showBankLink: false,
+      topicsHeading: 'Topics',
+      showCramLink: input.hasCram,
+      showBankLink: true,
     };
   }
 
   return {
     mode: 'returning',
-    showContinueHero: true,
-    excludeActiveTopicFromGrid: true,
-    topicsHeading: 'Other topics',
+    showContinueHero: false,
+    excludeActiveTopicFromGrid: false,
+    topicsHeading: 'Topics',
     showCramLink: input.hasCram,
     showBankLink: true,
   };
-}
-
-/**
- * Computes exact 6-column Bento spans (`md:col-span-*`) so every row sums to 6
- * and no grid count >= 1 ever leaves an orphan card.
- */
-export function resolveBentoColumnSpans(count: number): Array<2 | 3 | 6> {
-  if (count <= 0) return [];
-  if (count === 1) return [6];
-  if (count === 2) return [3, 3];
-  if (count === 4) return [3, 3, 3, 3];
-
-  const rem = count % 3;
-  const featuredTwoColCards = rem === 0 ? 0 : rem === 2 ? 2 : 4;
-  const spans: Array<2 | 3 | 6> = [];
-  for (let i = 0; i < count; i += 1) {
-    spans.push(i < featuredTwoColCards ? 3 : 2);
-  }
-  return spans;
 }
 
 export interface SequentialTopicProgressInput {

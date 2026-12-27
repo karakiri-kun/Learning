@@ -1,7 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, Compass, Database, FileText, Flame, Lock, Timer } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
-import { resolveBentoColumnSpans } from '../../utils/ui/adaptiveShellState';
 import { TopicSpecimenArt } from './TopicSpecimenArt';
 
 interface CourseToolAction {
@@ -40,12 +39,6 @@ interface CourseTopicsBentoGridProps {
   onOpenTimedExam?: () => void;
 }
 
-const SPAN_CLASS: Record<2 | 3 | 6, string> = {
-  2: 'md:col-span-2',
-  3: 'md:col-span-3',
-  6: 'md:col-span-6',
-};
-
 export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   mode,
   heading,
@@ -61,7 +54,10 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   onOpenFormulaSheet,
   onOpenTimedExam,
 }: CourseTopicsBentoGridProps) {
-  const spans = resolveBentoColumnSpans(topics.length);
+  const usesFourColumnGrid = topics.length >= 4 && topics.length % 4 === 0;
+  const topicGridClass = usesFourColumnGrid
+    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
+    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -160,15 +156,9 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   return (
     <section aria-label="Course topics" className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        {mode === 'onboarding' ? (
-          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-ink-primary">
-            {heading}
-          </h1>
-        ) : (
-          <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
-            {heading}
-          </h2>
-        )}
+        <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-ink-primary">
+          {heading}
+        </h1>
 
         {(primaryTool || secondaryTools.length > 0) && (
           <div className="flex items-center gap-2.5 flex-wrap">
@@ -242,11 +232,9 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
         )}
       </div>
 
-      <div data-testid="course-topics-bento-grid" className="grid grid-cols-1 md:grid-cols-6 gap-4">
-        {topics.map(({ module: mod, done, total, pct, isComplete, isUnlocked, unlockAfterNumber }, idx) => {
-          const spanClass = SPAN_CLASS[spans[idx] ?? 2];
-          const isPrimaryEntry =
-            mode === 'onboarding' && mod.id === primaryContinueModuleId;
+      <div data-testid="course-topics-bento-grid" className={topicGridClass}>
+        {topics.map(({ module: mod, done, total, pct, isComplete, isUnlocked, unlockAfterNumber }) => {
+          const isActiveTopic = isUnlocked && mod.id === primaryContinueModuleId;
 
           return (
             <button
@@ -254,25 +242,32 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
               type="button"
               disabled={!isUnlocked}
               data-testid={
-                isPrimaryEntry
+                isActiveTopic
                   ? 'math-module-continue-btn'
                   : `course-topic-card-${mod.id}`
               }
               onClick={() => {
                 if (isUnlocked) onLaunchTopic(mod);
               }}
-              className={`${spanClass} group text-left rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
+              style={
+                isActiveTopic
+                  ? { borderColor: 'color-mix(in srgb, var(--course-accent) 45%, transparent)' }
+                  : undefined
+              }
+              className={`w-full h-full group text-left rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
                 isUnlocked
                   ? 'bg-surface-panel hover:bg-surface-elevated border-subtle hover:border-strong cursor-pointer'
                   : 'bg-surface-canvas/70 border-subtle cursor-not-allowed'
               }`}
             >
-              <TopicSpecimenArt
-                kind={mod.visualizerKind}
-                moduleId={mod.id}
-                variant="card"
-                locked={!isUnlocked}
-              />
+              <div data-testid={`course-topic-specimen-${mod.id}`}>
+                <TopicSpecimenArt
+                  kind={mod.visualizerKind}
+                  moduleId={mod.id}
+                  variant="card"
+                  locked={!isUnlocked}
+                />
+              </div>
 
               <div className="space-y-2.5 flex-1 flex flex-col justify-between">
                 <div className="space-y-1">
@@ -338,15 +333,51 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                   </p>
                 </div>
 
-                {done > 0 && (
-                  <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted tabular-nums">
+                <div
+                  data-testid={`course-topic-footer-${mod.id}`}
+                  className="space-y-1.5 pt-1"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-muted tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
                       <span>
                         {done}/{total}
                       </span>
+                      {isActiveTopic && done > 0 && (
+                        <span
+                          data-testid={`course-topic-active-indicator-${mod.id}`}
+                          className="inline-flex items-center gap-1 text-ink-secondary"
+                        >
+                          <span
+                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: 'var(--course-accent)' }}
+                            aria-hidden="true"
+                          />
+                          <span>Active</span>
+                        </span>
+                      )}
+                    </span>
+                    {!isUnlocked ? (
+                      <span>Locked</span>
+                    ) : done > 0 ? (
                       <span>{pct}%</span>
-                    </div>
-                    <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                    ) : isActiveTopic ? (
+                      <span
+                        data-testid={`course-topic-active-indicator-${mod.id}`}
+                        className="inline-flex items-center gap-1 text-ink-secondary"
+                      >
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: 'var(--course-accent)' }}
+                          aria-hidden="true"
+                        />
+                        <span>Active</span>
+                      </span>
+                    ) : (
+                      <span>Not started</span>
+                    )}
+                  </div>
+                  <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                    {done > 0 && (
                       <div
                         className="h-full rounded-full transition-all duration-300"
                         style={{
@@ -354,9 +385,9 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                           backgroundColor: isComplete ? 'var(--tone-ok)' : 'var(--course-accent)',
                         }}
                       />
-                    </div>
+                    )}
                   </div>
-                )}
+                </div>
               </div>
             </button>
           );

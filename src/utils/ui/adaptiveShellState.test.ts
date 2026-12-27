@@ -2,12 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeMathCourseTopicLocks,
-  resolveBentoColumnSpans,
   resolveCourseLayoutState,
   resolveHomeLayoutState,
   resolveSequentialTopicLocks,
   resolveTopBarAdaptiveState,
-  resolveTopicPrimaryAction,
 } from './adaptiveShellState';
 
 test('resolveHomeLayoutState hides Resume hero and empty Today card for brand-new learners', () => {
@@ -95,64 +93,7 @@ test('resolveTopBarAdaptiveState swaps Study Plan into live timer and hides empt
   assert.equal(activeCourseRunning.showNotificationBell, true);
 });
 
-test('resolveTopicPrimaryAction adapts across lesson start, problem continuation, traps, next topic, and cram', () => {
-  assert.deepEqual(
-    resolveTopicPrimaryAction({
-      nextProblemStep: 1,
-      hasNextTrap: true,
-      problemsDoneCount: 0,
-      nextTopicNumber: 2,
-      hasCram: true,
-    }),
-    { kind: 'lesson', label: 'Start Lesson' }
-  );
-
-  assert.deepEqual(
-    resolveTopicPrimaryAction({
-      nextProblemStep: 2,
-      hasNextTrap: true,
-      problemsDoneCount: 1,
-      nextTopicNumber: 2,
-      hasCram: true,
-    }),
-    { kind: 'problem', label: 'Continue Problem 2' }
-  );
-
-  assert.deepEqual(
-    resolveTopicPrimaryAction({
-      nextProblemStep: null,
-      hasNextTrap: true,
-      problemsDoneCount: 3,
-      nextTopicNumber: 2,
-      hasCram: true,
-    }),
-    { kind: 'trap', label: 'Try Concept Check' }
-  );
-
-  assert.deepEqual(
-    resolveTopicPrimaryAction({
-      nextProblemStep: null,
-      hasNextTrap: false,
-      problemsDoneCount: 3,
-      nextTopicNumber: 2,
-      hasCram: true,
-    }),
-    { kind: 'next-topic', label: 'Next: Topic 2' }
-  );
-
-  assert.deepEqual(
-    resolveTopicPrimaryAction({
-      nextProblemStep: null,
-      hasNextTrap: false,
-      problemsDoneCount: 3,
-      nextTopicNumber: null,
-      hasCram: true,
-    }),
-    { kind: 'cram', label: 'Open 1-Day Cram' }
-  );
-});
-
-test('resolveCourseLayoutState morphs cleanly across onboarding, returning, and completed states', () => {
+test('resolveCourseLayoutState keeps all topics in a unified grid without Focus Hero hijack across all states', () => {
   const onboarding = resolveCourseLayoutState({
     totalDoneAcrossCourse: 0,
     totalItemsAcrossCourse: 20,
@@ -171,9 +112,10 @@ test('resolveCourseLayoutState morphs cleanly across onboarding, returning, and 
     hasCram: true,
   });
   assert.equal(returning.mode, 'returning');
-  assert.equal(returning.showContinueHero, true);
-  assert.equal(returning.excludeActiveTopicFromGrid, true);
-  assert.equal(returning.topicsHeading, 'Other topics');
+  assert.equal(returning.showContinueHero, false);
+  assert.equal(returning.excludeActiveTopicFromGrid, false);
+  assert.equal(returning.topicsHeading, 'Topics');
+  assert.equal(returning.showCramLink, true);
   assert.equal(returning.showBankLink, true);
 
   const completed = resolveCourseLayoutState({
@@ -182,25 +124,11 @@ test('resolveCourseLayoutState morphs cleanly across onboarding, returning, and 
     hasCram: true,
   });
   assert.equal(completed.mode, 'completed');
-  assert.equal(completed.showContinueHero, true);
+  assert.equal(completed.showContinueHero, false);
   assert.equal(completed.excludeActiveTopicFromGrid, false);
-  assert.equal(completed.topicsHeading, 'Review any topic');
-  assert.equal(completed.showCramLink, false);
-  assert.equal(completed.showBankLink, false);
-});
-
-test('resolveBentoColumnSpans guarantees every row sums to 6 with zero orphan cards for n=1..12', () => {
-  for (let n = 1; n <= 12; n += 1) {
-    const spans = resolveBentoColumnSpans(n);
-    assert.equal(spans.length, n);
-    let rowSum = 0;
-    for (const s of spans) {
-      rowSum += s;
-      assert.ok(rowSum <= 6, `Row overflow for n=${n}: ${spans.join(',')}`);
-      if (rowSum === 6) rowSum = 0;
-    }
-  assert.equal(rowSum, 0, `Orphan card detected for n=${n}: ${spans.join(',')}`);
-  }
+  assert.equal(completed.topicsHeading, 'Topics');
+  assert.equal(completed.showCramLink, true);
+  assert.equal(completed.showBankLink, true);
 });
 
 test('resolveSequentialTopicLocks unlocks Topic 1 by default and gates downstream topics sequentially', () => {

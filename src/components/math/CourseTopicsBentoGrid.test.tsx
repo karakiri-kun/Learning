@@ -101,6 +101,54 @@ test('CourseTopicsBentoGrid returning renders Timed Exam primary tool + Course T
   assert.match(html, /data-testid="course-tools-menu-btn"/);
   assert.doesNotMatch(html, /data-testid="adaptive-placement-btn"/);
   assert.doesNotMatch(html, /data-testid="formula-sheet-btn"/);
+  assert.match(html, /data-testid="math-module-continue-btn"/);
+  assert.match(html, /data-testid="course-topics-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"/);
+  assert.doesNotMatch(html, /md:col-span-6/);
+  assert.match(html, /data-testid="course-topic-footer-prob-axioms"/);
+  assert.match(html, /data-testid="course-topic-active-indicator-prob-axioms"/);
+});
+
+test('CourseTopicsBentoGrid renders symmetrical lg:grid-cols-4 for multiples of 4 topics with uniform footers', () => {
+  const fourTopics: CourseTopicCardData[] = [1, 2, 3, 4].map((num) => ({
+    module: {
+      ...SAMPLE_MODULE,
+      id: `topic-${num}`,
+      number: num,
+      shortTitle: `Topic ${num}`,
+    },
+    done: num === 1 ? 2 : 0,
+    total: 5,
+    pct: num === 1 ? 40 : 0,
+    isComplete: false,
+    isUnlocked: num <= 2,
+    unlockAfterNumber: num > 2 ? num - 1 : null,
+  }));
+
+  const html = renderHtml(
+    React.createElement(CourseTopicsBentoGrid, {
+      mode: 'returning',
+      heading: 'Topics',
+      topics: fourTopics,
+      showCramLink: true,
+      showBankLink: true,
+      primaryContinueModuleId: 'topic-1',
+      onLaunchTopic: noop,
+      onOpenCram: noop,
+      onOpenBank: noop,
+    })
+  );
+
+  assert.match(
+    html,
+    /data-testid="course-topics-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"/
+  );
+  assert.doesNotMatch(html, /md:col-span-6/);
+  assert.match(html, /data-testid="math-module-continue-btn"/);
+  for (const num of [1, 2, 3, 4]) {
+    assert.match(html, new RegExp(`data-testid="course-topic-footer-topic-${num}"`));
+  }
+  assert.match(html, /data-testid="course-topic-active-indicator-topic-1"/);
+  assert.match(html, /Unlock after Topic 2/);
 });
 
 test('HomeCourseBentoGrid onboarding renders zero header utility buttons and returning caps at 3', () => {

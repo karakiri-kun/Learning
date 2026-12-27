@@ -10,16 +10,10 @@ import {
 import {
   computeMathCourseTopicLocks,
   resolveCourseLayoutState,
-  resolveTopicPrimaryAction,
 } from '../../utils/ui/adaptiveShellState';
 import { useLanguage } from '../../hooks/useLanguage';
-import { getLocalizedCourseText } from '../../utils/i18n';
 import type { ActiveMathLabItem } from './MathProblemLab';
-import { CourseTopicHeroCard } from './CourseTopicHeroCard';
 import { CourseTopicsBentoGrid, type CourseTopicCardData } from './CourseTopicsBentoGrid';
-import { TopicReferenceDrawer, type TopicReferenceTab } from './TopicReferenceDrawer';
-import { TopicStepsDrawer } from './TopicStepsDrawer';
-import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
 import {
   buildTopicMemoryKey,
   loadTopicSessionMemory,
@@ -61,7 +55,6 @@ interface MathCoursePaneProps {
 export const MathCoursePane = memo(function MathCoursePane({
   course,
   activeModule,
-  activeItem,
   progress,
   bankContent,
   cramContent,
@@ -74,13 +67,7 @@ export const MathCoursePane = memo(function MathCoursePane({
   onSelectProblem,
   onSelectTrap,
 }: MathCoursePaneProps) {
-  const { lang, pick } = useLanguage();
-  const localizedCourse = getLocalizedCourseText({
-    id: course.courseId,
-    title: course.title,
-    shortTitle: course.title,
-    subtitle: '',
-  }, lang);
+  const { pick } = useLanguage();
   const [tab, setTabState] = useState<MathPaneTab>(() => {
     if (typeof window === 'undefined') return 'today';
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
@@ -89,15 +76,10 @@ export const MathCoursePane = memo(function MathCoursePane({
     }
     return 'today';
   });
-  const [stepsDrawerOpen, setStepsDrawerOpen] = useState(false);
   const [germanReaderOpen, setGermanReaderOpen] = useState(false);
   const [placementModalOpen, setPlacementModalOpen] = useState(false);
   const [formulaSheetOpen, setFormulaSheetOpen] = useState(false);
   const [timedExamOpen, setTimedExamOpen] = useState(false);
-  const [referenceDrawer, setReferenceDrawer] = useState<{
-    open: boolean;
-    tab: TopicReferenceTab;
-  }>({ open: false, tab: 'formulas' });
 
   const setTab = useCallback(
     (nextTab: MathPaneTab, nextModuleId?: string) => {
@@ -146,7 +128,6 @@ export const MathCoursePane = memo(function MathCoursePane({
 
   const completedProblemSet = useMemo(() => new Set(progress.completedProblemIds), [progress.completedProblemIds]);
   const passedTrapSet = useMemo(() => new Set(progress.passedTrapIds), [progress.passedTrapIds]);
-  const activeKey = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
 
   const topicLockMap = useMemo(
     () =>
@@ -208,34 +189,6 @@ export const MathCoursePane = memo(function MathCoursePane({
     [cramContent, totalDoneAcrossCourse, totalItemsAcrossCourse]
   );
 
-  const gridTopics = useMemo(
-    () =>
-      courseLayout.excludeActiveTopicFromGrid && focusTopic
-        ? topicCards.filter((t) => t.module.id !== focusTopic.module.id)
-        : topicCards,
-    [courseLayout.excludeActiveTopicFromGrid, focusTopic, topicCards]
-  );
-
-  const focusMod = focusTopic?.module ?? activeModule;
-  const focusProblemsDone = focusMod.problems.filter((p) => completedProblemSet.has(p.id)).length;
-  const focusNextProb = focusMod.problems.find((p) => !completedProblemSet.has(p.id));
-  const focusNextTrap = !focusNextProb
-    ? focusMod.traps.find((t) => !passedTrapSet.has(t.id))
-    : undefined;
-  const focusModIdx = course.modules.findIndex((m) => m.id === focusMod.id);
-  const nextModuleAfterFocus =
-    focusModIdx >= 0 && focusModIdx < course.modules.length - 1
-      ? course.modules[focusModIdx + 1]
-      : null;
-
-  const primaryAction = resolveTopicPrimaryAction({
-    nextProblemStep: focusNextProb?.stepNumber ?? null,
-    hasNextTrap: Boolean(focusNextTrap),
-    problemsDoneCount: focusProblemsDone,
-    nextTopicNumber: nextModuleAfterFocus?.number ?? null,
-    hasCram: Boolean(cramContent),
-  });
-
   const handleLaunchTopic = useCallback(
     (mod: MathModuleSpec) => {
       if (!(topicLockMap.get(mod.id)?.isUnlocked ?? true)) return;
@@ -270,30 +223,6 @@ export const MathCoursePane = memo(function MathCoursePane({
     },
     [completedProblemSet, course.courseId, onSelectLesson, onSelectModule, onSelectProblem, onSelectTrap, passedTrapSet, topicLockMap]
   );
-
-  const handleHeroPrimaryAction = () => {
-    if (courseLayout.mode === 'completed') {
-      if (cramContent) {
-        setTab('cram');
-      } else if (course.modules[0]) {
-        handleLaunchTopic(course.modules[0]);
-      }
-      return;
-    }
-    if (primaryAction.kind === 'lesson' && onSelectLesson) {
-      onSelectLesson(focusMod.id);
-    } else if (primaryAction.kind === 'problem' && focusNextProb) {
-      onSelectProblem(focusMod.id, focusNextProb.id);
-    } else if (primaryAction.kind === 'trap' && focusNextTrap) {
-      onSelectTrap(focusMod.id, focusNextTrap.id);
-    } else if (primaryAction.kind === 'next-topic' && nextModuleAfterFocus) {
-      handleLaunchTopic(nextModuleAfterFocus);
-    } else if (primaryAction.kind === 'cram' && cramContent) {
-      setTab('cram');
-    } else {
-      handleLaunchTopic(focusMod);
-    }
-  };
 
   return (
     <section
@@ -333,46 +262,17 @@ export const MathCoursePane = memo(function MathCoursePane({
         </div>
       )}
 
-      {/* Main Dynamic Course View: Onboarding Bento -> Returning Focus Hero + Other Topics -> Completed */}
+      {/* Unified Course Topic Grid */}
       {effectiveTab === 'today' && (
         <div className="flex-1 min-w-0 min-h-0 overflow-y-auto">
           <div data-primary-instrument="true" className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
-            {/* Returning / Completed Hero Card + On-demand Lab (hidden on onboarding when 0 items completed) */}
-            {courseLayout.showContinueHero &&
-              courseLayout.mode !== 'onboarding' &&
-              focusTopic && (
-                <CourseTopicHeroCard
-                  mode={courseLayout.mode}
-                  courseTitle={localizedCourse.title}
-                  totalTopicCount={course.modules.length}
-                  focusModule={focusMod}
-                  done={focusTopic.done}
-                  total={focusTopic.total}
-                  pct={focusTopic.pct}
-                  primaryLabel={primaryAction.label}
-                  hasCram={Boolean(cramContent)}
-                  onPrimaryAction={handleHeroPrimaryAction}
-                  onOpenLesson={() => onSelectLesson?.(focusMod.id)}
-                  onOpenSteps={() => setStepsDrawerOpen(true)}
-                  onOpenFormulas={() =>
-                    setReferenceDrawer({ open: true, tab: 'formulas' })
-                  }
-                  onOpenBank={() => setTab('bank')}
-                />
-              )}
-
-            {courseLayout.showContinueHero && focusTopic && (
-              <CrossCourseCallbackCard moduleId={focusMod.id} />
-            )}
-
-            {/* Flush Visual Specimen Topic Bento */}
             <CourseTopicsBentoGrid
               mode={courseLayout.mode}
               heading={courseLayout.topicsHeading}
-              topics={gridTopics}
+              topics={topicCards}
               showCramLink={courseLayout.showCramLink}
               showBankLink={courseLayout.showBankLink}
-              primaryContinueModuleId={focusMod.id}
+              primaryContinueModuleId={focusTopic?.module.id ?? null}
               onLaunchTopic={handleLaunchTopic}
               onOpenCram={() => setTab('cram')}
               onOpenBank={() => setTab('bank')}
@@ -426,28 +326,6 @@ export const MathCoursePane = memo(function MathCoursePane({
               />
             </Suspense>
           )}
-
-          <TopicStepsDrawer
-            isOpen={stepsDrawerOpen}
-            module={focusMod}
-            activeKey={activeKey}
-            completedProblemSet={completedProblemSet}
-            passedTrapSet={passedTrapSet}
-            onOpenLesson={onSelectLesson}
-            onSelectProblem={onSelectProblem}
-            onSelectTrap={onSelectTrap}
-            onClose={() => setStepsDrawerOpen(false)}
-          />
-
-          <TopicReferenceDrawer
-            isOpen={referenceDrawer.open}
-            initialTab={referenceDrawer.tab}
-            moduleNumber={focusMod.number}
-            moduleShortTitle={focusMod.shortTitle}
-            formulas={focusMod.formulas}
-            bilingualTerms={focusMod.bilingualTerms}
-            onClose={() => setReferenceDrawer((prev) => ({ ...prev, open: false }))}
-          />
         </div>
       )}
 
