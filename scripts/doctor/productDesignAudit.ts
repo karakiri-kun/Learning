@@ -404,6 +404,34 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
     }
   }
 
+  const unifiedGridTargets = [
+    'src/components/home/HomeCourseBentoGrid.tsx',
+    'src/components/math/CourseTopicsBentoGrid.tsx',
+    'src/components/code/RustCourseLobbyView.tsx',
+  ] as const;
+
+  for (const relPath of unifiedGridTargets) {
+    const targetFile = snapshot.getFile(relPath);
+    if (!targetFile) continue;
+    if (targetFile.content.includes('md:col-span-6')) {
+      issues.push(
+        `Layout Standard §2 anti-stretch violation in ${relPath}: banned "md:col-span-6" found on a Tier-1/Tier-2 grid.`
+      );
+    }
+    if (targetFile.content.includes('resolveBentoColumnSpans')) {
+      issues.push(
+        `Layout Standard §2 anti-stretch violation in ${relPath}: banned "resolveBentoColumnSpans" found on a Tier-1/Tier-2 grid.`
+      );
+    }
+  }
+
+  const mathPaneFile = snapshot.getFile('src/components/math/MathCoursePane.tsx');
+  if (mathPaneFile && mathPaneFile.content.includes('CourseTopicHeroCard')) {
+    issues.push(
+      'Layout Standard §2 anti-hero-hijack violation in src/components/math/MathCoursePane.tsx: CourseTopicHeroCard is banned; render all topics in CourseTopicsBentoGrid.'
+    );
+  }
+
   return { issues, homeHeaderUtilityButtonCount, courseLobbyHeaderButtonCount };
 }
 

@@ -19,14 +19,15 @@ Every page and primary content container must select one of four canonical width
 
 ---
 
-## 2. Grid Geometry & Anti-Stretch Card Proportion Law
+## 2. Grid Geometry & Anti-Stretch Card Proportion Law (All Tier-1 & Tier-2 Grids)
 
-Course and topic tiles must preserve comfortable aspect ratios regardless of enrollment count:
+Course and topic tiles across **ALL Tier-1 (Home) and Tier-2 (Course Lobby) views** (`src/components/home/HomeCourseBentoGrid.tsx`, `src/components/math/CourseTopicsBentoGrid.tsx`, and `src/components/code/RustCourseLobbyView.tsx`) must preserve uniform, comfortable aspect ratios regardless of enrollment or topic count:
 
-1. **Canonical Course Grid**: Use `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` for `1–3` or `5–7` tiles and `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` for `4` or `8` (multiples of 4) tiles in `src/components/home/HomeCourseBentoGrid.tsx` for zero-orphan symmetry.
-2. **Anti-Stretch Ceiling**: A single course tile must never stretch wider than `520px` on a `1280px` desktop viewport (enforce via multi-column track sizing rather than letting 1 item span the full row).
-3. **No Asymmetric Tile Stretching**: Ban `md:col-span-6` (and similar wide span hacks) on course tiles that distort card proportion or break grid rhythm.
-4. **Right-Pinned Action Bars**: Give variable-length titles/descriptions `flex-1 min-w-0` and forward CTAs `shrink-0 self-end sm:self-center` (or `ml-auto`) so buttons never wrap awkwardly or clip.
+1. **Canonical Unified Grid (Tier-1 Home & Tier-2 Course Lobbies)**: Use `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` when `count >= 4 && count % 4 === 0` and `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` otherwise, across `HomeCourseBentoGrid.tsx`, `CourseTopicsBentoGrid.tsx`, and `RustCourseLobbyView.tsx`.
+2. **Anti-Hero-Hijack Law**: Never hijack item 1 (or the active course/topic) out of its natural grid into a separate Focus/Continue Hero banner above the grid (`showContinueHero: false`, `excludeActiveCourseFromGrid: false`, `excludeActiveTopicFromGrid: false`). Keep every course and every topic (`01..N`) in its natural grid order and highlight the active card cleanly in-place with a subtle accent border, uniform footer, and non-overlapping `• Active` indicator.
+3. **Anti-Stretch Ceiling**: A single course or topic tile must never stretch wider than `520px` on a `1280px` desktop viewport (enforce via multi-column track sizing rather than letting 1 item span the full row).
+4. **No Asymmetric Tile Stretching**: Permanently ban `md:col-span-6` and `resolveBentoColumnSpans` (and similar wide span hacks) across all Tier-1 and Tier-2 grids (`HomeCourseBentoGrid.tsx`, `CourseTopicsBentoGrid.tsx`, `RustCourseLobbyView.tsx`) so card proportions and grid rhythm never distort.
+5. **Right-Pinned Action Bars**: Give variable-length titles/descriptions `flex-1 min-w-0` and forward CTAs `shrink-0 self-end sm:self-center` (or `ml-auto`) so buttons never wrap awkwardly or clip.
 
 ---
 
