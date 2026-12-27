@@ -17,6 +17,11 @@ import {
   renderRustLessonSpecimenSvg,
   RUST_LESSON_CARD_TITLE,
 } from './rustLessonSpecimenSvgs';
+import {
+  resolveSymmetricalColumns,
+  SymmetricalCardGrid,
+  SymmetricalCardGridItem,
+} from '../ui/SymmetricalCardGrid';
 
 interface RustCourseLobbyViewProps {
   onLaunchLesson: (lessonId: number, targetTab?: 'lesson' | 'mastery' | 'quirk') => void;
@@ -96,10 +101,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
     return lessons.filter((item) => getLessonTrack(item) === trackFilter);
   }, [lessons, trackFilter]);
 
-  const usesFourColumnGrid = gridLessons.length >= 4 && gridLessons.length % 4 === 0;
-  const lessonGridClass = usesFourColumnGrid
-    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
-    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+  const lessonGridCols = resolveSymmetricalColumns(gridLessons.length);
 
   return (
     <section
@@ -178,7 +180,10 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
             </div>
           </div>
 
-          <div data-testid="rust-topics-bento-grid" className={lessonGridClass}>
+          <SymmetricalCardGrid
+            itemCount={gridLessons.length}
+            testId="rust-topics-bento-grid"
+          >
             {gridLessons.map((item) => {
               const isUnlocked = unlockedSet.has(item.id);
               const isComplete = completedLessonSet.has(item.id);
@@ -191,10 +196,10 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
               const hasProgress = done > 0 || isComplete;
 
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={!isUnlocked}
+                <SymmetricalCardGridItem key={item.id} cols={lessonGridCols}>
+                  <button
+                    type="button"
+                    disabled={!isUnlocked}
                   data-testid={
                     isActiveLesson
                       ? 'rust-lesson-continue-btn'
@@ -360,9 +365,10 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                     </div>
                   </div>
                 </button>
+                </SymmetricalCardGridItem>
               );
             })}
-          </div>
+          </SymmetricalCardGrid>
         </section>
       </div>
     </section>

@@ -7,6 +7,11 @@ import type { CourseId, MathModuleSpec } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
 import { noop, renderHtml } from '../../testUtils/ssrRender';
 import { HomeCourseBentoGrid } from '../home/HomeCourseBentoGrid';
+import {
+  resolveSymmetricalColumns,
+  SymmetricalCardGrid,
+  SymmetricalCardGridItem,
+} from '../ui/SymmetricalCardGrid';
 import { CourseTopicsBentoGrid, type CourseTopicCardData } from './CourseTopicsBentoGrid';
 
 const SAMPLE_MODULE: MathModuleSpec = {
@@ -102,7 +107,10 @@ test('CourseTopicsBentoGrid returning renders Timed Exam primary tool + Course T
   assert.doesNotMatch(html, /data-testid="adaptive-placement-btn"/);
   assert.doesNotMatch(html, /data-testid="formula-sheet-btn"/);
   assert.match(html, /data-testid="math-module-continue-btn"/);
-  assert.match(html, /data-testid="course-topics-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"/);
+  assert.match(
+    html,
+    /data-testid="course-topics-bento-grid" data-symmetrical-cols="3" class="flex flex-wrap justify-center gap-4 items-stretch"/
+  );
   assert.doesNotMatch(html, /md:col-span-6/);
   assert.match(html, /data-testid="course-topic-footer-prob-axioms"/);
   assert.match(html, /data-testid="course-topic-active-indicator-prob-axioms"/);
@@ -140,7 +148,7 @@ test('CourseTopicsBentoGrid renders symmetrical lg:grid-cols-4 for multiples of 
 
   assert.match(
     html,
-    /data-testid="course-topics-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"/
+    /data-testid="course-topics-bento-grid" data-symmetrical-cols="4" class="flex flex-wrap justify-center gap-4 items-stretch"/
   );
   assert.doesNotMatch(html, /md:col-span-6/);
   assert.match(html, /data-testid="math-module-continue-btn"/);
@@ -248,7 +256,7 @@ test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove but
   assert.match(html, new RegExp(`data-testid="home-course-card-${enrolledCourse.id}"`));
   assert.match(html, new RegExp(`data-testid="home-unenroll-course-${enrolledCourse.id}"`));
   assert.match(html, /opacity-60 group-hover:opacity-100/);
-  assert.match(html, /grid-cols-1 sm:grid-cols-2 lg:grid-cols-3/);
+  assert.match(html, /data-testid="home-course-bento-grid" data-symmetrical-cols="3" class="flex flex-wrap justify-center gap-4 items-stretch"/);
   assert.doesNotMatch(html, /md:col-span-6/);
   assert.match(html, /data-testid="home-browse-catalog-grid"/);
 
@@ -292,7 +300,10 @@ test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove but
 
   assert.match(threeEnrolledHtml, /data-testid="home-browse-catalog-toggle"/);
   assert.doesNotMatch(threeEnrolledHtml, /data-testid="home-browse-catalog-grid"/);
-  assert.match(threeEnrolledHtml, /data-testid="home-course-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"/);
+  assert.match(
+    threeEnrolledHtml,
+    /data-testid="home-course-bento-grid" data-symmetrical-cols="3" class="flex flex-wrap justify-center gap-4 items-stretch"/
+  );
 });
 
 test('HomeCourseBentoGrid renders symmetrical lg:grid-cols-4 for 8 courses, uniform footers, and non-overlapping Active indicator', () => {
@@ -330,7 +341,7 @@ test('HomeCourseBentoGrid renders symmetrical lg:grid-cols-4 for 8 courses, unif
   // 8 courses -> symmetrical 4x2 grid (zero orphan slot)
   assert.match(
     html,
-    /data-testid="home-course-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"/
+    /data-testid="home-course-bento-grid" data-symmetrical-cols="4" class="flex flex-wrap justify-center gap-4 items-stretch"/
   );
 
   // Uniform footer rendered on every card (started and unstarted)
@@ -353,4 +364,34 @@ test('HomeCourseBentoGrid renders symmetrical lg:grid-cols-4 for 8 courses, unif
   const activeIndicatorPos = html.indexOf(`data-testid="home-course-active-indicator-${activeCourse.id}"`);
   assert.ok(footerStart !== -1 && activeIndicatorPos > footerStart, 'Active indicator must render inside card footer');
   assert.doesNotMatch(html, new RegExp(`data-testid="home-course-active-indicator-${unstartedCourse.id}"`));
+});
+
+test('SymmetricalCardGrid centers every cardinality with 4 cols for 4/8/12 and 3 cols for 1/3/10/11/14', () => {
+  for (const count of [4, 8, 12]) {
+    assert.equal(resolveSymmetricalColumns(count), 4);
+    const html = renderHtml(
+      React.createElement(SymmetricalCardGrid, {
+        itemCount: count,
+        testId: `grid-${count}`,
+        children: React.createElement(SymmetricalCardGridItem, { cols: 4, children: 'Card' }),
+      })
+    );
+    assert.match(html, new RegExp(`data-testid="grid-${count}" data-symmetrical-cols="4"`));
+    assert.match(html, /flex flex-wrap justify-center gap-4 items-stretch/);
+    assert.match(html, /lg:w-\[calc\(\(100%-3rem\)\/4\)\]/);
+  }
+
+  for (const count of [1, 3, 10, 11, 14]) {
+    assert.equal(resolveSymmetricalColumns(count), 3);
+    const html = renderHtml(
+      React.createElement(SymmetricalCardGrid, {
+        itemCount: count,
+        testId: `grid-${count}`,
+        children: React.createElement(SymmetricalCardGridItem, { cols: 3, children: 'Card' }),
+      })
+    );
+    assert.match(html, new RegExp(`data-testid="grid-${count}" data-symmetrical-cols="3"`));
+    assert.match(html, /flex flex-wrap justify-center gap-4 items-stretch/);
+    assert.match(html, /lg:w-\[calc\(\(100%-2rem\)\/3\)\]/);
+  }
 });

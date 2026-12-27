@@ -2,6 +2,11 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, Compass, Database, FileText, Flame, Lock, Timer } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { TopicSpecimenArt } from './TopicSpecimenArt';
+import {
+  resolveSymmetricalColumns,
+  SymmetricalCardGrid,
+  SymmetricalCardGridItem,
+} from '../ui/SymmetricalCardGrid';
 
 interface CourseToolAction {
   id: string;
@@ -54,10 +59,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   onOpenFormulaSheet,
   onOpenTimedExam,
 }: CourseTopicsBentoGridProps) {
-  const usesFourColumnGrid = topics.length >= 4 && topics.length % 4 === 0;
-  const topicGridClass = usesFourColumnGrid
-    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
-    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+  const topicGridCols = resolveSymmetricalColumns(topics.length);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -232,15 +234,18 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
         )}
       </div>
 
-      <div data-testid="course-topics-bento-grid" className={topicGridClass}>
+      <SymmetricalCardGrid
+        itemCount={topics.length}
+        testId="course-topics-bento-grid"
+      >
         {topics.map(({ module: mod, done, total, pct, isComplete, isUnlocked, unlockAfterNumber }) => {
           const isActiveTopic = isUnlocked && mod.id === primaryContinueModuleId;
 
           return (
-            <button
-              key={mod.id}
-              type="button"
-              disabled={!isUnlocked}
+            <SymmetricalCardGridItem key={mod.id} cols={topicGridCols}>
+              <button
+                type="button"
+                disabled={!isUnlocked}
               data-testid={
                 isActiveTopic
                   ? 'math-module-continue-btn'
@@ -390,9 +395,10 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                 </div>
               </div>
             </button>
+            </SymmetricalCardGridItem>
           );
         })}
-      </div>
+      </SymmetricalCardGrid>
     </section>
   );
 });
