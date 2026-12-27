@@ -1,7 +1,13 @@
-import { lazy, memo, Suspense, useCallback } from 'react';
+import { lazy, memo, Suspense, useCallback, useMemo } from 'react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useShellState } from '../../context/WorkbenchContext';
-import { isCatalogMathCourseId } from '../../data/courseSummaryCatalog';
+import { getCachedCourseModuleCatalog } from '../../data/courseModuleCatalogCache';
+import {
+  CATALOG_MATH_COURSE_IDS,
+  COURSE_CATALOG,
+  getMathCourseTotalItems,
+  isCatalogMathCourseId,
+} from '../../data/courseSummaryCatalog';
 import type { CourseId } from '../../types/course';
 import type { UtilityOverlayId } from '../../utils/ui/utilityOverlayBus';
 import type { KnowledgeGraphJumpTarget } from './KnowledgeGraphModal';
@@ -19,6 +25,17 @@ const KeyboardShortcutsModal = lazy(() =>
 const MasteryObservatoryModal = lazy(() =>
   import('../diagnostics/MasteryObservatoryModal')
 );
+const ManageCoursesModal = lazy(() =>
+  import('../courses/ManageCoursesModal').then((m) => ({
+    default: m.ManageCoursesModal,
+  }))
+);
+
+const RUST_LESSON_IDS = new Set(
+  COURSE_CATALOG.find((c) => c.id === 'rust')?.codeLessonIds ?? [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+  ]
+);
 
 export interface UtilityOverlaysHostProps {
   activeOverlay: UtilityOverlayId;
@@ -34,7 +51,37 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
   onLaunchRustLesson,
 }: UtilityOverlaysHostProps) {
   const { completedLessons, onGuardedSelectMathModule } = useShellState();
-  const { enrolledCourseIds, mathProgressByCourse } = useCourseHubState();
+  const {
+    enrolledCourseIds,
+    enrollCourse,
+    unenrollCourse,
+    mathProgressByCourse,
+  } = useCourseHubState();
+
+  const progressByCourse = useMemo(() => {
+    const summary: Partial<Record<CourseId, { done: number; total: number }>> = {
+      rust: {
+        done: completedLessons.filter((id) => RUST_LESSON_IDS.has(id)).length,
+        total: RUST_LESSON_IDS.size,
+      },
+    };
+    const moduleCatalog = getCachedCourseModuleCatalog();
+    for (const courseId of CATALOG_MATH_COURSE_IDS) {
+      const prog = mathProgressByCourse[courseId];
+      const total = getMathCourseTotalItems(courseId);
+      if (!prog) {
+        summary[courseId] = { done: 0, total };
+        continue;
+      }
+      const curatedIndex = moduleCatalog?.getMathCuratedItemIdSet(courseId);
+      const done = curatedIndex
+        ? prog.completedProblemIds.filter((id) => curatedIndex.has(id)).length +
+          prog.passedTrapIds.filter((id) => curatedIndex.has(id)).length
+        : Math.min(total, prog.completedProblemIds.length + prog.passedTrapIds.length);
+      summary[courseId] = { done, total };
+    }
+    return summary;
+  }, [completedLessons, mathProgressByCourse]);
 
   const handleJumpFromGraph = useCallback(
     (target: KnowledgeGraphJumpTarget) => {
@@ -48,7 +95,7 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
     [onGuardedSelectMathModule, onLaunchRustLesson, onOpenCourse]
   );
 
-  const handleOpenCourseFromObservatory = useCallback(
+  const handleOpenCourseAndClose = useCallback(
     (courseId: CourseId) => {
       onClose();
       onOpenCourse(courseId);
@@ -78,7 +125,18 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
           completedLessons={completedLessons}
           mathProgressByCourse={mathProgressByCourse}
           enrolledCourseIds={enrolledCourseIds}
-          onOpenCourse={handleOpenCourseFromObservatory}
+          onOpenCourse={handleOpenCourseAndClose}
+        />
+      )}
+      {activeOverlay === 'manage-courses' && (
+        <ManageCoursesModal
+          isOpen
+          onClose={onClose}
+          enrolledCourseIds={enrolledCourseIds}
+          progressByCourse={progressByCourse}
+          onEnrollCourse={enrollCourse}
+          onUnenrollCourse={unenrollCourse}
+          onOpenCourse={handleOpenCourseAndClose}
         />
       )}
     </Suspense>

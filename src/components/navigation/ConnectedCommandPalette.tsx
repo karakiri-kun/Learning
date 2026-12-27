@@ -115,6 +115,9 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           case 'home':
             onGoHome();
             return;
+          case 'open-manage-courses':
+            setActiveOverlay('manage-courses');
+            return;
           case 'open-knowledge-graph':
             setActiveOverlay('knowledge-graph');
             return;

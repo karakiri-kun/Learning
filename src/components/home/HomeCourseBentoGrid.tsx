@@ -1,5 +1,5 @@
 import { memo, useState, type ComponentType, type CSSProperties } from 'react';
-import { ArrowRight, Activity, CheckCircle2, ChevronDown, ChevronRight, Network, Plus, Timer, X } from 'lucide-react';
+import { ArrowRight, Activity, CheckCircle2, ChevronDown, ChevronRight, Network, Plus, SlidersHorizontal, Timer, X } from 'lucide-react';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -24,6 +24,7 @@ interface HomeCourseBentoGridProps {
   onOpenPlanner: () => void;
   onOpenKnowledgeGraph?: () => void;
   onOpenObservatory?: () => void;
+  onManageCourses?: () => void;
 }
 
 export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
@@ -43,6 +44,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   onOpenPlanner,
   onOpenKnowledgeGraph,
   onOpenObservatory,
+  onManageCourses,
 }: HomeCourseBentoGridProps) {
   const { lang, t, pick } = useLanguage();
   const [catalogExpanded, setCatalogExpanded] = useState(() => courses.length <= 2);
@@ -241,29 +243,45 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
         </div>
       )}
 
-      {catalogCourses.length > 0 && (
+      {(catalogCourses.length > 0 || (mode !== 'onboarding' && onManageCourses)) && (
         <div className="pt-2 border-t border-subtle/70 space-y-3">
-          <button
-            type="button"
-            data-testid="home-browse-catalog-toggle"
-            aria-expanded={catalogExpanded}
-            onClick={() => setCatalogExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors"
-          >
-            {catalogExpanded ? (
-              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            {catalogCourses.length > 0 && (
+              <button
+                type="button"
+                data-testid="home-browse-catalog-toggle"
+                aria-expanded={catalogExpanded}
+                onClick={() => setCatalogExpanded((prev) => !prev)}
+                className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors"
+              >
+                {catalogExpanded ? (
+                  <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {pick(
+                    `Browse More Courses (${catalogCourses.length} available)`,
+                    `Jelajahi Kursus Lain (${catalogCourses.length} tersedia)`
+                  )}
+                </span>
+              </button>
             )}
-            <span>
-              {pick(
-                `Browse More Courses (${catalogCourses.length} available)`,
-                `Jelajahi Kursus Lain (${catalogCourses.length} tersedia)`
-              )}
-            </span>
-          </button>
 
-          {catalogExpanded && (
+            {mode !== 'onboarding' && onManageCourses && (
+              <button
+                type="button"
+                data-testid="home-manage-courses-btn"
+                onClick={onManageCourses}
+                className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{pick('Manage Courses', 'Kelola Kursus')}</span>
+              </button>
+            )}
+          </div>
+
+          {catalogCourses.length > 0 && catalogExpanded && (
             <div
               data-testid="home-browse-catalog-grid"
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
