@@ -422,7 +422,7 @@ console.log(
   `  [16] Test Suite & Dep Hygiene : ${testSuiteIssues.length === 0 ? `PASS (${testSuiteSummary.testFileCount} discovered tests, ${testSuiteSummary.dependencyCount} active deps, ${testSuiteSummary.oversizedLegacyCount} oversized (>600 lines), 0 stale refs)` : `FAIL (${testSuiteIssues.length} issues)`}`
 );
 console.log(
-  `  [17] Styling System Hygiene   : ${stylingIssues.length === 0 ? `PASS (canvas ${stylingSummary.canvasHex} synced, ${stylingSummary.uiHexCount} legacy hexes, ${stylingSummary.microTextCount} legacy micro-text, ${stylingSummary.legacyVarTokenCount} legacy var() tokens)` : `FAIL (${stylingIssues.length} issues)`}`
+  `  [17] Styling System Hygiene   : ${stylingIssues.length === 0 ? `PASS (canvas ${stylingSummary.canvasHex} synced, ${stylingSummary.uiHexCount} hex, ${stylingSummary.microTextCount} micro, ${stylingSummary.legacyVarTokenCount} var(), ${stylingSummary.neutralPaletteCount} neutral, ${stylingSummary.arbitraryRadiusCount} radius, ${stylingSummary.arbitraryTextSizeCount} text-px, ${stylingSummary.arbitraryMaxWidthCount} max-w-px)` : `FAIL (${stylingIssues.length} issues)`}`
 );
 console.log(
   `  [18] Product Design & Standards: ${productDesignIssues.length === 0 ? `PASS (${productDesignSummary.copyLeakCount} copy leaks, ${productDesignSummary.fakeAffordanceCount} fake affordances, ${productDesignSummary.overloadedCtaFileCount} overloaded CTAs, ${productDesignSummary.boundStandardCount} bound standards)` : `FAIL (${productDesignIssues.length} issues)`}`

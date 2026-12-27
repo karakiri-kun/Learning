@@ -5,7 +5,11 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES,
+  MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES,
+  MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES,
   MAX_LEGACY_MICRO_TEXT_OCCURRENCES,
+  MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES,
   MAX_LEGACY_UI_HEX_OCCURRENCES,
   runStylingAudit,
 } from './stylingAudit.ts';
@@ -43,6 +47,10 @@ test('runStylingAudit passes on the live repository with exact synced canvas tok
   assert.ok(result.uiHexCount <= MAX_LEGACY_UI_HEX_OCCURRENCES);
   assert.ok(result.microTextCount <= MAX_LEGACY_MICRO_TEXT_OCCURRENCES);
   assert.equal(result.legacyVarTokenCount, 0);
+  assert.ok(result.neutralPaletteCount <= MAX_LEGACY_NEUTRAL_PALETTE_OCCURRENCES);
+  assert.ok(result.arbitraryRadiusCount <= MAX_LEGACY_ARBITRARY_RADIUS_OCCURRENCES);
+  assert.ok(result.arbitraryTextSizeCount <= MAX_LEGACY_ARBITRARY_TEXT_SIZE_OCCURRENCES);
+  assert.ok(result.arbitraryMaxWidthCount <= MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES);
 });
 
 test('runStylingAudit flags canvas mismatch between index.css and index.html', () => {
@@ -104,5 +112,77 @@ test('runStylingAudit flags legacy [var(--...)] token syntax regressions', () =>
     assert.equal(result.legacyVarTokenFileCount, 1);
     assert.equal(result.issues.length, 1);
     assert.match(result.issues[0], /Legacy \[var\(--\.\.\.\)\] token syntax regression: found 3/);
+  });
+});
+
+test('runStylingAudit flags raw neutral Tailwind palette regressions', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/NeutralCard.tsx',
+      'export const C = () => <div className="bg-slate-900/80 text-zinc-400 border-gray-700 bg-surface-panel" />;'
+    );
+    writeFile(dir, 'src/components/NeutralCard.test.tsx', 'export const ignore = "bg-slate-800";');
+
+    const result = runStylingAudit(dir, { maxLegacyNeutralPalette: 2 });
+    assert.equal(result.neutralPaletteCount, 3);
+    assert.equal(result.neutralPaletteFileCount, 1);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Raw neutral Tailwind palette regression: found 3/);
+  });
+});
+
+test('runStylingAudit flags arbitrary pixel border-radius regressions', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/Box.tsx',
+      'export const B = () => <div className="rounded-[4px] rounded-[12.5px] rounded-xl" />;'
+    );
+    writeFile(dir, 'src/components/Box.test.tsx', 'export const ignore = "rounded-[6px]";');
+
+    const result = runStylingAudit(dir, { maxLegacyArbitraryRadius: 1 });
+    assert.equal(result.arbitraryRadiusCount, 2);
+    assert.equal(result.arbitraryRadiusFileCount, 1);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Arbitrary pixel border-radius regression: found 2/);
+  });
+});
+
+test('runStylingAudit flags non-canonical arbitrary font-size regressions while keeping text-[11px] separate', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/TypeSample.tsx',
+      'export const T = () => <><span className="text-[12.5px]" /><span className="text-[15px]" /><span className="text-[24px]" /><span className="text-[11px]" /><span className="text-sm" /></>;'
+    );
+    writeFile(dir, 'src/components/TypeSample.test.tsx', 'export const ignore = "text-[14px]";');
+
+    const result = runStylingAudit(dir, { maxLegacyArbitraryTextSize: 2 });
+    assert.equal(result.arbitraryTextSizeCount, 3);
+    assert.equal(result.arbitraryTextSizeFileCount, 1);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Non-canonical arbitrary font-size regression: found 3/);
+  });
+});
+
+test('runStylingAudit flags arbitrary page container max-w-[...px] regressions', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/LayoutShell.tsx',
+      'export const L = () => <div className="max-w-[660px] max-w-[1340px] max-w-6xl max-w-[48px]" />;'
+    );
+    writeFile(dir, 'src/components/LayoutShell.test.tsx', 'export const ignore = "max-w-[1060px]";');
+
+    const result = runStylingAudit(dir, { maxLegacyArbitraryMaxWidth: 1 });
+    assert.equal(result.arbitraryMaxWidthCount, 2);
+    assert.equal(result.arbitraryMaxWidthFileCount, 1);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Arbitrary page container width regression: found 2/);
   });
 });
