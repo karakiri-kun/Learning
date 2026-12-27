@@ -250,22 +250,26 @@ function measureHomeCardinality() {
       },
       catalogGridVisible: isVisible(document.querySelector('[data-testid="home-browse-catalog-grid"]')),
       catalogToggleVisible: isVisible(document.querySelector('[data-testid="home-browse-catalog-toggle"]')),
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
     };
   }`);
   assert.equal(typeof metrics, 'object', `Home Cardinality: expected metrics object, got ${String(metrics)}`);
   return metrics;
 }
 
-function runHomeCardinalityAudit(failures) {
-  console.log('\n[Design Audit] Running 0 / 1 / 3-Enrolled Home Cardinality & Geometry Audit (1280×800)...');
+function runHomeCardinalityAudit(failures, label, maxCardWidth) {
+  console.log(`\n[Design Audit] Running 0 / 1 / 3-Enrolled Home Cardinality & Geometry Audit (${label})...`);
 
   // State 0: Onboarding (0 enrolled)
   pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
   const s0 = measureHomeCardinality();
-  console.log(`  [Cardinality:0] mode=${s0.homeMode} utils=${s0.presentUtilBtns.length} cards=${s0.cards.length}`);
-  if (s0.homeMode !== 'onboarding') failures.push(`[Cardinality:0] expected data-home-mode="onboarding", got "${s0.homeMode}"`);
-  if (s0.presentUtilBtns.length > 0) failures.push(`[Cardinality:0] expected 0 header utility buttons, found: ${s0.presentUtilBtns.join(', ')}`);
-  if (s0.cards.length < 1) failures.push(`[Cardinality:0] expected >= 1 visible course card, got ${s0.cards.length}`);
+  console.log(`  [${label} Cardinality:0] mode=${s0.homeMode} utils=${s0.presentUtilBtns.length} cards=${s0.cards.length} overflow=${s0.overflowPx}px`);
+  if (s0.homeMode !== 'onboarding') failures.push(`[${label} Cardinality:0] expected data-home-mode="onboarding", got "${s0.homeMode}"`);
+  if (s0.presentUtilBtns.length > 0) failures.push(`[${label} Cardinality:0] expected 0 header utility buttons, found: ${s0.presentUtilBtns.join(', ')}`);
+  if (s0.cards.length < 1) failures.push(`[${label} Cardinality:0] expected >= 1 visible course card, got ${s0.cards.length}`);
+  if (s0.overflowPx > 1) failures.push(`[${label} Cardinality:0] horizontal overflow ${s0.scrollWidth}px > ${s0.innerWidth + 1}px`);
 
   // State 1: 1 Enrolled Course (ieee754 with 1 completed item)
   pwEval(`() => {
@@ -282,42 +286,46 @@ function runHomeCardinalityAudit(failures) {
   }`);
   const s1 = measureHomeCardinality();
   const s1Width = s1.cards[0]?.width ?? 0;
-  console.log(`  [Cardinality:1] grid=${s1.gridVisible} cards=${s1.cards.length} width=${s1Width}px unenrollOp=${s1.unenrollIeee.opacity} catalogOpen=${s1.catalogGridVisible}`);
+  console.log(`  [${label} Cardinality:1] grid=${s1.gridVisible} cards=${s1.cards.length} width=${s1Width}px unenrollOp=${s1.unenrollIeee.opacity} catalogOpen=${s1.catalogGridVisible} overflow=${s1.overflowPx}px`);
   if (!s1.gridVisible || s1.cards.length !== 1) {
-    failures.push(`[Cardinality:1] Zero Ghost Section Guard failed: gridVisible=${s1.gridVisible}, visibleCards=${s1.cards.length} (need exactly 1)`);
+    failures.push(`[${label} Cardinality:1] Zero Ghost Section Guard failed: gridVisible=${s1.gridVisible}, visibleCards=${s1.cards.length} (need exactly 1)`);
   }
-  if (s1Width > MAX_HOME_CARD_WIDTH_PX) {
-    failures.push(`[Cardinality:1] Anti-Stretch Card Width Law failed: single card width=${s1Width}px (need <= ${MAX_HOME_CARD_WIDTH_PX}px)`);
+  if (s1Width > maxCardWidth) {
+    failures.push(`[${label} Cardinality:1] Anti-Stretch Card Width Law failed: single card width=${s1Width}px (need <= ${maxCardWidth}px)`);
   }
   if (!s1.unenrollIeee.visible || s1.unenrollIeee.opacity < 0.5 || s1.unenrollIeee.width <= 0 || s1.unenrollIeee.height <= 0) {
-    failures.push(`[Cardinality:1] Discoverable Remove Affordance Law failed: ieee754 unenroll button visible=${s1.unenrollIeee.visible}, opacity=${s1.unenrollIeee.opacity}, size=${s1.unenrollIeee.width}x${s1.unenrollIeee.height}`);
+    failures.push(`[${label} Cardinality:1] Discoverable Remove Affordance Law failed: ieee754 unenroll button visible=${s1.unenrollIeee.visible}, opacity=${s1.unenrollIeee.opacity}, size=${s1.unenrollIeee.width}x${s1.unenrollIeee.height}`);
   }
   if (!s1.catalogGridVisible) {
-    failures.push('[Cardinality:1] Viewport Balance Law failed: home-browse-catalog-grid must be visible by default when 1 course is enrolled');
+    failures.push(`[${label} Cardinality:1] Viewport Balance Law failed: home-browse-catalog-grid must be visible by default when 1 course is enrolled`);
   }
+  if (s1.overflowPx > 1) failures.push(`[${label} Cardinality:1] horizontal overflow ${s1.scrollWidth}px > ${s1.innerWidth + 1}px`);
 
   // State 3: 3 Enrolled Courses (ieee754, rust, probability)
   pwEval(`() => {
+    localStorage.clear();
+    sessionStorage.clear();
     localStorage.setItem('rbw.enrolledCourses.v1', JSON.stringify(['ieee754', 'rust', 'probability']));
     return true;
   }`);
   const s3 = measureHomeCardinality();
   const s3MaxWidth = s3.cards.reduce((max, c) => Math.max(max, c.width), 0);
-  console.log(`  [Cardinality:3] grid=${s3.gridVisible} cards=${s3.cards.length} maxWidth=${s3MaxWidth}px catalogOpen=${s3.catalogGridVisible} toggle=${s3.catalogToggleVisible}`);
+  console.log(`  [${label} Cardinality:3] grid=${s3.gridVisible} cards=${s3.cards.length} maxWidth=${s3MaxWidth}px catalogOpen=${s3.catalogGridVisible} toggle=${s3.catalogToggleVisible} overflow=${s3.overflowPx}px`);
   if (!s3.gridVisible || s3.cards.length !== 3) {
-    failures.push(`[Cardinality:3] expected 3 visible cards in home-course-bento-grid, got gridVisible=${s3.gridVisible}, count=${s3.cards.length}`);
+    failures.push(`[${label} Cardinality:3] expected 3 visible cards in home-course-bento-grid, got gridVisible=${s3.gridVisible}, count=${s3.cards.length}`);
   }
   for (const c of s3.cards) {
-    if (c.width > MAX_HOME_CARD_WIDTH_PX) {
-      failures.push(`[Cardinality:3] Anti-Stretch Card Width Law failed: ${c.testId} width=${c.width}px (need <= ${MAX_HOME_CARD_WIDTH_PX}px)`);
+    if (c.width > maxCardWidth) {
+      failures.push(`[${label} Cardinality:3] Anti-Stretch Card Width Law failed: ${c.testId} width=${c.width}px (need <= ${maxCardWidth}px)`);
     }
   }
   if (s3.catalogGridVisible) {
-    failures.push('[Cardinality:3] expected home-browse-catalog-grid to be collapsed by default when 3+ courses are enrolled');
+    failures.push(`[${label} Cardinality:3] expected home-browse-catalog-grid to be collapsed by default when 3+ courses are enrolled`);
   }
   if (!s3.catalogToggleVisible) {
-    failures.push('[Cardinality:3] expected home-browse-catalog-toggle to be visible when 3+ courses are enrolled');
+    failures.push(`[${label} Cardinality:3] expected home-browse-catalog-toggle to be visible when 3+ courses are enrolled`);
   }
+  if (s3.overflowPx > 1) failures.push(`[${label} Cardinality:3] horizontal overflow ${s3.scrollWidth}px > ${s3.innerWidth + 1}px`);
 
   pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
 }
@@ -331,7 +339,7 @@ export async function runLiveViewportDesignAudit() {
     assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures);
   }
 
-  runHomeCardinalityAudit(failures);
+  runHomeCardinalityAudit(failures, 'Desktop 1280×800', MAX_HOME_CARD_WIDTH_PX);
 
   console.log('\n[Design Audit] Running Returning-Learner & Study Planner (1280×800) checks...');
   pwEval(`() => {
@@ -371,6 +379,8 @@ export async function runLiveViewportDesignAudit() {
     }
     if (m.scrollWidth > m.innerWidth + 1) failures.push(`[Mobile] ${screen.name}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
   }
+
+  runHomeCardinalityAudit(failures, 'Mobile 390×844', MOBILE_VIEWPORT.width);
 
   pw('resize', String(DESKTOP_VIEWPORT.width), String(DESKTOP_VIEWPORT.height));
   assert.equal(failures.length, 0, `Live viewport design audit failed (${failures.length} issue(s)):\n  - ${failures.join('\n  - ')}`);
