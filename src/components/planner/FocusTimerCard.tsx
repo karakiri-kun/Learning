@@ -126,7 +126,7 @@ export function FocusTimerCard({
             <div className="flex items-center gap-2 flex-wrap">
               <div role="group" aria-label="Quick focus duration" className="flex items-center gap-0.5 bg-surface-canvas/80 p-0.5 rounded border border-subtle">
                 {QUICK_SPRINT_OPTIONS.map((mins) => (
-                  <button key={mins} type="button" onClick={() => setSelectedQuickMinutes(mins)} className={`px-2 py-1 text-xs font-mono tabular-nums rounded-[3px] whitespace-nowrap shrink-0 transition-colors ${selectedQuickMinutes === mins ? 'bg-surface-interactive text-ink-primary' : 'text-ink-muted hover:text-ink-primary'}`}>
+                  <button key={mins} type="button" onClick={() => setSelectedQuickMinutes(mins)} className={`px-2 py-1 text-xs font-mono tabular-nums rounded-sm whitespace-nowrap shrink-0 transition-colors ${selectedQuickMinutes === mins ? 'bg-surface-interactive text-ink-primary' : 'text-ink-muted hover:text-ink-primary'}`}>
                     {mins}m
                   </button>
                 ))}

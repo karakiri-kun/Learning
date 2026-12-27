@@ -130,7 +130,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
                 role="img"
                 aria-label="Interactive Probability and Bayes Tree"
               >
-                <circle cx={20} cy={rootY} r={5} fill="#38bdf8" />
+                <circle cx={20} cy={rootY} r={5} fill="var(--tone-info)" />
                 {analysis.branches.map((b, i) => {
                   const spacing = svgHeight / analysis.branches.length;
                   const midY = spacing * i + spacing / 2;
@@ -139,30 +139,30 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
                   return (
                     <g key={i}>
                       {/* Root -> Prior A_i */}
-                      <line x1={25} y1={rootY} x2={122} y2={midY} stroke="#64748b" strokeWidth={1.5} />
-                      <text x={72} y={(rootY + midY) / 2 - 4} fill="#94a3b8" fontSize={9.5} textAnchor="middle">
+                      <line x1={25} y1={rootY} x2={122} y2={midY} stroke="var(--text-muted)" strokeWidth={1.5} />
+                      <text x={72} y={(rootY + midY) / 2 - 4} fill="var(--text-muted)" fontSize={9.5} textAnchor="middle">
                         {formatEvalNumber(b.prior)}
                       </text>
-                      <rect x={122} y={midY - 10} width={34} height={20} rx={4} fill="#1e293b" stroke="#38bdf8" strokeWidth={1} />
-                      <text x={139} y={midY + 3.5} fill="#e2e8f0" fontSize={10} fontWeight={600} textAnchor="middle">
+                      <rect x={122} y={midY - 10} width={34} height={20} rx={4} fill="var(--surface-elevated)" stroke="var(--tone-info)" strokeWidth={1} />
+                      <text x={139} y={midY + 3.5} fill="var(--text-primary)" fontSize={10} fontWeight={600} textAnchor="middle">
                         {b.label}
                       </text>
 
                       {/* A_i -> B */}
-                      <line x1={156} y1={midY} x2={252} y2={leafBY} stroke="#34d399" strokeWidth={1.5} />
-                      <text x={205} y={leafBY - 2} fill="#6ee7b7" fontSize={9} textAnchor="middle">
+                      <line x1={156} y1={midY} x2={252} y2={leafBY} stroke="var(--tone-ok)" strokeWidth={1.5} />
+                      <text x={205} y={leafBY - 2} fill="var(--tone-ok)" fontSize={9} textAnchor="middle">
                         B: {formatEvalNumber(b.likelihoodB)}
                       </text>
-                      <text x={258} y={leafBY + 3} fill="#34d399" fontSize={9.5} fontWeight={600}>
+                      <text x={258} y={leafBY + 3} fill="var(--tone-ok)" fontSize={9.5} fontWeight={600}>
                         {formatEvalNumber(b.jointB)}
                       </text>
 
                       {/* A_i -> B^c */}
-                      <line x1={156} y1={midY} x2={252} y2={leafNotBY} stroke="#475569" strokeWidth={1.2} strokeDasharray="3 2" />
-                      <text x={205} y={leafNotBY + 9} fill="#94a3b8" fontSize={8.5} textAnchor="middle">
+                      <line x1={156} y1={midY} x2={252} y2={leafNotBY} stroke="var(--border-strong)" strokeWidth={1.2} strokeDasharray="3 2" />
+                      <text x={205} y={leafNotBY + 9} fill="var(--text-muted)" fontSize={8.5} textAnchor="middle">
                         Bᶜ: {formatEvalNumber(b.likelihoodNotB)}
                       </text>
-                      <text x={258} y={leafNotBY + 3} fill="#94a3b8" fontSize={9}>
+                      <text x={258} y={leafNotBY + 3} fill="var(--text-muted)" fontSize={9}>
                         {formatEvalNumber(b.jointNotB)}
                       </text>
                     </g>

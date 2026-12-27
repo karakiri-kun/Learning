@@ -79,19 +79,19 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
             Live Impulse Response h[0..9] (from your Direct Form II gains)
           </div>
           <svg viewBox="0 0 360 92" className="w-full h-24" role="img" aria-label="Direct Form II impulse response stem plot">
-            <line x1="18" y1="54" x2="346" y2="54" stroke="#334155" strokeWidth="1" />
+            <line x1="18" y1="54" x2="346" y2="54" stroke="var(--border-strong)" strokeWidth="1" />
             {liveEval.impulseSamples.slice(0, 10).map((val, n) => {
               const x = 32 + n * 33;
               const clamped = Math.max(-1.6, Math.min(1.8, val));
               const y = 54 - clamped * 24;
               return (
                 <g key={n}>
-                  <line x1={x} y1={54} x2={x} y2={y} stroke="#38BDF8" strokeWidth="2" />
-                  <circle cx={x} cy={y} r="3.2" fill="#7DD3FC" />
-                  <text x={x} y="82" textAnchor="middle" fill="#94A3B8" fontSize="8.5" fontFamily="monospace">
+                  <line x1={x} y1={54} x2={x} y2={y} stroke="var(--tone-info)" strokeWidth="2" />
+                  <circle cx={x} cy={y} r="3.2" fill="var(--tone-info)" />
+                  <text x={x} y="82" textAnchor="middle" fill="var(--text-muted)" fontSize="8.5" fontFamily="monospace">
                     {n}
                   </text>
-                  <text x={x} y={Math.max(11, y - 6)} textAnchor="middle" fill="#E2E8F0" fontSize="8" fontFamily="monospace">
+                  <text x={x} y={Math.max(11, y - 6)} textAnchor="middle" fill="var(--text-primary)" fontSize="8" fontFamily="monospace">
                     {val.toFixed(2)}
                   </text>
                 </g>
@@ -104,10 +104,10 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
       {spec.diagramType === 'pole-zero' && liveEval.poleZeroPlot && (
         <div className="rounded-lg bg-black/35 border border-white/[0.07] p-2 flex justify-center">
           <svg viewBox="0 0 220 180" className="w-56 h-44" role="img" aria-label="z-Plane unit circle with poles and zeros">
-            <line x1="18" y1="90" x2="202" y2="90" stroke="#334155" strokeWidth="1" />
-            <line x1="110" y1="12" x2="110" y2="168" stroke="#334155" strokeWidth="1" />
-            <circle cx="110" cy="90" r="64" fill="none" stroke="#475569" strokeDasharray="4 3" strokeWidth="1.2" />
-            <text x="178" y="86" fill="#94A3B8" fontSize="8.5" fontFamily="monospace">|z|=1</text>
+            <line x1="18" y1="90" x2="202" y2="90" stroke="var(--border-strong)" strokeWidth="1" />
+            <line x1="110" y1="12" x2="110" y2="168" stroke="var(--border-strong)" strokeWidth="1" />
+            <circle cx="110" cy="90" r="64" fill="none" stroke="var(--text-muted)" strokeDasharray="4 3" strokeWidth="1.2" />
+            <text x="178" y="86" fill="var(--text-muted)" fontSize="8.5" fontFamily="monospace">|z|=1</text>
             {liveEval.poleZeroPlot.zeros.map((z, idx) => (
               <circle
                 key={`z-${idx}`}
@@ -115,7 +115,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
                 cy={90 - z.im * 64}
                 r="5"
                 fill="none"
-                stroke="#34D399"
+                stroke="var(--tone-ok)"
                 strokeWidth="2"
               />
             ))}
@@ -123,7 +123,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
               const px = 110 + p.re * 64;
               const py = 90 - p.im * 64;
               return (
-                <g key={`p-${idx}`} stroke="#F472B6" strokeWidth="2">
+                <g key={`p-${idx}`} stroke="var(--tone-error)" strokeWidth="2">
                   <line x1={px - 4.5} y1={py - 4.5} x2={px + 4.5} y2={py + 4.5} />
                   <line x1={px + 4.5} y1={py - 4.5} x2={px - 4.5} y2={py + 4.5} />
                 </g>

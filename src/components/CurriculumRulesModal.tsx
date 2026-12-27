@@ -368,7 +368,7 @@ export function CurriculumRulesModal({
                 data-testid={`prefs-tab-${tab.id}`}
                 aria-selected={effectiveTab === tab.id}
                 onClick={() => switchToTab(tab.id)}
-                className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                   effectiveTab === tab.id
                     ? 'bg-surface-interactive text-white'
                     : 'text-ink-muted hover:text-ink-primary'
@@ -465,7 +465,7 @@ export function CurriculumRulesModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] transition-colors"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded transition-colors"
             >
               Done
             </button>
@@ -474,14 +474,14 @@ export function CurriculumRulesModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] transition-colors"
+                className="px-4 py-2 text-xs font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded transition-colors"
               >
                 Save Rules
               </button>

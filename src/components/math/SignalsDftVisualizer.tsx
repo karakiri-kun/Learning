@@ -189,9 +189,9 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
                 </g>
               );
             })}
-            <text x={22} y={98} className="fill-[#8B92A0] text-[9px] font-mono">0</text>
-            <text x={160} y={98} textAnchor="middle" className="fill-[#8B92A0] text-[9px] font-mono">π/2</text>
-            <text x={298} y={98} textAnchor="end" className="fill-[#8B92A0] text-[9px] font-mono">π (N/2)</text>
+            <text x={22} y={98} className="fill-[#8B92A0] text-[11px] font-mono">0</text>
+            <text x={160} y={98} textAnchor="middle" className="fill-[#8B92A0] text-[11px] font-mono">π/2</text>
+            <text x={298} y={98} textAnchor="end" className="fill-[#8B92A0] text-[11px] font-mono">π (N/2)</text>
           </svg>
 
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
@@ -269,10 +269,10 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
                   <g key={bin.k}>
                     <line x1={x} y1={54} x2={x} y2={stemY} stroke="#F59E0B" strokeWidth="2.5" />
                     <circle cx={x} cy={stemY} r={3.2} fill="#F59E0B" />
-                    <text x={x} y={bin.deg >= 0 ? Math.max(14, stemY - 6) : Math.min(82, stemY + 11)} textAnchor="middle" className="fill-[#ECEEF2] text-[9.5px] font-mono">
+                    <text x={x} y={bin.deg >= 0 ? Math.max(14, stemY - 6) : Math.min(82, stemY + 11)} textAnchor="middle" className="fill-[#ECEEF2] text-[11px] font-mono">
                       {bin.deg.toFixed(0)}°
                     </text>
-                    <text x={x} y={96} textAnchor="middle" className="fill-[#8B92A0] text-[10px] font-mono">X[{bin.k}]</text>
+                    <text x={x} y={96} textAnchor="middle" className="fill-[#8B92A0] text-[11px] font-mono">X[{bin.k}]</text>
                   </g>
                 );
               }
@@ -280,8 +280,8 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
               return (
                 <g key={bin.k}>
                   <rect x={x - 14} y={80 - barH} width={28} height={Math.max(2, barH)} rx={3} fill="#38BDF8" fillOpacity={0.85} />
-                  <text x={x} y={Math.max(14, 74 - barH)} textAnchor="middle" className="fill-[#ECEEF2] text-[10px] font-mono">{rectLabel}</text>
-                  <text x={x} y={95} textAnchor="middle" className="fill-[#8B92A0] text-[10px] font-mono">X[{bin.k}]</text>
+                  <text x={x} y={Math.max(14, 74 - barH)} textAnchor="middle" className="fill-[#ECEEF2] text-[11px] font-mono">{rectLabel}</text>
+                  <text x={x} y={95} textAnchor="middle" className="fill-[#8B92A0] text-[11px] font-mono">X[{bin.k}]</text>
                 </g>
               );
             })}

@@ -122,7 +122,7 @@ export const SpecRefTab = memo(function SpecRefTab({
             {sortedCompilerFocus.map(([code, count]) => (
               <span
                 key={code}
-                className="px-2 py-1 text-[11px] font-mono tabular-nums text-[var(--course-accent)] bg-surface-panel border border-strong rounded-[4px]"
+                className="px-2 py-1 text-[11px] font-mono tabular-nums text-[var(--course-accent)] bg-surface-panel border border-strong rounded"
               >
                 {code} ×{count}
               </span>

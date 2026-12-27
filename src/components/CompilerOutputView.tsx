@@ -294,7 +294,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
               <button
                 type="button"
                 onClick={handleAskWhyClick}
-                className="tactile-surface min-h-7 px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-white bg-surface-interactive hover:bg-white/[0.08] border border-strong rounded-[4px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                className="tactile-surface min-h-7 px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-white bg-surface-interactive hover:bg-white/[0.08] border border-strong rounded whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 Ask why?
               </button>

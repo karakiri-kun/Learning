@@ -96,7 +96,7 @@ const MentorMemoryPanel = memo(function MentorMemoryPanel({
           {visible.map((mem) => (
             <li
               key={mem.id}
-              className="p-2 rounded-[4px] bg-surface-elevated border border-subtle flex items-start justify-between gap-2"
+              className="p-2 rounded bg-surface-elevated border border-subtle flex items-start justify-between gap-2"
             >
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1 text-[11px] font-mono text-ink-muted">

@@ -109,7 +109,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => onSelectChoice(choice.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-sm leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                  className={`w-full text-left px-3 py-2.5 rounded border text-xs @2xl:text-sm leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     isSelected
                       ? 'bg-surface-overlay border-[var(--course-accent)]/70 text-white'
                       : 'bg-surface-panel border-subtle text-ink-secondary hover:border-strong'
@@ -123,7 +123,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
                   </span>
                   <kbd
                     aria-hidden="true"
-                    className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-ink-muted bg-surface-elevated border border-subtle rounded-[3px] shrink-0 mt-0.5"
+                    className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-ink-muted bg-surface-elevated border border-subtle rounded-sm shrink-0 mt-0.5"
                   >
                     {idx + 1}
                   </kbd>
@@ -140,7 +140,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
             <button
               type="button"
               onClick={onEndSprint}
-              className="px-2.5 py-1.5 text-xs text-ink-muted hover:text-white rounded-[4px] focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="px-2.5 py-1.5 text-xs text-ink-muted hover:text-white rounded focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               End Sprint
             </button>
@@ -149,7 +149,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
               type="button"
               disabled={!selectedChoiceId}
               onClick={onSubmitRound}
-              className="tactile-primary px-3.5 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-45 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="tactile-primary px-3.5 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-45 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <span>
                 {roundIdx + 1 >= totalRounds

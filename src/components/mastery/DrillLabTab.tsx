@@ -314,7 +314,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
             data-testid="toggle-drill-focus-config-btn"
             aria-expanded={showFocusConfig}
             onClick={() => setShowFocusConfig((prev) => !prev)}
-            className="px-2 py-1 text-[11px] font-medium rounded-[4px] border bg-surface-panel text-ink-secondary border-strong hover:text-white flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="px-2 py-1 text-[11px] font-medium rounded border bg-surface-panel text-ink-secondary border-strong hover:text-white flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <SlidersHorizontal className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>{showFocusConfig ? 'Hide Options' : 'Customize Scope'}</span>
@@ -341,7 +341,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
                     };
                     onDrillConfigChange(next);
                   }}
-                  className={`px-2 py-1 text-[11px] font-mono rounded-[4px] border transition-colors ${
+                  className={`px-2 py-1 text-[11px] font-mono rounded border transition-colors ${
                     selected
                       ? 'bg-surface-interactive text-white border-[var(--course-accent)]'
                       : 'bg-surface-panel text-ink-muted border-subtle hover:text-ink-primary'
@@ -354,7 +354,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
           </div>
         )}
 
-        <p className="text-xs text-ink-secondary leading-relaxed bg-surface-panel border border-subtle rounded-[4px] px-2.5 py-2">
+        <p className="text-xs text-ink-secondary leading-relaxed bg-surface-panel border border-subtle rounded px-2.5 py-2">
           <span className="font-semibold text-[var(--course-accent)]">Formal Spec Invariant: </span>
           {prescriptionRationale}
         </p>
@@ -377,22 +377,22 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="text-ink-muted">Generator</span>
-            <div className="inline-flex rounded-[4px] bg-surface-panel border border-subtle p-0.5 font-mono">
-              <button type="button" data-testid="drill-source-instant" onClick={() => setDrillSource('instant')} className={`px-2 py-0.5 rounded-[3px] transition-colors ${drillSource === 'instant' ? 'bg-white/[0.14] text-white font-semibold' : 'text-ink-muted hover:text-white'}`}>Instant (0ms)</button>
-              <button type="button" data-testid="drill-source-ai" onClick={() => setDrillSource('ai')} className={`px-2 py-0.5 rounded-[3px] transition-colors ${drillSource === 'ai' ? 'bg-white/[0.14] text-white font-semibold' : 'text-ink-muted hover:text-white'}`}>AI Custom</button>
+            <div className="inline-flex rounded bg-surface-panel border border-subtle p-0.5 font-mono">
+              <button type="button" data-testid="drill-source-instant" onClick={() => setDrillSource('instant')} className={`px-2 py-0.5 rounded-sm transition-colors ${drillSource === 'instant' ? 'bg-white/[0.14] text-white font-semibold' : 'text-ink-muted hover:text-white'}`}>Instant (0ms)</button>
+              <button type="button" data-testid="drill-source-ai" onClick={() => setDrillSource('ai')} className={`px-2 py-0.5 rounded-sm transition-colors ${drillSource === 'ai' ? 'bg-white/[0.14] text-white font-semibold' : 'text-ink-muted hover:text-white'}`}>AI Custom</button>
             </div>
           </div>
           <div className="grid grid-cols-1 @sm:grid-cols-2 gap-1.5">
-            <button type="button" data-testid={drillSource === 'instant' ? 'rust-instant-procedural-drill-btn' : 'start-prescribed-drill-btn'} disabled={drillSource === 'ai' && isTutorLoading} onPointerEnter={drillSource === 'ai' ? () => schedulePrefetch('scratch-challenge') : undefined} onPointerLeave={drillSource === 'ai' ? cancelScheduledPrefetch : undefined} onClick={() => (drillSource === 'instant' ? handleInstantProceduralDrill('scratch-challenge') : handleDrillTrigger('scratch-challenge'))} className="tactile-primary w-full px-3 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+            <button type="button" data-testid={drillSource === 'instant' ? 'rust-instant-procedural-drill-btn' : 'start-prescribed-drill-btn'} disabled={drillSource === 'ai' && isTutorLoading} onPointerEnter={drillSource === 'ai' ? () => schedulePrefetch('scratch-challenge') : undefined} onPointerLeave={drillSource === 'ai' ? cancelScheduledPrefetch : undefined} onClick={() => (drillSource === 'instant' ? handleInstantProceduralDrill('scratch-challenge') : handleDrillTrigger('scratch-challenge'))} className="tactile-primary w-full px-3 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
               {drillSource === 'ai' && isTutorLoading && tutorLoadingMode === 'scratch-challenge' ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <PenTool className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
               <span>Write from Scratch</span>
             </button>
-            <button type="button" data-testid="rust-instant-fixbug-btn" disabled={drillSource === 'ai' && isTutorLoading} onPointerEnter={drillSource === 'ai' ? () => schedulePrefetch('fix-bug') : undefined} onPointerLeave={drillSource === 'ai' ? cancelScheduledPrefetch : undefined} onClick={() => (drillSource === 'instant' ? handleInstantProceduralDrill('fix-bug') : handleDrillTrigger('fix-bug'))} className="tactile-surface w-full px-3 py-2 text-xs font-semibold text-ink-primary bg-surface-overlay hover:bg-surface-interactive disabled:opacity-50 border border-strong rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+            <button type="button" data-testid="rust-instant-fixbug-btn" disabled={drillSource === 'ai' && isTutorLoading} onPointerEnter={drillSource === 'ai' ? () => schedulePrefetch('fix-bug') : undefined} onPointerLeave={drillSource === 'ai' ? cancelScheduledPrefetch : undefined} onClick={() => (drillSource === 'instant' ? handleInstantProceduralDrill('fix-bug') : handleDrillTrigger('fix-bug'))} className="tactile-surface w-full px-3 py-2 text-xs font-semibold text-ink-primary bg-surface-overlay hover:bg-surface-interactive disabled:opacity-50 border border-strong rounded flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
               {drillSource === 'ai' && isTutorLoading && tutorLoadingMode === 'fix-bug' ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Bug className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />}
               <span>Fix the Bug</span>
             </button>
           </div>
-          <button type="button" data-testid="check-code-btn" disabled={isTutorLoading} onClick={() => handleDrillTrigger('check-code')} className="tactile-surface w-full px-3 py-2 text-xs font-medium text-ink-primary bg-surface-panel hover:bg-surface-overlay disabled:opacity-50 border border-strong rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+          <button type="button" data-testid="check-code-btn" disabled={isTutorLoading} onClick={() => handleDrillTrigger('check-code')} className="tactile-surface w-full px-3 py-2 text-xs font-medium text-ink-primary bg-surface-panel hover:bg-surface-overlay disabled:opacity-50 border border-strong rounded flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
             <span className="flex items-center gap-1.5 truncate"><ClipboardCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" /><span className="truncate">Check My Code &amp; Give Feedback</span></span>
             {isTutorLoading && tutorLoadingMode === 'check-code' && <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />}
           </button>
@@ -409,7 +409,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
             <button
               type="button"
               onClick={onSelectActiveDrillPreview}
-              className="px-2 py-0.5 text-[11px] font-medium text-ink-primary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="px-2 py-0.5 text-[11px] font-medium text-ink-primary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               View Active Drill
             </button>

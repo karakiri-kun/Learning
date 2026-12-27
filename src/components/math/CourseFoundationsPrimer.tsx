@@ -210,15 +210,15 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
               y1={cy}
               x2={tipX}
               y2={tipY}
-              stroke="#38BDF8"
+              stroke="var(--tone-info)"
               strokeWidth={3}
               strokeLinecap="round"
             />
-            <circle cx={tipX} cy={tipY} r={5.5} fill="#38BDF8" />
+            <circle cx={tipX} cy={tipY} r={5.5} fill="var(--tone-info)" />
             <text
               x={Math.min(220, tipX + 10)}
               y={Math.max(24, tipY - 8)}
-              fill="#E0F2FE"
+              fill="var(--text-primary)"
               fontSize="12"
               fontFamily="monospace"
             >
@@ -320,7 +320,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
           <path
             d={pathD}
             fill="none"
-            stroke="#38BDF8"
+            stroke="var(--tone-info)"
             strokeWidth={isDiscrete ? 1.5 : 3}
             strokeOpacity={isDiscrete ? 0.3 : 1}
           />
@@ -330,8 +330,8 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
               const y = 135 - waveValue(n) * 95;
               return (
                 <g key={n}>
-                  <line x1={x} y1={135} x2={x} y2={y} stroke="#34D399" strokeWidth={2} />
-                  <circle cx={x} cy={y} r={4} fill="#34D399" />
+                  <line x1={x} y1={135} x2={x} y2={y} stroke="var(--tone-ok)" strokeWidth={2} />
+                  <circle cx={x} cy={y} r={4} fill="var(--tone-ok)" />
                 </g>
               );
             })}

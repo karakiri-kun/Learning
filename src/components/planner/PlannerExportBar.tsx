@@ -27,7 +27,7 @@ export function PlannerExportBar({
             disabled={!hasBlocks}
             onClick={onExportIcs}
             title="Open-standard RFC 5545 calendar file for Thunderbird, Nextcloud, Apple Calendar, or Outlook"
-            className="px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1 whitespace-nowrap"
+            className="px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded flex items-center gap-1 whitespace-nowrap"
           >
             <Download className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.ics (Open Cal)</span>
@@ -38,7 +38,7 @@ export function PlannerExportBar({
             disabled={!hasBlocks}
             onClick={onExportMarkdown}
             title="Open-format Markdown checklist for Obsidian, Logseq, Notion, or GitHub"
-            className="px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1 whitespace-nowrap"
+            className="px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded flex items-center gap-1 whitespace-nowrap"
           >
             <FileText className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.md (Obsidian)</span>
@@ -49,7 +49,7 @@ export function PlannerExportBar({
             disabled={!hasBlocks}
             onClick={onExportJson}
             title="Structured open JSON schedule snapshot"
-            className="px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1 whitespace-nowrap"
+            className="px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded flex items-center gap-1 whitespace-nowrap"
           >
             <FileJson className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.json</span>

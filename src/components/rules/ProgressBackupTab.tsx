@@ -82,7 +82,7 @@ export function ProgressBackupTab({
             <button
               type="button"
               onClick={onOpenWhatsNew}
-              className="px-2.5 py-1 text-[11px] font-mono font-medium text-[var(--course-accent)] bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/35 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+              className="px-2.5 py-1 text-[11px] font-mono font-medium text-[var(--course-accent)] bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/35 rounded flex items-center gap-1.5 whitespace-nowrap"
             >
               <Sparkles className="w-3 h-3" aria-hidden="true" />
               <span>What&apos;s New</span>
@@ -127,7 +127,7 @@ export function ProgressBackupTab({
           <button
             type="button"
             onClick={onDownloadProgressBackup}
-            className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1.5 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export Progress JSON</span>
@@ -138,7 +138,7 @@ export function ProgressBackupTab({
               type="button"
               data-testid="export-anki-tsv-btn"
               onClick={onExportAnkiTsv}
-              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1.5 whitespace-nowrap"
             >
               <Layers className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Export Anki (.tsv)</span>
@@ -150,7 +150,7 @@ export function ProgressBackupTab({
               type="button"
               data-testid="export-obsidian-md-btn"
               onClick={onExportObsidianMd}
-              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1.5 whitespace-nowrap"
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Export Markdown (.md)</span>
@@ -160,13 +160,13 @@ export function ProgressBackupTab({
           <button
             type="button"
             onClick={onCopyProgressBackup}
-            className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1.5 whitespace-nowrap"
           >
             <Copy className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Copy Backup JSON</span>
           </button>
 
-          <label className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <label className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Import Backup File</span>
             <input
@@ -225,7 +225,7 @@ export function ProgressBackupTab({
           <button
             type="button"
             onClick={onApplyPastedProgress}
-            className="px-3 py-1 text-xs font-medium text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] transition-colors"
+            className="px-3 py-1 text-xs font-medium text-white bg-[var(--course-accent)] hover:brightness-110 rounded transition-colors"
           >
             Restore Backup
           </button>
@@ -256,14 +256,14 @@ export function ProgressBackupTab({
             <button
               type="button"
               onClick={() => setConfirmResetProgress(false)}
-              className="px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px]"
+              className="px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={onConfirmedResetProgress}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-[4px] flex items-center gap-1.5"
+              className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded flex items-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Confirm Reset</span>
@@ -273,7 +273,7 @@ export function ProgressBackupTab({
           <button
             type="button"
             onClick={() => setConfirmResetProgress(true)}
-            className="px-3 py-1.5 text-xs font-medium text-red-300 hover:text-white bg-red-500/10 hover:bg-red-600/80 border border-red-500/35 rounded-[4px] transition-colors flex items-center gap-1.5 shrink-0"
+            className="px-3 py-1.5 text-xs font-medium text-red-300 hover:text-white bg-red-500/10 hover:bg-red-600/80 border border-red-500/35 rounded transition-colors flex items-center gap-1.5 shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Reset All Progress</span>

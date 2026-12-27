@@ -140,7 +140,7 @@ export function DarkSelect<T extends string>({
         aria-controls={listboxId}
         onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
-        className={`w-full px-2.5 py-1.5 text-xs rounded-[4px] border transition-colors flex items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+        className={`w-full px-2.5 py-1.5 text-xs rounded border transition-colors flex items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
           isOpen
             ? 'bg-surface-panel border-[var(--course-accent)]/80 text-white'
             : activeAccent
@@ -193,7 +193,7 @@ export function DarkSelect<T extends string>({
                     if (!opt.disabled) setHighlightedIdx(idx);
                   }}
                   onClick={() => commitSelection(opt)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-[4px] transition-colors flex items-start justify-between gap-2 ${
+                  className={`w-full text-left px-2.5 py-1.5 rounded transition-colors flex items-start justify-between gap-2 ${
                     opt.disabled
                       ? 'opacity-40 cursor-not-allowed text-ink-muted'
                       : isSelected

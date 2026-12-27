@@ -138,10 +138,10 @@ export function DiscreteCdfVisualizer() {
                 <g key={pt.x}>
                   <line x1={x} y1={96} x2={x} y2={96 - h} stroke={active ? '#10B981' : '#4B5563'} strokeWidth="5" />
                   <circle cx={x} cy={96 - h} r={3.2} fill={active ? '#34D399' : '#6B7280'} />
-                  <text x={x} y={Math.max(12, 90 - h)} textAnchor="middle" className="fill-[#C5CBD6] text-[8px] font-mono">
+                  <text x={x} y={Math.max(12, 90 - h)} textAnchor="middle" className="fill-[#C5CBD6] text-[11px] font-mono">
                     {pt.p.toFixed(2)}
                   </text>
-                  <text x={x} y={111} textAnchor="middle" className="fill-[#8B92A0] text-[9px] font-mono">{pt.x}</text>
+                  <text x={x} y={111} textAnchor="middle" className="fill-[#8B92A0] text-[11px] font-mono">{pt.x}</text>
                 </g>
               );
             })}
@@ -157,7 +157,7 @@ export function DiscreteCdfVisualizer() {
             {[0, 0.5, 1].map((yv) => (
               <g key={yv}>
                 <line x1={22} y1={96 - yv * 72} x2={W - 10} y2={96 - yv * 72} stroke="rgba(255,255,255,0.08)" />
-                <text x={18} y={99 - yv * 72} textAnchor="end" className="fill-[#6B7280] text-[8px] font-mono">
+                <text x={18} y={99 - yv * 72} textAnchor="end" className="fill-[#6B7280] text-[11px] font-mono">
                   {yv}
                 </text>
               </g>
@@ -176,7 +176,7 @@ export function DiscreteCdfVisualizer() {
             )}
             <circle cx={mapX(clampedQueryX)} cy={96 - cdfAtQuery * 72} r={3.6} fill="#F59E0B" stroke="#0B0C0E" strokeWidth="1" />
             {xTicks.map((t) => (
-              <text key={t} x={mapX(t)} y={111} textAnchor="middle" className="fill-[#8B92A0] text-[9px] font-mono">
+              <text key={t} x={mapX(t)} y={111} textAnchor="middle" className="fill-[#8B92A0] text-[11px] font-mono">
                 {t}
               </text>
             ))}

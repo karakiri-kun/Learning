@@ -112,7 +112,7 @@ export function PlanCuratorForm({
           type="button"
           data-testid="apply-max-autopilot-setup-btn"
           onClick={onApplyMaxVelocityAutopilot}
-          className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+          className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
         >
           <Zap className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Apply Max Plan Now</span>
@@ -140,11 +140,11 @@ export function PlanCuratorForm({
         {/* Goal Mode Toggle */}
         <div className="space-y-1.5">
           <label className="text-xs font-medium text-ink-secondary block">Planning Mode</label>
-          <div className="grid grid-cols-2 gap-1.5 bg-surface-canvas p-1 rounded-[4px] border border-subtle">
+          <div className="grid grid-cols-2 gap-1.5 bg-surface-canvas p-1 rounded border border-subtle">
             <button
               type="button"
               onClick={() => setDraft((p) => ({ ...p, goalMode: 'daily-budget' }))}
-              className={`py-1.5 px-2.5 text-xs font-medium rounded-[3px] whitespace-nowrap transition-colors ${
+              className={`py-1.5 px-2.5 text-xs font-medium rounded-sm whitespace-nowrap transition-colors ${
                 draft.goalMode === 'daily-budget'
                   ? 'bg-surface-interactive text-ink-primary'
                   : 'text-ink-muted hover:text-ink-primary'
@@ -155,7 +155,7 @@ export function PlanCuratorForm({
             <button
               type="button"
               onClick={() => setDraft((p) => ({ ...p, goalMode: 'target-date' }))}
-              className={`py-1.5 px-2.5 text-xs font-medium rounded-[3px] whitespace-nowrap transition-colors ${
+              className={`py-1.5 px-2.5 text-xs font-medium rounded-sm whitespace-nowrap transition-colors ${
                 draft.goalMode === 'target-date'
                   ? 'bg-surface-interactive text-ink-primary'
                   : 'text-ink-muted hover:text-ink-primary'
@@ -185,7 +185,7 @@ export function PlanCuratorForm({
                         focusBlockMinutes: preset.focusBlockMinutes,
                       }))
                     }
-                    className={`p-2.5 text-left rounded-[4px] border transition-colors ${
+                    className={`p-2.5 text-left rounded border transition-colors ${
                       selected
                         ? 'bg-surface-overlay border-[var(--course-accent)]/70 text-ink-primary'
                         : 'bg-surface-elevated border-subtle text-ink-secondary hover:border-strong'
@@ -216,7 +216,7 @@ export function PlanCuratorForm({
                     dailyMinutes: Math.max(15, Math.min(MAX_DAILY_STUDY_MINUTES, Number(e.target.value) || 30)),
                   }))
                 }
-                className="w-24 px-2.5 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
+                className="w-24 px-2.5 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded focus:outline-none focus:border-[var(--course-accent)]"
               />
             </div>
           </div>
@@ -236,7 +236,7 @@ export function PlanCuratorForm({
                   targetFinishDate: e.target.value || todayKey,
                 }))
               }
-              className="px-2.5 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
+              className="px-2.5 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded focus:outline-none focus:border-[var(--course-accent)]"
             />
           </div>
         )}
@@ -253,7 +253,7 @@ export function PlanCuratorForm({
                   type="button"
                   aria-pressed={active}
                   onClick={() => toggleDay(day)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-[4px] border whitespace-nowrap transition-colors ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded border whitespace-nowrap transition-colors ${
                     active
                       ? 'bg-surface-interactive text-ink-primary border-[var(--course-accent)]/65'
                       : 'bg-surface-elevated text-ink-muted border-subtle hover:text-ink-primary'
@@ -276,7 +276,7 @@ export function PlanCuratorForm({
               onChange={(e) =>
                 setDraft((p) => ({ ...p, preferredStartTime: e.target.value || '19:00' }))
               }
-              className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
+              className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
             />
           </label>
           <label className="space-y-1 block">
@@ -293,7 +293,7 @@ export function PlanCuratorForm({
                   focusBlockMinutes: Math.max(15, Math.min(90, Number(e.target.value) || 25)),
                 }))
               }
-              className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
+              className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
             />
           </label>
           <label className="space-y-1 block">
@@ -310,7 +310,7 @@ export function PlanCuratorForm({
                   breakMinutes: Math.max(3, Math.min(20, Number(e.target.value) || 5)),
                 }))
               }
-              className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
+              className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
             />
           </label>
         </div>
@@ -331,7 +331,7 @@ export function PlanCuratorForm({
                   data-testid={`enforcement-mode-${opt.mode}`}
                   aria-pressed={selected}
                   onClick={() => setDraft((p) => ({ ...p, enforcementMode: opt.mode }))}
-                  className={`p-2.5 text-left rounded-[4px] border transition-colors ${
+                  className={`p-2.5 text-left rounded border transition-colors ${
                     selected
                       ? 'bg-surface-overlay border-[var(--course-accent)]/70'
                       : 'bg-surface-elevated border-subtle hover:border-strong'
@@ -362,7 +362,7 @@ export function PlanCuratorForm({
           <button
             type="submit"
             data-testid="build-mastery-schedule-btn"
-            className="tactile-primary px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-primary px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Build Mastery Schedule</span>

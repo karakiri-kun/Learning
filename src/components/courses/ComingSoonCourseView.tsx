@@ -57,7 +57,7 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
             <div className="flex items-center gap-2 text-xs font-mono text-ink-muted">
               <span
                 aria-hidden="true"
-                className="w-2.5 h-2.5 rounded-[2px] shrink-0"
+                className="w-2.5 h-2.5 rounded-sm shrink-0"
                 style={{ backgroundColor: course.accentColor }}
               />
               <span>{course.courseCode}</span>

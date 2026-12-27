@@ -89,7 +89,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
       >
         <span
           aria-hidden="true"
-          className="w-2 h-2 rounded-[2px] shrink-0"
+          className="w-2 h-2 rounded-sm shrink-0"
           style={{ backgroundColor: activeCourse.accentColor }}
         />
         <span className="max-w-36 sm:max-w-44 truncate">{activeLocalized.shortTitle}</span>
@@ -132,7 +132,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <span
                       aria-hidden="true"
-                      className="w-2 h-2 rounded-[2px] shrink-0"
+                      className="w-2 h-2 rounded-sm shrink-0"
                       style={{ backgroundColor: course.accentColor }}
                     />
                     <span className="text-xs font-medium truncate">
@@ -183,7 +183,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         aria-hidden="true"
-                        className="w-1.5 h-1.5 rounded-[2px] opacity-60 shrink-0"
+                        className="w-1.5 h-1.5 rounded-sm opacity-60 shrink-0"
                         style={{ backgroundColor: course.accentColor }}
                       />
                       <span className="text-xs font-medium truncate">

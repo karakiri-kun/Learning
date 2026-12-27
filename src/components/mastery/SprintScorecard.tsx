@@ -149,7 +149,7 @@ export const SprintScorecard = memo(function SprintScorecard({
         <button
           type="button"
           onClick={onDrillMissedProperties}
-          className="tactile-primary flex-1 px-3 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+          className="tactile-primary flex-1 px-3 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
         >
           <span>
             {sprintSummary.missedQuestionIds.length > 0
@@ -162,7 +162,7 @@ export const SprintScorecard = memo(function SprintScorecard({
         <button
           type="button"
           onClick={onNewSprint}
-          className="px-3 py-2 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+          className="px-3 py-2 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>New Sprint</span>

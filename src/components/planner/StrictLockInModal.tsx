@@ -105,7 +105,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                     key={preset}
                     type="button"
                     onClick={() => setReason(preset)}
-                    className="px-2 py-1 text-xs text-ink-secondary hover:text-ink-primary bg-surface-overlay border border-strong rounded-[4px]"
+                    className="px-2 py-1 text-xs text-ink-secondary hover:text-ink-primary bg-surface-overlay border border-strong rounded"
                   >
                     {preset}
                   </button>
@@ -119,7 +119,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                 placeholder="Type a short accountability note..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full px-3 py-2 text-xs text-ink-primary bg-surface-canvas border border-strong rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
+                className="w-full px-3 py-2 text-xs text-ink-primary bg-surface-canvas border border-strong rounded focus:outline-none focus:border-[var(--course-accent)]"
               />
             </div>
 
@@ -127,7 +127,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
               <button
                 type="button"
                 onClick={handleDismissToFocus}
-                className="tactile-primary px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] whitespace-nowrap"
+                className="tactile-primary px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded whitespace-nowrap"
               >
                 Stay Locked In
               </button>
@@ -135,7 +135,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                 type="submit"
                 data-testid="confirm-end-lockin-btn"
                 disabled={!reason.trim()}
-                className="px-3 py-1.5 text-xs font-medium text-rose-200 bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-40 border border-rose-500/40 rounded-[4px] whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-medium text-rose-200 bg-rose-500/15 hover:bg-rose-500/25 disabled:opacity-40 border border-rose-500/40 rounded whitespace-nowrap"
               >
                 End Block &amp; Log Reason
               </button>
@@ -155,7 +155,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
               type="button"
               data-testid="stay-focused-btn"
               onClick={onStayFocused}
-              className="tactile-primary px-4 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] whitespace-nowrap"
+              className="tactile-primary px-4 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded whitespace-nowrap"
             >
               Return to Focus Block
             </button>

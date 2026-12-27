@@ -84,7 +84,7 @@ export function QuirkComposer({
                     type="button"
                     disabled={isQuirkLoading}
                     onClick={() => onStarterQuirkClick(q)}
-                    className="w-full px-2.5 py-1.5 text-left text-xs text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-overlay border border-subtle rounded-[4px] flex items-center justify-between gap-2"
+                    className="w-full px-2.5 py-1.5 text-left text-xs text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-overlay border border-subtle rounded flex items-center justify-between gap-2"
                   >
                     <span className="truncate">{q}</span>
                     <ArrowRight

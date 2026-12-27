@@ -69,7 +69,7 @@ export const MentorMessageCard = memo(function MentorMessageCard({
                 key={actionKey}
                 type="button"
                 onClick={() => onTriggerAction(action, actionKey)}
-                className="px-2.5 py-1.5 rounded-[4px] bg-surface-interactive hover:bg-white/[0.08] border border-strong hover:border-[var(--course-accent)]/60 text-xs font-medium text-ink-primary inline-flex items-center gap-1.5 transition-colors"
+                className="px-2.5 py-1.5 rounded bg-surface-interactive hover:bg-white/[0.08] border border-strong hover:border-[var(--course-accent)]/60 text-xs font-medium text-ink-primary inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>{wasTriggered ? confirmedText : action.label}</span>
                 <ArrowUpRight className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
@@ -88,7 +88,7 @@ export const MentorMessageCard = memo(function MentorMessageCard({
                 type="button"
                 disabled={isLoading}
                 onClick={() => onDispatchFollowUp(prompt)}
-                className="px-2 py-1 text-[11px] text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-subtle rounded-[4px] transition-colors"
+                className="px-2 py-1 text-[11px] text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-subtle rounded transition-colors"
               >
                 {prompt}
               </button>
@@ -98,7 +98,7 @@ export const MentorMessageCard = memo(function MentorMessageCard({
           type="button"
           onClick={() => onRememberInsight(msg)}
           disabled={isSavedMemory}
-          className="px-2 py-0.5 text-[11px] text-ink-muted hover:text-white disabled:text-emerald-300 bg-surface-elevated hover:bg-surface-interactive border border-subtle rounded-[4px] inline-flex items-center gap-1 transition-colors"
+          className="px-2 py-0.5 text-[11px] text-ink-muted hover:text-white disabled:text-emerald-300 bg-surface-elevated hover:bg-surface-interactive border border-subtle rounded inline-flex items-center gap-1 transition-colors"
         >
           {isSavedMemory ? (
             <>

@@ -79,13 +79,13 @@ function StepTimelineRow({
         role="img"
         aria-label={`${title} timeline plot`}
       >
-        <line x1={28} y1={yMapSingle(0)} x2={W - 28} y2={yMapSingle(0)} stroke="#374151" strokeWidth="1" />
+        <line x1={28} y1={yMapSingle(0)} x2={W - 28} y2={yMapSingle(0)} stroke="var(--border-strong)" strokeWidth="1" />
         <line
           x1={xMap(0)}
           y1={6}
           x2={xMap(0)}
           y2={H_SINGLE - 14}
-          stroke="#4B5563"
+          stroke="var(--border-strong)"
           strokeWidth="1"
           strokeDasharray="2 2"
         />
@@ -96,7 +96,7 @@ function StepTimelineRow({
               y1={yMapSingle(0) - 2.5}
               x2={xMap(tick)}
               y2={yMapSingle(0) + 2.5}
-              stroke="#4B5563"
+              stroke="var(--border-strong)"
               strokeWidth="1"
             />
             <text
@@ -111,13 +111,13 @@ function StepTimelineRow({
         ))}
 
         {ghostPathD && (
-          <path d={ghostPathD} fill="none" stroke="#64748B" strokeWidth="1.2" strokeDasharray="3 3" opacity={0.65} />
+          <path d={ghostPathD} fill="none" stroke="var(--text-muted)" strokeWidth="1.2" strokeDasharray="3 3" opacity={0.65} />
         )}
         <path d={pathD} fill={fillColor} stroke={strokeColor} strokeWidth="2.1" />
 
         {fromPeakT !== undefined && Math.abs(fromPeakT - peakT) > 0.05 && (
           <g>
-            <circle cx={xMap(fromPeakT)} cy={yMapSingle(1)} r={2.4} fill="#64748B" />
+            <circle cx={xMap(fromPeakT)} cy={yMapSingle(1)} r={2.4} fill="var(--text-muted)" />
             <line
               x1={xMap(fromPeakT)}
               y1={12}
@@ -197,11 +197,11 @@ function EvenOddDecompositionPanel() {
         role="img"
         aria-label="Even and odd signal decomposition plot"
       >
-        <line x1={28} y1={yEO(0)} x2={W - 28} y2={yEO(0)} stroke="#374151" strokeWidth="1" />
-        <line x1={xEO(0)} y1={10} x2={xEO(0)} y2={H_EO - 14} stroke="#4B5563" strokeWidth="1" strokeDasharray="2 2" />
-        <path d={buildEO(sig)} fill="none" stroke="#94A3B8" strokeWidth="1.4" strokeDasharray="3 3" />
-        <path d={buildEO(evenFn)} fill="none" stroke="#34D399" strokeWidth="2.1" />
-        <path d={buildEO(oddFn)} fill="none" stroke="#FBBF24" strokeWidth="1.9" />
+        <line x1={28} y1={yEO(0)} x2={W - 28} y2={yEO(0)} stroke="var(--border-strong)" strokeWidth="1" />
+        <line x1={xEO(0)} y1={10} x2={xEO(0)} y2={H_EO - 14} stroke="var(--border-strong)" strokeWidth="1" strokeDasharray="2 2" />
+        <path d={buildEO(sig)} fill="none" stroke="var(--text-muted)" strokeWidth="1.4" strokeDasharray="3 3" />
+        <path d={buildEO(evenFn)} fill="none" stroke="var(--tone-ok)" strokeWidth="2.1" />
+        <path d={buildEO(oddFn)} fill="none" stroke="var(--tone-warn)" strokeWidth="1.9" />
       </svg>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono">
@@ -388,7 +388,7 @@ export function SignalOpsVisualizer({
           formula="Triangle pulse on [0, 2]"
           supportText="[0.00, 2.00]"
           peakT={1}
-          strokeColor="#94A3B8"
+          strokeColor="var(--text-muted)"
           fillColor="rgba(148, 163, 184, 0.16)"
           pathD={origPath}
         />
@@ -401,7 +401,7 @@ export function SignalOpsVisualizer({
           peakT={shiftedPeak}
           fromPeakT={1}
           arrowLabel={shiftB >= 0 ? `+${shiftB} right →` : `← ${shiftB} left`}
-          strokeColor="#FBBF24"
+          strokeColor="var(--tone-warn)"
           fillColor="rgba(251, 191, 36, 0.16)"
           pathD={shiftedPath}
           ghostPathD={origPath}
@@ -415,7 +415,7 @@ export function SignalOpsVisualizer({
           peakT={finalPeak}
           fromPeakT={shiftedPeak}
           arrowLabel={`÷${scaleA} toward t=0`}
-          strokeColor="#38BDF8"
+          strokeColor="var(--tone-info)"
           fillColor="rgba(56, 189, 248, 0.18)"
           pathD={finalPath}
           ghostPathD={shiftedPath}
@@ -453,7 +453,7 @@ export function SignalOpsVisualizer({
           formula={`Produces x(${scaleA}(t${bExpr})) ≠ x(${scaleA}t${bExpr})`}
           supportText={`[${wrongStart.toFixed(2)}, ${wrongEnd.toFixed(2)}]`}
           peakT={wrongPeak}
-          strokeColor="#FB7185"
+          strokeColor="var(--tone-error)"
           fillColor="rgba(251, 113, 133, 0.16)"
           pathD={wrongOrderPath}
         />
