@@ -22,12 +22,14 @@ import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repo
 
 export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
 export const MAX_HOME_HEADER_UTILITY_BUTTONS = 3;
-export const MAX_COURSE_LOBBY_HEADER_BUTTONS = 3;
+export const MAX_COURSE_LOBBY_HEADER_BUTTONS = 2;
 
 export const REQUIRED_CONSTITUTION_STANDARD_DOCS: ReadonlyArray<string> = [
   'docs/DESIGN_STANDARD.md',
   'docs/STYLING_STANDARD.md',
   'docs/LAYOUT_STANDARD.md',
+  'docs/PLATFORM_RUNTIME_STANDARD.md',
+  'docs/CODE_ARCHITECTURE_STANDARD.md',
 ];
 
 const REQUIRED_CONSTITUTION_ARTICLES: readonly { id: string; headingRe: RegExp }[] = [
@@ -59,6 +61,7 @@ const REQUIRED_CORE_STANDARDS: readonly { label: string; headingRe: RegExp }[] =
   { label: 'Testing', headingRe: /\bTesting\b.*\bStandard\b/i },
   { label: 'Styling', headingRe: /\bStyling\b.*\bStandard\b/i },
   { label: 'Product Design', headingRe: /\bProduct Design\b.*\bStandard\b/i },
+  { label: 'Platform & Runtime', headingRe: /\bPlatform\b.*\bStandard\b/i },
 ];
 
 export interface ProductDesignAuditResult {
@@ -166,7 +169,7 @@ function auditAffordanceHonestyAndCtas(
   return { issues, fakeAffordanceCount, overloadedCtaFileCount };
 }
 
-function parseRegisteredDoctorCheckIds(doctorSource: string): Set<number> {
+export function parseRegisteredDoctorCheckIds(doctorSource: string): Set<number> {
   const ids = new Set<number>();
   const checkRe = /\[(\d+)\]\s+[^:\n`]+:/g;
   let match: RegExpExecArray | null;
@@ -258,9 +261,18 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
   let courseLobbyHeaderButtonCount = 0;
 
   const constitutionFile = snapshot.getFile('docs/APP_CONSTITUTION.md');
+  const doctorFile = snapshot.getFile('scripts/curriculum-doctor.mjs');
+  const registeredCheckIds = doctorFile
+    ? parseRegisteredDoctorCheckIds(doctorFile.content)
+    : new Set<number>();
+  const existingArticles = new Set<string>();
+
   if (!constitutionFile) {
     issues.push('docs/APP_CONSTITUTION.md not found for App Constitution governance check.');
   } else {
+    for (const m of constitutionFile.content.matchAll(/^##\s+Article\s+([IVXLCDM]+)\b/gm)) {
+      existingArticles.add(m[1]);
+    }
     for (const article of REQUIRED_CONSTITUTION_ARTICLES) {
       if (!article.headingRe.test(constitutionFile.content)) {
         issues.push(
@@ -282,6 +294,65 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
       issues.push(
         `Binding constitutional standard "${standardDoc}" does not exist on disk.`
       );
+    }
+  }
+
+  const discoveredStandardDocs = snapshot
+    .getRelPaths({ dir: 'docs', exts: ['.md'], shallow: true })
+    .filter((rel) => /_STANDARD\.md$/.test(rel));
+  const articleListRe = /\bArticles?\s+([IVXLCDM]+(?:\s*(?:,|and|&|–|-)\s*[IVXLCDM]+)*)/g;
+  const checkCiteRe = /Doctor Check\s+`?\[(\d+)\]`?/g;
+
+  for (const standardDoc of discoveredStandardDocs) {
+    if (constitutionFile && !constitutionFile.content.includes(standardDoc)) {
+      if (!REQUIRED_CONSTITUTION_STANDARD_DOCS.includes(standardDoc)) {
+        issues.push(
+          `docs/APP_CONSTITUTION.md must reference discovered standard "${standardDoc}".`
+        );
+      }
+    }
+    const stdFile = snapshot.getFile(standardDoc);
+    if (!stdFile) continue;
+
+    if (!stdFile.content.includes('docs/APP_CONSTITUTION.md')) {
+      issues.push(
+        `Bidirectional binding violation in ${standardDoc}: must cite \`docs/APP_CONSTITUTION.md\`.`
+      );
+    }
+
+    const citedArticles: string[] = [];
+    for (const m of stdFile.content.matchAll(articleListRe)) {
+      for (const numeral of m[1].match(/[IVXLCDM]+/g) ?? []) {
+        citedArticles.push(numeral);
+      }
+    }
+    if (citedArticles.length === 0) {
+      issues.push(
+        `Bidirectional binding violation in ${standardDoc}: must cite at least one Article from docs/APP_CONSTITUTION.md.`
+      );
+    } else if (constitutionFile) {
+      for (const numeral of citedArticles) {
+        if (!existingArticles.has(numeral)) {
+          issues.push(
+            `Bidirectional binding violation in ${standardDoc}: cites "Article ${numeral}", which does not exist in docs/APP_CONSTITUTION.md.`
+          );
+        }
+      }
+    }
+
+    const citedChecks = [...stdFile.content.matchAll(checkCiteRe)].map((m) => Number(m[1]));
+    if (citedChecks.length === 0) {
+      issues.push(
+        `Bidirectional binding violation in ${standardDoc}: must cite at least one \`Doctor Check [N]\`.`
+      );
+    } else if (doctorFile) {
+      for (const checkId of citedChecks) {
+        if (!registeredCheckIds.has(checkId)) {
+          issues.push(
+            `Bidirectional binding violation in ${standardDoc}: cites Doctor Check [${checkId}], which does not exist in scripts/curriculum-doctor.mjs.`
+          );
+        }
+      }
     }
   }
 
@@ -314,8 +385,10 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
     const sliceEnd = gridMarkerIdx >= 0 ? gridMarkerIdx : fallbackGridIdx;
     const headerSlice =
       sliceEnd >= 0 ? courseLobbyFile.content.slice(0, sliceEnd) : courseLobbyFile.content;
-    const buttonMatches = headerSlice.match(/<button\b/g);
-    courseLobbyHeaderButtonCount = buttonMatches ? buttonMatches.length : 0;
+    const topLevelButtons = extractOpeningTags(headerSlice, ['button']).filter(
+      ({ tag }) => !/\brole\s*=\s*["']menuitem["']/.test(tag)
+    );
+    courseLobbyHeaderButtonCount = topLevelButtons.length;
     if (courseLobbyHeaderButtonCount > MAX_COURSE_LOBBY_HEADER_BUTTONS) {
       issues.push(
         `App Constitution Article III violation in src/components/math/CourseTopicsBentoGrid.tsx: Course Lobby header action bar has ${courseLobbyHeaderButtonCount} buttons (max ${MAX_COURSE_LOBBY_HEADER_BUTTONS}).`

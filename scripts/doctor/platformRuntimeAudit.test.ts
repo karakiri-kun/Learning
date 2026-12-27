@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  CODE_COVERAGE_MANIFEST,
+  runPlatformRuntimeAudit,
+} from './platformRuntimeAudit.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+function withTempRepo(setup: (dir: string) => void): void {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-platform-runtime-audit-'));
+  try {
+    setup(tmpDir);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function writeFile(root: string, relPath: string, content: string): void {
+  const fullPath = path.join(root, relPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, 'utf8');
+}
+
+function seedValidPlatformRepo(dir: string): void {
+  writeFile(
+    dir,
+    'scripts/curriculum-doctor.mjs',
+    Array.from({ length: 20 }, (_, i) => `console.log(\`  [${i}] Check ${i}: PASS\`);`).join('\n')
+  );
+  writeFile(dir, 'docs/DESIGN_STANDARD.md', '# Design Standard\n');
+  writeFile(dir, 'docs/PLATFORM_RUNTIME_STANDARD.md', '# Platform Standard\n');
+  writeFile(dir, 'docs/CODE_ARCHITECTURE_STANDARD.md', '# Code Architecture Standard\n');
+  writeFile(dir, 'src/utils/helper.ts', 'export const ok = true;\n');
+  writeFile(
+    dir,
+    'supabase/migrations/001_init.sql',
+    [
+      'create table if not exists public.user_profiles (id uuid primary key);',
+      'alter table public.user_profiles enable row level security;',
+      'create or replace function public.is_member() returns boolean language sql security definer set search_path = \'\' as $$ select true; $$;',
+    ].join('\n')
+  );
+  writeFile(
+    dir,
+    'public/_headers',
+    '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=()\n'
+  );
+  writeFile(
+    dir,
+    'public/sw.js',
+    'if (url.pathname.startsWith("/assets/") && contentType.includes("text/html")) { return new Response("", { status: 404 }); }\n'
+  );
+  writeFile(
+    dir,
+    'worker/index.ts',
+    'export function route(pathname: string) { if (!pathname.startsWith("/api/")) return; if (pathname === "/api/health") return 200; }\n'
+  );
+  writeFile(
+    dir,
+    'server/routes/rustRoutes.ts',
+    'router.use("/api/rust", guard); router.post("/api/rust/execute", handler);\n'
+  );
+}
+
+test('runPlatformRuntimeAudit passes on the live repository with 100% directory coverage', () => {
+  const result = runPlatformRuntimeAudit(REPO_ROOT);
+  assert.deepEqual(result.issues, [], result.issues.join('\n'));
+  assert.equal(result.uncoveredDirCount, 0);
+  assert.ok(result.coveredDirCount >= Object.keys(CODE_COVERAGE_MANIFEST).length);
+  assert.ok(result.auditedTableCount >= 14);
+  assert.ok(result.auditedSecurityDefinerCount >= 4);
+  assert.ok(result.checkedApiRouteCount >= 6);
+  assert.equal(result.workerBoundaryViolationCount, 0);
+});
+
+test('runPlatformRuntimeAudit flags uncovered code directories under src/ or repo root', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(dir, 'src/rogue/orphan.ts', 'export const x = 1;\n');
+    writeFile(dir, 'edge-tools/cli.ts', 'export const y = 2;\n');
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.uncoveredDirCount, 2);
+    assert.ok(result.issues.some((m) => m.includes('Uncovered code directory "src/rogue"')));
+    assert.ok(result.issues.some((m) => m.includes('Uncovered code directory "edge-tools"')));
+  });
+});
+
+test('runPlatformRuntimeAudit enforces RLS on public tables and search_path on security definer functions', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'supabase/migrations/002_bad.sql',
+      [
+        'create table public.unprotected_notes (id uuid primary key);',
+        'create table internal.private_queue (id uuid primary key);',
+        'create or replace function public.bad_fn() returns void language plpgsql security definer as $$ begin end; $$;',
+      ].join('\n')
+    );
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.issues.length, 2);
+    assert.ok(result.issues.some((m) => m.includes('public.unprotected_notes') && m.includes('enable row level security')));
+    assert.ok(result.issues.some((m) => m.includes('public.bad_fn') && m.includes('search_path')));
+  });
+});
+
+test('runPlatformRuntimeAudit enforces public/_headers security headers and public/sw.js cache-poisoning guard', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(dir, 'public/_headers', '/*\n  X-Content-Type-Options: nosniff\n');
+    writeFile(dir, 'public/sw.js', 'self.addEventListener("fetch", () => {});\n');
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.issues.length, 3);
+    assert.ok(result.issues.some((m) => m.includes('Referrer-Policy')));
+    assert.ok(result.issues.some((m) => m.includes('Permissions-Policy')));
+    assert.ok(result.issues.some((m) => m.includes('public/sw.js') && m.includes('text/html')));
+  });
+});
+
+test('runPlatformRuntimeAudit flags unregistered /api routes and worker imports from src/ or server/', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'worker/index.ts',
+      [
+        "import { foo } from '../src/utils/helper.ts';",
+        "import { bar } from '../server/routes/rustRoutes.ts';",
+        'if (pathname === "/api/shadow/secret") return { foo, bar };',
+      ].join('\n')
+    );
+    writeFile(
+      dir,
+      'server/routes/extraRoute.ts',
+      'router.get("/api/undocumented/debug", (_req, res) => res.json({}));\n'
+    );
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.workerBoundaryViolationCount, 2);
+    assert.equal(result.issues.length, 4);
+    assert.ok(result.issues.some((m) => m.includes('/api/shadow/secret')));
+    assert.ok(result.issues.some((m) => m.includes('/api/undocumented/debug')));
+    assert.ok(result.issues.some((m) => m.includes('../src/utils/helper.ts')));
+    assert.ok(result.issues.some((m) => m.includes('../server/routes/rustRoutes.ts')));
+  });
+});

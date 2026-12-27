@@ -38,6 +38,7 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
       'console.log(`  [16] Test Suite & Dep Hygiene : PASS`);',
       'console.log(`  [17] Styling System Hygiene   : PASS`);',
       'console.log(`  [18] Product Design & Standards: PASS`);',
+      'console.log(`  [19] Platform & Full-Code Coverage: PASS`);',
     ].join('\n')
   );
   writeFile(
@@ -54,6 +55,8 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
       'Enforced by: Doctor Check [17]',
       '### Product Design Standard',
       'Enforced by: Doctor Check [18]',
+      '### Platform & Runtime Standard',
+      'Enforced by: Doctor Check [19]',
       extraAgents,
     ].join('\n')
   );
@@ -73,7 +76,11 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     ].join('\n')
   );
   for (const doc of REQUIRED_CONSTITUTION_STANDARD_DOCS) {
-    writeFile(dir, doc, `# ${doc}\n`);
+    writeFile(
+      dir,
+      doc,
+      `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n`
+    );
   }
 }
 
@@ -86,7 +93,7 @@ test('runProductDesignAudit passes on the live repository with zero violations',
   assert.ok(result.boundStandardCount >= 4);
   assert.equal(result.brokenBindingCount, 0);
   assert.equal(MAX_HOME_HEADER_UTILITY_BUTTONS, 3);
-  assert.equal(MAX_COURSE_LOBBY_HEADER_BUTTONS, 3);
+  assert.equal(MAX_COURSE_LOBBY_HEADER_BUTTONS, 2);
   assert.ok(
     result.homeHeaderUtilityButtonCount <= MAX_HOME_HEADER_UTILITY_BUTTONS,
     `Expected <= ${MAX_HOME_HEADER_UTILITY_BUTTONS} Home header utility buttons, got ${result.homeHeaderUtilityButtonCount}`
@@ -240,6 +247,8 @@ test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and 
         '## Article VII — Governance',
         '- `docs/DESIGN_STANDARD.md`',
         '- `docs/STYLING_STANDARD.md`',
+        '- `docs/PLATFORM_RUNTIME_STANDARD.md`',
+        '- `docs/CODE_ARCHITECTURE_STANDARD.md`',
       ].join('\n')
     );
     const missingRefResult = runProductDesignAudit(dir);
@@ -310,9 +319,9 @@ test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and 
         '  <section>',
         '    <div className="flex items-center gap-2">',
         '      <button type="button">Timed Exam</button>',
-        '      <button type="button">Formula Sheet</button>',
-        '      <button type="button">Placement</button>',
-        '      <button type="button">Cram</button>',
+        '      <button type="button">Course Tools</button>',
+        '      <button type="button">Extra Top-Level Button</button>',
+        '      <button type="button" role="menuitem">Menu Item Ignored</button>',
         '    </div>',
         '    <div data-testid="course-topics-bento-grid"><button type="button">Topic</button></div>',
         '  </section>',
@@ -320,11 +329,40 @@ test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and 
       ].join('\n')
     );
     const courseLobbyOverBudget = runProductDesignAudit(dir);
-    assert.equal(courseLobbyOverBudget.courseLobbyHeaderButtonCount, 4);
+    assert.equal(courseLobbyOverBudget.courseLobbyHeaderButtonCount, 3);
     assert.equal(courseLobbyOverBudget.issues.length, 1);
     assert.match(
       courseLobbyOverBudget.issues[0],
-      /Course Lobby header action bar has 4 buttons \(max 3\)/
+      /Course Lobby header action bar has 3 buttons \(max 2\)/
+    );
+  });
+});
+
+test('runProductDesignAudit enforces bidirectional Constitution <-> Standards binding', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'docs/ORPHAN_STANDARD.md',
+      '# Orphan Standard\n\nCites Article IX and Doctor Check [99].\n'
+    );
+
+    const result = runProductDesignAudit(dir);
+    assert.ok(
+      result.issues.some((m) => m.includes('must reference discovered standard "docs/ORPHAN_STANDARD.md"')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('docs/ORPHAN_STANDARD.md: must cite `docs/APP_CONSTITUTION.md`')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('cites "Article IX", which does not exist')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('cites Doctor Check [99], which does not exist')),
+      result.issues.join('\n')
     );
   });
 });

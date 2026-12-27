@@ -1,0 +1,287 @@
+/**
+ * Platform, Runtime & Full-Code Coverage Audit (`scripts/doctor/platformRuntimeAudit.ts`).
+ *
+ * Permanent Doctor Check [19] enforcing 5 platform & governance invariants:
+ *  1. 100% Directory-to-Standard Coverage Manifest (`CODE_COVERAGE_MANIFEST`).
+ *  2. `supabase/migrations/*.sql` Security Law (RLS on `public` tables + locked `search_path` on `SECURITY DEFINER`).
+ *  3. `public/` Integrity Law (`public/_headers` security headers + `public/sw.js` `/assets/` `text/html` guard).
+ *  4. Edge/Server Route Parity Law (`worker/index.ts` & `server/routes/*.ts` routes belong to `LIVE_API_ROUTES`).
+ *  5. `worker/` Boundary Firewall (`worker/` never imports `src/` or `server/`).
+ */
+import path from 'node:path';
+import { ALLOWED_REPO_DOCS, LIVE_API_ROUTES } from './docsStandardAudit.ts';
+import { parseRegisteredDoctorCheckIds } from './productDesignAudit.ts';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
+
+export interface CodeCoverageEntry {
+  readonly standardDoc: string;
+  readonly doctorCheckIds: readonly number[];
+}
+
+export const CODE_COVERAGE_MANIFEST: Readonly<Record<string, CodeCoverageEntry>> = {
+  'src/components': { standardDoc: 'docs/DESIGN_STANDARD.md', doctorCheckIds: [17, 18] },
+  'src/context': { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [4, 7, 13, 19] },
+  'src/data': { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [0, 1, 2, 3, 12, 14, 15, 19] },
+  'src/hooks': { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [4, 7, 13, 19] },
+  'src/testUtils': { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [8, 16, 19] },
+  'src/types': { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [4, 7, 13, 19] },
+  'src/utils': { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [4, 5, 6, 7, 13, 19] },
+  server: { standardDoc: 'docs/PLATFORM_RUNTIME_STANDARD.md', doctorCheckIds: [4, 7, 19] },
+  worker: { standardDoc: 'docs/PLATFORM_RUNTIME_STANDARD.md', doctorCheckIds: [4, 7, 19] },
+  shared: { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [4, 5, 6, 7, 19] },
+  scripts: { standardDoc: 'docs/CODE_ARCHITECTURE_STANDARD.md', doctorCheckIds: [7, 8, 10, 16, 19] },
+  supabase: { standardDoc: 'docs/PLATFORM_RUNTIME_STANDARD.md', doctorCheckIds: [19] },
+  public: { standardDoc: 'docs/PLATFORM_RUNTIME_STANDARD.md', doctorCheckIds: [19] },
+};
+
+const NON_CODE_TOP_LEVEL_DIRS = new Set(['docs', '.github']);
+const REQUIRED_SECURITY_HEADERS = [
+  'X-Content-Type-Options',
+  'Referrer-Policy',
+  'Permissions-Policy',
+] as const;
+
+export interface PlatformRuntimeAuditResult {
+  issues: string[];
+  coveredDirCount: number;
+  uncoveredDirCount: number;
+  auditedTableCount: number;
+  auditedSecurityDefinerCount: number;
+  checkedApiRouteCount: number;
+  workerBoundaryViolationCount: number;
+}
+
+function discoverCodeDirectories(snapshot: RepoSnapshot): string[] {
+  const dirs = new Set<string>();
+  for (const relPath of snapshot.allRelPaths) {
+    const parts = relPath.split('/');
+    if (parts.length < 2) continue;
+    const top = parts[0];
+    if (NON_CODE_TOP_LEVEL_DIRS.has(top)) continue;
+    if (top === 'src') {
+      if (parts.length >= 3) dirs.add(`src/${parts[1]}`);
+    } else {
+      dirs.add(top);
+    }
+  }
+  return [...dirs].sort((a, b) => a.localeCompare(b));
+}
+
+function auditCodeCoverageManifest(snapshot: RepoSnapshot) {
+  const issues: string[] = [];
+  const allowedDocsSet = new Set(ALLOWED_REPO_DOCS);
+  const doctorFile = snapshot.getFile('scripts/curriculum-doctor.mjs');
+  const registeredCheckIds = doctorFile
+    ? parseRegisteredDoctorCheckIds(doctorFile.content)
+    : new Set<number>();
+
+  if (!doctorFile) {
+    issues.push('scripts/curriculum-doctor.mjs not found for CODE_COVERAGE_MANIFEST verification.');
+  }
+
+  let coveredDirCount = 0;
+  let uncoveredDirCount = 0;
+
+  for (const dir of discoverCodeDirectories(snapshot)) {
+    const entry = CODE_COVERAGE_MANIFEST[dir];
+    if (!entry) {
+      uncoveredDirCount += 1;
+      issues.push(
+        `Uncovered code directory "${dir}" is missing from CODE_COVERAGE_MANIFEST (add a governing Standard doc and Doctor Check ID).`
+      );
+      continue;
+    }
+
+    let valid = true;
+    if (!allowedDocsSet.has(entry.standardDoc)) {
+      valid = false;
+      issues.push(
+        `CODE_COVERAGE_MANIFEST["${dir}"] references "${entry.standardDoc}", which is not registered in ALLOWED_REPO_DOCS.`
+      );
+    }
+    if (!snapshot.hasFile(entry.standardDoc)) {
+      valid = false;
+      issues.push(`CODE_COVERAGE_MANIFEST["${dir}"] references missing Standard doc "${entry.standardDoc}".`);
+    }
+    if (entry.doctorCheckIds.length === 0) {
+      valid = false;
+      issues.push(`CODE_COVERAGE_MANIFEST["${dir}"] must list at least one Doctor Check ID.`);
+    } else if (doctorFile) {
+      for (const checkId of entry.doctorCheckIds) {
+        if (!registeredCheckIds.has(checkId)) {
+          valid = false;
+          issues.push(
+            `CODE_COVERAGE_MANIFEST["${dir}"] references Doctor Check [${checkId}], which is not registered in scripts/curriculum-doctor.mjs.`
+          );
+        }
+      }
+    }
+
+    if (valid) coveredDirCount += 1;
+    else uncoveredDirCount += 1;
+  }
+
+  return { issues, coveredDirCount, uncoveredDirCount };
+}
+
+function auditSupabaseMigrations(snapshot: RepoSnapshot) {
+  const issues: string[] = [];
+  const sqlFiles = snapshot.getFiles({ dir: 'supabase/migrations', exts: ['.sql'] });
+  const createdPublicTables = new Map<string, string>();
+  const rlsEnabledTables = new Set<string>();
+  let auditedSecurityDefinerCount = 0;
+
+  const createTableRe =
+    /\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:([a-zA-Z_][a-zA-Z0-9_]*)\.)?([a-zA-Z_][a-zA-Z0-9_]*)\b/gi;
+  const enableRlsRe =
+    /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)\s+enable\s+row\s+level\s+security\b/gi;
+  const functionStmtRe = /\bcreate\s+(?:or\s+replace\s+)?function\s+([a-zA-Z0-9_."]+)\s*\([^;]*?;/gi;
+
+  for (const file of sqlFiles) {
+    const cleaned = file.content.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\r\n]*/g, ' ');
+
+    for (const m of cleaned.matchAll(createTableRe)) {
+      const schema = m[1]?.toLowerCase();
+      const tableName = m[2].toLowerCase();
+      if (schema && schema !== 'public') continue;
+      if (!createdPublicTables.has(tableName)) createdPublicTables.set(tableName, file.relPath);
+    }
+
+    for (const m of cleaned.matchAll(enableRlsRe)) {
+      rlsEnabledTables.add(m[1].toLowerCase());
+    }
+
+    const withoutBodies = cleaned.replace(/\$([a-zA-Z0-9_]*)\$[\s\S]*?\$\1\$/g, '$$ $$');
+    for (const m of withoutBodies.matchAll(functionStmtRe)) {
+      const stmt = m[0];
+      if (!/\bsecurity\s+definer\b/i.test(stmt)) continue;
+      auditedSecurityDefinerCount += 1;
+      if (!/\bset\s+search_path\s*=\s*(?:''|""|pg_catalog\b)/i.test(stmt)) {
+        issues.push(
+          `SQL security violation in ${file.relPath}: SECURITY DEFINER function "${m[1]}" must declare \`set search_path = ''\` (or \`pg_catalog\`).`
+        );
+      }
+    }
+  }
+
+  for (const [tableName, relPath] of createdPublicTables) {
+    if (!rlsEnabledTables.has(tableName)) {
+      issues.push(
+        `SQL RLS violation in ${relPath}: table "public.${tableName}" is missing \`alter table public.${tableName} enable row level security\`.`
+      );
+    }
+  }
+
+  return { issues, auditedTableCount: createdPublicTables.size, auditedSecurityDefinerCount };
+}
+
+function auditPublicIntegrity(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  const headersFile = snapshot.getFile('public/_headers');
+  if (!headersFile) {
+    issues.push('Missing required edge headers file "public/_headers".');
+  } else {
+    for (const headerName of REQUIRED_SECURITY_HEADERS) {
+      if (!headersFile.content.includes(headerName)) {
+        issues.push(`public/_headers is missing required security header "${headerName}".`);
+      }
+    }
+  }
+
+  const swFile = snapshot.getFile('public/sw.js');
+  if (!swFile) {
+    issues.push('Missing required service worker file "public/sw.js".');
+  } else if (!swFile.content.includes('/assets/') || !swFile.content.includes('text/html')) {
+    issues.push('public/sw.js must guard `/assets/` responses against `text/html` cache poisoning.');
+  }
+
+  return issues;
+}
+
+function auditEdgeAndServerRouteParity(snapshot: RepoSnapshot) {
+  const issues: string[] = [];
+  let checkedApiRouteCount = 0;
+  const routeFiles = snapshot.getFiles({ dir: 'server/routes', exts: ['.ts'], includeTests: false });
+  const workerEntry = snapshot.getFile('worker/index.ts');
+  if (workerEntry) routeFiles.push(workerEntry);
+
+  const apiLiteralRe = /['"](\/api\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*)['"]/g;
+  for (const file of routeFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    const lines = stripped.split(/\r?\n/);
+    for (let idx = 0; idx < lines.length; idx += 1) {
+      const line = lines[idx];
+      if (/\brouter\.use\s*\(/.test(line) || /\.startsWith\s*\(/.test(line)) continue;
+      for (const m of line.matchAll(apiLiteralRe)) {
+        checkedApiRouteCount += 1;
+        if (!LIVE_API_ROUTES.has(m[1])) {
+          issues.push(
+            `Route parity violation in ${file.relPath}:${idx + 1}: "${m[1]}" is not registered in LIVE_API_ROUTES (scripts/doctor/docsStandardAudit.ts).`
+          );
+        }
+      }
+    }
+  }
+
+  return { issues, checkedApiRouteCount };
+}
+
+function auditWorkerBoundaryFirewall(snapshot: RepoSnapshot) {
+  const issues: string[] = [];
+  let workerBoundaryViolationCount = 0;
+  const workerFiles = snapshot.getFiles({ dir: 'worker', exts: ['.ts', '.tsx', '.mjs', '.js'] });
+  const importRe = /\b(?:from\s+|import\s*\(\s*)['"]([^'"]+)['"]/g;
+
+  for (const file of workerFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    for (const m of stripped.matchAll(importRe)) {
+      const specifier = m[1];
+      if (!specifier.startsWith('.')) continue;
+      const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file.relPath), specifier));
+      if (
+        resolved === 'src' ||
+        resolved.startsWith('src/') ||
+        resolved === 'server' ||
+        resolved.startsWith('server/')
+      ) {
+        workerBoundaryViolationCount += 1;
+        issues.push(
+          `Worker boundary violation in ${file.relPath}: forbidden import "${specifier}" resolves into "${resolved}".`
+        );
+      }
+    }
+  }
+
+  return { issues, workerBoundaryViolationCount };
+}
+
+/**
+ * Runs all 5 platform, runtime, and full-code coverage invariants for Doctor Check [19].
+ */
+export function runPlatformRuntimeAudit(
+  rootDir: string,
+  snapshot?: RepoSnapshot
+): PlatformRuntimeAuditResult {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
+  const coverage = auditCodeCoverageManifest(snap);
+  const migrations = auditSupabaseMigrations(snap);
+  const publicIssues = auditPublicIntegrity(snap);
+  const routes = auditEdgeAndServerRouteParity(snap);
+  const workerBoundary = auditWorkerBoundaryFirewall(snap);
+
+  return {
+    issues: [
+      ...coverage.issues,
+      ...migrations.issues,
+      ...publicIssues,
+      ...routes.issues,
+      ...workerBoundary.issues,
+    ],
+    coveredDirCount: coverage.coveredDirCount,
+    uncoveredDirCount: coverage.uncoveredDirCount,
+    auditedTableCount: migrations.auditedTableCount,
+    auditedSecurityDefinerCount: migrations.auditedSecurityDefinerCount,
+    checkedApiRouteCount: routes.checkedApiRouteCount,
+    workerBoundaryViolationCount: workerBoundary.workerBoundaryViolationCount,
+  };
+}

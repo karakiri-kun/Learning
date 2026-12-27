@@ -1,0 +1,53 @@
+# Mastery Workbench — Code Architecture Standard
+
+Rooted in `docs/APP_CONSTITUTION.md` (Articles VI, VII) and enforced by Doctor Check `[4]`, Doctor Check `[6]`, Doctor Check `[7]`, Doctor Check `[13]`, and Doctor Check `[19]`. Governs `src/hooks/`, `src/context/`, `src/utils/`, `src/types/`, `src/data/`, `src/testUtils/`, `shared/`, and `scripts/`.
+
+---
+
+## 1. 4-Way Boundary Firewall
+
+Runtime boundaries are mechanically enforced by Doctor Check `[4]` (`scripts/doctor/securityAndBoundaryAudits.ts`) and Doctor Check `[19]` (`scripts/doctor/platformRuntimeAudit.ts`):
+
+1. **`src/` is Strictly Browser-Only**: Client code under `src/` (`src/components/`, `src/hooks/`, `src/context/`, `src/utils/`, `src/types/`, `src/data/`) must never import `server/`, `worker/`, or Node built-ins (`node:*`, `fs`, `path`).
+2. **`server/` & `worker/` Isolation**: Neither `server/` nor `worker/` may import from `src/`, and `worker/` must never import from `server/`.
+3. **`shared/` Pure Contracts**: Modules under `shared/` (`shared/externalIntegrations.ts`, `shared/offlineFallbacks.ts`) remain pure, browser-safe, and free of Node or DOM-only side effects.
+4. **`scripts/` Tooling Separation**: CLI audits, test runners, and E2E harnesses live strictly under `scripts/` (`scripts/curriculum-doctor.mjs`, `scripts/run-tests.mjs`, `scripts/evolve.mjs`).
+
+---
+
+## 2. Global 500-Line Modularity Cap
+
+File size discipline prevents monolithic god-modules and keeps diffs reviewable (enforced by Doctor Check `[7]` and Doctor Check `[16]`):
+
+1. **Production Code Ceiling**: Every non-data, non-test `.ts`, `.tsx`, and `.mjs` file across `src/`, `server/`, `worker/`, `shared/`, and `scripts/` must stay `<= 500` lines (`LEGACY_LINE_CEILINGS = {}`).
+2. **Test File Ceiling**: Every `*.test.{ts,tsx,mjs}` file must stay `<= 600` lines (`LEGACY_OVERSIZED_TEST_ALLOWLIST` is empty).
+3. **Clean Decomposition**: Split oversized modules by domain responsibility (pure math/state logic in `src/utils/`, React orchestration in `src/hooks/`, presentation in `src/components/`).
+
+---
+
+## 3. Lazy SDK Bundle Quarantine & CSP Origin Registry
+
+Core study loads fast offline and never leaks unapproved external origins (enforced by Doctor Check `[5]` and Doctor Check `[6]`):
+
+1. **Lazy SDK Quarantine**: Heavy optional client SDKs remain dynamically loaded behind `createLazyModuleLoader` and never enter the eager initial bundle via static imports.
+2. **Zero-Wildcard CSP Origin Registry**: Every external `https://` origin contacted by `src/` must be declared in `shared/externalIntegrations.ts` and stay synchronized with `public/_headers` with zero production wildcards.
+
+---
+
+## 4. Runtime Stability & Zero-Orphan Hygiene
+
+State hooks, context providers, and module graphs stay leak-free and dead-code-free (enforced by Doctor Check `[10]` and Doctor Check `[13]`):
+
+1. **Stable Provider & Hook Contracts**: Context providers in `src/context/` and hooks in `src/hooks/` memoize values and callbacks to prevent render-loop churn (`scripts/doctor/runtimeStabilityAudit.ts`).
+2. **Zero Orphaned Files**: Every module in `src/` must remain reachable from the application or test entrypoints (`scripts/doctor/stalenessAudit.ts`).
+3. **Zero Dead i18n Keys & Circular Cycles**: Remove unused localization keys and keep the module dependency graph acyclic (`scripts/doctor/circularDependencyAudit.ts`).
+
+---
+
+## 5. 100% Directory-to-Standard Coverage Law
+
+No code directory in the repository may exist outside machine-enforced governance (enforced by Doctor Check `[19]` in `scripts/doctor/platformRuntimeAudit.ts`):
+
+1. **Complete Coverage Manifest**: Every direct subdirectory of `src/` and every top-level code directory (`server/`, `worker/`, `shared/`, `scripts/`, `supabase/`, `public/`) must be mapped in `CODE_COVERAGE_MANIFEST`.
+2. **Dual Binding Requirement**: Each manifest entry must bind to an existing Standard document registered in `ALLOWED_REPO_DOCS` (`scripts/doctor/docsStandardAudit.ts`) AND at least one live Check ID in `scripts/curriculum-doctor.mjs`.
+3. **Zero Standardless Code**: Adding a new code directory without registering its governing Standard and Doctor Check fails CI immediately.

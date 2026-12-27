@@ -21,6 +21,8 @@ export const ALLOWED_REPO_DOCS: ReadonlyArray<string> = [
   'docs/DESIGN_STANDARD.md',
   'docs/STYLING_STANDARD.md',
   'docs/LAYOUT_STANDARD.md',
+  'docs/PLATFORM_RUNTIME_STANDARD.md',
+  'docs/CODE_ARCHITECTURE_STANDARD.md',
   'AGENTS.md',
   'CONTRIBUTING.md',
   'GOVERNANCE.md',
