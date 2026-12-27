@@ -36,6 +36,7 @@ export const LIVE_API_ROUTES: ReadonlySet<string> = new Set([
   '/api/runtime/capabilities',
   '/api/rust/execute',
   '/api/rust/warm',
+  '/api/chess/import',
 ]);
 
 export const STANDARD_RUNTIME_ENV_VARS: ReadonlySet<string> = new Set([

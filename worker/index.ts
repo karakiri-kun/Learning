@@ -1,3 +1,4 @@
+import { handleChessImport } from './chessHandler.ts';
 import { createWorkerRateLimiter } from './rateLimit.ts';
 import { handleRustExecute, handleRustWarm } from './rustHandler.ts';
 import {
@@ -13,6 +14,7 @@ export interface WorkerHandlerDeps {
   fetchImpl?: FetchLike;
   executeRateLimit?: { windowMs: number; maxRequests: number };
   warmRateLimit?: { windowMs: number; maxRequests: number };
+  chessImportRateLimit?: { windowMs: number; maxRequests: number };
 }
 
 export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
@@ -22,6 +24,9 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
   );
   const warmLimiter = createWorkerRateLimiter(
     deps.warmRateLimit ?? { windowMs: 60_000, maxRequests: 15 }
+  );
+  const chessImportLimiter = createWorkerRateLimiter(
+    deps.chessImportRateLimit ?? { windowMs: 60_000, maxRequests: 12 }
   );
 
   return {
@@ -65,6 +70,31 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
             200,
             { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600' }
           );
+        }
+
+        if (method === 'POST' && pathname === '/api/chess/import') {
+          if (!isSameOriginRequest(request)) {
+            return jsonResponse(
+              { error: 'Same-origin Origin header is required for Chess import requests.' },
+              403
+            );
+          }
+
+          const clientKey = request.headers.get('CF-Connecting-IP') || 'unknown';
+          const rate = chessImportLimiter.check(clientKey);
+          if (!rate.allowed) {
+            return jsonResponse(
+              { error: 'Rate limit exceeded. Please pause a few seconds and try again.' },
+              429,
+              {
+                'Retry-After': String(rate.retryAfterSeconds),
+                'X-RateLimit-Limit': String(rate.limit),
+                'X-RateLimit-Remaining': '0',
+              }
+            );
+          }
+
+          return await handleChessImport(request, fetchImpl);
         }
 
         if (method === 'POST' && (pathname === '/api/rust/execute' || pathname === '/api/rust/warm')) {

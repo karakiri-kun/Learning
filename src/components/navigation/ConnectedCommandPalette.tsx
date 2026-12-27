@@ -118,6 +118,9 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
           case 'open-manage-courses':
             setActiveOverlay('manage-courses');
             return;
+          case 'open-chess-workbench':
+            setActiveOverlay('chess-workbench');
+            return;
           case 'open-knowledge-graph':
             setActiveOverlay('knowledge-graph');
             return;
