@@ -6,6 +6,8 @@ Read this file before structural, curriculum, schema, or Supabase changes. Rules
 
 ## 1. Architecture & Hard Boundaries
 
+Governed by `docs/CODE_ARCHITECTURE_STANDARD.md` and `docs/PLATFORM_RUNTIME_STANDARD.md`:
+
 - **`src/`** — Browser-only React + TypeScript client. Never import `server/` or Node built-ins (`node:*`, `fs`, `path`).
 - **`worker/`** — Cloudflare Workers edge runtime (`worker/index.ts`, `worker/rustHandler.ts`).
 - **`server/`** — Express local dev & E2E proxy (`server/routes/rustRoutes.ts`, `server/routes/runtimeRoute.ts`). Never import `src/`.
@@ -102,12 +104,22 @@ Governs visual tokens, typography, radii, and primitive composition (`docs/STYLI
 Enforced by: Doctor Check [18]
 
 Governs learner comprehension, interaction honesty, layout geometry, and executable standards (`docs/APP_CONSTITUTION.md`, `docs/DESIGN_STANDARD.md`, `docs/LAYOUT_STANDARD.md`, and `scripts/doctor/productDesignAudit.ts`):
-1. **App Constitution (Articles I–VII) & Binding Standards**: All 7 Articles in `docs/APP_CONSTITUTION.md` plus `docs/DESIGN_STANDARD.md`, `docs/STYLING_STANDARD.md`, and `docs/LAYOUT_STANDARD.md` are binding and machine-checked.
+1. **App Constitution (Articles I–VII) & Binding Standards**: All 7 Articles in `docs/APP_CONSTITUTION.md` plus every `docs/*_STANDARD.md` are bidirectionally bound and machine-checked.
 2. **Every Element Earns Its Pixels**: No decorative status boxes or redundant chrome.
 3. **Affordance Honesty**: No non-interactive `<div>`/`<span>` with `cursor-pointer` lacking `onClick` or interactive `role=`.
 4. **Copy-to-State Coherence**: Zero dangling meta-references or brittle directional layout copy.
 5. **Primary-CTA Discipline**: `<= 2` `tactile-primary` usages per component file.
 6. **Executable-Standard Binding**: Every standard section binds to a real check in `scripts/curriculum-doctor.mjs`.
+
+### Platform & Runtime Standard
+
+Enforced by: Doctor Check [19]
+
+Governs backend, edge, database, static delivery, and full-codebase standard coverage (`docs/PLATFORM_RUNTIME_STANDARD.md`, `docs/CODE_ARCHITECTURE_STANDARD.md`, and `scripts/doctor/platformRuntimeAudit.ts`):
+1. **100% Directory-to-Standard Coverage**: Every `src/*` subdirectory and top-level code directory (`server/`, `worker/`, `shared/`, `scripts/`, `supabase/`, `public/`) is mapped in `CODE_COVERAGE_MANIFEST` to a registered Standard doc and live Doctor Check.
+2. **SQL Migration Security**: Every `public` table in `supabase/migrations/*.sql` enables RLS; every `security definer` function locks `search_path = ''`.
+3. **Edge Headers & SW Guard**: `public/_headers` declares `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`; `public/sw.js` blocks `/assets/` `text/html` cache poisoning.
+4. **Route Parity & `worker/` Firewall**: Every `/api/...` route in `worker/index.ts` and `server/routes/*.ts` belongs to `LIVE_API_ROUTES`; `worker/` never imports `src/` or `server/`.
 
 ## 4. Version Control & Verification Gate
 

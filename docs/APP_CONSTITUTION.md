@@ -81,3 +81,5 @@ The following Constitution-rooted standards operationalize these Articles and ar
 - **Product Design Standard**: `docs/DESIGN_STANDARD.md` (Articles I, II, IV, V — enforced by Doctor Check `[18]`).
 - **Styling Standard**: `docs/STYLING_STANDARD.md` (Article I — enforced by Doctor Check `[17]`).
 - **Layout Standard**: `docs/LAYOUT_STANDARD.md` (Articles III, IV — enforced by Doctor Check `[18]` + `scripts/e2e/e2eDesignAudit.mjs`).
+- **Platform & Runtime Standard**: `docs/PLATFORM_RUNTIME_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[19]`).
+- **Code Architecture Standard**: `docs/CODE_ARCHITECTURE_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[4]`, `[6]`, `[7]`, `[13]`, and `[19]`).

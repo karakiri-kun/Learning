@@ -41,6 +41,7 @@ import { auditRepoStaleness } from './doctor/stalenessAudit.ts';
 import { getPedagogyAuditSummary } from './doctor/pedagogyAudit.ts';
 import { runStylingAudit } from './doctor/stylingAudit.ts';
 import { runProductDesignAudit } from './doctor/productDesignAudit.ts';
+import { runPlatformRuntimeAudit } from './doctor/platformRuntimeAudit.ts';
 import { runTestSuiteAudit } from './doctor/testSuiteAudit.ts';
 import { runDocsStandardAudit } from './doctor/docsStandardAudit.ts';
 import { auditGroundTruthOracleContract } from './doctor/groundTruthOracleAudit.ts';
@@ -336,6 +337,13 @@ const productDesignIssues = productDesignSummary.issues.map((message) => ({
   message,
 }));
 
+const platformRuntimeSummary = runPlatformRuntimeAudit(REPO_ROOT, repoSnapshot);
+const platformRuntimeIssues = platformRuntimeSummary.issues.map((message) => ({
+  severity: 'error',
+  area: 'platform-runtime-and-coverage',
+  message,
+}));
+
 const allIssues = [
   ...microSkillBankIssues,
   ...matrixIssues,
@@ -356,6 +364,7 @@ const allIssues = [
   ...testSuiteIssues,
   ...stylingIssues,
   ...productDesignIssues,
+  ...platformRuntimeIssues,
 ];
 
 console.log('==============================================================');
@@ -426,6 +435,9 @@ console.log(
 );
 console.log(
   `  [18] Product Design & Standards: ${productDesignIssues.length === 0 ? `PASS (${productDesignSummary.copyLeakCount} copy leaks, ${productDesignSummary.fakeAffordanceCount} fake affordances, ${productDesignSummary.overloadedCtaFileCount} overloaded CTAs, ${productDesignSummary.boundStandardCount} bound standards)` : `FAIL (${productDesignIssues.length} issues)`}`
+);
+console.log(
+  `  [19] Platform & Full-Code Coverage: ${platformRuntimeIssues.length === 0 ? `PASS (${platformRuntimeSummary.coveredDirCount} dirs covered, ${platformRuntimeSummary.auditedTableCount} RLS tables, ${platformRuntimeSummary.auditedSecurityDefinerCount} hardened RPCs, ${platformRuntimeSummary.checkedApiRouteCount} routes)` : `FAIL (${platformRuntimeIssues.length} issues)`}`
 );
 console.log('==============================================================');
 
