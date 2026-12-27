@@ -1,0 +1,61 @@
+# Mastery Workbench — Product Design Standard
+
+Rooted in `docs/APP_CONSTITUTION.md` (Articles I, II, IV, V) and enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`). Every screen, surface, and interaction in **Mastery Workbench** must satisfy these five laws.
+
+---
+
+## 1. State-Cardinality Completeness Law
+
+Never design a surface assuming `N >= 3` or `N == 8` items. Every collection, grid, filter, and summary view must be explicitly designed and verified across all four cardinality states:
+
+- **0 items (Empty / Onboarding)**: Calm, actionable entry surface with zero empty analytics, zero fake streaks, and zero review nags.
+- **1 item (Single)**: Balanced proportion without stretched hero cards, orphan headings, or dead lower-viewport voids.
+- **2 items (Pair)**: Harmonious side-by-side rhythm without awkward lone-column stretching.
+- **N >= 3 items (Multi)**: Scannable, bounded density where secondary collections collapse cleanly out of the primary focus path.
+
+---
+
+## 2. Zero-Ghost-Section Law
+
+Collection headings must reflect live, visible content:
+
+1. **Never render a section heading with 0 visible cards**: If a section has zero visible items (e.g., all courses already enrolled, or zero active items), omit the section entirely instead of rendering a ghost header or placeholder box.
+2. **Never hijack the sole enrolled course into a separate banner**: All enrolled courses remain unified inside `My Courses`, with the active/most-recent course ordered first. Do not extract a single enrolled course into an unremovable Continue Hero banner above an empty or duplicate grid.
+
+---
+
+## 3. Focal Weight & 5-Step Elevation Hierarchy
+
+Surface elevation and visual contrast communicate hierarchy without decorative borders or noisy chrome. Use the canonical 5-step elevation ladder defined in `src/index.css`:
+
+| Step | Token | Role |
+|---|---|---|
+| 1 | `canvas` | Base viewport backdrop (`bg-surface-canvas`) |
+| 2 | `panel` | Recessed secondary containers & catalog cards (`bg-surface-panel`) |
+| 3 | `elevated` | Primary interactive cards & active study panels (`bg-surface-elevated`) |
+| 4 | `overlay` | Popovers, menus, sheets, and modals (`bg-surface-overlay`) |
+| 5 | `interactive` | Hovered/selected controls and active pills (`bg-surface-interactive`) |
+
+- **Primary vs. Secondary Focal Weight**: Enrolled course cards in `My Courses` carry primary focal weight (higher elevation, course accent cue, direct resume action). Discoverable cards in `Browse More Courses` / `Course Catalog` use calmer, recessed styling (`panel`) so they never compete with active study.
+
+---
+
+## 4. Discoverable Control Honesty
+
+Controls must communicate their true state and affordance without hiding essential actions or faking interactivity:
+
+1. **Visible Management Controls**: Destructive or lifecycle controls such as `Remove` / unenroll remain visibly discoverable at rest (`>= opacity-60`, transitioning to `opacity-100` on hover/focus) — never hidden at `opacity-0`.
+2. **Primary-CTA Restraint**: Show `<= 1` visible `.tactile-primary` CTA above the fold per view, and stay within `<= 2` `tactile-primary` usages per component file (`MAX_TACTILE_PRIMARY_PER_COMPONENT` in `scripts/doctor/productDesignAudit.ts`).
+3. **Zero Fake Affordances**: Never place `cursor-pointer` on a non-interactive `<div>` or `<span>` lacking `onClick` or an interactive `role=`.
+4. **Reliable Overlay Dismissal**: Every popover, dropdown menu, and modal must dismiss cleanly on both `Escape` and click-outside.
+5. **Copy-to-State Coherence**: Copy must describe live state without dangling meta-references or brittle directional layout words.
+
+---
+
+## 5. One Job, One Surface
+
+Duplicate pedagogy surfaces fragment mental models and split mastery telemetry:
+
+1. **Canonical Learning Homes**: Each workflow lives in one canonical surface (Course Study Stage for concept instruction and practice; FSRS Review Queue & Surgical Drill for spaced retrieval; Release Notes for version history).
+2. **No Disconnected Trivia Modals**: Standalone MCQ or trivia modals disconnected from course enrollment, progression, and verified mastery state are prohibited.
+3. **Single Root Utility Host**: Global utility overlays mount lazily through one shared host rather than duplicating modal state across views.

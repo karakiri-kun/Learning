@@ -92,17 +92,17 @@ Enforced by: Doctor Check [16]
 
 Enforced by: Doctor Check [17]
 
-Governs visual tokens and CSS mechanics (`scripts/doctor/stylingAudit.ts`):
+Governs visual tokens, typography, radii, and primitive composition (`docs/STYLING_STANDARD.md` + `scripts/doctor/stylingAudit.ts`):
 1. **Canvas Token Sync**: `--surface-canvas` in `src/index.css` matches `index.html` theme color and body background.
 2. **Zero Legacy `[var(--...)]` Syntax**: Use `@theme` utilities instead of arbitrary `[var(--...)]` tokens.
-3. **UI Hex & Micro-Text Ratchets**: Non-viz components stay within legacy ceilings (integer `>= 11px` type scale).
+3. **UI Hex, Palette & Scale Ratchets**: Non-viz components follow `docs/STYLING_STANDARD.md` semantic tokens, canonical type/radius scales, and shared primitives.
 
 ### Product Design Standard
 
 Enforced by: Doctor Check [18]
 
-Governs learner comprehension, interaction honesty, hierarchy, and executable standards (`docs/APP_CONSTITUTION.md` + `scripts/doctor/productDesignAudit.ts`):
-1. **App Constitution (Articles I–VII)**: All 7 Articles in `docs/APP_CONSTITUTION.md` are binding and machine-checked (restraint, explicit enrollment, 3-tier hierarchy & Home header utility budget, lifecycle disclosure, one job/one surface, deterministic oracles, automated governance).
+Governs learner comprehension, interaction honesty, layout geometry, and executable standards (`docs/APP_CONSTITUTION.md`, `docs/DESIGN_STANDARD.md`, `docs/LAYOUT_STANDARD.md`, and `scripts/doctor/productDesignAudit.ts`):
+1. **App Constitution (Articles I–VII) & Binding Standards**: All 7 Articles in `docs/APP_CONSTITUTION.md` plus `docs/DESIGN_STANDARD.md`, `docs/STYLING_STANDARD.md`, and `docs/LAYOUT_STANDARD.md` are binding and machine-checked.
 2. **Every Element Earns Its Pixels**: No decorative status boxes or redundant chrome.
 3. **Affordance Honesty**: No non-interactive `<div>`/`<span>` with `cursor-pointer` lacking `onClick` or interactive `role=`.
 4. **Copy-to-State Coherence**: Zero dangling meta-references or brittle directional layout copy.
