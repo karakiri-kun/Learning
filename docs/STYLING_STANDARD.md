@@ -1,0 +1,68 @@
+# Mastery Workbench — Styling Standard
+
+Rooted in `docs/APP_CONSTITUTION.md` (Article I) and enforced by Doctor Check `[17]` (`scripts/doctor/stylingAudit.ts`). Every visual token, type size, corner radius, and UI primitive must follow this contract.
+
+---
+
+## 1. Strict Semantic Token Law
+
+All surfaces, text, borders, status tones, and accents originate from the `@theme` token bridge in `src/index.css`:
+
+- **Surfaces**: `bg-surface-canvas`, `bg-surface-panel`, `bg-surface-elevated`, `bg-surface-overlay`, `bg-surface-interactive` (`bg-surface-*`).
+- **Ink (Text)**: `text-ink-primary`, `text-ink-secondary`, `text-ink-muted` (`text-ink-*`).
+- **Borders**: `border-subtle`, `border-strong`.
+- **Semantic Status Tones**: `text-tone-ok`, `text-tone-warn`, `text-tone-error`, `text-tone-info` (`text-tone-*`).
+- **Course Accent**: `var(--course-accent)` and `var(--course-accent-fg)`.
+
+### Prohibited Styling Drift
+1. **Zero Legacy `[var(--...)]` Syntax**: Use `@theme` utilities instead of arbitrary Tailwind `[var(--...)]` brackets.
+2. **No New Raw Neutral Palettes**: Ban new raw Tailwind `slate`, `zinc`, or `gray` neutral palette classes (`bg-slate-*`, `text-zinc-*`, `border-gray-*`, etc.) in UI components; use semantic `surface-*`, `ink-*`, and `border-*` tokens instead.
+3. **No New Hardcoded Hex Colors in UI**: Ban new hardcoded `#RRGGBB` hex colors in UI components outside data visualizations, charts, and SVG diagrams.
+4. **Canvas Token Sync**: `--surface-canvas` in `src/index.css` must stay synced with `index.html` theme color and document background.
+
+---
+
+## 2. Canonical Typography Scale
+
+Use the discrete Tailwind type scale so visual rhythm stays predictable across every course and surface:
+
+| Token | Role |
+|---|---|
+| `text-[11px]` | Micro metadata, keyboard hints, and mono badges only |
+| `text-xs` | Compact labels, captions, and secondary chrome |
+| `text-sm` | Default UI controls, dense prose, and list items |
+| `text-base` | Primary reading prose and lesson explanations |
+| `text-lg` | Card titles and subsection headings |
+| `text-xl` | Section headings |
+| `text-2xl` | Page and lobby titles |
+
+### Typography Prohibitions
+- **No arbitrary intermediate sizes**: Ban new arbitrary `text-[13px]` through `text-[24px]` utilities (use `text-sm`..`text-2xl`).
+- **No sub-11px or half-pixel sizes**: Ban `text-[9px]`, `text-[10px]`, and fractional pixel sizes (e.g., `text-[10.5px]`, `text-[11.5px]`).
+
+---
+
+## 3. Canonical Radius Scale
+
+Corner radii step cleanly by container scale:
+
+- `rounded-md` — Compact chips, inline code, and small icon buttons.
+- `rounded-lg` — Standard buttons, inputs, and compact popovers.
+- `rounded-xl` — Cards, list rows, and inline callouts.
+- `rounded-2xl` — Primary panels, modals, and major surface cards.
+- `rounded-full` — Status pills, avatars, and progress tracks.
+
+### Radius Prohibitions
+- **No arbitrary pixel hacks**: Ban new arbitrary `rounded-[2px]`, `rounded-[3px]`, `rounded-[4px]`, or `rounded-[5px]` classes.
+
+---
+
+## 4. Primitive-First Composition
+
+Compose UI from the shared primitives before introducing custom wrappers:
+
+- **`src/components/ui/SurfaceCard.tsx`**: Canonical elevated/panel card container with consistent border, radius, and elevation tokens.
+- **`src/components/ui/Button.tsx`**: Canonical interactive button primitive enforcing tactile feedback, focus rings, and CTA hierarchy.
+- **`src/components/ui/OverlayShell.tsx`**: Canonical modal/sheet/dialog shell enforcing elevation, backdrop contrast, and keyboard/click-outside dismissal.
+
+When a shared primitive lacks a legitimate variant, extend the primitive cleanly instead of duplicating utility classes across feature components.

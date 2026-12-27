@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   MAX_COURSE_LOBBY_HEADER_BUTTONS,
   MAX_HOME_HEADER_UTILITY_BUTTONS,
+  REQUIRED_CONSTITUTION_STANDARD_DOCS,
   runProductDesignAudit,
 } from './productDesignAudit.ts';
 
@@ -68,8 +69,12 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
       '## Article V — One Job, One Surface',
       '## Article VI — Ground-Truth Verification & Local-First Sovereignty',
       '## Article VII — Machine-Enforced Governance',
+      ...REQUIRED_CONSTITUTION_STANDARD_DOCS.map((doc) => `- \`${doc}\``),
     ].join('\n')
   );
+  for (const doc of REQUIRED_CONSTITUTION_STANDARD_DOCS) {
+    writeFile(dir, doc, `# ${doc}\n`);
+  }
 }
 
 test('runProductDesignAudit passes on the live repository with zero violations', () => {
@@ -200,11 +205,49 @@ test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and 
         '## Article IV — Disclosure',
         '## Article V — One Surface',
         '## Article VI — Oracles',
+        ...REQUIRED_CONSTITUTION_STANDARD_DOCS.map((doc) => `- \`${doc}\``),
       ].join('\n')
     );
     const missingArticleResult = runProductDesignAudit(dir);
     assert.equal(missingArticleResult.issues.length, 1);
     assert.match(missingArticleResult.issues[0], /missing required heading for "Article VII"/);
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    fs.rmSync(path.join(dir, 'docs/LAYOUT_STANDARD.md'));
+    const missingDocResult = runProductDesignAudit(dir);
+    assert.equal(missingDocResult.issues.length, 1);
+    assert.match(
+      missingDocResult.issues[0],
+      /Binding constitutional standard "docs\/LAYOUT_STANDARD\.md" does not exist on disk/
+    );
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'docs/APP_CONSTITUTION.md',
+      [
+        '# App Constitution',
+        '## Article I — Identity',
+        '## Article II — Enrollment',
+        '## Article III — Hierarchy',
+        '## Article IV — Disclosure',
+        '## Article V — One Surface',
+        '## Article VI — Oracles',
+        '## Article VII — Governance',
+        '- `docs/DESIGN_STANDARD.md`',
+        '- `docs/STYLING_STANDARD.md`',
+      ].join('\n')
+    );
+    const missingRefResult = runProductDesignAudit(dir);
+    assert.equal(missingRefResult.issues.length, 1);
+    assert.match(
+      missingRefResult.issues[0],
+      /APP_CONSTITUTION\.md must reference binding standard "docs\/LAYOUT_STANDARD\.md"/
+    );
   });
 
   withTempRepo((dir) => {

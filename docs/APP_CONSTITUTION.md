@@ -28,8 +28,8 @@ The learner owns their curriculum scope. The workbench never assumes a learner i
 
 Every view belongs to one of three spatial tiers with strict visual and action budgets:
 
-1. **Tier 1 — Home (`/`)**: Orientation and re-entry. One primary continue/resume focal point, the learner's course grid, and a compact header utility bar strictly capped by hard button budgets (`<= 3` header utility buttons when returning, `0` during onboarding).
-2. **Tier 2 — Course Lobby**: Course-level structure, topic map, syllabus progress, and lifecycle-aware exam/review entry points (`<= 3` header buttons: 1 primary tool + compact `Course Tools` menu).
+1. **Tier 1 — Home (`/`)**: Orientation and re-entry. A unified `My Courses` grid (with the active course ordered first, never hijacked out of the grid), an optional slim Today/Timer strip only when planner or timer state is active, and a compact header utility bar strictly capped by hard button budgets (`<= 3` header utility buttons when returning, `0` during onboarding).
+2. **Tier 2 — Course Lobby**: Course-level structure, topic map, syllabus progress, and lifecycle-aware exam/review entry points (`<= 2` top-level controls: 1 lifecycle primary tool + 1 compact `Course Tools` menu).
 3. **Tier 3 — Active Study Stage**: Distraction-free execution of one lesson, proof, derivation, or coding task. At most 1–2 primary CTAs (`tactile-primary`) per component; secondary tools stay tucked behind deliberate triggers.
 
 ---
@@ -39,7 +39,7 @@ Every view belongs to one of three spatial tiers with strict visual and action b
 Surface complexity unlocks only as the learner's real state earns it:
 
 1. **0% Started (Onboarding)**: Present a clean, calm course selection surface with zero empty analytics, zero fake streaks, and zero review nags.
-2. **>= 1 Started Course (Returning)**: Promote the active course focus row (`Continue` / `Resume`) and reveal longitudinal tools (Knowledge Graph, Observatory, Study Planner) scoped to active progress.
+2. **>= 1 Enrolled Course (Returning)**: Order the active course first inside the unified `My Courses` grid (never hijacked into a separate banner), show an optional slim Today/Timer strip only when planner or timer state is active, and reveal longitudinal tools (Knowledge Graph, Observatory, Study Planner) scoped to active progress.
 3. **>= 1 Due FSRS Card (Retention Active)**: Elevate a single slim review nudge strip only when cards are actually due; collapse to a quiet caught-up link when the queue is clear.
 
 ---
@@ -71,3 +71,13 @@ Design principles that are not checked in CI decay over time.
 1. **Executable Constitution**: This document is registered in `ALLOWED_REPO_DOCS` and checked for conciseness (`<= 220` lines) and real path truth by Doctor Check `[9]` (`scripts/doctor/docsStandardAudit.ts`).
 2. **Structural Invariants**: All 7 Articles, primary-CTA ceilings, affordance honesty, copy coherence, and Home header utility action budgets are mechanically enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`).
 3. **Binding Reference**: `AGENTS.md` binds every engineering and product standard to a live check in `scripts/curriculum-doctor.mjs`. Any constitutional amendment requires updating both this document and its corresponding automated audit.
+
+---
+
+## Binding Standards
+
+The following Constitution-rooted standards operationalize these Articles and are verified on disk and in CI:
+
+- **Product Design Standard**: `docs/DESIGN_STANDARD.md` (Articles I, II, IV, V — enforced by Doctor Check `[18]`).
+- **Styling Standard**: `docs/STYLING_STANDARD.md` (Article I — enforced by Doctor Check `[17]`).
+- **Layout Standard**: `docs/LAYOUT_STANDARD.md` (Articles III, IV — enforced by Doctor Check `[18]` + `scripts/e2e/e2eDesignAudit.mjs`).

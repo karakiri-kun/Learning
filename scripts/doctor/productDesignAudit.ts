@@ -24,6 +24,12 @@ export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
 export const MAX_HOME_HEADER_UTILITY_BUTTONS = 3;
 export const MAX_COURSE_LOBBY_HEADER_BUTTONS = 3;
 
+export const REQUIRED_CONSTITUTION_STANDARD_DOCS: ReadonlyArray<string> = [
+  'docs/DESIGN_STANDARD.md',
+  'docs/STYLING_STANDARD.md',
+  'docs/LAYOUT_STANDARD.md',
+];
+
 const REQUIRED_CONSTITUTION_ARTICLES: readonly { id: string; headingRe: RegExp }[] = [
   { id: 'Article I', headingRe: /^##\s+Article\s+I\b/m },
   { id: 'Article II', headingRe: /^##\s+Article\s+II\b/m },
@@ -261,6 +267,21 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
           `docs/APP_CONSTITUTION.md is missing required heading for "${article.id}" (## ${article.id} ...).`
         );
       }
+    }
+    for (const standardDoc of REQUIRED_CONSTITUTION_STANDARD_DOCS) {
+      if (!constitutionFile.content.includes(standardDoc)) {
+        issues.push(
+          `docs/APP_CONSTITUTION.md must reference binding standard "${standardDoc}".`
+        );
+      }
+    }
+  }
+
+  for (const standardDoc of REQUIRED_CONSTITUTION_STANDARD_DOCS) {
+    if (!snapshot.hasFile(standardDoc)) {
+      issues.push(
+        `Binding constitutional standard "${standardDoc}" does not exist on disk.`
+      );
     }
   }
 
