@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  MAX_COURSE_LOBBY_HEADER_BUTTONS,
   MAX_HOME_HEADER_UTILITY_BUTTONS,
   runProductDesignAudit,
 } from './productDesignAudit.ts';
@@ -79,9 +80,15 @@ test('runProductDesignAudit passes on the live repository with zero violations',
   assert.equal(result.overloadedCtaFileCount, 0);
   assert.ok(result.boundStandardCount >= 4);
   assert.equal(result.brokenBindingCount, 0);
+  assert.equal(MAX_HOME_HEADER_UTILITY_BUTTONS, 3);
+  assert.equal(MAX_COURSE_LOBBY_HEADER_BUTTONS, 3);
   assert.ok(
     result.homeHeaderUtilityButtonCount <= MAX_HOME_HEADER_UTILITY_BUTTONS,
     `Expected <= ${MAX_HOME_HEADER_UTILITY_BUTTONS} Home header utility buttons, got ${result.homeHeaderUtilityButtonCount}`
+  );
+  assert.ok(
+    result.courseLobbyHeaderButtonCount <= MAX_COURSE_LOBBY_HEADER_BUTTONS,
+    `Expected <= ${MAX_COURSE_LOBBY_HEADER_BUTTONS} Course Lobby header buttons, got ${result.courseLobbyHeaderButtonCount}`
   );
 });
 
@@ -206,23 +213,75 @@ test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and 
       dir,
       'src/components/home/HomeCourseBentoGrid.tsx',
       [
-        'export const HomeCourseBentoGrid = () => (',
+        'export const HomeCourseBentoGrid = ({ mode }: { mode: string }) => (',
         '  <section>',
-        '    <div className="flex items-center gap-4">',
-        '      <button type="button">A</button>',
-        '      <button type="button">B</button>',
-        '      <button type="button">C</button>',
-        '      <button type="button">D</button>',
-        '      <button type="button">E</button>',
-        '    </div>',
+        "    {mode !== 'onboarding' && (",
+        '      <div className="flex items-center gap-4">',
+        '        <button type="button">A</button>',
+        '        <button type="button">B</button>',
+        '        <button type="button">C</button>',
+        '        <button type="button">D</button>',
+        '      </div>',
+        '    )}',
         '    <div data-testid="home-course-bento-grid"><button type="button">Card</button></div>',
         '  </section>',
         ');',
       ].join('\n')
     );
     const overBudgetResult = runProductDesignAudit(dir);
-    assert.equal(overBudgetResult.homeHeaderUtilityButtonCount, 5);
+    assert.equal(overBudgetResult.homeHeaderUtilityButtonCount, 4);
     assert.equal(overBudgetResult.issues.length, 1);
-    assert.match(overBudgetResult.issues[0], /header utility action bar has 5 buttons/);
+    assert.match(overBudgetResult.issues[0], /header utility action bar has 4 buttons \(max 3\)/);
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/home/HomeCourseBentoGrid.tsx',
+      [
+        'export const HomeCourseBentoGrid = () => (',
+        '  <section>',
+        '    <div className="flex items-center gap-4">',
+        '      <button type="button">Knowledge Graph</button>',
+        '      <button type="button">Observatory</button>',
+        '    </div>',
+        '    <div data-testid="home-course-bento-grid"><button type="button">Card</button></div>',
+        '  </section>',
+        ');',
+      ].join('\n')
+    );
+    const missingOnboardingGuard = runProductDesignAudit(dir);
+    assert.equal(missingOnboardingGuard.homeHeaderUtilityButtonCount, 2);
+    assert.equal(missingOnboardingGuard.issues.length, 1);
+    assert.match(missingOnboardingGuard.issues[0], /Article IV violation.*mode !== 'onboarding'/);
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/math/CourseTopicsBentoGrid.tsx',
+      [
+        'export const CourseTopicsBentoGrid = () => (',
+        '  <section>',
+        '    <div className="flex items-center gap-2">',
+        '      <button type="button">Timed Exam</button>',
+        '      <button type="button">Formula Sheet</button>',
+        '      <button type="button">Placement</button>',
+        '      <button type="button">Cram</button>',
+        '    </div>',
+        '    <div data-testid="course-topics-bento-grid"><button type="button">Topic</button></div>',
+        '  </section>',
+        ');',
+      ].join('\n')
+    );
+    const courseLobbyOverBudget = runProductDesignAudit(dir);
+    assert.equal(courseLobbyOverBudget.courseLobbyHeaderButtonCount, 4);
+    assert.equal(courseLobbyOverBudget.issues.length, 1);
+    assert.match(
+      courseLobbyOverBudget.issues[0],
+      /Course Lobby header action bar has 4 buttons \(max 3\)/
+    );
   });
 });

@@ -28,8 +28,8 @@ The learner owns their curriculum scope. The workbench never assumes a learner i
 
 Every view belongs to one of three spatial tiers with strict visual and action budgets:
 
-1. **Tier 1 — Home (`/`)**: Orientation and re-entry. One primary continue/resume focal point, the learner's course grid, and a compact header utility bar strictly capped by hard button budgets (currently `<= 4` header utility buttons, ratcheting to `<= 3`).
-2. **Tier 2 — Course Lobby**: Course-level structure, topic map, syllabus progress, and exam/review entry points for a single selected course.
+1. **Tier 1 — Home (`/`)**: Orientation and re-entry. One primary continue/resume focal point, the learner's course grid, and a compact header utility bar strictly capped by hard button budgets (`<= 3` header utility buttons when returning, `0` during onboarding).
+2. **Tier 2 — Course Lobby**: Course-level structure, topic map, syllabus progress, and lifecycle-aware exam/review entry points (`<= 3` header buttons: 1 primary tool + compact `Course Tools` menu).
 3. **Tier 3 — Active Study Stage**: Distraction-free execution of one lesson, proof, derivation, or coding task. At most 1–2 primary CTAs (`tactile-primary`) per component; secondary tools stay tucked behind deliberate triggers.
 
 ---

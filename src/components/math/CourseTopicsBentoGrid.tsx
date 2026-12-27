@@ -1,8 +1,18 @@
-import { memo } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, Compass, Database, FileText, Flame, Lock, Timer } from 'lucide-react';
+import { memo, useEffect, useRef, useState } from 'react';
+import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, Compass, Database, FileText, Flame, Lock, Timer } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveBentoColumnSpans } from '../../utils/ui/adaptiveShellState';
 import { TopicSpecimenArt } from './TopicSpecimenArt';
+
+interface CourseToolAction {
+  id: string;
+  label: string;
+  testId: string;
+  icon: typeof Timer;
+  iconClassName?: string;
+  useCourseAccent?: boolean;
+  onClick: () => void;
+}
 
 export interface CourseTopicCardData {
   module: MathModuleSpec;
@@ -52,6 +62,100 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
   onOpenTimedExam,
 }: CourseTopicsBentoGridProps) {
   const spans = resolveBentoColumnSpans(topics.length);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!toolsMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setToolsMenuOpen(false);
+    };
+    const handlePointerDown = (event: MouseEvent) => {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(event.target as Node)) {
+        setToolsMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [toolsMenuOpen]);
+
+  const placementTool: CourseToolAction | null = onOpenPlacementDiagnostic
+    ? {
+        id: 'placement',
+        label: '5-Min Placement',
+        testId: 'adaptive-placement-btn',
+        icon: Compass,
+        useCourseAccent: true,
+        onClick: onOpenPlacementDiagnostic,
+      }
+    : null;
+
+  const timedExamTool: CourseToolAction | null = onOpenTimedExam
+    ? {
+        id: 'timed-exam',
+        label: 'Timed Exam',
+        testId: 'timed-exam-btn',
+        icon: Timer,
+        useCourseAccent: true,
+        onClick: onOpenTimedExam,
+      }
+    : null;
+
+  const primaryTool: CourseToolAction | null =
+    mode === 'onboarding' ? placementTool : timedExamTool ?? placementTool;
+
+  const secondaryTools: CourseToolAction[] = [];
+  if (onOpenFormulaSheet) {
+    secondaryTools.push({
+      id: 'formula-sheet',
+      label: 'Formula Sheet',
+      testId: 'formula-sheet-btn',
+      icon: FileText,
+      useCourseAccent: true,
+      onClick: onOpenFormulaSheet,
+    });
+  }
+  if (showBankLink) {
+    secondaryTools.push({
+      id: 'practice-bank',
+      label: 'Practice Bank',
+      testId: 'math-tab-bank',
+      icon: Database,
+      onClick: onOpenBank,
+    });
+  }
+  if (showCramLink) {
+    secondaryTools.push({
+      id: 'cram',
+      label: '1-Day Cram',
+      testId: 'math-tab-cram',
+      icon: Flame,
+      iconClassName: 'text-tone-ok',
+      onClick: onOpenCram,
+    });
+  }
+  if (onOpenCustomGermanReader) {
+    secondaryTools.push({
+      id: 'custom-german-reader',
+      label: 'Custom Reader & Shadowing',
+      testId: 'german-custom-reader-btn',
+      icon: BookOpen,
+      useCourseAccent: true,
+      onClick: onOpenCustomGermanReader,
+    });
+  }
+  if (timedExamTool && primaryTool?.id !== timedExamTool.id) {
+    secondaryTools.push(timedExamTool);
+  }
+  if (placementTool && primaryTool?.id !== placementTool.id) {
+    secondaryTools.push(placementTool);
+  }
+
+  const PrimaryToolIcon = primaryTool?.icon;
 
   return (
     <section aria-label="Course topics" className="space-y-4">
@@ -66,79 +170,79 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
           </h2>
         )}
 
-        {(showCramLink || showBankLink || onOpenCustomGermanReader || onOpenPlacementDiagnostic || onOpenFormulaSheet || onOpenTimedExam) && (
-          <div className="flex items-center gap-4 flex-wrap">
-            {onOpenTimedExam && (
+        {(primaryTool || secondaryTools.length > 0) && (
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {primaryTool && PrimaryToolIcon && (
               <button
                 type="button"
-                data-testid="timed-exam-btn"
-                onClick={onOpenTimedExam}
+                data-testid={primaryTool.testId}
+                onClick={primaryTool.onClick}
                 className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
               >
-                <Timer className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                <span>Timed Exam</span>
+                <PrimaryToolIcon
+                  className={`w-3.5 h-3.5 ${primaryTool.iconClassName ?? ''}`}
+                  style={primaryTool.useCourseAccent ? { color: 'var(--course-accent)' } : undefined}
+                  aria-hidden="true"
+                />
+                <span>{primaryTool.label}</span>
               </button>
             )}
-            {onOpenFormulaSheet && (
-              <button
-                type="button"
-                data-testid="formula-sheet-btn"
-                onClick={onOpenFormulaSheet}
-                className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                <span>Formula Sheet</span>
-              </button>
-            )}
-            {onOpenPlacementDiagnostic && (
-              <button
-                type="button"
-                data-testid="adaptive-placement-btn"
-                onClick={onOpenPlacementDiagnostic}
-                className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <Compass className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                <span>5-Min Placement Diagnostic</span>
-              </button>
-            )}
-            {onOpenCustomGermanReader && (
-              <button
-                type="button"
-                data-testid="german-custom-reader-btn"
-                onClick={onOpenCustomGermanReader}
-                className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                <span>Custom Reader &amp; Shadowing</span>
-              </button>
-            )}
-            {showCramLink && (
-              <button
-                type="button"
-                data-testid="math-tab-cram"
-                onClick={onOpenCram}
-                className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <Flame className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
-                <span>1-Day Cram</span>
-              </button>
-            )}
-            {showBankLink && (
-              <button
-                type="button"
-                data-testid="math-tab-bank"
-                onClick={onOpenBank}
-                className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <Database className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Practice Bank</span>
-              </button>
+
+            {secondaryTools.length > 0 && (
+              <div ref={toolsMenuRef} className="relative">
+                <button
+                  type="button"
+                  data-testid="course-tools-menu-btn"
+                  aria-haspopup="menu"
+                  aria-expanded={toolsMenuOpen}
+                  onClick={() => setToolsMenuOpen((prev) => !prev)}
+                  className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-subtle bg-surface-elevated hover:border-strong transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <span>Course Tools</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${toolsMenuOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {toolsMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Course tools"
+                    className="absolute right-0 mt-1.5 z-30 min-w-52 rounded-xl border border-subtle bg-surface-overlay shadow-xl py-1.5 backdrop-blur-md"
+                  >
+                    {secondaryTools.map((tool) => {
+                      const ToolIcon = tool.icon;
+                      return (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          role="menuitem"
+                          data-testid={tool.testId}
+                          onClick={() => {
+                            setToolsMenuOpen(false);
+                            tool.onClick();
+                          }}
+                          className="w-full px-3 py-2 text-left text-xs font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-elevated inline-flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <ToolIcon
+                            className={`w-3.5 h-3.5 shrink-0 ${tool.iconClassName ?? ''}`}
+                            style={tool.useCourseAccent ? { color: 'var(--course-accent)' } : undefined}
+                            aria-hidden="true"
+                          />
+                          <span>{tool.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+      <div data-testid="course-topics-bento-grid" className="grid grid-cols-1 md:grid-cols-6 gap-4">
         {topics.map(({ module: mod, done, total, pct, isComplete, isUnlocked, unlockAfterNumber }, idx) => {
           const spanClass = SPAN_CLASS[spans[idx] ?? 2];
           const isPrimaryEntry =
