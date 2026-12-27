@@ -4,7 +4,6 @@ import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
-import { resolveBentoColumnSpans } from '../../utils/ui/adaptiveShellState';
 import type { HomeCourseSummary } from './HomeActiveFocusRow';
 import { CourseSpecimenArt } from './CourseSpecimenArt';
 
@@ -12,6 +11,7 @@ interface HomeCourseBentoGridProps {
   mode: 'onboarding' | 'returning';
   heading: string;
   courses: HomeCourseSummary[];
+  activeCourseId?: CourseId;
   catalogCourses?: HomeCourseSummary[];
   courseIcons: Record<CourseId, ComponentType<{ className?: string; style?: CSSProperties }>>;
   fsrsSummary: FsrsDeckSummary;
@@ -30,6 +30,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   mode,
   heading,
   courses,
+  activeCourseId,
   catalogCourses = [],
   courseIcons,
   fsrsSummary,
@@ -43,9 +44,8 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   onOpenKnowledgeGraph,
   onOpenObservatory,
 }: HomeCourseBentoGridProps) {
-  const bentoSpans = resolveBentoColumnSpans(courses.length);
   const { lang, t, pick } = useLanguage();
-  const [catalogExpanded, setCatalogExpanded] = useState(false);
+  const [catalogExpanded, setCatalogExpanded] = useState(() => courses.length <= 2);
 
   const contextualAction = showQuickGoalLink
     ? {
@@ -126,23 +126,22 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
       {courses.length > 0 && (
         <div
           data-testid="home-course-bento-grid"
-          className="grid grid-cols-1 md:grid-cols-6 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
         >
-          {courses.map(({ course, done, total, pct, nextLabel }, idx) => {
+          {courses.map(({ course, done, total, pct, nextLabel }) => {
             const Icon = courseIcons[course.id];
             const isComplete = done > 0 && done >= total;
+            const isActiveCourse = activeCourseId === course.id && done > 0;
             const dueCount = fsrsSummary.byCourse[course.id]?.dueCount ?? 0;
-            const span = bentoSpans[idx] ?? 2;
-            const bentoSpan =
-              span === 6 ? 'md:col-span-6' : span === 3 ? 'md:col-span-3' : 'md:col-span-2';
             const localizedTitle = getLocalizedCourseText(course, lang).title;
 
             return (
-              <div key={course.id} className={`${bentoSpan} relative group`}>
+              <div key={course.id} className="relative group">
                 <button
                   type="button"
                   data-testid={`home-course-card-${course.id}`}
                   onClick={() => onOpenCourse(course.id)}
+                  style={isActiveCourse ? { borderColor: `${course.accentColor}55` } : undefined}
                   className="w-full h-full text-left rounded-2xl bg-surface-panel hover:bg-surface-elevated border border-subtle hover:border-strong p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors"
                 >
                   <div className="relative">
@@ -151,8 +150,18 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                       accentColor={course.accentColor}
                       variant="card"
                     />
+                    {isActiveCourse && (
+                      <span className="absolute top-2 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-subtle bg-surface-overlay/85 px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider text-ink-secondary backdrop-blur-sm">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: course.accentColor }}
+                          aria-hidden="true"
+                        />
+                        <span>{pick('Active', 'Aktif')}</span>
+                      </span>
+                    )}
                     {dueCount > 0 && (
-                      <span className="absolute top-2 right-2.5 text-[11px] font-mono font-semibold text-amber-300 tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                      <span className="absolute bottom-2 right-2.5 text-[11px] font-mono font-semibold text-amber-300 tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                         {t('home.dueCount', { count: dueCount })}
                       </span>
                     )}
@@ -220,7 +229,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                     }}
                     aria-label={pick(`Remove ${localizedTitle} from My Courses`, `Hapus ${localizedTitle} dari Kursus Saya`)}
                     title={pick('Remove from My Courses (keeps progress)', 'Hapus dari Kursus Saya (progres tetap tersimpan)')}
-                    className="absolute top-5 left-5 z-10 inline-flex items-center gap-1 rounded-md border border-subtle bg-surface-overlay/85 px-2 py-0.5 text-[11px] font-medium text-ink-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:border-strong hover:text-ink-primary backdrop-blur-sm transition-opacity"
+                    className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-md border border-subtle bg-surface-overlay/85 px-2 py-0.5 text-[11px] font-medium text-ink-muted opacity-60 group-hover:opacity-100 focus-visible:opacity-100 hover:border-strong hover:text-ink-primary backdrop-blur-sm transition-opacity"
                   >
                     <X className="w-3 h-3" aria-hidden="true" />
                     <span>{pick('Remove', 'Hapus')}</span>
@@ -266,7 +275,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                   <div
                     key={course.id}
                     data-testid={`home-catalog-card-${course.id}`}
-                    className="rounded-xl bg-surface-panel/70 border border-subtle p-3.5 flex flex-col justify-between gap-3"
+                    className="rounded-xl bg-surface-panel/60 border border-subtle p-3.5 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 min-w-0">

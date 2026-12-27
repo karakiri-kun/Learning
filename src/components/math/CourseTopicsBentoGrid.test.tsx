@@ -153,3 +153,95 @@ test('HomeCourseBentoGrid onboarding renders zero header utility buttons and ret
   assert.match(returningHtml, /data-testid="home-open-planner-btn"/);
   assert.doesNotMatch(returningHtml, /data-testid="fsrs-open-review-drawer-btn"/);
 });
+
+test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove button and expands Browse More Courses by default', () => {
+  const enrolledCourse = COURSE_CATALOG[0];
+  const catalogCourses = COURSE_CATALOG.slice(1, 3).map((course) => ({
+    course,
+    done: 0,
+    total: 10,
+    pct: 0,
+    nextLabel: 'Topic 1',
+    ctaLabel: 'Start Topic 1',
+    hasCram: false,
+  }));
+
+  const html = renderHtml(
+    React.createElement(HomeCourseBentoGrid, {
+      mode: 'returning',
+      heading: 'My Courses',
+      courses: [
+        {
+          course: enrolledCourse,
+          done: 3,
+          total: 10,
+          pct: 30,
+          nextLabel: 'Topic 2',
+          ctaLabel: 'Continue Topic 2',
+          hasCram: false,
+        },
+      ],
+      activeCourseId: enrolledCourse.id,
+      catalogCourses,
+      courseIcons: ALL_COURSE_ICONS,
+      fsrsSummary: EMPTY_FSRS_SUMMARY,
+      showCaughtUpReviewsLink: false,
+      showQuickGoalLink: true,
+      onOpenCourse: noop,
+      onEnrollCourse: noop,
+      onUnenrollCourse: noop,
+      onOpenReviewDrawer: noop,
+      onOpenPlanner: noop,
+      onOpenKnowledgeGraph: noop,
+      onOpenObservatory: noop,
+    })
+  );
+
+  assert.match(html, new RegExp(`data-testid="home-course-card-${enrolledCourse.id}"`));
+  assert.match(html, new RegExp(`data-testid="home-unenroll-course-${enrolledCourse.id}"`));
+  assert.match(html, /opacity-60 group-hover:opacity-100/);
+  assert.match(html, /grid-cols-1 sm:grid-cols-2 lg:grid-cols-3/);
+  assert.doesNotMatch(html, /md:col-span-6/);
+  assert.match(html, /data-testid="home-browse-catalog-grid"/);
+
+  // When 3+ courses are enrolled, Browse More Courses starts collapsed
+  const threeEnrolledHtml = renderHtml(
+    React.createElement(HomeCourseBentoGrid, {
+      mode: 'returning',
+      heading: 'My Courses',
+      courses: COURSE_CATALOG.slice(0, 3).map((course) => ({
+        course,
+        done: 1,
+        total: 10,
+        pct: 10,
+        nextLabel: 'Topic 1',
+        ctaLabel: 'Continue Topic 1',
+        hasCram: false,
+      })),
+      activeCourseId: enrolledCourse.id,
+      catalogCourses: COURSE_CATALOG.slice(3, 5).map((course) => ({
+        course,
+        done: 0,
+        total: 10,
+        pct: 0,
+        nextLabel: 'Topic 1',
+        ctaLabel: 'Start Topic 1',
+        hasCram: false,
+      })),
+      courseIcons: ALL_COURSE_ICONS,
+      fsrsSummary: EMPTY_FSRS_SUMMARY,
+      showCaughtUpReviewsLink: false,
+      showQuickGoalLink: true,
+      onOpenCourse: noop,
+      onEnrollCourse: noop,
+      onUnenrollCourse: noop,
+      onOpenReviewDrawer: noop,
+      onOpenPlanner: noop,
+      onOpenKnowledgeGraph: noop,
+      onOpenObservatory: noop,
+    })
+  );
+
+  assert.match(threeEnrolledHtml, /data-testid="home-browse-catalog-toggle"/);
+  assert.doesNotMatch(threeEnrolledHtml, /data-testid="home-browse-catalog-grid"/);
+});

@@ -59,12 +59,12 @@ export function resolveHomeLayoutState(input: HomeLayoutInput): HomeLayoutState 
 
   return {
     mode: 'returning',
-    showContinueHero: hasAnyCourseProgress,
+    showContinueHero: false,
     activeCourseCompleted,
     showTodayCard: hasActivePlanner,
     showQuickGoalLink: !hasActivePlanner,
-    excludeActiveCourseFromGrid: hasAnyCourseProgress,
-    coursesHeading: hasAnyCourseProgress ? 'Other courses' : 'Courses',
+    excludeActiveCourseFromGrid: false,
+    coursesHeading: 'Courses',
     reviewPlacement,
   };
 }

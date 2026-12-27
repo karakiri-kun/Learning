@@ -268,38 +268,21 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     ]
   );
 
-  const gridCourses = useMemo(
-    () =>
-      layout.excludeActiveCourseFromGrid
-        ? enrolledCourseCards.filter((c) => c.course.id !== activeFocus.course.id)
-        : enrolledCourseCards,
-    [activeFocus.course.id, enrolledCourseCards, layout.excludeActiveCourseFromGrid]
-  );
-
-  const nextIncompleteCourse = useMemo(
-    () => enrolledCourseCards.find((c) => c.course.id !== activeFocus.course.id && c.done < c.total),
-    [activeFocus.course.id, enrolledCourseCards]
-  );
-
-  const ActiveIcon = COURSE_ICONS[activeFocus.course.id];
-  const activeCourseDueCount = fsrsSummary.byCourse[activeFocus.course.id]?.dueCount ?? 0;
+  const gridCourses = useMemo(() => {
+    const activeIdx = enrolledCourseCards.findIndex((c) => c.course.id === activeFocus.course.id);
+    if (activeIdx <= 0) return enrolledCourseCards;
+    return [
+      enrolledCourseCards[activeIdx],
+      ...enrolledCourseCards.slice(0, activeIdx),
+      ...enrolledCourseCards.slice(activeIdx + 1),
+    ];
+  }, [activeFocus.course.id, enrolledCourseCards]);
 
   const handleLaunchReview = (item: FsrsReviewQueueItem) => {
     if (onLaunchReviewItem) {
       onLaunchReviewItem(item);
     } else {
       onOpenCourse(item.courseId);
-    }
-  };
-
-  const handleLaunchActiveCourseReview = () => {
-    const courseDueItem = fsrsSummary.queue.find(
-      (item) => item.courseId === activeFocus.course.id
-    );
-    if (courseDueItem) {
-      handleLaunchReview(courseDueItem);
-    } else {
-      setReviewDrawerOpen(true);
     }
   };
 
@@ -363,15 +346,9 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         )}
 
         <div data-primary-instrument="true" className="space-y-6">
-        {/* Returning Top Row: Continue Hero (only when progress > 0) + Today Card (only when planner/timer active) */}
+        {/* Compact Today / Active Timer focus strip (only when planner/timer active) */}
         <HomeActiveFocusRow
-          showContinueHero={layout.showContinueHero}
           showTodayCard={layout.showTodayCard}
-          activeCourseCompleted={layout.activeCourseCompleted}
-          activeFocus={activeFocus}
-          ActiveIcon={ActiveIcon}
-          activeCourseDueCount={layout.reviewPlacement === 'priority-top' ? 0 : activeCourseDueCount}
-          nextIncompleteCourse={nextIncompleteCourse}
           timerActive={timerActive}
           timerRemainingSeconds={planner.timer.remainingSeconds}
           todayFocusedMinutes={planner.todayFocusedMinutes}
@@ -380,12 +357,10 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           todayCompletedCount={planner.todayCompletedCount}
           todayTotalBlocks={planner.todayTotalBlocks}
           nextTodayBlockTitle={planner.nextTodayBlock?.title}
-          onOpenCourse={onOpenCourse}
-          onLaunchActiveCourseReview={handleLaunchActiveCourseReview}
           onOpenPlanner={onOpenPlanner}
         />
 
-        {/* Flush zero-orphan Bento Grid for any number of visible courses (N = 1..12) */}
+        {/* Balanced responsive 3-column grid for all enrolled courses + optional catalog shelf */}
         <HomeCourseBentoGrid
           mode={layout.mode}
           heading={
@@ -396,6 +371,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
                 : t('home.coursesHeadingReturning')
           }
           courses={gridCourses}
+          activeCourseId={activeFocus.course.id}
           catalogCourses={catalogCourseCards}
           courseIcons={COURSE_ICONS}
           fsrsSummary={fsrsSummary}
