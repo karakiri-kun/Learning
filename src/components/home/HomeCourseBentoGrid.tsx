@@ -49,6 +49,11 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   const { lang, t, pick } = useLanguage();
   const [catalogExpanded, setCatalogExpanded] = useState(() => courses.length <= 2);
 
+  const usesFourColumnGrid = courses.length >= 4 && courses.length % 4 === 0;
+  const courseGridClass = usesFourColumnGrid
+    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
+    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+
   const contextualAction = showQuickGoalLink
     ? {
         testId: 'home-open-planner-btn',
@@ -128,12 +133,12 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
       {courses.length > 0 && (
         <div
           data-testid="home-course-bento-grid"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+          className={courseGridClass}
         >
           {courses.map(({ course, done, total, pct, nextLabel }) => {
             const Icon = courseIcons[course.id];
             const isComplete = done > 0 && done >= total;
-            const isActiveCourse = activeCourseId === course.id && done > 0;
+            const isActiveCourse = activeCourseId === course.id;
             const dueCount = fsrsSummary.byCourse[course.id]?.dueCount ?? 0;
             const localizedTitle = getLocalizedCourseText(course, lang).title;
 
@@ -146,22 +151,15 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                   style={isActiveCourse ? { borderColor: `${course.accentColor}55` } : undefined}
                   className="w-full h-full text-left rounded-2xl bg-surface-panel hover:bg-surface-elevated border border-subtle hover:border-strong p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors"
                 >
-                  <div className="relative">
+                  <div
+                    data-testid={`home-course-specimen-${course.id}`}
+                    className="relative"
+                  >
                     <CourseSpecimenArt
                       courseId={course.id}
                       accentColor={course.accentColor}
                       variant="card"
                     />
-                    {isActiveCourse && (
-                      <span className="absolute top-2 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-subtle bg-surface-overlay/85 px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider text-ink-secondary backdrop-blur-sm">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: course.accentColor }}
-                          aria-hidden="true"
-                        />
-                        <span>{pick('Active', 'Aktif')}</span>
-                      </span>
-                    )}
                     {dueCount > 0 && (
                       <span className="absolute bottom-2 right-2.5 text-[11px] font-mono font-semibold text-amber-300 tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
                         {t('home.dueCount', { count: dueCount })}
@@ -200,15 +198,49 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                       </p>
                     </div>
 
-                    {done > 0 && (
-                      <div className="space-y-1.5 pt-1">
-                        <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted tabular-nums">
+                    <div
+                      data-testid={`home-course-footer-${course.id}`}
+                      className="space-y-1.5 pt-1"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-muted tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 min-w-0">
                           <span>
                             {done}/{total}
                           </span>
+                          {isActiveCourse && done > 0 && (
+                            <span
+                              data-testid={`home-course-active-indicator-${course.id}`}
+                              className="inline-flex items-center gap-1 text-ink-secondary"
+                            >
+                              <span
+                                className="w-1.5 h-1.5 rounded-full shrink-0"
+                                style={{ backgroundColor: course.accentColor }}
+                                aria-hidden="true"
+                              />
+                              <span>{pick('Active', 'Aktif')}</span>
+                            </span>
+                          )}
+                        </span>
+                        {done > 0 ? (
                           <span>{pct}%</span>
-                        </div>
-                        <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                        ) : isActiveCourse ? (
+                          <span
+                            data-testid={`home-course-active-indicator-${course.id}`}
+                            className="inline-flex items-center gap-1 text-ink-secondary"
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: course.accentColor }}
+                              aria-hidden="true"
+                            />
+                            <span>{pick('Active', 'Aktif')}</span>
+                          </span>
+                        ) : (
+                          <span>{pick('Not started', 'Belum mulai')}</span>
+                        )}
+                      </div>
+                      <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                        {done > 0 && (
                           <div
                             className="h-full rounded-full transition-all duration-300"
                             style={{
@@ -216,9 +248,9 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                               backgroundColor: isComplete ? 'var(--tone-ok)' : course.accentColor,
                             }}
                           />
-                        </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 </button>
                 {onUnenrollCourse && (

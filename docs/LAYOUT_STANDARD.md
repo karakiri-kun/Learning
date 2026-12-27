@@ -23,7 +23,7 @@ Every page and primary content container must select one of four canonical width
 
 Course and topic tiles must preserve comfortable aspect ratios regardless of enrollment count:
 
-1. **Canonical Course Grid**: Use `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` for course tiles in `src/components/home/HomeCourseBentoGrid.tsx`.
+1. **Canonical Course Grid**: Use `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` for `1–3` or `5–7` tiles and `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` for `4` or `8` (multiples of 4) tiles in `src/components/home/HomeCourseBentoGrid.tsx` for zero-orphan symmetry.
 2. **Anti-Stretch Ceiling**: A single course tile must never stretch wider than `520px` on a `1280px` desktop viewport (enforce via multi-column track sizing rather than letting 1 item span the full row).
 3. **No Asymmetric Tile Stretching**: Ban `md:col-span-6` (and similar wide span hacks) on course tiles that distort card proportion or break grid rhythm.
 4. **Right-Pinned Action Bars**: Give variable-length titles/descriptions `flex-1 min-w-0` and forward CTAs `shrink-0 self-end sm:self-center` (or `ml-auto`) so buttons never wrap awkwardly or clip.

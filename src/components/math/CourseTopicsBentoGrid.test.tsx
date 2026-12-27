@@ -244,4 +244,65 @@ test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove but
 
   assert.match(threeEnrolledHtml, /data-testid="home-browse-catalog-toggle"/);
   assert.doesNotMatch(threeEnrolledHtml, /data-testid="home-browse-catalog-grid"/);
+  assert.match(threeEnrolledHtml, /data-testid="home-course-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"/);
+});
+
+test('HomeCourseBentoGrid renders symmetrical lg:grid-cols-4 for 8 courses, uniform footers, and non-overlapping Active indicator', () => {
+  assert.equal(COURSE_CATALOG.length, 8);
+  const activeCourse = COURSE_CATALOG[0];
+  const unstartedCourse = COURSE_CATALOG[1];
+
+  const html = renderHtml(
+    React.createElement(HomeCourseBentoGrid, {
+      mode: 'returning',
+      heading: 'My Courses',
+      courses: COURSE_CATALOG.map((course, idx) => ({
+        course,
+        done: idx === 0 ? 2 : 0,
+        total: 54,
+        pct: idx === 0 ? 4 : 0,
+        nextLabel: 'Topic 1',
+        ctaLabel: idx === 0 ? 'Continue Topic 1' : 'Start Topic 1',
+        hasCram: false,
+      })),
+      activeCourseId: activeCourse.id,
+      catalogCourses: [],
+      courseIcons: ALL_COURSE_ICONS,
+      fsrsSummary: EMPTY_FSRS_SUMMARY,
+      showCaughtUpReviewsLink: false,
+      showQuickGoalLink: true,
+      onOpenCourse: noop,
+      onOpenReviewDrawer: noop,
+      onOpenPlanner: noop,
+      onOpenKnowledgeGraph: noop,
+      onOpenObservatory: noop,
+    })
+  );
+
+  // 8 courses -> symmetrical 4x2 grid (zero orphan slot)
+  assert.match(
+    html,
+    /data-testid="home-course-bento-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"/
+  );
+
+  // Uniform footer rendered on every card (started and unstarted)
+  for (const course of COURSE_CATALOG) {
+    assert.match(html, new RegExp(`data-testid="home-course-footer-${course.id}"`));
+  }
+  assert.match(html, /2\/54/);
+  assert.match(html, /4%/);
+  assert.match(html, /0\/54/);
+  assert.match(html, /Not started/);
+
+  // Active indicator is placed inside the card footer, NOT overlaid on the specimen art container
+  const specimenMatch = html.match(
+    new RegExp(`data-testid="home-course-specimen-${activeCourse.id}"[\\s\\S]*?data-testid="home-course-footer-${activeCourse.id}"`)
+  );
+  assert.ok(specimenMatch, 'expected specimen and footer sections for active course');
+  assert.doesNotMatch(specimenMatch[0], new RegExp(`data-testid="home-course-active-indicator-${activeCourse.id}"`));
+
+  const footerStart = html.indexOf(`data-testid="home-course-footer-${activeCourse.id}"`);
+  const activeIndicatorPos = html.indexOf(`data-testid="home-course-active-indicator-${activeCourse.id}"`);
+  assert.ok(footerStart !== -1 && activeIndicatorPos > footerStart, 'Active indicator must render inside card footer');
+  assert.doesNotMatch(html, new RegExp(`data-testid="home-course-active-indicator-${unstartedCourse.id}"`));
 });
