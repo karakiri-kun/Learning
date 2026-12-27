@@ -4,14 +4,11 @@ import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
 import { buildKnowledgeGraphLayout, type KnowledgeGraphLayoutMode, type KnowledgeGraphNode } from '../../utils/pedagogy/knowledgeGraphLayout';
 import {
-  applyGraphPinchGesture,
-  applyGraphWheelEvent,
-  clampGraphScale,
-  clampGraphViewportPan,
-  zoomViewportAtPoint,
-  type GraphViewport,
-  type GraphViewportBounds,
+  applyGraphPinchGesture, applyGraphWheelEvent, clampGraphScale, clampGraphViewportPan,
+  zoomViewportAtPoint, type GraphViewport, type GraphViewportBounds,
 } from '../../utils/pedagogy/knowledgeGraphViewport';
+import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
+import { Button } from '../ui/Button';
 import { OverlayShell } from '../ui/OverlayShell';
 import { KnowledgeGraphCanvas } from './KnowledgeGraphCanvas';
 import { KnowledgeGraphInspector, STATUS_STYLE } from './KnowledgeGraphInspector';
@@ -48,8 +45,9 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{ dist: number; midX: number; midY: number } | null>(null);
 
-  const canScopeEnrolled = Boolean(enrolledCourseIds && enrolledCourseIds.length > 0 && enrolledCourseIds.length < COURSE_CATALOG.length);
+  const canScopeEnrolled = Boolean(enrolledCourseIds !== undefined && enrolledCourseIds.length < COURSE_CATALOG.length);
   const scopedToEnrolled = canScopeEnrolled && !showAllCourses;
+  const isEmptyEnrolled = Boolean(enrolledCourseIds !== undefined && enrolledCourseIds.length === 0 && !showAllCourses);
   const visibleCatalog = useMemo(
     () => (scopedToEnrolled && enrolledCourseIds ? COURSE_CATALOG.filter((c) => enrolledCourseIds.includes(c.id)) : COURSE_CATALOG),
     [enrolledCourseIds, scopedToEnrolled]
@@ -165,14 +163,12 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
 
     let lastGestureScale = 1;
     const onGestureStart = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
+      event.preventDefault(); event.stopPropagation();
       const scale = (event as Event & { scale?: number }).scale;
       lastGestureScale = typeof scale === 'number' && scale > 0 ? scale : 1;
     };
     const onGestureChange = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
+      event.preventDefault(); event.stopPropagation();
       const gesture = event as Event & { scale?: number; clientX?: number; clientY?: number };
       const scale = typeof gesture.scale === 'number' && gesture.scale > 0 ? gesture.scale : lastGestureScale;
       const scaleFactor = scale / (lastGestureScale || 1);
@@ -181,27 +177,18 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
       const rect = el.getBoundingClientRect();
       const centerX = typeof gesture.clientX === 'number' ? gesture.clientX - rect.left : rect.width / 2;
       const centerY = typeof gesture.clientY === 'number' ? gesture.clientY - rect.top : rect.height / 2;
-      const bounds = getViewportBounds(rect);
-      setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY }, bounds));
+      setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY }, getViewportBounds(rect)));
     };
-    const onGestureEnd = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      lastGestureScale = 1;
-    };
+    const onGestureEnd = (event: Event) => { event.preventDefault(); event.stopPropagation(); lastGestureScale = 1; };
 
     el.addEventListener('wheel', onWheel, { passive: false });
     el.addEventListener('gesturestart', onGestureStart, { passive: false });
     el.addEventListener('gesturechange', onGestureChange, { passive: false });
     el.addEventListener('gestureend', onGestureEnd, { passive: false });
     return () => {
-      el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('gesturestart', onGestureStart);
-      el.removeEventListener('gesturechange', onGestureChange);
-      el.removeEventListener('gestureend', onGestureEnd);
-      activePointersRef.current.clear();
-      dragRef.current = null;
-      pinchRef.current = null;
+      el.removeEventListener('wheel', onWheel); el.removeEventListener('gesturestart', onGestureStart);
+      el.removeEventListener('gesturechange', onGestureChange); el.removeEventListener('gestureend', onGestureEnd);
+      activePointersRef.current.clear(); dragRef.current = null; pinchRef.current = null;
     };
   }, [getViewportBounds, isOpen, layout.mode]);
 
@@ -248,18 +235,16 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     if (pointers.size >= 2) {
       const [p1, p2] = Array.from(pointers.values());
       const nextDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-      const nextMidX = (p1.x + p2.x) / 2;
-      const nextMidY = (p1.y + p2.y) / 2;
+      const nextMidX = (p1.x + p2.x) / 2, nextMidY = (p1.y + p2.y) / 2;
       const prevPinch = pinchRef.current;
       if (prevPinch && prevPinch.dist > 0 && nextDist > 0) {
         const rect = viewportRef.current?.getBoundingClientRect();
-        const centerX = rect ? nextMidX - rect.left : nextMidX;
-        const centerY = rect ? nextMidY - rect.top : nextMidY;
-        const scaleFactor = nextDist / prevPinch.dist;
-        const panDeltaX = nextMidX - prevPinch.midX;
-        const panDeltaY = nextMidY - prevPinch.midY;
         const bounds = rect ? getViewportBounds(rect) : undefined;
-        setViewport((prev) => applyGraphPinchGesture(prev, { scaleFactor, centerX, centerY, panDeltaX, panDeltaY }, bounds));
+        setViewport((prev) => applyGraphPinchGesture(prev, {
+          scaleFactor: nextDist / prevPinch.dist,
+          centerX: rect ? nextMidX - rect.left : nextMidX, centerY: rect ? nextMidY - rect.top : nextMidY,
+          panDeltaX: nextMidX - prevPinch.midX, panDeltaY: nextMidY - prevPinch.midY,
+        }, bounds));
       }
       pinchRef.current = { dist: nextDist, midX: nextMidX, midY: nextMidY };
       return;
@@ -399,7 +384,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
                   }}
                   className="shrink-0 rounded-full border border-strong bg-surface-interactive px-2.5 py-1 text-xs font-medium text-ink-primary hover:border-sky-400/50 transition-colors"
                 >
-                  {scopedToEnrolled ? `My Courses (${enrolledCourseIds.length}) · Show All` : `All Courses (${COURSE_CATALOG.length}) · My Courses`}
+                  {scopedToEnrolled ? `My Courses (${enrolledCourseIds.length}) · Show All` : `All Courses (${COURSE_CATALOG.length}) · My Courses (${enrolledCourseIds.length})`}
                 </button>
               )}
               <button
@@ -422,48 +407,70 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
           </div>
 
           <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden bg-surface-canvas">
-            <div
-              ref={viewportRef} onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
-              data-testid="knowledge-graph-canvas"
-              className="relative flex-1 min-h-0 overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none overscroll-contain"
-            >
-              <KnowledgeGraphCanvas
-                layout={layout} viewport={viewport} selectedNodeId={selectedNodeId} hoveredNodeId={hoveredNodeId}
-                focusSet={focusSet} hasSearch={hasSearch} searchMatches={searchMatches}
-                onSelectCluster={handleSelectCourseFilter} onSelectNode={setSelectedNodeId} onHoverNode={setHoveredNodeId}
-              />
-
-              {hoveredNode && tooltipPos && (
-                <div
-                  data-testid="knowledge-graph-tooltip"
-                  style={{ left: tooltipPos.left, top: tooltipPos.top }}
-                  className="pointer-events-none absolute z-20 w-64 rounded-xl border border-strong bg-surface-overlay/95 p-3 shadow-xl backdrop-blur-md space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-secondary">
-                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: hoveredNode.accentColor }} aria-hidden="true" />
-                      {hoveredNode.courseTitle} · {hoveredNode.code}
-                    </span>
-                    <span className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${STATUS_STYLE[hoveredNode.status].badgeClass}`}>
-                      {STATUS_STYLE[hoveredNode.status].label}
-                    </span>
+            {isEmptyEnrolled ? (
+              <div data-testid="kg-empty-enrolled-state" className="flex flex-1 flex-col items-center justify-center p-6 text-center">
+                <div className="max-w-md rounded-2xl border border-subtle bg-surface-panel p-6 space-y-4 shadow-lg">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-sky-500/30 bg-sky-500/10">
+                    <Network className="w-5 h-5 text-sky-400" aria-hidden="true" />
                   </div>
-                  <div className="text-xs font-semibold text-ink-primary leading-snug">{hoveredNode.title}</div>
-                  <div className="flex items-center justify-between text-[11px] text-ink-muted font-mono">
-                    <span>{hoveredNode.totalCount > 0 ? `${hoveredNode.completedCount}/${hoveredNode.totalCount} done` : hoveredNode.subtitle}</span>
-                    {hoveredNode.crossCourseLinks.length > 0 && <span className="text-sky-300">↔ {hoveredNode.crossCourseLinks.length} bridges</span>}
+                  <div className="space-y-1.5">
+                    <h2 className="text-base font-semibold text-ink-primary">No courses in My Courses yet</h2>
+                    <p className="text-xs leading-relaxed text-ink-secondary">
+                      Add a course to My Courses to view its knowledge graph, or explore the full 8-course catalog.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <Button variant="primary" data-testid="kg-open-manage-courses-btn" onClick={() => openUtilityOverlay('manage-courses')}>Manage Courses</Button>
+                    <Button variant="secondary" data-testid="kg-explore-all-btn" onClick={() => setShowAllCourses(true)}>Explore All 8 Courses</Button>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <>
+                <div
+                  ref={viewportRef} onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
+                  data-testid="knowledge-graph-canvas"
+                  className="relative flex-1 min-h-0 overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none overscroll-contain"
+                >
+                  <KnowledgeGraphCanvas
+                    layout={layout} viewport={viewport} selectedNodeId={selectedNodeId} hoveredNodeId={hoveredNodeId}
+                    focusSet={focusSet} hasSearch={hasSearch} searchMatches={searchMatches}
+                    onSelectCluster={handleSelectCourseFilter} onSelectNode={setSelectedNodeId} onHoverNode={setHoveredNodeId}
+                  />
 
-            {selectedNode && (
-              <KnowledgeGraphInspector
-                node={selectedNode} nodeById={nodeById} onClose={() => setSelectedNodeId(null)}
-                onSelectNode={(id) => { setSelectedNodeId(id); const n = nodeById.get(id); if (n) centerOnNode(n); }}
-                onSelectLinkedNode={handleSelectLinkedNode} onJump={handleJump}
-              />
+                  {hoveredNode && tooltipPos && (
+                    <div
+                      data-testid="knowledge-graph-tooltip"
+                      style={{ left: tooltipPos.left, top: tooltipPos.top }}
+                      className="pointer-events-none absolute z-20 w-64 rounded-xl border border-strong bg-surface-overlay/95 p-3 shadow-xl backdrop-blur-md space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-secondary">
+                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: hoveredNode.accentColor }} aria-hidden="true" />
+                          {hoveredNode.courseTitle} · {hoveredNode.code}
+                        </span>
+                        <span className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${STATUS_STYLE[hoveredNode.status].badgeClass}`}>
+                          {STATUS_STYLE[hoveredNode.status].label}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-ink-primary leading-snug">{hoveredNode.title}</div>
+                      <div className="flex items-center justify-between text-[11px] text-ink-muted font-mono">
+                        <span>{hoveredNode.totalCount > 0 ? `${hoveredNode.completedCount}/${hoveredNode.totalCount} done` : hoveredNode.subtitle}</span>
+                        {hoveredNode.crossCourseLinks.length > 0 && <span className="text-sky-300">↔ {hoveredNode.crossCourseLinks.length} bridges</span>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {selectedNode && (
+                  <KnowledgeGraphInspector
+                    node={selectedNode} nodeById={nodeById} onClose={() => setSelectedNodeId(null)}
+                    onSelectNode={(id) => { setSelectedNodeId(id); const n = nodeById.get(id); if (n) centerOnNode(n); }}
+                    onSelectLinkedNode={handleSelectLinkedNode} onJump={handleJump}
+                  />
+                )}
+              </>
             )}
           </div>
 
@@ -472,7 +479,7 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
               {(['mastered', 'ready', 'fading', 'locked'] as const).map((status) => (
                 <span key={status} className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STATUS_STYLE[status].dot }} aria-hidden="true" />
-                  <span>{STATUS_STYLE[status].label} <span className="font-mono text-ink-secondary">({layout.counts[status]})</span></span>
+                  <span>{STATUS_STYLE[status].label} <span className="font-mono text-ink-secondary">({isEmptyEnrolled ? 0 : layout.counts[status]})</span></span>
                 </span>
               ))}
             </div>

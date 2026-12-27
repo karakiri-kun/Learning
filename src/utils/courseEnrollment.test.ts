@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import React from 'react';
 import type { MathCourseProgress } from '../types/course.ts';
+import { renderHtml, noop } from '../testUtils/ssrRender.ts';
+import { KnowledgeGraphModal } from '../components/navigation/KnowledgeGraphModal.tsx';
+import { MasteryObservatoryModal } from '../components/diagnostics/MasteryObservatoryModal.tsx';
 import {
   deriveProgressCourseIds,
   ENROLLED_COURSES_STORAGE_KEY,
@@ -173,4 +177,38 @@ test('buildMasteryObservatorySnapshot with enrolledCourseIds scopes courseReadin
   assert.equal(scoped.courseReadiness[0].courseId, 'rust');
   assert.equal(scoped.overallReadinessPct, scoped.courseReadiness[0].readinessPct);
   assert.notEqual(scoped.overallReadinessPct, full.overallReadinessPct);
+});
+
+test('KnowledgeGraphModal with enrolledCourseIds=[] renders honest empty state without dumping All Courses (8)', () => {
+  const html = renderHtml(
+    React.createElement(KnowledgeGraphModal, {
+      isOpen: true,
+      onClose: noop,
+      enrolledCourseIds: [],
+      onJumpToTarget: noop,
+    })
+  );
+
+  assert.match(html, /data-testid="kg-empty-enrolled-state"/);
+  assert.match(html, /data-testid="kg-open-manage-courses-btn"/);
+  assert.match(html, /data-testid="kg-explore-all-btn"/);
+  assert.match(html, /No courses in My Courses yet/);
+  assert.doesNotMatch(html, /All Courses \(8\)/);
+  assert.doesNotMatch(html, /data-testid="knowledge-graph-canvas"/);
+});
+
+test('MasteryObservatoryModal with enrolledCourseIds=[] renders honest empty state without dumping 8 course cards', () => {
+  const html = renderHtml(
+    React.createElement(MasteryObservatoryModal, {
+      isOpen: true,
+      onClose: noop,
+      enrolledCourseIds: [],
+    })
+  );
+
+  assert.match(html, /data-testid="observatory-empty-enrolled-state"/);
+  assert.match(html, /data-testid="observatory-open-manage-courses-btn"/);
+  assert.match(html, /data-testid="observatory-preview-all-btn"/);
+  assert.match(html, /No courses in My Courses yet/);
+  assert.doesNotMatch(html, /data-testid="observatory-course-rust"/);
 });
