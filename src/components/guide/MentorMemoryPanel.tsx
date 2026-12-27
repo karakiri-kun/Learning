@@ -108,7 +108,7 @@ const MentorMemoryPanel = memo(function MentorMemoryPanel({
                     <span className="text-amber-300 font-semibold">Pinned</span>
                   )}
                 </div>
-                <p className="text-[11px] text-ink-secondary leading-snug break-words">
+                <p className="text-[11px] text-ink-secondary leading-relaxed break-words">
                   {mem.summary}
                 </p>
               </div>

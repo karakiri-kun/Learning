@@ -39,6 +39,8 @@ const NEUTRAL_PALETTE_RE = /\b(?:bg|text|border)-(?:slate|zinc|gray)-\d+(?:\/\d+
 const ARBITRARY_RADIUS_RE = /\brounded-\[\d+(?:\.\d+)?px\]/g;
 const ARBITRARY_TEXT_SIZE_RE = /\btext-\[(?:12|12\.5|13|14|15|16|17|18|19|20|21|22|23|24)px\]/g;
 const ARBITRARY_MAX_WIDTH_RE = /\bmax-w-\[\d{3,4}px\]/g;
+const CRAMPED_HEADING_STACK_RE = /\bspace-y-0\.5\b[^>]*>[\s\r\n]*<h[1-3]\b/g;
+const CRAMPED_PARAGRAPH_LEADING_RE = /<p\b[^>]*\bleading-snug\b/g;
 
 export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
@@ -67,6 +69,8 @@ export interface StylingAuditResult {
   arbitraryTextSizeFileCount: number;
   arbitraryMaxWidthCount: number;
   arbitraryMaxWidthFileCount: number;
+  crampedHeadingStackCount: number;
+  crampedParagraphLeadingCount: number;
 }
 
 function normalizeHex(hex: string): string {
@@ -119,6 +123,42 @@ function auditCanvasTokenSync(snapshot: RepoSnapshot): { issues: string[]; canva
   }
 
   return { issues, canvasHex };
+}
+
+function auditTypographyErgonomics(
+  snapshot: RepoSnapshot,
+  componentFiles: Array<{ relPath: string; content: string }>
+): { issues: string[]; crampedHeadingStackCount: number; crampedParagraphLeadingCount: number } {
+  const issues: string[] = [];
+  const cssFile = snapshot.getFile('src/index.css');
+  if (!cssFile) {
+    issues.push('src/index.css not found for typography ergonomics check.');
+  } else {
+    const css = cssFile.content;
+    for (const req of ['text-wrap: pretty', 'text-wrap: balance', '-webkit-font-smoothing: antialiased']) {
+      if (!css.includes(req)) {
+        issues.push(`Typography ergonomics regression: src/index.css is missing "${req}".`);
+      }
+    }
+  }
+
+  let crampedHeadingStackCount = 0;
+  let crampedParagraphLeadingCount = 0;
+  for (const file of componentFiles) {
+    crampedHeadingStackCount += countMatches(file.content, CRAMPED_HEADING_STACK_RE);
+    crampedParagraphLeadingCount += countMatches(file.content, CRAMPED_PARAGRAPH_LEADING_RE);
+  }
+  if (crampedHeadingStackCount > 0) {
+    issues.push(
+      `Heading rhythm regression: found ${crampedHeadingStackCount} space-y-0.5 heading wrapper(s) in src/components (ceiling: 0). Use >= space-y-1.5 per docs/STYLING_STANDARD.md.`
+    );
+  }
+  if (crampedParagraphLeadingCount > 0) {
+    issues.push(
+      `Paragraph leading regression: found ${crampedParagraphLeadingCount} <p> element(s) using leading-snug in src/components (ceiling: 0). Use leading-relaxed per docs/STYLING_STANDARD.md.`
+    );
+  }
+  return { issues, crampedHeadingStackCount, crampedParagraphLeadingCount };
 }
 
 /**
@@ -253,6 +293,9 @@ export function runStylingAudit(
     );
   }
 
+  const typographyResult = auditTypographyErgonomics(snap, componentFiles);
+  issues.push(...typographyResult.issues);
+
   return {
     issues,
     canvasHex: canvasResult.canvasHex,
@@ -270,5 +313,7 @@ export function runStylingAudit(
     arbitraryTextSizeFileCount,
     arbitraryMaxWidthCount,
     arbitraryMaxWidthFileCount,
+    crampedHeadingStackCount: typographyResult.crampedHeadingStackCount,
+    crampedParagraphLeadingCount: typographyResult.crampedParagraphLeadingCount,
   };
 }

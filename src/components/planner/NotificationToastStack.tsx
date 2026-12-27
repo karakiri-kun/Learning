@@ -47,7 +47,7 @@ export const NotificationToastStack = memo(function NotificationToastStack({
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
-          <p className="text-xs leading-snug text-ink-secondary">{toast.message}</p>
+          <p className="text-xs leading-relaxed text-ink-secondary">{toast.message}</p>
           {toast.action && (
             <div className="pt-0.5">
               <button

@@ -102,7 +102,7 @@ const StageSection = memo(function StageSection({
                   {criterion.label}
                 </div>
                 {!criterion.passed && (
-                  <p className="text-xs leading-snug text-ink-muted mt-0.5">
+                  <p className="text-xs leading-relaxed text-ink-muted mt-0.5">
                     {criterion.detail}
                   </p>
                 )}

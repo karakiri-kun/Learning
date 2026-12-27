@@ -40,6 +40,13 @@ Use the discrete Tailwind type scale so visual rhythm stays predictable across e
 - **No arbitrary intermediate sizes**: Ban new arbitrary `text-[13px]` through `text-[24px]` utilities (use `text-sm`..`text-2xl`).
 - **No sub-11px or half-pixel sizes**: Ban `text-[9px]`, `text-[10px]`, and fractional pixel sizes (e.g., `text-[10.5px]`, `text-[11.5px]`).
 
+### Text Ergonomics Laws
+Enforced by Doctor Check `[17]` (`scripts/doctor/stylingAudit.ts`):
+1. **Antialiased Dark-Canvas Rendering**: `src/index.css` declares `-webkit-font-smoothing: antialiased`, `-moz-osx-font-smoothing: grayscale`, and `text-rendering: optimizeLegibility` on `html`.
+2. **Orphan/Widow Prevention**: `src/index.css` declares `p { text-wrap: pretty; }` alongside `h1, h2, h3, h4 { text-wrap: balance; }`.
+3. **Optimal Reading Measure**: Explanatory subtitles and prose paragraphs use `max-w-prose` (`65ch`), never wide `max-w-3xl` or unconstrained full-width lines.
+4. **Heading & Paragraph Rhythm**: Heading-to-subtitle stacks use `>= space-y-1.5` (ban `space-y-0.5` on `<h1>`–`<h3>` containers) and prose `<p>` elements use `leading-relaxed` (ban `leading-snug` on `<p>` elements).
+
 ---
 
 ## 3. Canonical Radius Scale

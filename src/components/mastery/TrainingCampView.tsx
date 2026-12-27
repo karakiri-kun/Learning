@@ -193,7 +193,7 @@ export function TrainingCampView(props: TrainingCampViewProps = {}) {
           })}
         </div>
 
-        <p className="mt-2 text-[11px] leading-snug text-ink-secondary">
+        <p className="mt-2 text-[11px] leading-relaxed text-ink-secondary">
           <span className="font-semibold text-orange-300">Examiner: </span>
           {currentRound.examinerIntent}
         </p>

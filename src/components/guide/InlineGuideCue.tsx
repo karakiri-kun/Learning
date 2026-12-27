@@ -119,10 +119,10 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
             </span>
           </div>
 
-          <p className="text-xs font-semibold text-ink-primary leading-snug break-words">
+          <p className="text-xs font-semibold text-ink-primary leading-relaxed break-words">
             {directive.headline}
           </p>
-          <p className="text-xs text-ink-secondary leading-snug mt-0.5 break-words">
+          <p className="text-xs text-ink-secondary leading-relaxed mt-0.5 break-words">
             <InlineFormattedText text={directive.detail} />
           </p>
         </div>

@@ -419,7 +419,7 @@ export const GermanShadowingPanel = memo(function GermanShadowingPanel({
                     {trap.examples.join(', ')}
                   </span>
                 </div>
-                <p className="text-[11px] text-ink-muted leading-snug">{trap.tip}</p>
+                <p className="text-[11px] text-ink-muted leading-relaxed">{trap.tip}</p>
               </div>
             ))}
           </div>

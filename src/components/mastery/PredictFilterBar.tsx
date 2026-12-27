@@ -216,7 +216,7 @@ export function PredictFilterBar({
 
       {showManualFilters && (
         <div className="pt-2.5 border-t border-subtle space-y-2.5">
-          <p className="text-[11px] text-ink-secondary leading-snug">
+          <p className="text-[11px] text-ink-secondary leading-relaxed">
             <span className="font-medium text-[var(--course-accent)]">Why this focus: </span>
             {adaptiveRationale}
           </p>
