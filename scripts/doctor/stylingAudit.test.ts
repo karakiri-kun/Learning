@@ -325,3 +325,17 @@ test('runStylingAudit flags font-mono on h1/h2/h3 headings across src/components
     assert.match(result.issues[0], /Font-role regression: found 1/);
   });
 });
+
+test('runStylingAudit flags inline borderColor overrides in Tier-1/Tier-2 lobby card grids', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/home/HomeCourseBentoGrid.tsx',
+      'export const G = () => <button style={{ borderColor: "#ffffff55" }} />;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Border discipline regression: src\/components\/home\/HomeCourseBentoGrid\.tsx/);
+  });
+});

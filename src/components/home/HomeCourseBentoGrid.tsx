@@ -154,7 +154,6 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                   type="button"
                   data-testid={`home-course-card-${course.id}`}
                   onClick={() => onOpenCourse(course.id)}
-                  style={isActiveCourse ? { borderColor: `${course.accentColor}55` } : undefined}
                   className="w-full h-full text-left rounded-2xl bg-surface-panel hover:bg-surface-elevated border border-subtle hover:border-strong p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors"
                 >
                   <div
