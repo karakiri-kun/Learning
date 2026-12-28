@@ -32,6 +32,7 @@ const NotificationCenterPopover = lazy(() =>
 
 interface TopBarProps {
   isHomeView?: boolean;
+  isLabView?: boolean;
   activeContextLabel?: string;
   totalLessons: number;
   completedCount: number;
@@ -176,6 +177,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
 
 export const TopBar = memo(function TopBar({
   isHomeView = false,
+  isLabView = false,
   activeContextLabel,
   totalLessons,
   completedCount,
@@ -228,7 +230,7 @@ export const TopBar = memo(function TopBar({
           </span>
         </button>
 
-        {!isHomeView && (
+        {!isHomeView && !isLabView && (
           <>
             <span aria-hidden="true" className="text-white/20 select-none">
               /

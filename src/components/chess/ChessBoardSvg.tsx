@@ -14,6 +14,7 @@ export interface ChessBoardSvgProps {
   selectedSquare?: string | null;
   legalTargets?: readonly string[];
   arrows?: readonly ChessBoardArrow[];
+  interactiveColor?: 'w' | 'b';
   onSquareClick?: (square: string) => void;
   className?: string;
 }
@@ -66,11 +67,14 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
   selectedSquare = null,
   legalTargets = [],
   arrows = [],
+  interactiveColor,
   onSquareClick,
   className = '',
 }: ChessBoardSvgProps) {
   const pieces = useMemo(() => parseFenPlacement(fen), [fen]);
   const legalSet = useMemo(() => new Set(legalTargets), [legalTargets]);
+  const fenTurn: 'w' | 'b' = fen.split(' ')[1] === 'b' ? 'b' : 'w';
+  const activeColor = interactiveColor ?? fenTurn;
 
   const squares = useMemo(() => {
     const out: Array<{ sq: string; x: number; y: number; isLight: boolean; showRank: string | null; showFile: string | null }> = [];
@@ -119,13 +123,15 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
         const isLastMove = lastMove && (lastMove.from === sq || lastMove.to === sq);
         const isLegal = legalSet.has(sq);
         const isWhitePiece = piece ? piece === piece.toUpperCase() : false;
+        const isOwnPiece = Boolean(piece) && (isWhitePiece ? activeColor === 'w' : activeColor === 'b');
+        const canInteractSquare = Boolean(onSquareClick) && (isLegal || isSelected || isOwnPiece);
 
         return (
           <g
             key={sq}
             data-square={sq}
-            onClick={onSquareClick ? () => onSquareClick(sq) : undefined}
-            className={onSquareClick ? 'cursor-pointer' : undefined}
+            onClick={onSquareClick && (canInteractSquare || Boolean(selectedSquare)) ? () => onSquareClick(sq) : undefined}
+            className={canInteractSquare ? 'cursor-pointer' : 'cursor-default'}
           >
             <rect
               x={x}

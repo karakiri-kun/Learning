@@ -294,7 +294,8 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
             flipped={myColor === 'b'}
             selectedSquare={selectedSquare}
             legalTargets={legalTargets}
-            onSquareClick={handleSquareClick}
+            interactiveColor={myColor}
+            onSquareClick={isMyTurn && activeMatch.status === 'active' ? handleSquareClick : undefined}
           />
           <div className="flex items-center justify-between text-xs text-ink-muted px-1">
             <span>
