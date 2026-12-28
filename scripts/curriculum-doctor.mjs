@@ -43,6 +43,7 @@ import { runStylingAudit } from './doctor/stylingAudit.ts';
 import { runProductDesignAudit } from './doctor/productDesignAudit.ts';
 import { runPlatformRuntimeAudit } from './doctor/platformRuntimeAudit.ts';
 import { runTestSuiteAudit } from './doctor/testSuiteAudit.ts';
+import { runSecuritySupplyChainGuards } from './doctor/securitySupplyChainAudit.ts';
 import { runDocsStandardAudit } from './doctor/docsStandardAudit.ts';
 import { auditGroundTruthOracleContract } from './doctor/groundTruthOracleAudit.ts';
 import { createRepoSnapshot } from './doctor/repoSnapshot.ts';
@@ -241,7 +242,10 @@ const offlineIssues = [
   ...mathCurriculumIssues,
 ];
 
-const boundaryIssues = auditClientServerBoundaries(REPO_ROOT, repoSnapshot).map((message) => ({
+const boundaryIssues = [
+  ...auditClientServerBoundaries(REPO_ROOT, repoSnapshot),
+  ...runSecuritySupplyChainGuards(REPO_ROOT, repoSnapshot),
+].map((message) => ({
   severity: 'error',
   area: 'client-server-boundary',
   message,

@@ -85,3 +85,4 @@ The following Constitution-rooted standards operationalize these Articles and ar
 - **Platform & Runtime Standard**: `docs/PLATFORM_RUNTIME_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[19]`).
 - **Code Architecture Standard**: `docs/CODE_ARCHITECTURE_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[4]`, `[6]`, `[7]`, `[13]`, and `[19]`).
 - **Testing Standard**: `docs/TESTING_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[15]` and `[16]`).
+- **Security Standard**: `docs/SECURITY_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[4]`, `[6]`, and `[19]`).
