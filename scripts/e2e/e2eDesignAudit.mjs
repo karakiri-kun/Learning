@@ -355,8 +355,11 @@ function runHomeCardinalityAudit(failures, label, maxCardWidth) {
   if (!s1.unenrollIeee.visible || s1.unenrollIeee.opacity < 0.5 || s1.unenrollIeee.width <= 0 || s1.unenrollIeee.height <= 0) {
     failures.push(`[${label} Cardinality:1] Discoverable Remove Affordance Law failed: ieee754 unenroll button visible=${s1.unenrollIeee.visible}, opacity=${s1.unenrollIeee.opacity}, size=${s1.unenrollIeee.width}x${s1.unenrollIeee.height}`);
   }
-  if (!s1.catalogGridVisible) {
-    failures.push(`[${label} Cardinality:1] Viewport Balance Law failed: home-browse-catalog-grid must be visible by default when 1 course is enrolled`);
+  if (s1.catalogGridVisible) {
+    failures.push(`[${label} Cardinality:1] Collapsed-by-Default Catalog Law failed: home-browse-catalog-grid must be collapsed by default when 1 course is enrolled`);
+  }
+  if (!s1.catalogToggleVisible) {
+    failures.push(`[${label} Cardinality:1] expected home-browse-catalog-toggle to be visible when 1 course is enrolled`);
   }
   if (s1.overflowPx > 1) failures.push(`[${label} Cardinality:1] horizontal overflow ${s1.scrollWidth}px > ${s1.innerWidth + 1}px`);
 

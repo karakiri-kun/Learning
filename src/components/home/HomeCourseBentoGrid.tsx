@@ -1,4 +1,4 @@
-import { memo, useState, type ComponentType, type CSSProperties } from 'react';
+import { memo, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { ArrowRight, Activity, CheckCircle2, ChevronDown, ChevronRight, Network, Plus, SlidersHorizontal, Timer, X } from 'lucide-react';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
@@ -30,6 +30,7 @@ interface HomeCourseBentoGridProps {
   onOpenKnowledgeGraph?: () => void;
   onOpenObservatory?: () => void;
   onManageCourses?: () => void;
+  pinnedLabsSlot?: ReactNode;
 }
 
 export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
@@ -50,9 +51,10 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   onOpenKnowledgeGraph,
   onOpenObservatory,
   onManageCourses,
+  pinnedLabsSlot,
 }: HomeCourseBentoGridProps) {
   const { lang, t, pick } = useLanguage();
-  const [catalogExpanded, setCatalogExpanded] = useState(() => courses.length <= 2);
+  const [catalogExpanded, setCatalogExpanded] = useState(false);
 
   const courseGridCols = resolveSymmetricalColumns(courses.length);
 
@@ -280,8 +282,10 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
         </SymmetricalCardGrid>
       )}
 
+      {pinnedLabsSlot}
+
       {(catalogCourses.length > 0 || (mode !== 'onboarding' && onManageCourses)) && (
-        <div className="pt-2 border-t border-subtle/70 space-y-3">
+        <div className="pt-4 space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             {catalogCourses.length > 0 && (
               <button

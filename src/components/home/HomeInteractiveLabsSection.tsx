@@ -16,18 +16,35 @@ import {
   SymmetricalCardGridItem,
 } from '../ui/SymmetricalCardGrid';
 
-export const HomeInteractiveLabsSection = memo(function HomeInteractiveLabsSection() {
+interface HomeInteractiveLabsSectionProps {
+  mode?: 'combined' | 'pinned' | 'discovery';
+  pinnedIds?: InteractiveLabId[];
+  onTogglePin?: (labId: InteractiveLabId) => void;
+}
+
+export const HomeInteractiveLabsSection = memo(function HomeInteractiveLabsSection({
+  mode = 'combined',
+  pinnedIds: controlledPinnedIds,
+  onTogglePin: controlledOnTogglePin,
+}: HomeInteractiveLabsSectionProps) {
   const { pick } = useLanguage();
-  const [pinnedIds, setPinnedIds] = useState<InteractiveLabId[]>(() => loadPinnedLabIds());
+  const [internalPinnedIds, setInternalPinnedIds] = useState<InteractiveLabId[]>(() => loadPinnedLabIds());
   const [expanded, setExpanded] = useState(false);
 
+  const pinnedIds = controlledPinnedIds ?? internalPinnedIds;
   const pinnedLabs = INTERACTIVE_LABS.filter((lab) => pinnedIds.includes(lab.id));
+  const unpinnedLabs = INTERACTIVE_LABS.filter((lab) => !pinnedIds.includes(lab.id));
   const hasPinned = pinnedLabs.length > 0;
-  const displayedLabs = hasPinned ? pinnedLabs : INTERACTIVE_LABS;
+  const displayedLabs =
+    mode === 'pinned' ? pinnedLabs : mode === 'discovery' ? unpinnedLabs : hasPinned ? pinnedLabs : INTERACTIVE_LABS;
   const cols = resolveSymmetricalColumns(displayedLabs.length);
 
   const handleTogglePin = (labId: InteractiveLabId) => {
-    setPinnedIds((prev) => {
+    if (controlledOnTogglePin) {
+      controlledOnTogglePin(labId);
+      return;
+    }
+    setInternalPinnedIds((prev) => {
       const next = togglePinnedLabId(prev, labId);
       savePinnedLabIds(next);
       return next;
@@ -87,6 +104,61 @@ export const HomeInteractiveLabsSection = memo(function HomeInteractiveLabsSecti
       </button>
     </SymmetricalCardGridItem>
   );
+
+  if (mode === 'pinned') {
+    if (!hasPinned) return null;
+    return (
+      <section
+        aria-label={pick('Interactive Labs', 'Lab Interaktif')}
+        data-testid="home-interactive-labs-section"
+        className="space-y-4 pt-2"
+      >
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+          {pick('Interactive Labs', 'Lab Interaktif')}
+        </h2>
+        <SymmetricalCardGrid itemCount={pinnedLabs.length} testId="home-interactive-labs-grid">
+          {pinnedLabs.map((lab) => renderLabCard(lab, true))}
+        </SymmetricalCardGrid>
+      </section>
+    );
+  }
+
+  if (mode === 'discovery') {
+    if (unpinnedLabs.length === 0) return null;
+    return (
+      <section
+        aria-label={pick('Interactive Labs', 'Lab Interaktif')}
+        data-testid="home-interactive-labs-discovery"
+        className="space-y-3"
+      >
+        <button
+          type="button"
+          data-testid="home-interactive-labs-toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors"
+        >
+          {expanded ? (
+            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+          <span>
+            {pick(
+              `Interactive Labs (${unpinnedLabs.length} available)`,
+              `Lab Interaktif (${unpinnedLabs.length} tersedia)`
+            )}
+          </span>
+        </button>
+
+        {expanded && (
+          <SymmetricalCardGrid itemCount={unpinnedLabs.length} testId="home-interactive-labs-grid">
+            {unpinnedLabs.map((lab) => renderLabCard(lab, false))}
+          </SymmetricalCardGrid>
+        )}
+      </section>
+    );
+  }
 
   if (hasPinned) {
     return (
