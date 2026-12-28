@@ -5,12 +5,14 @@ import {
   isValidCourseId,
 } from '../data/courseSummaryCatalog.ts';
 import type { CourseId } from '../types/course.ts';
+import type { InteractiveLabId } from './labRegistry.ts';
 
 export type RoutableCodeTab = 'lesson' | 'courses' | 'mastery' | 'quirk';
 export type RoutableMathTab = 'home' | 'today' | 'cram' | 'roadmap' | 'bank' | 'reference';
 export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
 
 export interface WorkbenchUrlRoute {
+  labId?: InteractiveLabId;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -42,6 +44,11 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
   const segments = cleanPath.split('/').filter(Boolean);
   const route: WorkbenchUrlRoute = {};
+
+  if (segments[0] === 'labs' && segments[1] === 'chess') {
+    route.labId = 'chess-workbench';
+    return route;
+  }
 
   if (segments[0] === 'course' && segments[1] && isValidCourseId(segments[1])) {
     route.courseId = segments[1];
@@ -112,7 +119,8 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
  * Serializes current workbench state into a clean canonical URL path + query string.
  */
 export function buildWorkbenchUrl(params: {
-  courseId: CourseId;
+  labId?: InteractiveLabId;
+  courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
   tab?: string;
@@ -121,7 +129,13 @@ export function buildWorkbenchUrl(params: {
   view?: 'lesson';
   itemId?: string;
 }): string {
-  const { courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  const { labId, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  if (labId === 'chess-workbench') {
+    return '/labs/chess';
+  }
+  if (!courseId) {
+    return '/';
+  }
   const course = getCourseById(courseId);
 
   let pathname = `/course/${courseId}`;

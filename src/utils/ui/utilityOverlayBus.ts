@@ -2,8 +2,7 @@ export type UtilityOverlayId =
   | 'knowledge-graph'
   | 'observatory'
   | 'shortcuts'
-  | 'manage-courses'
-  | 'chess-workbench';
+  | 'manage-courses';
 
 export type UtilityOverlayListener = (id: UtilityOverlayId) => void;
 

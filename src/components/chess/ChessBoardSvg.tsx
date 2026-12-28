@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { CHESS_PIECE_PATHS, type ChessPieceType } from './chessPiecePaths';
 
 export interface ChessBoardArrow {
   from: string;
@@ -20,25 +21,13 @@ export interface ChessBoardSvgProps {
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
 
-const PIECE_GLYPHS: Record<string, string> = {
-  K: '♔',
-  Q: '♕',
-  R: '♖',
-  B: '♗',
-  N: '♘',
-  P: '♙',
-  k: '♚',
-  q: '♛',
-  r: '♜',
-  b: '♝',
-  n: '♞',
-  p: '♟',
-};
-
-const LIGHT_SQ = '#3b4252';
-const DARK_SQ = '#252a34';
+const LIGHT_SQ = '#334155';
+const DARK_SQ = '#1E293B';
 const SELECTED_SQ = 'rgba(56, 189, 248, 0.45)';
 const LAST_MOVE_SQ = 'rgba(250, 204, 21, 0.28)';
+
+const PIECE_SCALE = 84 / 45;
+const PIECE_OFFSET = (100 - 84) / 2;
 
 function parseFenPlacement(fen: string): Map<string, string> {
   const board = new Map<string, string>();
@@ -169,20 +158,42 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
                 strokeWidth={7}
               />
             )}
-            {piece && (
-              <text
-                x={x + 50}
-                y={y + 69}
-                textAnchor="middle"
-                fontSize={68}
-                fill={isWhitePiece ? '#f8fafc' : '#0f172a'}
-                stroke={isWhitePiece ? '#0f172a' : '#94a3b8'}
-                strokeWidth={isWhitePiece ? 1.5 : 1}
-                style={{ pointerEvents: 'none' }}
-              >
-                {PIECE_GLYPHS[piece] ?? ''}
-              </text>
-            )}
+            {piece && (() => {
+              const def = CHESS_PIECE_PATHS[piece.toLowerCase() as ChessPieceType];
+              if (!def) return null;
+              const fill = isWhitePiece ? '#F8FAFC' : '#111827';
+              const stroke = isWhitePiece ? '#0F172A' : '#CBD5E1';
+              const strokeWidth = isWhitePiece ? 1.6 : 1.5;
+              return (
+                <g
+                  transform={`translate(${x + PIECE_OFFSET}, ${y + PIECE_OFFSET}) scale(${PIECE_SCALE})`}
+                  style={{ pointerEvents: 'none' }}
+                >
+                  {def.fillPaths.map((d, idx) => (
+                    <path
+                      key={idx}
+                      d={d}
+                      fill={fill}
+                      stroke={stroke}
+                      strokeWidth={strokeWidth}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                  {def.detailPaths?.map((d, idx) => (
+                    <path
+                      key={`d-${idx}`}
+                      d={d}
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth={1.3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ))}
+                </g>
+              );
+            })()}
             {showRank && (
               <text
                 x={x + 8}

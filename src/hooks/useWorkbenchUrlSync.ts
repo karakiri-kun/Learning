@@ -21,11 +21,13 @@ import {
   syncBrowserUrl,
 } from '../utils/urlRouter';
 import type { CourseId, MathCourseProgress } from '../types/course';
+import type { InteractiveLabId } from '../utils/labRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
 
 interface UseWorkbenchUrlSyncParams {
   isHomeView?: boolean;
   isRustLobby?: boolean;
+  activeLabId?: InteractiveLabId | null;
   activeCourseId: CourseId;
   activeLessonId: number;
   activeLessonTitle: string;
@@ -57,6 +59,7 @@ function resolveActiveMathModuleId(
 export function useWorkbenchUrlSync({
   isHomeView = false,
   isRustLobby = false,
+  activeLabId = null,
   activeCourseId,
   activeLessonId,
   activeLessonTitle,
@@ -191,6 +194,13 @@ export function useWorkbenchUrlSync({
       if (activeCourseId !== pendingHydrateCourseIdRef.current) return;
       pendingHydrateCourseIdRef.current = null;
     }
+    if (activeLabId === 'chess-workbench') {
+      syncBrowserUrl(buildWorkbenchUrl({ labId: 'chess-workbench' }), 'push');
+      if (!/^\[\d{2}:\d{2}/.test(document.title)) {
+        document.title = 'Chess Mastery Workbench | Mastery Workbench';
+      }
+      return;
+    }
     if (isHomeView) {
       if (window.location.pathname !== '/' && window.location.pathname !== '') {
         syncBrowserUrl('/', 'push');
@@ -272,6 +282,7 @@ export function useWorkbenchUrlSync({
   }, [
     isHomeView,
     isRustLobby,
+    activeLabId,
     activeCourseId,
     activeLessonId,
     activeLessonTitle,

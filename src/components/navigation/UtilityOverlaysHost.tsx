@@ -30,11 +30,6 @@ const ManageCoursesModal = lazy(() =>
     default: m.ManageCoursesModal,
   }))
 );
-const ChessWorkbenchModal = lazy(() =>
-  import('../chess/ChessWorkbenchModal').then((m) => ({
-    default: m.ChessWorkbenchModal,
-  }))
-);
 
 const RUST_LESSON_IDS = new Set(
   COURSE_CATALOG.find((c) => c.id === 'rust')?.codeLessonIds ?? [
@@ -143,9 +138,6 @@ export const UtilityOverlaysHost = memo(function UtilityOverlaysHost({
           onUnenrollCourse={unenrollCourse}
           onOpenCourse={handleOpenCourseAndClose}
         />
-      )}
-      {activeOverlay === 'chess-workbench' && (
-        <ChessWorkbenchModal isOpen onClose={onClose} />
       )}
     </Suspense>
   );

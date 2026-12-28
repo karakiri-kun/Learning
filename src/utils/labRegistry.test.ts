@@ -11,7 +11,7 @@ import {
 test('INTERACTIVE_LABS registers chess-workbench as an Interactive Lab', () => {
   const chess = INTERACTIVE_LABS.find((lab) => lab.id === 'chess-workbench');
   assert.ok(chess);
-  assert.equal(chess.overlayId, 'chess-workbench');
+  assert.equal(chess.path, '/labs/chess');
   assert.equal(chess.badge, 'Interactive Lab');
 });
 
