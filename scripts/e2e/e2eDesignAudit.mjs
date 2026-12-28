@@ -5,7 +5,7 @@ const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const MAX_RAF_HEARTBEAT_MS = 1500;
 const MAX_HOME_CARD_WIDTH_PX = 520;
-const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3' };
+const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3', 'chess-lab': '3' };
 
 const DESKTOP_SCREENS = [
   {
@@ -37,6 +37,12 @@ const DESKTOP_SCREENS = [
     path: '/course/rust/lesson/1?view=problem',
     readySelector: '[data-guide-target="editor-pane"]',
     mode: 'rust-problem',
+  },
+  {
+    name: 'Chess Workbench (Board & Replay)',
+    path: '/labs/chess',
+    readySelector: '[data-testid="chess-workbench-page"]',
+    mode: 'chess-lab',
   },
 ];
 
@@ -82,6 +88,12 @@ function navigateAndMeasure(screen, viewport) {
         if (tab && isVisible(tab)) { tab.click(); return; }
         const startBtn = document.querySelector('[data-testid="rust-start-practice-btn"]');
         if (startBtn && isVisible(startBtn)) startBtn.click();
+      } else if (screen.mode === 'chess-lab') {
+        const boardTab = await waitFor(() => {
+          const el = Array.from(document.querySelectorAll('button, [role="tab"]')).find((t) => /board & replay/i.test(t.textContent || ''));
+          return el && isVisible(el) ? el : null;
+        }, 4000);
+        if (boardTab) boardTab.click();
       }
     };
     await clickIfNeeded();
@@ -109,6 +121,19 @@ function navigateAndMeasure(screen, viewport) {
     }));
     const tierEl = Array.from(document.querySelectorAll('[data-ui-tier]')).find(isVisible);
     const uiTier = tierEl ? tierEl.getAttribute('data-ui-tier') : '';
+    const controlCounts = new Map();
+    if (tierEl) {
+      const repeatingSel = 'li, ul, ol, tbody, [data-testid="home-course-bento-grid"], [data-symmetrical-cols]';
+      for (const el of tierEl.querySelectorAll('button, [role="tab"]')) {
+        if (!isVisible(el) || el.closest(repeatingSel)) continue;
+        const label = (el.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+        if (label.length < 3 || /^\\d+$/.test(label)) continue;
+        controlCounts.set(label, (controlCounts.get(label) || 0) + 1);
+      }
+    }
+    const duplicateVisibleControls = Array.from(controlCounts.entries())
+      .filter(([, count]) => count > 1)
+      .map(([label, count]) => ({ label, count }));
     const rectOf = (sel) => {
       const el = document.querySelector(sel);
       if (!isVisible(el)) return null;
@@ -130,6 +155,7 @@ function navigateAndMeasure(screen, viewport) {
       overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
       primaryInstrument: instruments[0] || null,
       visiblePrimaryCtas: primaryCtas,
+      duplicateVisibleControls,
       rafMs,
     };
   }`);
@@ -226,6 +252,7 @@ function measureStudyPlannerDrawer() {
       overflowPx: Math.max(docOverflow, drawerOverflow),
       primaryInstrument: instruments[0] || null,
       visiblePrimaryCtas: primaryCtas,
+      duplicateVisibleControls: [],
       rafMs,
     };
   }`);
@@ -368,7 +395,9 @@ export async function runLiveViewportDesignAudit() {
   pw('resize', String(DESKTOP_VIEWPORT.width), String(DESKTOP_VIEWPORT.height));
 
   for (const screen of DESKTOP_SCREENS) {
-    assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures, 80, screen.mode);
+    const metrics = navigateAndMeasure(screen, DESKTOP_VIEWPORT);
+    assert.deepEqual(metrics.duplicateVisibleControls, [], `[Desktop] ${screen.name}: duplicate visible controls found`);
+    assertDesktopMetrics(screen.name, metrics, failures, 80, screen.mode);
   }
 
   runHomeCardinalityAudit(failures, 'Desktop 1280×800', MAX_HOME_CARD_WIDTH_PX);
@@ -400,6 +429,7 @@ export async function runLiveViewportDesignAudit() {
 
   for (const screen of MOBILE_SCREENS) {
     const m = navigateAndMeasure(screen, MOBILE_VIEWPORT);
+    assert.deepEqual(m.duplicateVisibleControls, [], `[Mobile] ${screen.name}: duplicate visible controls found`);
     const hStr = m.primaryInstrument ? `${m.primaryInstrument.height}px` : '0px';
     console.log(`  [Mobile] ${screen.name} (${m.url}) -> ready=${m.readyMounted} h=${hStr} overflow=${m.overflowPx}px raf=${Math.round(m.rafMs)}ms`);
     if (!m.readyMounted) failures.push(`[Mobile] ${screen.name}: expected ${screen.readySelector} to be mounted and visible`);

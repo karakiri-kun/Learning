@@ -59,6 +59,7 @@ Duplicate pedagogy surfaces fragment mental models and split mastery telemetry:
 1. **Canonical Learning Homes**: Each workflow lives in one canonical surface (Course Study Stage for concept instruction and practice; FSRS Review Queue & Surgical Drill for spaced retrieval; Release Notes for version history).
 2. **No Disconnected Trivia Modals**: Standalone MCQ or trivia modals disconnected from course enrollment, progression, and verified mastery state are prohibited.
 3. **Single Root Utility Host**: Global utility overlays mount lazily through one shared host rather than duplicating modal state across views.
+4. **One Action, One Control (Zero Duplicate Visible Controls)**: Within a single active viewport (outside repeating collection rows/cards), no action (e.g., `Flip`, `Reset`, or mode switches) may be rendered as two simultaneously visible buttons or tabs (enforced live by `scripts/e2e/e2eDesignAudit.mjs`).
 
 ---
 

@@ -1,6 +1,5 @@
 import { Chess, type Square } from 'chess.js';
 import {
-  Bot,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -294,7 +293,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
       <div className="space-y-3">
-        <div className="flex items-stretch gap-2">
+        <div className="flex items-stretch gap-2" data-primary-instrument="true">
           <ChessEvalBar cp={evalDisplay.cp} mate={evalDisplay.mate} winChancePct={evalDisplay.win} flipped={activeFlipped} />
           <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking ? undefined : handleEngineSquareClick) : effectiveFreeMode ? onSquareClick : undefined} onPieceDrop={effectiveFreeMode || (vsEngine && !engineThinking) ? handlePieceDrop : undefined} onClearSelection={handleClearSelection} className="flex-1 min-w-0" />
         </div>
@@ -373,12 +372,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
               <h3 className="text-xs font-semibold text-ink-primary">Free Practice Board</h3>
               <span className="rounded-full bg-surface-base border border-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">{activeTurnLabel}</span>
             </div>
-            <p className="text-xs text-ink-muted leading-relaxed">Click any piece to move, or switch to Play vs Engine.</p>
-            <div className="flex flex-wrap gap-1.5">
-              <Button variant="secondary" size="sm" onClick={onResetFreeBoard}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span>Reset</span></Button>
-              <Button variant="ghost" size="sm" onClick={onToggleFlip}><FlipVertical2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Flip</span></Button>
-              <Button variant="ghost" size="sm" onClick={() => startVsEngineGame(userSide)}><Bot className="w-3.5 h-3.5" aria-hidden="true" /><span>Play vs Engine</span></Button>
-            </div>
+            <p className="text-xs text-ink-muted leading-relaxed">Drag or click any piece to test lines, or switch to Play vs Engine to spar with Lozza.</p>
           </div>
         ) : activeGame ? (
           <>

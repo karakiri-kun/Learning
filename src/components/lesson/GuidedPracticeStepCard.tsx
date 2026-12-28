@@ -55,7 +55,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
   const conceptualNudge = buildTaskConceptualNudge(task, lesson);
 
   return (
-    <div
+    <li
       data-testid={`task-card-${task.id}`}
       data-stale={isStale ? 'true' : 'false'}
       className={`transition-colors ${
@@ -247,6 +247,6 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 });
