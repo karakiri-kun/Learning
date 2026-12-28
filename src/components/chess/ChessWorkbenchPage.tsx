@@ -54,7 +54,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   // Board & Replay state
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [frameIdx, setFrameIdx] = useState(0);
-  const [freeMode, setFreeMode] = useState(false);
+  const [freeMode, setFreeMode] = useState(true);
   const freeChessRef = useRef<Chess>(new Chess());
   const [freeFen, setFreeFen] = useState(INITIAL_FEN);
   const [freeLastMove, setFreeLastMove] = useState<{ from: string; to: string } | null>(null);
@@ -171,6 +171,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     setGames([]);
     setSelectedGameId(null);
     setFrameIdx(0);
+    setFreeMode(true);
+    setSelectedSquare(null);
     setStatusMsg('Cleared all saved chess games.');
   }, []);
 
@@ -461,7 +463,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
               }
               onToggleFlip={() => setFlipped((f) => !f)}
               onToggleFreeMode={() => {
-                setFreeMode((m) => !m);
+                setFreeMode((m) => (activeGame ? !m : true));
                 setSelectedSquare(null);
               }}
               onResetFreeBoard={handleResetFreeBoard}

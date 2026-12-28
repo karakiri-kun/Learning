@@ -253,14 +253,17 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
     return analysis.plies[safeFrameIdx - 1] ?? null;
   }, [analysis, safeFrameIdx]);
 
+  const effectiveFreeMode = !vsEngine && (freeMode || !activeGame);
+  const currentMode: 'free' | 'engine' | 'replay' = vsEngine ? 'engine' : effectiveFreeMode ? 'free' : 'replay';
+
   const arrows: ChessBoardArrow[] = useMemo(() => {
-    if (vsEngine || freeMode || !currentPlyAnalysis?.bestMoveUci) return [];
+    if (vsEngine || effectiveFreeMode || !currentPlyAnalysis?.bestMoveUci) return [];
     const q = currentPlyAnalysis.quality;
     if (q === 'blunder' || q === 'mistake' || q === 'inaccuracy') {
       return [{ from: currentPlyAnalysis.bestMoveUci.slice(0, 2), to: currentPlyAnalysis.bestMoveUci.slice(2, 4), color: 'rgba(52, 211, 153, 0.85)' }];
     }
     return [];
-  }, [vsEngine, freeMode, currentPlyAnalysis]);
+  }, [vsEngine, effectiveFreeMode, currentPlyAnalysis]);
 
   const evalDisplay = vsEngine
     ? { cp: engineEval.cp, mate: engineEval.mate, win: engineEval.win }
@@ -271,64 +274,44 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
   const activeFen = vsEngine ? engineFen : displayFen;
   const activeLastMove = vsEngine ? engineLastMove : displayLastMove;
   const activeFlipped = vsEngine ? userSide === 'black' : flipped;
+  const activeTurnLabel = useMemo(() => {
+    try { return new Chess(activeFen).turn() === 'w' ? 'White to move' : 'Black to move'; } catch { return 'White to move'; }
+  }, [activeFen]);
+  const switchMode = (mode: 'free' | 'engine' | 'replay') => {
+    if (mode === 'engine') { if (!vsEngine) startVsEngineGame(userSide); return; }
+    setVsEngine(false);
+    if (mode === 'free' && !freeMode) onToggleFreeMode();
+    if (mode === 'replay' && activeGame && freeMode) onToggleFreeMode();
+  };
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
       <div className="space-y-3">
         <div className="flex items-stretch gap-2">
           <ChessEvalBar cp={evalDisplay.cp} mate={evalDisplay.mate} winChancePct={evalDisplay.win} flipped={activeFlipped} />
-          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking ? undefined : handleEngineSquareClick) : freeMode ? onSquareClick : undefined} className="flex-1 min-w-0" />
+          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking ? undefined : handleEngineSquareClick) : effectiveFreeMode ? onSquareClick : undefined} className="flex-1 min-w-0" />
         </div>
-
         <div className="flex flex-wrap items-center gap-1.5">
-          {!freeMode && !vsEngine && (
+          {currentMode === 'replay' && (
             <>
-              <Button variant="secondary" size="sm" onClick={() => onSetFrameIdx(0)}>
-                <ChevronsLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              </Button>
-              <Button variant="secondary" size="sm" onClick={onPrevFrame}>
-                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              </Button>
-              <Button variant="secondary" size="sm" onClick={onNextFrame}>
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => onSetFrameIdx(Math.max(0, replayFrames.length - 1))}>
-                <ChevronsRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Button>
+              <Button variant="secondary" size="sm" onClick={() => onSetFrameIdx(0)}><ChevronsLeft className="w-3.5 h-3.5" aria-hidden="true" /></Button>
+              <Button variant="secondary" size="sm" onClick={onPrevFrame}><ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" /></Button>
+              <Button variant="secondary" size="sm" onClick={onNextFrame}><ChevronRight className="w-3.5 h-3.5" aria-hidden="true" /></Button>
+              <Button variant="secondary" size="sm" onClick={() => onSetFrameIdx(Math.max(0, replayFrames.length - 1))}><ChevronsRight className="w-3.5 h-3.5" aria-hidden="true" /></Button>
             </>
           )}
-          <Button variant="ghost" size="sm" onClick={onToggleFlip}>
-            <FlipVertical2 className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Flip</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setVsEngine(false);
-              onToggleFreeMode();
-            }}
-          >
-            <span>{freeMode && !vsEngine ? 'Replay Mode' : 'Free Board'}</span>
-          </Button>
-          <Button
-            variant={vsEngine ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => (vsEngine ? setVsEngine(false) : startVsEngineGame(userSide))}
-          >
-            <Bot className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{vsEngine ? 'Exit Engine' : 'Play vs Engine'}</span>
-          </Button>
-          {freeMode && !vsEngine && (
-            <Button variant="ghost" size="sm" onClick={onResetFreeBoard}>
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Reset</span>
-            </Button>
-          )}
+          <Button variant="ghost" size="sm" onClick={onToggleFlip}><FlipVertical2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Flip</span></Button>
+          {effectiveFreeMode && <Button variant="ghost" size="sm" onClick={onResetFreeBoard}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span>Reset</span></Button>}
         </div>
       </div>
 
       <SurfaceCard className="p-3.5 space-y-3 max-h-[28rem] overflow-y-auto">
+        <div className="grid grid-cols-3 gap-1 rounded-lg border border-subtle bg-surface-base p-1" role="tablist" aria-label="Board Mode">
+          {([['free', 'Free Board', false], ['engine', 'Play vs Engine', false], ['replay', 'Game Replay', !activeGame]] as const).map(([mode, label, disabled]) => (
+            <button key={mode} type="button" role="tab" aria-selected={currentMode === mode} disabled={disabled} onClick={() => switchMode(mode)} className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${disabled ? 'text-ink-muted/50 cursor-not-allowed' : currentMode === mode ? 'bg-surface-elevated text-ink-primary cursor-pointer' : 'text-ink-muted hover:text-ink-primary cursor-pointer'}`}>{label}</button>
+          ))}
+        </div>
+
         {vsEngine ? (
           <div className="space-y-3">
             <div>
@@ -377,13 +360,18 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
               </div>
             </div>
           </div>
-        ) : freeMode ? (
-          <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold text-ink-primary">Free Practice Board</h3>
-            <p className="text-xs text-ink-muted leading-relaxed">
-              Click a piece to see legal moves and practice positions freely, or switch to Play vs
-              Engine.
-            </p>
+        ) : effectiveFreeMode ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-ink-primary">Free Practice Board</h3>
+              <span className="rounded-full bg-surface-base border border-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">{activeTurnLabel}</span>
+            </div>
+            <p className="text-xs text-ink-muted leading-relaxed">Click any piece to move, or switch to Play vs Engine.</p>
+            <div className="flex flex-wrap gap-1.5">
+              <Button variant="secondary" size="sm" onClick={onResetFreeBoard}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span>Reset</span></Button>
+              <Button variant="ghost" size="sm" onClick={onToggleFlip}><FlipVertical2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Flip</span></Button>
+              <Button variant="ghost" size="sm" onClick={() => startVsEngineGame(userSide)}><Bot className="w-3.5 h-3.5" aria-hidden="true" /><span>Play vs Engine</span></Button>
+            </div>
           </div>
         ) : activeGame ? (
           <>
