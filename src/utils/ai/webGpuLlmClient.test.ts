@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clearWebGpuModelCache,
   DEFAULT_WEBGPU_MODEL_ID,
   probeWebGpuCapability,
   registerWebGpuRuntime,
   streamWebGpuLlmChat,
   trimMessagesToTokenBudget,
   WEBGPU_MAX_CONTEXT_TOKENS,
+  WEBGPU_MODEL_TIERS,
+  WEBGPU_WEIGHT_CACHE_NAME,
 } from './webGpuLlmClient.ts';
 import {
   DEFAULT_LOCAL_AI_CONFIG,
@@ -88,9 +91,102 @@ test('probeWebGpuCapability classifies unsupported, limited-buffer, and ready ad
       assert.equal(ready.readiness, 'ready');
       assert.equal(ready.maxBufferMb, 1024);
       assert.equal(ready.freeStorageMb, 5120);
-      assert.equal(ready.recommendedModel, 'gemma-4-E2B-it-web.litertlm');
+      assert.equal(ready.shaderF16Supported, false);
+      assert.equal(ready.recommendedTier, 'e2b');
+      assert.equal(ready.recommendedModel, WEBGPU_MODEL_TIERS.e2b.modelId);
+      assert.equal(ready.tierAvailability.e2b.ready, true);
+      assert.equal(ready.tierAvailability.e4b.ready, false);
     }
   );
+
+  // E2B + E4B unlocked when buffer >= 2048 MB, storage >= 5000 MB, and shader-f16 is present
+  await withMockNavigator(
+    {
+      gpu: {
+        requestAdapter: async () => ({
+          features: new Set(['shader-f16']),
+          limits: {
+            maxBufferSize: 4096 * 1024 * 1024,
+            maxStorageBufferBindingSize: 2048 * 1024 * 1024,
+          },
+        }),
+      },
+      storage: {
+        estimate: async () => ({ quota: 8 * 1024 * 1024 * 1024, usage: 1024 * 1024 * 1024 }),
+      },
+    },
+    async () => {
+      const full = await probeWebGpuCapability();
+      assert.equal(full.readiness, 'ready');
+      assert.equal(full.shaderF16Supported, true);
+      assert.equal(full.recommendedTier, 'e4b');
+      assert.equal(full.recommendedModel, WEBGPU_MODEL_TIERS.e4b.modelId);
+      assert.equal(full.tierAvailability.e2b.ready, true);
+      assert.equal(full.tierAvailability.e4b.ready, true);
+    }
+  );
+
+  // Low storage gates E2B & E4B
+  await withMockNavigator(
+    {
+      gpu: {
+        requestAdapter: async () => ({
+          features: new Set(['shader-f16']),
+          limits: {
+            maxBufferSize: 4096 * 1024 * 1024,
+            maxStorageBufferBindingSize: 2048 * 1024 * 1024,
+          },
+        }),
+      },
+      storage: {
+        estimate: async () => ({ quota: 2000 * 1024 * 1024, usage: 500 * 1024 * 1024 }),
+      },
+    },
+    async () => {
+      const lowStorage = await probeWebGpuCapability();
+      assert.equal(lowStorage.readiness, 'limited');
+      assert.equal(lowStorage.recommendedTier, null);
+      assert.equal(lowStorage.tierAvailability.e2b.ready, false);
+      assert.equal(lowStorage.tierAvailability.e4b.ready, false);
+      assert.match(lowStorage.reason, /Low browser cache quota/i);
+    }
+  );
+});
+
+test('clearWebGpuModelCache safely deletes named weight cache without throwing', async () => {
+  const prevCaches = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  try {
+    Object.defineProperty(globalThis, 'caches', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    const missing = await clearWebGpuModelCache();
+    assert.deepEqual(missing, { cleared: false, deletedEntries: 0 });
+
+    const deletedNames: string[] = [];
+    Object.defineProperty(globalThis, 'caches', {
+      value: {
+        has: async (name: string) => name === WEBGPU_WEIGHT_CACHE_NAME,
+        open: async () => ({ keys: async () => [{}, {}, {}] }),
+        delete: async (name: string) => {
+          deletedNames.push(name);
+          return true;
+        },
+      },
+      configurable: true,
+      writable: true,
+    });
+    const cleared = await clearWebGpuModelCache();
+    assert.deepEqual(cleared, { cleared: true, deletedEntries: 3 });
+    assert.deepEqual(deletedNames, [WEBGPU_WEIGHT_CACHE_NAME]);
+  } finally {
+    if (prevCaches) {
+      Object.defineProperty(globalThis, 'caches', prevCaches);
+    } else {
+      delete (globalThis as { caches?: unknown }).caches;
+    }
+  }
 });
 
 test('trimMessagesToTokenBudget enforces WEBGPU_MAX_CONTEXT_TOKENS by trimming oldest history', () => {

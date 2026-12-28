@@ -34,9 +34,10 @@ test('Security headers: production CSP strips unsafe-inline from script-src whil
       .split(';')
       .map((s) => s.trim())
       .find((s) => s.startsWith('script-src'));
-    assert.equal(scriptDirective, "script-src 'self' https://www.youtube.com");
+    assert.equal(scriptDirective, "script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com");
     assert.equal(scriptDirective?.includes('unsafe-inline'), false);
-    assert.equal(scriptDirective?.includes('unsafe-eval'), false);
+    assert.equal(scriptDirective?.includes("'unsafe-eval'"), false);
+    assert.equal(scriptDirective?.includes("'wasm-unsafe-eval'"), true);
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   });
 
@@ -47,7 +48,7 @@ test('Security headers: production CSP strips unsafe-inline from script-src whil
   await withServer(devApp, async (baseUrl) => {
     const res = await fetch(`${baseUrl}/ping`);
     const csp = res.headers.get('content-security-policy') ?? '';
-    assert.ok(csp.includes("script-src 'self' 'unsafe-inline' 'unsafe-eval'"));
+    assert.ok(csp.includes("script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' 'unsafe-eval'"));
   });
 });
 

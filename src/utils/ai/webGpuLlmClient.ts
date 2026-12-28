@@ -6,22 +6,63 @@
 import { stripThinkingTags } from '../../../shared/openAiStream.ts';
 import type { LocalChatMessage } from './localLlmClient.ts';
 
-export const DEFAULT_WEBGPU_MODEL_ID = 'gemma-4-E2B-it-web.litertlm' as const;
-export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;
+export type WebGpuModelTierId = 'e2b' | 'e4b';
 
-const READY_MIN_BUFFER_MB = 1024;
-const READY_MIN_STORAGE_MB = 1500;
+export interface WebGpuModelTierSpec {
+  readonly id: WebGpuModelTierId;
+  readonly modelId: string;
+  readonly label: string;
+  readonly minBufferMb: number;
+  readonly minStorageMb: number;
+  readonly requiresShaderF16: boolean;
+  readonly maxContextTokens: number;
+}
+
+export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;
+export const WEBGPU_WEIGHT_CACHE_NAME = 'transformers-cache';
+
+export const WEBGPU_MODEL_TIERS: Readonly<Record<WebGpuModelTierId, WebGpuModelTierSpec>> = {
+  e2b: {
+    id: 'e2b',
+    modelId: 'onnx-community/gemma-4-E2B-it-ONNX',
+    label: 'Gemma 4 E2B (Fast · ~1.5 GB)',
+    minBufferMb: 1024,
+    minStorageMb: 2500,
+    requiresShaderF16: false,
+    maxContextTokens: WEBGPU_MAX_CONTEXT_TOKENS,
+  },
+  e4b: {
+    id: 'e4b',
+    modelId: 'onnx-community/gemma-4-E4B-it-ONNX',
+    label: 'Gemma 4 E4B (Deep · ~3.5 GB)',
+    minBufferMb: 2048,
+    minStorageMb: 5000,
+    requiresShaderF16: true,
+    maxContextTokens: WEBGPU_MAX_CONTEXT_TOKENS,
+  },
+};
+
+export const DEFAULT_WEBGPU_MODEL_ID = WEBGPU_MODEL_TIERS.e2b.modelId;
+
 const CHARS_PER_TOKEN = 4;
 const OPEN_THINK_RE = /<think>|<\|channel>thought/i;
 const COMPLETE_THINK_RE = /<think>[\s\S]*?<\/think>|<\|channel>thought[\s\S]*?<channel\|>/gi;
 
 export type WebGpuReadiness = 'ready' | 'limited' | 'unsupported';
 
+export interface WebGpuTierAvailability {
+  readonly ready: boolean;
+  readonly reason: string;
+}
+
 export interface WebGpuCapabilityReport {
   readonly supported: boolean;
   readonly maxBufferMb: number;
   readonly freeStorageMb: number | null;
-  readonly recommendedModel: typeof DEFAULT_WEBGPU_MODEL_ID;
+  readonly shaderF16Supported: boolean;
+  readonly recommendedModel: string;
+  readonly recommendedTier: WebGpuModelTierId | null;
+  readonly tierAvailability: Record<WebGpuModelTierId, WebGpuTierAvailability>;
   readonly readiness: WebGpuReadiness;
   readonly reason: string;
 }
@@ -45,6 +86,9 @@ export type WebGpuChatResult =
   | { readonly ok: false; readonly fallbackToLocalOrOffline: true; readonly error: string };
 
 interface WebGpuAdapterLike {
+  readonly features?: {
+    readonly has?: (feature: string) => boolean;
+  };
   readonly limits?: {
     readonly maxBufferSize?: number;
     readonly maxStorageBufferBindingSize?: number;
@@ -78,20 +122,78 @@ async function estimateFreeStorageMb(nav: WebGpuNavigatorLike | undefined): Prom
   }
 }
 
+function evaluateTier(
+  tier: WebGpuModelTierSpec,
+  maxBufferMb: number,
+  freeStorageMb: number | null,
+  shaderF16Supported: boolean
+): WebGpuTierAvailability {
+  if (maxBufferMb < tier.minBufferMb) {
+    return {
+      ready: false,
+      reason: `Limited GPU buffer (${maxBufferMb} MB < ${tier.minBufferMb} MB recommended for ${tier.label}).`,
+    };
+  }
+  if (tier.requiresShaderF16 && !shaderF16Supported) {
+    return {
+      ready: false,
+      reason: `Missing WebGPU shader-f16 feature required for ${tier.label}.`,
+    };
+  }
+  if (freeStorageMb !== null && freeStorageMb < tier.minStorageMb) {
+    return {
+      ready: false,
+      reason: `Low browser cache quota (${freeStorageMb} MB free; ~${tier.minStorageMb} MB recommended for ${tier.label}).`,
+    };
+  }
+  return {
+    ready: true,
+    reason: `Ready for ${tier.label} with ${maxBufferMb} MB max GPU buffer.`,
+  };
+}
+
+export async function clearWebGpuModelCache(): Promise<{ cleared: boolean; deletedEntries: number }> {
+  if (typeof caches === 'undefined' || !caches?.open || !caches?.delete) {
+    return { cleared: false, deletedEntries: 0 };
+  }
+  try {
+    let deletedEntries = 0;
+    const hasCache = typeof caches.has === 'function' ? await caches.has(WEBGPU_WEIGHT_CACHE_NAME) : true;
+    if (hasCache) {
+      const cache = await caches.open(WEBGPU_WEIGHT_CACHE_NAME);
+      const keys = typeof cache?.keys === 'function' ? await cache.keys() : [];
+      deletedEntries = keys.length;
+    }
+    const deleted = await caches.delete(WEBGPU_WEIGHT_CACHE_NAME);
+    return { cleared: deleted, deletedEntries };
+  } catch {
+    return { cleared: false, deletedEntries: 0 };
+  }
+}
+
 export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
   const nav = (typeof navigator !== 'undefined' ? navigator : undefined) as
     | WebGpuNavigatorLike
     | undefined;
   const freeStorageMb = await estimateFreeStorageMb(nav);
 
+  const unavailableTiers = (reason: string): Record<WebGpuModelTierId, WebGpuTierAvailability> => ({
+    e2b: { ready: false, reason },
+    e4b: { ready: false, reason },
+  });
+
   if (!nav || !('gpu' in nav) || !nav.gpu?.requestAdapter) {
+    const reason = 'WebGPU is not available in this browser — use local Ollama or Offline Reference.';
     return {
       supported: false,
       maxBufferMb: 0,
       freeStorageMb,
+      shaderF16Supported: false,
       recommendedModel: DEFAULT_WEBGPU_MODEL_ID,
+      recommendedTier: null,
+      tierAvailability: unavailableTiers(reason),
       readiness: 'unsupported',
-      reason: 'WebGPU is not available in this browser — use local Ollama or Offline Reference.',
+      reason,
     };
   }
 
@@ -103,13 +205,17 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
   }
 
   if (!adapter) {
+    const reason = 'No compatible WebGPU graphics adapter was exposed — use local Ollama or Offline Reference.';
     return {
       supported: false,
       maxBufferMb: 0,
       freeStorageMb,
+      shaderF16Supported: false,
       recommendedModel: DEFAULT_WEBGPU_MODEL_ID,
+      recommendedTier: null,
+      tierAvailability: unavailableTiers(reason),
       readiness: 'unsupported',
-      reason: 'No compatible WebGPU graphics adapter was exposed — use local Ollama or Offline Reference.',
+      reason,
     };
   }
 
@@ -120,26 +226,30 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
   );
   const effectiveBytes = validLimits.length > 0 ? Math.min(...validLimits) : 0;
   const maxBufferMb = Math.round(effectiveBytes / (1024 * 1024));
+  const shaderF16Supported = Boolean(adapter.features?.has?.('shader-f16'));
 
-  if (maxBufferMb < READY_MIN_BUFFER_MB) {
+  const tierAvailability: Record<WebGpuModelTierId, WebGpuTierAvailability> = {
+    e2b: evaluateTier(WEBGPU_MODEL_TIERS.e2b, maxBufferMb, freeStorageMb, shaderF16Supported),
+    e4b: evaluateTier(WEBGPU_MODEL_TIERS.e4b, maxBufferMb, freeStorageMb, shaderF16Supported),
+  };
+
+  const recommendedTier: WebGpuModelTierId | null = tierAvailability.e4b.ready
+    ? 'e4b'
+    : tierAvailability.e2b.ready
+      ? 'e2b'
+      : null;
+
+  if (!recommendedTier) {
     return {
       supported: true,
       maxBufferMb,
       freeStorageMb,
+      shaderF16Supported,
       recommendedModel: DEFAULT_WEBGPU_MODEL_ID,
+      recommendedTier: null,
+      tierAvailability,
       readiness: 'limited',
-      reason: `Limited GPU buffer (${maxBufferMb} MB < ${READY_MIN_BUFFER_MB} MB recommended for Gemma 4 E2B).`,
-    };
-  }
-
-  if (freeStorageMb !== null && freeStorageMb < READY_MIN_STORAGE_MB) {
-    return {
-      supported: true,
-      maxBufferMb,
-      freeStorageMb,
-      recommendedModel: DEFAULT_WEBGPU_MODEL_ID,
-      readiness: 'limited',
-      reason: `Low browser cache quota (${freeStorageMb} MB free; ~1,500 MB recommended for Gemma 4 E2B weights).`,
+      reason: tierAvailability.e2b.reason,
     };
   }
 
@@ -147,9 +257,12 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
     supported: true,
     maxBufferMb,
     freeStorageMb,
-    recommendedModel: DEFAULT_WEBGPU_MODEL_ID,
+    shaderF16Supported,
+    recommendedModel: WEBGPU_MODEL_TIERS[recommendedTier].modelId,
+    recommendedTier,
+    tierAvailability,
     readiness: 'ready',
-    reason: `Ready for Gemma 4 E2B (~1.0 GB) with ${maxBufferMb} MB max GPU buffer.`,
+    reason: tierAvailability[recommendedTier].reason,
   };
 }
 
@@ -234,7 +347,8 @@ export async function streamWebGpuLlmChat(params: {
 }): Promise<WebGpuChatResult> {
   const { messages, signal, maxContextTokens = WEBGPU_MAX_CONTEXT_TOKENS, onToken, onThinking } = params;
   const modelId =
-    params.modelId && params.modelId.includes('litertlm')
+    params.modelId &&
+    (params.modelId.includes('onnx-community/gemma-4-') || params.modelId.includes('litertlm'))
       ? params.modelId
       : DEFAULT_WEBGPU_MODEL_ID;
 

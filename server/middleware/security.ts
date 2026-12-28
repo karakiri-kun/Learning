@@ -73,6 +73,7 @@ export function buildContentSecurityPolicy(isProd: boolean): string {
 
   const scriptSrc = uniqueTokens([
     "'self'",
+    "'wasm-unsafe-eval'",
     ...(isProd ? [] : ["'unsafe-inline'", "'unsafe-eval'"]),
     ...collect((s) => s.scriptSrc),
   ]);

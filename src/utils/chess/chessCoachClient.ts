@@ -9,7 +9,6 @@ import {
   streamLocalLlmChat,
   type LocalChatMessage,
 } from '../ai/localLlmClient.ts';
-import { streamWebGpuLlmChat } from '../ai/webGpuLlmClient.ts';
 import { extractChessPositionFacts } from './chessPositionFacts.ts';
 import type {
   ChessAggregateStats,
@@ -133,6 +132,7 @@ export async function streamChessCoachResponse(
 
   if (config.mode === 'webgpu') {
     const modelLabel = `WebGPU · ${config.model}`;
+    const { streamWebGpuLlmChat } = await import('../ai/webGpuLlmClient.ts');
     const res = await streamWebGpuLlmChat({
       modelId: config.model,
       messages,

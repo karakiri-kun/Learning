@@ -308,8 +308,58 @@ function auditStorageRegistryCompleteness(snapshot: RepoSnapshot) {
   };
 }
 
+const WEBGPU_CLIENT_PATH = 'src/utils/ai/webGpuLlmClient.ts';
+const WORKER_ONLY_AI_IMPORT_RE =
+  /\b(?:from\s+|import\s*\(\s*)['"](?:@huggingface\/transformers|onnxruntime-web)(?:\/[^'"]*)?['"]/g;
+
+function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+
+  const clientFile = snapshot.getFile(WEBGPU_CLIENT_PATH);
+  if (!clientFile) {
+    issues.push(`Missing required WebGPU AI client "${WEBGPU_CLIENT_PATH}".`);
+  } else {
+    const content = clientFile.content;
+    if (!content.includes('WEBGPU_MODEL_TIERS')) {
+      issues.push(`${WEBGPU_CLIENT_PATH} must declare WEBGPU_MODEL_TIERS.`);
+    }
+    if (!/\be2b\s*:/.test(content) || !/\be4b\s*:/.test(content)) {
+      issues.push(`${WEBGPU_CLIENT_PATH} WEBGPU_MODEL_TIERS must include both e2b and e4b entries.`);
+    }
+    const maxCtxMatch = content.match(/\bWEBGPU_MAX_CONTEXT_TOKENS\s*=\s*(\d+)/);
+    if (!maxCtxMatch || Number(maxCtxMatch[1]) > 4096) {
+      issues.push(
+        `${WEBGPU_CLIENT_PATH} must declare WEBGPU_MAX_CONTEXT_TOKENS <= 4096.`
+      );
+    }
+    if (!content.includes('clearWebGpuModelCache')) {
+      issues.push(`${WEBGPU_CLIENT_PATH} must export clearWebGpuModelCache.`);
+    }
+  }
+
+  const srcFiles = snapshot.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
+  for (const file of srcFiles) {
+    if (file.relPath.endsWith('.worker.ts')) continue;
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    for (const m of stripped.matchAll(WORKER_ONLY_AI_IMPORT_RE)) {
+      issues.push(
+        `On-device AI worker isolation violation in ${file.relPath}: "${m[0].trim()}" is only permitted inside *.worker.ts files.`
+      );
+    }
+  }
+
+  const headersFile = snapshot.getFile('public/_headers');
+  if (headersFile && headersFile.content.includes("'unsafe-eval'")) {
+    issues.push(
+      `public/_headers must never contain 'unsafe-eval' (only 'wasm-unsafe-eval' is permitted).`
+    );
+  }
+
+  return issues;
+}
+
 /**
- * Runs all 6 platform, runtime, and full-code coverage invariants for Doctor Check [19].
+ * Runs all 7 platform, runtime, and full-code coverage invariants for Doctor Check [19].
  */
 export function runPlatformRuntimeAudit(
   rootDir: string,
@@ -322,6 +372,7 @@ export function runPlatformRuntimeAudit(
   const routes = auditEdgeAndServerRouteParity(snap);
   const workerBoundary = auditWorkerBoundaryFirewall(snap);
   const storageRegistry = auditStorageRegistryCompleteness(snap);
+  const onDeviceAi = auditOnDeviceAiRuntimeLaw(snap);
 
   return {
     issues: [
@@ -331,6 +382,7 @@ export function runPlatformRuntimeAudit(
       ...routes.issues,
       ...workerBoundary.issues,
       ...storageRegistry.issues,
+      ...onDeviceAi,
     ],
     coveredDirCount: coverage.coveredDirCount,
     uncoveredDirCount: coverage.uncoveredDirCount,

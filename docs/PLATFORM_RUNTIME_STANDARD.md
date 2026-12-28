@@ -43,3 +43,14 @@ Client persistence remains local-first, auditable, and safe to evict selectively
 1. **Central Storage Registry (`src/utils/storageRegistry.ts`)**: Persisted `localStorage` and `sessionStorage` keys are cataloged by backend, category (`progress`, `preference`, `cache`, `governance`), and owner module in `src/utils/storageRegistry.ts`.
 2. **Safe Cache Eviction**: Non-essential `cache` keys may be cleared by `clearNonEssentialStorageCaches()` without ever touching learner `progress` or `preference` keys.
 3. **Versioned Migrations**: Any schema change to persisted learner snapshots must bump schema versions with deterministic merge/migration coverage in `src/utils/cloudSyncMerge.ts`.
+
+---
+
+## 5. On-Device Browser AI Runtime Law
+
+In-browser WebGPU AI inference must stay hardware-gated, isolated from the UI thread, honest about readiness, and cleanly evictable:
+
+1. **Hardware-Tiered Model Gating**: Every in-browser AI model tier (`e2b`, `e4b`) must declare deterministic `minBufferMb`, `minStorageMb`, `requiresShaderF16`, and `maxContextTokens <= 4096` in `WEBGPU_MODEL_TIERS` (`src/utils/ai/webGpuLlmClient.ts`).
+2. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
+3. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
+4. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.
