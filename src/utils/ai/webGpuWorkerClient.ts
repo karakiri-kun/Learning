@@ -209,7 +209,15 @@ const workerRuntimeEngine: WebGpuRuntimeEngine = {
       throw new Error('Web Workers are not available in this environment.');
     }
 
-    const { resolveWebGpuModelId } = await import('./webGpuLlmClient.ts');
+    const { probeWebGpuCapability, resolveWebGpuModelId, resolveWebGpuTierId } = await import(
+      './webGpuLlmClient.ts'
+    );
+    const tierId = resolveWebGpuTierId(params.modelId);
+    const cap = await probeWebGpuCapability();
+    if (!cap.tierAvailability[tierId].ready) {
+      throw new Error(cap.tierAvailability[tierId].reason);
+    }
+
     const requestId = nextRequestId();
     const modelId = resolveWebGpuModelId(params.modelId);
     const messages = normalizeMessages(params.messages);
@@ -280,7 +288,11 @@ export async function preloadWebGpuModel(
   }
 
   await ensureWebGpuWorkerRegistered();
-  const { WEBGPU_MODEL_TIERS } = await import('./webGpuLlmClient.ts');
+  const { probeWebGpuCapability, WEBGPU_MODEL_TIERS } = await import('./webGpuLlmClient.ts');
+  const cap = await probeWebGpuCapability();
+  if (!cap.tierAvailability[tierId].ready) {
+    return { ok: false, error: cap.tierAvailability[tierId].reason };
+  }
   const modelId = WEBGPU_MODEL_TIERS[tierId].modelId;
   const requestId = nextRequestId();
 

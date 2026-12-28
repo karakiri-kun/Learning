@@ -208,6 +208,10 @@ test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat tr
   assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'webgpu');
   assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
   assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu' }),
+    'WebGPU · Qwen3 0.6B'
+  );
+  assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e2b' }),
     'WebGPU · Gemma 4 E2B'
   );
@@ -350,6 +354,10 @@ test('buildMathMentorContext packs active problem/errors/calibration cleanly, co
 test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat translates raw Failed to fetch errors', async () => {
   assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'webgpu');
   assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu' }),
+    'WebGPU · Qwen3 0.6B'
+  );
   assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e2b' }),
     'WebGPU · Gemma 4 E2B'

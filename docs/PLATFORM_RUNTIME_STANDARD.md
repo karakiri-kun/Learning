@@ -51,7 +51,7 @@ Client persistence remains local-first, auditable, and safe to evict selectively
 
 In-browser WebGPU AI inference must stay hardware-gated, isolated from the UI thread, honest about readiness, and cleanly evictable:
 
-1. **Hardware-Tiered Model Gating**: Every in-browser AI model tier (`e2b`, `e4b`) must declare deterministic `minBufferMb`, `minStorageMb`, `requiresShaderF16`, and `maxContextTokens <= 4096` in `WEBGPU_MODEL_TIERS` (`src/utils/ai/webGpuLlmClient.ts`).
+1. **Hardware-Tiered Model Gating & Pre-Flight OOM Guard**: Every in-browser AI model tier (`lite`, `e2b`, `e4b`) must declare measured shard-safe `minBufferMb`, `minStorageMb`, `requiresShaderF16`, and `maxContextTokens <= 4096` in `WEBGPU_MODEL_TIERS` (`src/utils/ai/webGpuLlmClient.ts`), and `src/utils/ai/webGpuWorkerClient.ts` must run a mandatory pre-flight `probeWebGpuCapability()` gate before loading weights or generating inside the worker.
 2. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
 3. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
 4. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.

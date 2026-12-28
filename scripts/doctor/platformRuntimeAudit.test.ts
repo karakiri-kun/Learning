@@ -49,12 +49,12 @@ function seedValidPlatformRepo(dir: string): void {
   writeFile(
     dir,
     'src/utils/ai/webGpuLlmClient.ts',
-    'export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;\nexport const WEBGPU_MODEL_TIERS = { e2b: {}, e4b: {} };\nexport async function clearWebGpuModelCache() { return { cleared: false, deletedEntries: 0 }; }\n'
+    'export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;\nexport const WEBGPU_MODEL_TIERS = { lite: {}, e2b: {}, e4b: {} };\nexport async function clearWebGpuModelCache() { return { cleared: false, deletedEntries: 0 }; }\n'
   );
   writeFile(
     dir,
     'src/utils/ai/webGpuWorkerClient.ts',
-    "import { registerWebGpuRuntime } from './webGpuLlmClient.ts';\nexport function init() { registerWebGpuRuntime(null); }\n"
+    "import { probeWebGpuCapability, registerWebGpuRuntime } from './webGpuLlmClient.ts';\nexport async function init() { await probeWebGpuCapability(); registerWebGpuRuntime(null); }\n"
   );
   writeFile(
     dir,

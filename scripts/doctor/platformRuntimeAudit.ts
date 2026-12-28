@@ -346,8 +346,8 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     if (!content.includes('WEBGPU_MODEL_TIERS')) {
       issues.push(`${WEBGPU_CLIENT_PATH} must declare WEBGPU_MODEL_TIERS.`);
     }
-    if (!/\be2b\s*:/.test(content) || !/\be4b\s*:/.test(content)) {
-      issues.push(`${WEBGPU_CLIENT_PATH} WEBGPU_MODEL_TIERS must include both e2b and e4b entries.`);
+    if (!/\blite\s*:/.test(content) || !/\be2b\s*:/.test(content) || !/\be4b\s*:/.test(content)) {
+      issues.push(`${WEBGPU_CLIENT_PATH} WEBGPU_MODEL_TIERS must include lite, e2b, and e4b entries.`);
     }
     const maxCtxMatch = content.match(/\bWEBGPU_MAX_CONTEXT_TOKENS\s*=\s*(\d+)/);
     if (!maxCtxMatch || Number(maxCtxMatch[1]) > 4096) {
@@ -369,6 +369,13 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
         `On-device AI worker isolation violation in ${file.relPath}: "${m[0].trim()}" is only permitted inside *.worker.ts files.`
       );
     }
+  }
+
+  const workerClientFile = snapshot.getFile('src/utils/ai/webGpuWorkerClient.ts');
+  if (workerClientFile && !/\bprobeWebGpuCapability\s*\(/.test(workerClientFile.content)) {
+    issues.push(
+      `Pre-flight GPU OOM guard violation: src/utils/ai/webGpuWorkerClient.ts must call probeWebGpuCapability( before loading or generating.`
+    );
   }
 
   // Zero-Stub Runtime Honesty: registerWebGpuRuntime( must be invoked in a production file

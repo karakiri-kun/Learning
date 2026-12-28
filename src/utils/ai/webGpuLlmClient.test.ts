@@ -94,14 +94,43 @@ test('probeWebGpuCapability classifies unsupported, limited-buffer, and ready ad
       assert.equal(ready.maxBufferMb, 1024);
       assert.equal(ready.freeStorageMb, 5120);
       assert.equal(ready.shaderF16Supported, false);
-      assert.equal(ready.recommendedTier, 'e2b');
-      assert.equal(ready.recommendedModel, WEBGPU_MODEL_TIERS.e2b.modelId);
-      assert.equal(ready.tierAvailability.e2b.ready, true);
+      assert.equal(ready.recommendedTier, 'lite');
+      assert.equal(ready.recommendedModel, WEBGPU_MODEL_TIERS.lite.modelId);
+      assert.equal(ready.tierAvailability.lite.ready, true);
+      assert.equal(ready.tierAvailability.e2b.ready, false);
       assert.equal(ready.tierAvailability.e4b.ready, false);
     }
   );
 
-  // E2B + E4B unlocked when buffer >= 2048 MB, storage >= 5000 MB, and shader-f16 is present
+  // E2B unlocked when buffer >= 2048 MB, storage >= 5000 MB, and shader-f16 is present
+  await withMockNavigator(
+    {
+      gpu: {
+        requestAdapter: async () => ({
+          features: new Set(['shader-f16']),
+          limits: {
+            maxBufferSize: 2048 * 1024 * 1024,
+            maxStorageBufferBindingSize: 2048 * 1024 * 1024,
+          },
+        }),
+      },
+      storage: {
+        estimate: async () => ({ quota: 6000 * 1024 * 1024, usage: 500 * 1024 * 1024 }),
+      },
+    },
+    async () => {
+      const balanced = await probeWebGpuCapability();
+      assert.equal(balanced.readiness, 'ready');
+      assert.equal(balanced.shaderF16Supported, true);
+      assert.equal(balanced.recommendedTier, 'e2b');
+      assert.equal(balanced.recommendedModel, WEBGPU_MODEL_TIERS.e2b.modelId);
+      assert.equal(balanced.tierAvailability.lite.ready, true);
+      assert.equal(balanced.tierAvailability.e2b.ready, true);
+      assert.equal(balanced.tierAvailability.e4b.ready, false);
+    }
+  );
+
+  // All 3 tiers unlocked when buffer >= 3072 MB, storage >= 8000 MB, and shader-f16 is present
   await withMockNavigator(
     {
       gpu: {
@@ -109,12 +138,12 @@ test('probeWebGpuCapability classifies unsupported, limited-buffer, and ready ad
           features: new Set(['shader-f16']),
           limits: {
             maxBufferSize: 4096 * 1024 * 1024,
-            maxStorageBufferBindingSize: 2048 * 1024 * 1024,
+            maxStorageBufferBindingSize: 3072 * 1024 * 1024,
           },
         }),
       },
       storage: {
-        estimate: async () => ({ quota: 8 * 1024 * 1024 * 1024, usage: 1024 * 1024 * 1024 }),
+        estimate: async () => ({ quota: 10 * 1024 * 1024 * 1024, usage: 1024 * 1024 * 1024 }),
       },
     },
     async () => {
@@ -123,12 +152,13 @@ test('probeWebGpuCapability classifies unsupported, limited-buffer, and ready ad
       assert.equal(full.shaderF16Supported, true);
       assert.equal(full.recommendedTier, 'e4b');
       assert.equal(full.recommendedModel, WEBGPU_MODEL_TIERS.e4b.modelId);
+      assert.equal(full.tierAvailability.lite.ready, true);
       assert.equal(full.tierAvailability.e2b.ready, true);
       assert.equal(full.tierAvailability.e4b.ready, true);
     }
   );
 
-  // Low storage gates E2B & E4B
+  // Low storage gates E2B & E4B while keeping lite ready at 1500 MB free
   await withMockNavigator(
     {
       gpu: {
@@ -146,11 +176,12 @@ test('probeWebGpuCapability classifies unsupported, limited-buffer, and ready ad
     },
     async () => {
       const lowStorage = await probeWebGpuCapability();
-      assert.equal(lowStorage.readiness, 'limited');
-      assert.equal(lowStorage.recommendedTier, null);
+      assert.equal(lowStorage.readiness, 'ready');
+      assert.equal(lowStorage.recommendedTier, 'lite');
+      assert.equal(lowStorage.tierAvailability.lite.ready, true);
       assert.equal(lowStorage.tierAvailability.e2b.ready, false);
       assert.equal(lowStorage.tierAvailability.e4b.ready, false);
-      assert.match(lowStorage.reason, /Low browser cache quota/i);
+      assert.match(lowStorage.tierAvailability.e2b.reason, /Low browser cache quota/i);
     }
   );
 });
@@ -271,10 +302,15 @@ test('streamWebGpuLlmChat returns graceful fallback signal when no runtime is at
 });
 
 test('resolveWebGpuModelId maps tier ids and preserves valid model ids', () => {
-  assert.equal(resolveWebGpuModelId(), WEBGPU_MODEL_TIERS.e2b.modelId);
+  assert.equal(resolveWebGpuModelId(), WEBGPU_MODEL_TIERS.lite.modelId);
+  assert.equal(resolveWebGpuModelId('lite'), WEBGPU_MODEL_TIERS.lite.modelId);
   assert.equal(resolveWebGpuModelId('e2b'), WEBGPU_MODEL_TIERS.e2b.modelId);
   assert.equal(resolveWebGpuModelId('e4b'), WEBGPU_MODEL_TIERS.e4b.modelId);
   assert.equal(resolveWebGpuModelId('E4B'), WEBGPU_MODEL_TIERS.e4b.modelId);
+  assert.equal(
+    resolveWebGpuModelId('onnx-community/Qwen3-0.6B-ONNX'),
+    'onnx-community/Qwen3-0.6B-ONNX'
+  );
   assert.equal(
     resolveWebGpuModelId('onnx-community/gemma-4-E4B-it-ONNX'),
     'onnx-community/gemma-4-E4B-it-ONNX'
