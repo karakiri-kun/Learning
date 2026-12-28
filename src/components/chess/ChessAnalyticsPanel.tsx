@@ -1,36 +1,103 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
 import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
-import type { ChessAggregateStats, ChessBlunderPuzzle } from '../../utils/chess/chessTypes';
+import type {
+  ChessAggregateStats,
+  ChessBlunderPuzzle,
+  ChessGameRecord,
+} from '../../utils/chess/chessTypes';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
+import { ChessMatchupComparePanel } from './ChessMatchupComparePanel';
 
 export interface ChessAnalyticsPanelProps {
   stats: ChessAggregateStats;
   puzzles?: readonly ChessBlunderPuzzle[];
+  allGames?: readonly ChessGameRecord[];
+  distinctPlayers?: readonly string[];
+  primaryPlayer?: string | null;
 }
+
+type AnalyticsView = 'profile' | 'compare';
 
 export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   stats,
   puzzles = [],
+  allGames = [],
+  distinctPlayers = [],
+  primaryPlayer = null,
 }: ChessAnalyticsPanelProps) {
+  const [view, setView] = useState<AnalyticsView>('profile');
   const getCoachMessages = useCallback(
     () => buildProfileCoachingMessages(stats, puzzles),
     [stats, puzzles]
   );
+
+  const switcher = (
+    <div
+      className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-surface-panel/60 p-1"
+      role="tablist"
+      aria-label="Analytics view"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === 'profile'}
+        onClick={() => setView('profile')}
+        className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+          view === 'profile'
+            ? 'bg-surface-elevated text-ink-primary'
+            : 'text-ink-muted hover:text-ink-primary'
+        }`}
+      >
+        Player Profile
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === 'compare'}
+        onClick={() => setView('compare')}
+        className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+          view === 'compare'
+            ? 'bg-surface-elevated text-ink-primary'
+            : 'text-ink-muted hover:text-ink-primary'
+        }`}
+      >
+        Compare &amp; Predict
+      </button>
+    </div>
+  );
+
+  if (view === 'compare') {
+    return (
+      <div className="space-y-4">
+        {switcher}
+        <ChessMatchupComparePanel
+          allGames={allGames}
+          distinctPlayers={distinctPlayers}
+          primaryPlayer={primaryPlayer}
+        />
+      </div>
+    );
+  }
+
   if (stats.totalGames === 0) {
     return (
-      <SurfaceCard className="p-6 text-center space-y-1.5">
-        <h3 className="text-sm font-semibold text-ink-primary">No games imported yet</h3>
-        <p className="text-xs text-ink-muted leading-relaxed">
-          Sync your Chess.com or Lichess games, or paste a PGN batch in the Import &amp; Games tab to unlock opening and clock analytics.
-        </p>
-      </SurfaceCard>
+      <div className="space-y-4">
+        {switcher}
+        <SurfaceCard className="p-6 text-center space-y-1.5">
+          <h3 className="text-sm font-semibold text-ink-primary">No games imported yet</h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            Sync your Chess.com or Lichess games, or paste a PGN batch in the Import &amp; Games tab to unlock opening and clock analytics.
+          </p>
+        </SurfaceCard>
+      </div>
     );
   }
 
   return (
     <div className="space-y-4">
+      {switcher}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <SurfaceCard className="p-3.5">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Games</div>

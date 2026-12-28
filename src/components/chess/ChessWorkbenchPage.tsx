@@ -443,7 +443,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                 onSelectPlayer={handleSelectPlayer}
                 onSetPrimaryPlayer={handleSetPrimaryPlayer}
               />
-              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} />
+              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} />
             </div>
           )}
 
