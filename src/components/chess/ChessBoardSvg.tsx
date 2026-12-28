@@ -255,6 +255,7 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
       viewBox="0 0 800 800"
       role="img"
       aria-label="Interactive chessboard"
+      data-interaction-surface="direct-manipulation"
       onPointerDown={isInteractive ? handlePointerDown : undefined}
       onPointerMove={isInteractive ? handlePointerMove : undefined}
       onPointerUp={isInteractive ? handlePointerUpOrCancel : undefined}

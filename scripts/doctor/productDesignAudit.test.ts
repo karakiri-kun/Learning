@@ -83,7 +83,7 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     writeFile(
       dir,
       doc,
-      `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n\nTier 1, Tier 2, Tier 3.\n${doc === 'docs/DESIGN_STANDARD.md' ? '## 8. Domain Object & User Management Surface Law\n' : ''}`
+      `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n\nTier 1, Tier 2, Tier 3.\n${doc === 'docs/DESIGN_STANDARD.md' ? 'data-interaction-surface="direct-manipulation"\n## 8. Domain Object & User Management Surface Law\n' : ''}`
     );
   }
 }
@@ -538,6 +538,49 @@ test('runProductDesignAudit enforces Management Surface Purity in ManageCoursesM
     const result = runProductDesignAudit(dir);
     assert.ok(
       result.issues.some((m) => m.includes('Management Surface Purity violation')),
+      result.issues.join('\n')
+    );
+  });
+});
+
+test('runProductDesignAudit enforces direct-manipulation spatial instrument invariants', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessBoardSvg.tsx',
+      'export const ChessBoardSvg = () => <svg className="touch-none" />;'
+    );
+    const result = runProductDesignAudit(dir);
+    assert.ok(
+      result.issues.some(
+        (m) =>
+          m.includes('Direct-manipulation law regression') &&
+          m.includes('ChessBoardSvg.tsx') &&
+          m.includes('data-interaction-surface="direct-manipulation"')
+      ),
+      result.issues.join('\n')
+    );
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/chess/CustomCanvas.tsx',
+      'export const CustomCanvas = () => <div data-interaction-surface="direct-manipulation" />;'
+    );
+    const result = runProductDesignAudit(dir);
+    assert.ok(
+      result.issues.some((m) => m.includes('CustomCanvas.tsx') && m.includes('touch-none')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('CustomCanvas.tsx') && m.includes('onPointerDown')),
+      result.issues.join('\n')
+    );
+    assert.ok(
+      result.issues.some((m) => m.includes('CustomCanvas.tsx') && m.includes('Escape')),
       result.issues.join('\n')
     );
   });
