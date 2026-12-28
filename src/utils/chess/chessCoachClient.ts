@@ -5,6 +5,7 @@
  */
 
 import {
+  formatLocalAiModelLabel,
   loadLocalAiConfig,
   streamLocalLlmChat,
   type LocalChatMessage,
@@ -121,31 +122,17 @@ export async function streamChessCoachResponse(
 > {
   const config = loadLocalAiConfig();
 
+  const modelLabel = formatLocalAiModelLabel(config);
+
   if (config.mode === 'offline') {
     return {
       ok: false,
       error:
         'Local AI is set to Offline. Enable Ollama (gemma4:e4b) or WebGPU (gemma4:e2b) in Settings to use Gemma Coach.',
-      modelLabel: 'Offline',
+      modelLabel,
     };
   }
 
-  if (config.mode === 'webgpu') {
-    const modelLabel = `WebGPU · ${config.model}`;
-    const { streamWebGpuLlmChat } = await import('../ai/webGpuLlmClient.ts');
-    const res = await streamWebGpuLlmChat({
-      modelId: config.model,
-      messages,
-      signal: opts.signal,
-      onToken: opts.onDelta,
-    });
-    if (!res.ok) {
-      return { ok: false, error: res.error, modelLabel };
-    }
-    return { ok: true, text: res.text, modelLabel };
-  }
-
-  const modelLabel = `Ollama · ${config.model}`;
   const res = await streamLocalLlmChat({
     config,
     messages,

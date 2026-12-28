@@ -370,6 +370,27 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     );
   }
 
+  // Web-First Default: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'webgpu'.
+  const localClientFile = snapshot.getFile('src/utils/ai/localLlmClient.ts');
+  if (!localClientFile || !/DEFAULT_LOCAL_AI_CONFIG[\s\S]*?mode:\s*['"]webgpu['"]/.test(localClientFile.content)) {
+    issues.push(
+      `Web-first AI default violation: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'webgpu'.`
+    );
+  }
+
+  // Single Canonical AI Router: non-test files outside src/utils/ai/ and src/components/rules/ must not import webGpuLlmClient directly.
+  const directWebGpuImportRe = /\b(?:from\s+|import\s*\(\s*)['"][^'"]*webGpuLlmClient(?:\.ts)?['"]/g;
+  for (const file of srcFiles) {
+    if (file.relPath.startsWith('src/utils/ai/') || file.relPath.startsWith('src/components/rules/')) continue;
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    if (directWebGpuImportRe.test(stripped)) {
+      directWebGpuImportRe.lastIndex = 0;
+      issues.push(
+        `Single AI Router violation in ${file.relPath}: must not import webGpuLlmClient directly; route inference through streamLocalLlmChat() in src/utils/ai/localLlmClient.ts.`
+      );
+    }
+  }
+
   return issues;
 }
 

@@ -16,6 +16,7 @@ export interface LocalAiConfig {
 }
 
 const LOCAL_AI_STORAGE_KEY = 'rbw.aiProviderConfig.v1';
+export const LOCAL_AI_CONFIG_CHANGED_EVENT = 'rbw:local-ai-config-changed';
 
 const RETIRED_LOCAL_MODELS = new Set([
   'phi4',
@@ -31,12 +32,20 @@ export const RECOMMENDED_LOCAL_MODELS = [
 ] as const;
 
 export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
-  mode: 'local',
+  mode: 'webgpu',
   baseUrl: 'http://localhost:11434/v1',
   model: 'gemma4:e4b',
   thinkingMode: 'auto',
   webGpuTier: 'e2b',
 };
+
+export function formatLocalAiModelLabel(config: LocalAiConfig): string {
+  if (config.mode === 'offline') return 'Offline';
+  if (config.mode === 'webgpu') {
+    return config.webGpuTier === 'e4b' ? 'WebGPU · Gemma 4 E4B' : 'WebGPU · Gemma 4 E2B';
+  }
+  return `Ollama · ${config.model}`;
+}
 
 export function loadLocalAiConfig(): LocalAiConfig {
   if (typeof window === 'undefined') return DEFAULT_LOCAL_AI_CONFIG;
@@ -44,9 +53,11 @@ export function loadLocalAiConfig(): LocalAiConfig {
     const raw = window.localStorage.getItem(LOCAL_AI_STORAGE_KEY);
     if (!raw) return DEFAULT_LOCAL_AI_CONFIG;
     const parsed = JSON.parse(raw) as Partial<LocalAiConfig>;
-    // Gracefully migrate legacy 'auto' or 'server' values to 'local'
+    // Gracefully default unknown/missing values to webgpu (web-first zero-install policy)
     const mode: AiProviderMode =
-      parsed.mode === 'offline' || parsed.mode === 'webgpu' ? parsed.mode : 'local';
+      parsed.mode === 'local' || parsed.mode === 'offline' || parsed.mode === 'webgpu'
+        ? parsed.mode
+        : 'webgpu';
     const baseUrl =
       typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim().length > 0
         ? parsed.baseUrl.trim().replace(/\/+$/, '')
@@ -79,6 +90,7 @@ export function saveLocalAiConfig(
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(LOCAL_AI_STORAGE_KEY, JSON.stringify(clean));
+      window.dispatchEvent(new CustomEvent(LOCAL_AI_CONFIG_CHANGED_EVENT, { detail: clean }));
     } catch {
       // ignore storage quota errors
     }
@@ -296,9 +308,13 @@ export async function streamLocalLlmChat(params: {
       return { ok: false, error: 'Local LLM connection timed out.' };
     }
     if (err instanceof Error && err.name === 'AbortError') throw err;
+    const rawMsg = err instanceof Error ? err.message : 'Local LLM request failed.';
+    const isNetworkError = /failed to fetch|networkerror|load failed/i.test(rawMsg);
     return {
       ok: false,
-      error: err instanceof Error ? err.message : 'Local LLM request failed.',
+      error: isNetworkError
+        ? `Ollama is not reachable at ${config.baseUrl.replace(/\/+$/, '')}. Start Ollama or switch to Browser WebGPU.`
+        : rawMsg,
     };
   }
 }

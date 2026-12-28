@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_LOCAL_AI_CONFIG,
+  formatLocalAiModelLabel,
   LOCAL_LLM_JSON_TIMEOUT_MS,
   loadLocalAiConfig,
   RECOMMENDED_LOCAL_MODELS,
@@ -96,18 +97,18 @@ test('localLlmClient uses Gemma 4 E4B/E2B defaults, persists thinkingMode, sends
       assert.equal(savedOff.thinkingMode, 'off');
       assert.equal(loadLocalAiConfig().thinkingMode, 'off');
 
-      // Legacy configs lacking thinkingMode or using 'auto'/'server' migrate cleanly
+      // Legacy configs lacking thinkingMode or using 'auto'/'server' migrate cleanly to webgpu (web-first default)
       memStorage.setItem(
         'rbw.aiProviderConfig.v1',
         JSON.stringify({ mode: 'auto', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
       );
-      assert.equal(loadLocalAiConfig().mode, 'local');
+      assert.equal(loadLocalAiConfig().mode, 'webgpu');
       assert.equal(loadLocalAiConfig().thinkingMode, 'auto');
       memStorage.setItem(
         'rbw.aiProviderConfig.v1',
         JSON.stringify({ mode: 'server', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
       );
-      assert.equal(loadLocalAiConfig().mode, 'local');
+      assert.equal(loadLocalAiConfig().mode, 'webgpu');
       memStorage.setItem(
         'rbw.aiProviderConfig.v1',
         JSON.stringify({ mode: 'offline', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
@@ -198,6 +199,45 @@ test('localLlmClient uses Gemma 4 E4B/E2B defaults, persists thinkingMode, sends
       assert.equal(capturedJsonBodies[0]?.max_tokens, 1024);
       assert.equal(capturedJsonBodies[0]?.reasoning_effort, 'low');
     });
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat translates raw Failed to fetch errors', async () => {
+  assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'webgpu');
+  assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e2b' }),
+    'WebGPU · Gemma 4 E2B'
+  );
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e4b' }),
+    'WebGPU · Gemma 4 E4B'
+  );
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'local', model: 'gemma4:e4b' }),
+    'Ollama · gemma4:e4b'
+  );
+
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    throw new TypeError('Failed to fetch');
+  }) as typeof fetch;
+  try {
+    const res = await streamLocalLlmChat({
+      config: { ...DEFAULT_LOCAL_AI_CONFIG, mode: 'local', baseUrl: 'http://localhost:11434/v1' },
+      messages: [{ role: 'user', content: 'hi' }],
+      onToken: () => {},
+    });
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.ok(!res.error.includes('Failed to fetch'));
+      assert.equal(
+        res.error,
+        'Ollama is not reachable at http://localhost:11434/v1. Start Ollama or switch to Browser WebGPU.'
+      );
+    }
   } finally {
     globalThis.fetch = origFetch;
   }
@@ -302,6 +342,45 @@ test('buildMathMentorContext packs active problem/errors/calibration cleanly, co
     });
     assert.equal(res.ok, false);
     if (!res.ok) assert.match(res.error, /timed out/i);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat translates raw Failed to fetch errors', async () => {
+  assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'webgpu');
+  assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e2b' }),
+    'WebGPU · Gemma 4 E2B'
+  );
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e4b' }),
+    'WebGPU · Gemma 4 E4B'
+  );
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'local', model: 'gemma4:e4b' }),
+    'Ollama · gemma4:e4b'
+  );
+
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    throw new TypeError('Failed to fetch');
+  }) as typeof fetch;
+  try {
+    const res = await streamLocalLlmChat({
+      config: { ...DEFAULT_LOCAL_AI_CONFIG, mode: 'local', baseUrl: 'http://localhost:11434/v1' },
+      messages: [{ role: 'user', content: 'hi' }],
+      onToken: () => {},
+    });
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.ok(!res.error.includes('Failed to fetch'));
+      assert.equal(
+        res.error,
+        'Ollama is not reachable at http://localhost:11434/v1. Start Ollama or switch to Browser WebGPU.'
+      );
+    }
   } finally {
     globalThis.fetch = origFetch;
   }

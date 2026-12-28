@@ -67,7 +67,7 @@ test('streamLocalLlmChat forwards multimodal LocalChatContentPart[] (text + imag
 
     const streamedChunks: string[] = [];
     const res = await streamLocalLlmChat({
-      config: DEFAULT_LOCAL_AI_CONFIG,
+      config: { ...DEFAULT_LOCAL_AI_CONFIG, mode: 'local' },
       messages,
       onToken: (visible) => streamedChunks.push(visible),
     });
@@ -108,6 +108,7 @@ test('multimodal image_url requests are blocked for non-localhost endpoints (zer
   try {
     const remoteConfig = {
       ...DEFAULT_LOCAL_AI_CONFIG,
+      mode: 'local' as const,
       baseUrl: 'https://api.example.com/v1',
     };
     const multimodalMessages: LocalChatMessage[] = [
