@@ -199,6 +199,8 @@ export function useWorkbenchUrlSync({
       const targetUrl = buildWorkbenchUrl({
         labId: 'chess-workbench',
         chessRoomCode: currentParsed.chessRoomCode,
+        chessTab: currentParsed.chessTab,
+        chessSubTab: currentParsed.chessSubTab,
       });
       if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
         syncBrowserUrl(targetUrl, 'push');

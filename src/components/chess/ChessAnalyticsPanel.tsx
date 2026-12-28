@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
 import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
 import type {
@@ -6,6 +6,12 @@ import type {
   ChessBlunderPuzzle,
   ChessGameRecord,
 } from '../../utils/chess/chessTypes';
+import {
+  buildWorkbenchUrl,
+  parseWorkbenchUrl,
+  syncBrowserUrl,
+  type RoutableChessAnalyticsSubTab,
+} from '../../utils/urlRouter';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
 import { ChessMatchupComparePanel } from './ChessMatchupComparePanel';
@@ -18,8 +24,6 @@ export interface ChessAnalyticsPanelProps {
   primaryPlayer?: string | null;
 }
 
-type AnalyticsView = 'profile' | 'compare';
-
 export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   stats,
   puzzles = [],
@@ -27,7 +31,21 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   distinctPlayers = [],
   primaryPlayer = null,
 }: ChessAnalyticsPanelProps) {
-  const [view, setView] = useState<AnalyticsView>('profile');
+  const [view, setView] = useState<RoutableChessAnalyticsSubTab>(() =>
+    typeof window === 'undefined'
+      ? 'profile'
+      : parseWorkbenchUrl(window.location.pathname, window.location.search).chessSubTab ?? 'profile'
+  );
+  useEffect(() => {
+    syncBrowserUrl(
+      buildWorkbenchUrl({
+        labId: 'chess-workbench',
+        chessTab: 'analytics',
+        chessSubTab: view,
+      }),
+      'replace'
+    );
+  }, [view]);
   const getCoachMessages = useCallback(
     () => buildProfileCoachingMessages(stats, puzzles),
     [stats, puzzles]
