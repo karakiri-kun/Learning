@@ -102,12 +102,14 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
     },
     {
       id: 'huggingface-webgpu-models',
-      description: 'Hugging Face model weight delivery for in-browser WebGPU inference',
+      description: 'Hugging Face model weight delivery and ORT WASM runtime for in-browser WebGPU inference',
+      scriptSrc: ['https://cdn.jsdelivr.net'],
       connectSrc: [
         'https://huggingface.co',
         'https://cdn-lfs.hf.co',
         'https://cdn-lfs-us-1.hf.co',
         'https://cas-bridge.xethub.hf.co',
+        'https://cdn.jsdelivr.net',
       ],
     },
   ];

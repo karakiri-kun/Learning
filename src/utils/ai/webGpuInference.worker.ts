@@ -1,17 +1,13 @@
 /**
  * Dedicated Web Worker for in-browser WebGPU Gemma 4 (E2B & E4B) inference.
- * Doctor Check [19] restricts `@huggingface/transformers` imports to `*.worker.ts`.
+ * Loads `@huggingface/transformers` (`4.3.2`) and ORT WASM from jsDelivr on demand
+ * so the static Cloudflare bundle stays strictly under chunk and asset limits.
  */
 
-import {
-  env,
-  InterruptableStoppingCriteria,
-  pipeline,
-  TextStreamer,
-} from '@huggingface/transformers';
-
-env.allowLocalModels = false;
-env.useBrowserCache = true;
+const TRANSFORMERS_CDN_URL =
+  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
+const TRANSFORMERS_WASM_CDN_BASE =
+  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/';
 
 export interface WorkerChatMessage {
   readonly role: 'system' | 'user' | 'assistant' | 'tool';
@@ -69,13 +65,45 @@ export type WebGpuWorkerResponse =
       readonly error: string;
     };
 
+interface StoppingCriteriaLike {
+  interrupt: () => void;
+}
+
 interface TextGenerationPipelineLike {
   (
     input: readonly WorkerChatMessage[],
     options: Record<string, unknown>
   ): Promise<unknown>;
-  tokenizer: ConstructorParameters<typeof TextStreamer>[0];
+  tokenizer: unknown;
   dispose?: () => Promise<void>;
+}
+
+interface TransformersModuleLike {
+  env: {
+    allowLocalModels: boolean;
+    useBrowserCache: boolean;
+    backends?: {
+      onnx?: {
+        wasm?: {
+          wasmPaths?: string;
+        };
+      };
+    };
+  };
+  pipeline: (
+    task: string,
+    model: string,
+    options: Record<string, unknown>
+  ) => Promise<TextGenerationPipelineLike>;
+  TextStreamer: new (
+    tokenizer: unknown,
+    options: {
+      skip_prompt?: boolean;
+      skip_special_tokens?: boolean;
+      callback_function?: (text: string) => void;
+    }
+  ) => unknown;
+  InterruptableStoppingCriteria: new () => StoppingCriteriaLike;
 }
 
 interface ProgressEventLike {
@@ -86,12 +114,29 @@ interface ProgressEventLike {
   status?: string;
 }
 
+let transformersPromise: Promise<TransformersModuleLike> | null = null;
 let activeModelId: string | null = null;
 let activeGenerator: TextGenerationPipelineLike | null = null;
-const activeStoppingCriteria = new Map<string, InterruptableStoppingCriteria>();
+const activeStoppingCriteria = new Map<string, StoppingCriteriaLike>();
 
 function postResponse(message: WebGpuWorkerResponse): void {
   self.postMessage(message);
+}
+
+async function loadTransformers(): Promise<TransformersModuleLike> {
+  if (!transformersPromise) {
+    transformersPromise = (
+      import(/* @vite-ignore */ TRANSFORMERS_CDN_URL) as Promise<TransformersModuleLike>
+    ).then((mod) => {
+      mod.env.allowLocalModels = false;
+      mod.env.useBrowserCache = true;
+      if (mod.env.backends?.onnx?.wasm) {
+        mod.env.backends.onnx.wasm.wasmPaths = TRANSFORMERS_WASM_CDN_BASE;
+      }
+      return mod;
+    });
+  }
+  return transformersPromise;
 }
 
 async function disposeActiveModel(): Promise<void> {
@@ -110,14 +155,15 @@ async function disposeActiveModel(): Promise<void> {
 async function ensureModelLoaded(
   requestId: string,
   modelId: string
-): Promise<TextGenerationPipelineLike> {
+): Promise<{ mod: TransformersModuleLike; generator: TextGenerationPipelineLike }> {
+  const mod = await loadTransformers();
   if (activeGenerator && activeModelId === modelId) {
-    return activeGenerator;
+    return { mod, generator: activeGenerator };
   }
 
   await disposeActiveModel();
 
-  const created = (await pipeline('text-generation', modelId, {
+  const created = await mod.pipeline('text-generation', modelId, {
     device: 'webgpu',
     dtype: 'q4f16',
     progress_callback: (evt: ProgressEventLike) => {
@@ -131,11 +177,11 @@ async function ensureModelLoaded(
         status: evt?.status,
       });
     },
-  })) as unknown as TextGenerationPipelineLike;
+  });
 
   activeGenerator = created;
   activeModelId = modelId;
-  return created;
+  return { mod, generator: created };
 }
 
 async function handleLoad(requestId: string, modelId: string): Promise<void> {
@@ -157,12 +203,12 @@ async function handleGenerate(
   messages: readonly WorkerChatMessage[],
   maxNewTokens: number = 1024
 ): Promise<void> {
-  const stoppingCriteria = new InterruptableStoppingCriteria();
-  activeStoppingCriteria.set(requestId, stoppingCriteria);
-
   try {
-    const generator = await ensureModelLoaded(requestId, modelId);
-    const streamer = new TextStreamer(generator.tokenizer, {
+    const { mod, generator } = await ensureModelLoaded(requestId, modelId);
+    const stoppingCriteria = new mod.InterruptableStoppingCriteria();
+    activeStoppingCriteria.set(requestId, stoppingCriteria);
+
+    const streamer = new mod.TextStreamer(generator.tokenizer, {
       skip_prompt: true,
       skip_special_tokens: false,
       callback_function: (text: string) => {
