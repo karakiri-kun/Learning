@@ -49,6 +49,7 @@ Controls must communicate their true state and affordance without hiding essenti
 3. **Zero Fake Affordances**: Never place `cursor-pointer` on a non-interactive `<div>` or `<span>` lacking `onClick` or an interactive `role=`.
 4. **Reliable Overlay Dismissal**: Every popover, dropdown menu, and modal must dismiss cleanly on both `Escape` and click-outside.
 5. **Copy-to-State Coherence**: Copy must describe live state without dangling meta-references or brittle directional layout words.
+6. **Input Lifecycle Semantics**: Distinguish **Action Inputs** (import, join, paste, prompt — ephemeral command inputs that MUST submit on `Enter`, clear cleanly on successful action, and expose an inline clear control when non-empty) from **Preference Inputs** (Settings / configuration — persistent fields that retain their saved value and show explicit saved feedback).
 
 ---
 

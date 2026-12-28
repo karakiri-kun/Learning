@@ -22,6 +22,7 @@ import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/ches
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { readPendingChessRoom } from '../../utils/labRegistry';
 import { parseWorkbenchUrl } from '../../utils/urlRouter';
+import { ActionInputRow } from '../ui/ActionInputRow';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
@@ -56,8 +57,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     return engineRef.current;
   }, []);
   useEffect(() => () => { engineRef.current?.dispose(); engineRef.current = null; }, []);
-  const [chessComUser, setChessComUser] = useState(initialPrefs.chessComUsername);
-  const [lichessUser, setLichessUser] = useState(initialPrefs.lichessUsername);
+  const [chessComUser, setChessComUser] = useState('');
+  const [lichessUser, setLichessUser] = useState('');
   const [flipped, setFlipped] = useState(initialPrefs.flipped);
   const [pgnPaste, setPgnPaste] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -146,6 +147,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     try {
       const imported = await importFromChessCom(chessComUser, 2);
       await mergeAndPersist(imported, 'Chess.com');
+      if (imported.length > 0) setChessComUser('');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Chess.com sync failed.');
     } finally {
@@ -160,6 +162,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     try {
       const imported = await importFromLichess(lichessUser, 50);
       await mergeAndPersist(imported, 'Lichess');
+      if (imported.length > 0) setLichessUser('');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Lichess sync failed.');
     } finally {
@@ -347,44 +350,28 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <SurfaceCard className="p-4 space-y-2">
                   <h3 className="text-xs font-semibold text-ink-primary">Chess.com Sync</h3>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={chessComUser}
-                      onChange={(e) => setChessComUser(e.target.value)}
-                      placeholder="Username (e.g. hikaru)"
-                      className="flex-1 rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary"
-                    />
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={isBusy || !chessComUser.trim()}
-                      onClick={handleChessComSync}
-                    >
-                      Sync
-                    </Button>
-                  </div>
+                  <ActionInputRow
+                    value={chessComUser}
+                    onChange={setChessComUser}
+                    onSubmit={handleChessComSync}
+                    placeholder="Username (e.g. hikaru)"
+                    submitLabel="Sync"
+                    disabled={isBusy}
+                    inputAriaLabel="Chess.com username"
+                  />
                 </SurfaceCard>
 
                 <SurfaceCard className="p-4 space-y-2">
                   <h3 className="text-xs font-semibold text-ink-primary">Lichess Sync</h3>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={lichessUser}
-                      onChange={(e) => setLichessUser(e.target.value)}
-                      placeholder="Username (e.g. drnykterstein)"
-                      className="flex-1 rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary"
-                    />
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={isBusy || !lichessUser.trim()}
-                      onClick={handleLichessSync}
-                    >
-                      Sync
-                    </Button>
-                  </div>
+                  <ActionInputRow
+                    value={lichessUser}
+                    onChange={setLichessUser}
+                    onSubmit={handleLichessSync}
+                    placeholder="Username (e.g. drnykterstein)"
+                    submitLabel="Sync"
+                    disabled={isBusy}
+                    inputAriaLabel="Lichess username"
+                  />
                 </SurfaceCard>
               </div>
 
