@@ -90,3 +90,65 @@ test('normalizeOpeningText decodes URL escapes and HTML entities while preservin
   assert.equal(normalizeOpeningText('Caro-Kann Defense'), 'Caro-Kann Defense');
   assert.equal(normalizeOpeningText('%E0%A4%A'), '%E0%A4%A');
 });
+
+test('normalizeOpeningText restores Chess.com possessives, hyphens, and strips move-sequence suffixes', () => {
+  assert.equal(
+    normalizeOpeningText('Queens Gambit Accepted Central Variation'),
+    "Queen's Gambit Accepted Central Variation"
+  );
+  assert.equal(
+    normalizeOpeningText('Kings Indian Defense Smyslov Variation 4...O O 5.e3 d6'),
+    "King's Indian Defense Smyslov Variation"
+  );
+  assert.equal(
+    normalizeOpeningText('Birds Opening 1...g6 2.Nf3 Bg7 3.e3'),
+    "Bird's Opening"
+  );
+  assert.equal(
+    normalizeOpeningText('Dutch Defense Queens Knight Variation 3...d6 4.Bg5'),
+    "Dutch Defense Queen's Knight Variation"
+  );
+  assert.equal(
+    normalizeOpeningText('Modern Defense Pterodactyl Semi Averbakh Variation'),
+    'Modern Defense Pterodactyl Semi-Averbakh Variation'
+  );
+  assert.equal(
+    normalizeOpeningText('Modern Defense Three Pawns Pterodactyl Defense 4.Nf3'),
+    'Modern Defense Three Pawns Pterodactyl Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Modern Defense with 1 d4'),
+    'Modern Defense with 1.d4'
+  );
+  assert.equal(
+    normalizeOpeningText('Queens Gambit Declined O O O'),
+    "Queen's Gambit Declined O-O-O"
+  );
+
+  const pgnWithEcoUrl = `[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.01.10"]
+[White "alice"]
+[Black "bob"]
+[Result "1-0"]
+[ECO "D20"]
+[ECOUrl "https://www.chess.com/openings/Queens-Gambit-Accepted-Central-Variation"]
+
+1. d4 d5 2. c4 dxc4 1-0`;
+  const [game] = parseChessComGames(
+    [
+      {
+        url: 'https://www.chess.com/game/live/456',
+        pgn: pgnWithEcoUrl,
+        time_control: '300',
+        time_class: 'blitz',
+        end_time: 1768000000,
+        rated: true,
+        white: { username: 'alice', rating: 1500, result: 'win' },
+        black: { username: 'bob', rating: 1480, result: 'resigned' },
+      },
+    ],
+    'alice'
+  );
+  assert.equal(game.openingName, "Queen's Gambit Accepted Central Variation");
+});

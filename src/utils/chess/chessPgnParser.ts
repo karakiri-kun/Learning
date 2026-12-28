@@ -111,6 +111,23 @@ export function normalizeOpeningText(raw: string): string {
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
     .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\s+\d+\.{1,3}[A-Za-z0-9+#=O-]+(?:\s+.*)?$/, '')
+    .replace(/\bwith\s+(\d+)\s+([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8])\b/g, 'with $1.$2')
+    .replace(
+      /\b(King|Queen|Bird|Bishop|Alekhine|Petrov|Philidor|Owen|Grob|Larsen|Anderssen|Staunton)s\b/g,
+      "$1's"
+    )
+    .replace(/\bCaro Kann\b/g, 'Caro-Kann')
+    .replace(/\bNimzo Indian\b/g, 'Nimzo-Indian')
+    .replace(/\bSemi Slav\b/g, 'Semi-Slav')
+    .replace(/\bSemi Averbakh\b/g, 'Semi-Averbakh')
+    .replace(/\bSemi Tarrasch\b/g, 'Semi-Tarrasch')
+    .replace(/\bSmith Morra\b/g, 'Smith-Morra')
+    .replace(/\bAnglo Indian\b/g, 'Anglo-Indian')
+    .replace(/\bO O O\b/g, 'O-O-O')
+    .replace(/\bO O\b/g, 'O-O')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
