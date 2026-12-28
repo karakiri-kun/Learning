@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   attachSwControllerChangeReload,
   isStaleChunkLoadError,
+  SW_FRESH_LOAD_GRACE_MS,
   tryRecoverStaleChunkReload,
   tryReloadOnSwControllerChange,
 } from './chunkLoadRecovery.ts';
@@ -116,23 +117,44 @@ test('tryReloadOnSwControllerChange never reloads on first visit, reloads once o
   assert.equal(storage.getItem('rbw.swControllerReloadAt'), null);
 
   // Returning tab with existing controller: reloads once and persists timestamp
-  assert.equal(tryReloadOnSwControllerChange(true, storage, 200_000, triggerReload), true);
+  const stalePageAgeMs = SW_FRESH_LOAD_GRACE_MS + 1000;
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 200_000, triggerReload, stalePageAgeMs), true);
   assert.equal(reloadCount, 1);
   assert.equal(storage.getItem('rbw.swControllerReloadAt'), '200000');
 
   // Loop-safe within 15s cooldown
-  assert.equal(tryReloadOnSwControllerChange(true, storage, 200_500, triggerReload), false);
-  assert.equal(tryReloadOnSwControllerChange(true, storage, 214_999, triggerReload), false);
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 200_500, triggerReload, stalePageAgeMs), false);
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 214_999, triggerReload, stalePageAgeMs), false);
   assert.equal(reloadCount, 1);
 
   // Allowed again once 15s has elapsed
-  assert.equal(tryReloadOnSwControllerChange(true, storage, 215_000, triggerReload), true);
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 215_000, triggerReload, stalePageAgeMs), true);
   assert.equal(reloadCount, 2);
   assert.equal(storage.getItem('rbw.swControllerReloadAt'), '215000');
 
   // Fails safely when storage is unavailable
-  assert.equal(tryReloadOnSwControllerChange(true, undefined, 230_000, triggerReload), false);
+  assert.equal(tryReloadOnSwControllerChange(true, undefined, 230_000, triggerReload, stalePageAgeMs), false);
   assert.equal(reloadCount, 2);
+});
+
+test('tryReloadOnSwControllerChange skips reload during fresh-load grace window and reloads stale tabs', () => {
+  const storage = createMemoryStorage();
+  let reloadCount = 0;
+  const triggerReload = () => {
+    reloadCount += 1;
+  };
+
+  // Freshly loaded tab (e.g. 1.2s after user pressed F5): skip redundant second reload
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 300_000, triggerReload, 1_200), false);
+  assert.equal(reloadCount, 0);
+  assert.equal(storage.getItem('rbw.swControllerReloadAt'), null);
+
+  // Stale tab (30s old): reload once and respect 15s cooldown
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 300_000, triggerReload, 30_000), true);
+  assert.equal(reloadCount, 1);
+  assert.equal(storage.getItem('rbw.swControllerReloadAt'), '300000');
+  assert.equal(tryReloadOnSwControllerChange(true, storage, 310_000, triggerReload, 30_000), false);
+  assert.equal(reloadCount, 1);
 });
 
 test('attachSwControllerChangeReload is one-shot per page and ignores controllerchange on first visit', () => {
@@ -173,6 +195,7 @@ test('attachSwControllerChangeReload is one-shot per page and ignores controller
       reload: () => {
         updateReloads += 1;
       },
+      getPageAgeMs: () => SW_FRESH_LOAD_GRACE_MS + 1000,
     }
   );
   assert.equal(updateListeners.length, 1);

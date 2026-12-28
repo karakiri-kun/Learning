@@ -2,6 +2,7 @@ const STALE_CHUNK_RELOAD_KEY = 'rbw.staleChunkReloadAt';
 const STALE_CHUNK_RELOAD_COOLDOWN_MS = 15_000;
 const SW_CONTROLLER_RELOAD_KEY = 'rbw.swControllerReloadAt';
 const SW_CONTROLLER_RELOAD_COOLDOWN_MS = 15_000;
+export const SW_FRESH_LOAD_GRACE_MS = 10_000;
 
 const STALE_CHUNK_ERROR_PATTERNS = [
   'failed to fetch dynamically imported module',
@@ -111,19 +112,31 @@ export function tryRecoverStaleChunkReload(
   );
 }
 
+function resolveDefaultPageAgeMs(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : SW_FRESH_LOAD_GRACE_MS;
+}
+
 /**
  * Performs a one-shot, loop-safe page reload when an updated Service Worker
  * replaces an already-active controller (`hadController === true`).
- * Never reloads on first visit (`hadController === false`) and enforces a 15s
+ * Never reloads on first visit (`hadController === false`), skips reloading
+ * during the fresh-load grace window (`pageAgeMs < SW_FRESH_LOAD_GRACE_MS`)
+ * since navigation requests are network-first, and enforces a 15s
  * sessionStorage cooldown (`rbw.swControllerReloadAt`).
  */
 export function tryReloadOnSwControllerChange(
   hadController: boolean,
   storage: Storage | undefined = resolveDefaultStorage(),
   nowMs: number = Date.now(),
-  reload: () => void = defaultReload
+  reload: () => void = defaultReload,
+  pageAgeMs: number = resolveDefaultPageAgeMs()
 ): boolean {
   if (!hadController) return false;
+  if (typeof pageAgeMs === 'number' && pageAgeMs < SW_FRESH_LOAD_GRACE_MS) {
+    return false;
+  }
   return tryCooldownedReload(
     SW_CONTROLLER_RELOAD_KEY,
     SW_CONTROLLER_RELOAD_COOLDOWN_MS,
@@ -135,7 +148,8 @@ export function tryReloadOnSwControllerChange(
 
 /**
  * Attaches a loop-safe `controllerchange` listener to a ServiceWorkerContainer
- * so newly deployed Service Workers hand off cleanly without reloading on first visit.
+ * so newly deployed Service Workers hand off cleanly without reloading on first visit
+ * or double-reloading immediately after a fresh network-first navigation.
  */
 export function attachSwControllerChangeReload(
   serviceWorker: SwControllerContainerLike,
@@ -143,9 +157,11 @@ export function attachSwControllerChangeReload(
     storage?: Storage | undefined;
     now?: () => number;
     reload?: () => void;
+    getPageAgeMs?: () => number;
   }
 ): void {
   const hadController = Boolean(serviceWorker.controller);
+  const getPageAgeMs = options?.getPageAgeMs ?? resolveDefaultPageAgeMs;
   let reloaded = false;
 
   serviceWorker.addEventListener('controllerchange', () => {
@@ -154,7 +170,8 @@ export function attachSwControllerChangeReload(
       hadController,
       options && 'storage' in options ? options.storage : resolveDefaultStorage(),
       options?.now ? options.now() : Date.now(),
-      options?.reload ?? defaultReload
+      options?.reload ?? defaultReload,
+      getPageAgeMs()
     );
     if (didReload) {
       reloaded = true;
