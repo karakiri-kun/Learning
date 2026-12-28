@@ -411,12 +411,15 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     );
   }
 
-  // Web-First Default: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'edge'.
+  // Auto-First Default & Dedicated Router: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'auto',
+  // and src/utils/ai/aiCoachRouter.ts must exist and export resolveAutoAiRouteChain.
   const localClientFile = snapshot.getFile('src/utils/ai/localLlmClient.ts');
-  if (!localClientFile || !/DEFAULT_LOCAL_AI_CONFIG[\s\S]*?mode:\s*['"]edge['"]/.test(localClientFile.content)) {
-    issues.push(
-      `Web-first AI default violation: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'edge'.`
-    );
+  if (!localClientFile || !/DEFAULT_LOCAL_AI_CONFIG[\s\S]*?mode:\s*['"]auto['"]/.test(localClientFile.content)) {
+    issues.push(`Auto-first AI default violation: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'auto'.`);
+  }
+  const routerFile = snapshot.getFile('src/utils/ai/aiCoachRouter.ts');
+  if (!routerFile || !/export\s+function\s+resolveAutoAiRouteChain\b/.test(routerFile.content)) {
+    issues.push(`Dedicated AI Router violation: src/utils/ai/aiCoachRouter.ts must exist and export resolveAutoAiRouteChain.`);
   }
   if (localClientFile) {
     const badLocalModel = localClientFile.content.match(FORBIDDEN_SUB_1B_MODEL_RE);

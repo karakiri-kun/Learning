@@ -34,6 +34,7 @@ Core study loads fast offline and never leaks unapproved external origins (enfor
 3. **Lazy-Boundary Intent & URL Sovereignty**: Deep-link query parameters (`?room=`, `?tab=`, `?view=`, `?item=`) and pre-mount user intents MUST be captured synchronously in the eager shell (`src/App.tsx` / `src/utils/urlRouter.ts`) and passed as props (or persisted across OAuth redirects) — never left exclusively to a `React.lazy` chunk's mount effect. Eager URL sync (`src/hooks/useWorkbenchUrlSync.ts`) MUST preserve all recognized query parameters for the active route losslessly (enforced by Doctor Check `[10]` and `src/utils/urlRouter.test.ts`).
 4. **CDN Runtime ESM Safety**: Any browser-executed dynamic `import()` targeting `https://cdn.jsdelivr.net/npm/...` MUST use a bundled `/+esm` endpoint (never raw `/dist/*.js` files that may contain unresolvable bare module specifiers), enforced by Doctor Check `[19]`.
 5. **URL-Sovereign Primary Tabs**: Top-level navigation tabs inside any routed Tier-2/Tier-3 page (courses and `/labs/*`) MUST sync to `?tab=` via `src/utils/urlRouter.ts` so `F5` reloads and shared links preserve the active tab without resetting to tab 1.
+6. **Deterministic Routing & Fallback Cascade**: Multi-provider capabilities (AI coaching, Rust execution, URL routing) flow through one dedicated pure router (`src/utils/ai/aiCoachRouter.ts`, `src/utils/urlRouter.ts`) with **`auto`** as the default mode, deterministic fallback ordering, zero unconfigured `localhost` console-error probes, and transparent resolved-route attribution in the UI.
 
 ---
 

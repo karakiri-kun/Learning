@@ -139,8 +139,9 @@ export async function streamChessCoachResponse(
     signal: opts.signal,
     onToken: opts.onDelta,
   });
+  const resolvedLabel = formatLocalAiModelLabel(config, res.resolvedRoute);
   if (!res.ok) {
-    return { ok: false, error: res.error, modelLabel };
+    return { ok: false, error: res.error, modelLabel: resolvedLabel };
   }
-  return { ok: true, text: res.text, modelLabel };
+  return { ok: true, text: res.text, modelLabel: resolvedLabel };
 }
