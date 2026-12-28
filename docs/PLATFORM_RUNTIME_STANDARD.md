@@ -30,7 +30,7 @@ Static delivery under `public/` must preserve browser security posture and preve
 
 Cloudflare Workers (`worker/index.ts`) and the local Express runtime (`server/routes/rustRoutes.ts`, `server/routes/runtimeRoute.ts`, `server.ts`) share one canonical HTTP API contract:
 
-1. **Single Canonical Route Manifest**: Every literal `/api/...` route registered in `worker/index.ts` and `server/routes/*.ts` must belong to `LIVE_API_ROUTES` in `scripts/doctor/docsStandardAudit.ts` (`/api/health`, `/api/runtime/capabilities`, `/api/rust/execute`, `/api/rust/warm`, `/api/chess/import`).
+1. **Single Canonical Route Manifest**: Every literal `/api/...` route registered in `worker/index.ts` and `server/routes/*.ts` must belong to `LIVE_API_ROUTES` in `scripts/doctor/docsStandardAudit.ts` (`/api/health`, `/api/runtime/capabilities`, `/api/rust/execute`, `/api/rust/warm`, `/api/chess/import`, `/api/ai/coach`).
 2. **No Shadow or Undocumented Endpoints**: Adding a new backend endpoint requires registering it in `LIVE_API_ROUTES`, implementing parity across `worker/` and `server/`, and documenting it under Doctor Check `[9]`.
 3. **Strict `worker/` Boundary Firewall**: Files under `worker/` execute in the Cloudflare Workers isolate runtime and must never import from `src/` or `server/`.
 4. **Loopback & Same-Origin Guards**: Mutating Rust execution endpoints enforce same-origin checks and rate limiting in both edge and local runtimes.
@@ -52,7 +52,7 @@ Client persistence remains local-first, auditable, and safe to evict selectively
 In-browser WebGPU AI inference must stay hardware-gated, isolated from the UI thread, honest about readiness, and cleanly evictable:
 
 1. **Hardware-Tiered Model Gating & Pre-Flight OOM Guard**: Every in-browser AI model tier (`e2b`, `e4b`) must declare measured shard-safe `minBufferMb`, `minStorageMb`, `requiresShaderF16`, and `maxContextTokens <= 4096` in `WEBGPU_MODEL_TIERS` (`src/utils/ai/webGpuLlmClient.ts`), and `src/utils/ai/webGpuWorkerClient.ts` must run a mandatory pre-flight `probeWebGpuCapability()` gate before loading weights or generating inside the worker.
-2. **Approved LLM Model Registry & Capability Floor**: Approved workbench models must be permissively licensed (`Apache-2.0`/`MIT`), support reasoning/thinking, and clear `MMLU-Pro >= 50%` (strictly **Gemma 4 E2B** & **Gemma 4 E4B**); sub-1B models (`< 1B` params) are prohibited — fail closed on below-gate GPUs instead of downgrading or OOM-crashing.
+2. **Approved LLM Model Registry & Capability Floor**: Approved workbench models must be permissively licensed (`Apache-2.0`/`MIT`), support reasoning/thinking, and clear `MMLU-Pro >= 50%` (strictly **Gemma 4 E2B** & **Gemma 4 E4B** for on-device/local, plus `@cf/google/gemma-4-26b-a4b-it` — Apache-2.0, `82.6%` MMLU-Pro — as the optional Edge AI tier with Tiered 1A Guest `2 req/min` / `max_tokens <= 450` and 1B Verified Supabase user `10 req/min` / `max_tokens <= 600` rate limiting and graceful degradation when `env.AI` is absent or quota-exhausted); sub-1B models (`< 1B` params) are prohibited — fail closed on below-gate GPUs instead of downgrading or OOM-crashing.
 3. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
 4. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
 5. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.
@@ -68,7 +68,7 @@ Production hosting, Cloudflare Workers deployment, and local Express runtime par
 2. **Deployment Config Contract (`wrangler.jsonc`)**: `wrangler.jsonc` must declare `main: "worker/index.ts"`, `assets.directory: "./dist"`, `assets.not_found_handling: "single-page-application"`, `assets.run_worker_first` containing `"/api/*"`, and `observability.enabled: true`.
 3. **Outbound Upstream Timeouts & Mutating Route Guards**: Every production `worker/` and `server/routes/` file that calls outbound `fetch(` must bind an `AbortController` or `AbortSignal` timeout, and every mutating `/api/*` route in `worker/index.ts` must enforce same-origin and rate-limit guards.
 4. **Uncached Health Probe (`/api/health`)**: Both `worker/index.ts` and the Express server (`server.ts` / `server/routes/runtimeRoute.ts`) must expose `/api/health` with `Cache-Control: no-store` returning `ok: true` and `ready: true`.
-5. **Stateless Host Portability**: `worker/` remains stateless and mirrored by `server/` with zero proprietary storage bindings required for core study flows.
+5. **Stateless Host Portability**: `worker/` remains stateless and mirrored by `server/` with zero proprietary storage bindings required for core study flows. Optional edge bindings (`env.AI`) degrade gracefully (`503`) so core study and Express `server/` remain 100% portable without Cloudflare lock-in.
 
 ---
 
