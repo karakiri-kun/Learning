@@ -270,6 +270,20 @@ test('urlRouter preserves recognized deep-link query params losslessly on round-
   const cases: Array<{ path: string; search: string; expected: string }> = [
     { path: '/labs/chess', search: '', expected: '/labs/chess' },
     { path: '/labs/chess', search: '?room=A1B2C3D4', expected: '/labs/chess?room=A1B2C3D4' },
+    { path: '/labs/chess', search: '?tab=analytics', expected: '/labs/chess?tab=analytics' },
+    {
+      path: '/labs/chess',
+      search: '?tab=analytics&sub=compare',
+      expected: '/labs/chess?tab=analytics&sub=compare',
+    },
+    { path: '/labs/chess', search: '?tab=board', expected: '/labs/chess?tab=board' },
+    { path: '/labs/chess', search: '?tab=puzzles', expected: '/labs/chess?tab=puzzles' },
+    {
+      path: '/labs/chess',
+      search: '?tab=pvp&room=AB12CD',
+      expected: '/labs/chess?tab=pvp&room=AB12CD',
+    },
+    { path: '/labs/chess', search: '?tab=bogus', expected: '/labs/chess' },
     { path: '/course/rust/lesson/3', search: '', expected: '/course/rust/lesson/3' },
     {
       path: '/course/ieee754/module/ieee-m1',

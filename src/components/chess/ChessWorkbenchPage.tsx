@@ -23,7 +23,7 @@ import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/ches
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { readPendingChessRoom } from '../../utils/labRegistry';
-import { parseWorkbenchUrl } from '../../utils/urlRouter';
+import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableChessTab } from '../../utils/urlRouter';
 import { ActionInputRow } from '../ui/ActionInputRow';
 import { Button } from '../ui/Button';
 import { StatusNotice } from '../ui/StatusNotice';
@@ -34,8 +34,6 @@ import { ChessBoardReplayPanel } from './ChessBoardReplayPanel';
 import { ChessPlayerFilterBar } from './ChessPlayerFilterBar';
 import { ChessPvpPanel } from './ChessPvpPanel';
 import { ChessSavedGamesCard } from './ChessSavedGamesCard';
-
-type WorkbenchTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
 
 export interface ChessWorkbenchPageProps {
   initialRoomCode?: string | null;
@@ -49,8 +47,10 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   onBackHome,
 }: ChessWorkbenchPageProps) {
   const initialPrefs = useMemo(() => loadChessPrefs(), []);
-  const initialRoomCode = useMemo(() => initialRoomCodeProp ?? (typeof window === 'undefined' ? null : parseWorkbenchUrl(window.location.pathname, window.location.search).chessRoomCode ?? readPendingChessRoom()), [initialRoomCodeProp]);
-  const [tab, setTab] = useState<WorkbenchTab>(initialRoomCode ? 'pvp' : 'import');
+  const parsedUrl = useMemo(() => (typeof window === 'undefined' ? {} : parseWorkbenchUrl(window.location.pathname, window.location.search)), []);
+  const initialRoomCode = useMemo(() => initialRoomCodeProp ?? parsedUrl.chessRoomCode ?? readPendingChessRoom(), [initialRoomCodeProp, parsedUrl.chessRoomCode]);
+  const [tab, setTab] = useState<RoutableChessTab>(initialRoomCode ? 'pvp' : (parsedUrl.chessTab ?? 'import'));
+  useEffect(() => { const cur = parseWorkbenchUrl(window.location.pathname, window.location.search); syncBrowserUrl(buildWorkbenchUrl({ labId: 'chess-workbench', chessTab: tab, chessSubTab: tab === 'analytics' ? cur.chessSubTab : undefined, chessRoomCode: tab === 'pvp' ? cur.chessRoomCode : undefined }), 'replace'); }, [tab]);
   const [games, setGames] = useState<ChessGameRecord[]>([]);
   const [activePlayerFilter, setActivePlayerFilter] = useState<string | null>(null);
   const [primaryPlayer, setPrimaryPlayer] = useState<string | null>(initialPrefs.primaryPlayer ?? null);

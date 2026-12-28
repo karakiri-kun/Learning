@@ -10,10 +10,14 @@ import type { InteractiveLabId } from './labRegistry.ts';
 export type RoutableCodeTab = 'lesson' | 'courses' | 'mastery' | 'quirk';
 export type RoutableMathTab = 'home' | 'today' | 'cram' | 'roadmap' | 'bank' | 'reference';
 export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
+export type RoutableChessTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
+export type RoutableChessAnalyticsSubTab = 'profile' | 'compare';
 
 export interface WorkbenchUrlRoute {
   labId?: InteractiveLabId;
   chessRoomCode?: string;
+  chessTab?: RoutableChessTab;
+  chessSubTab?: RoutableChessAnalyticsSubTab;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -27,6 +31,8 @@ export interface WorkbenchUrlRoute {
 const VALID_CODE_TABS = new Set<string>(['lesson', 'courses', 'mastery', 'quirk']);
 const VALID_MATH_TABS = new Set<string>(['home', 'today', 'cram', 'roadmap', 'bank', 'reference']);
 const VALID_CRAM_SUB_TABS = new Set<string>(['spine', 'tree', 'mock']);
+const VALID_CHESS_TABS = new Set<string>(['import', 'analytics', 'board', 'puzzles', 'pvp']);
+const VALID_CHESS_SUB_TABS = new Set<string>(['profile', 'compare']);
 
 function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boolean {
   return isCatalogMathCourseId(courseId) && getMathModuleIdSet(courseId).has(moduleId);
@@ -53,6 +59,14 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
       const rawRoom = params.get('room')?.trim().toUpperCase();
       if (rawRoom && /^[A-Z0-9]{4,12}$/.test(rawRoom)) {
         route.chessRoomCode = rawRoom;
+      }
+      const rawTab = params.get('tab')?.trim().toLowerCase();
+      if (rawTab && VALID_CHESS_TABS.has(rawTab)) {
+        route.chessTab = rawTab as RoutableChessTab;
+      }
+      const rawSub = params.get('sub')?.trim().toLowerCase();
+      if (rawSub && VALID_CHESS_SUB_TABS.has(rawSub)) {
+        route.chessSubTab = rawSub as RoutableChessAnalyticsSubTab;
       }
     }
     return route;
@@ -129,6 +143,8 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
 export function buildWorkbenchUrl(params: {
   labId?: InteractiveLabId;
   chessRoomCode?: string;
+  chessTab?: RoutableChessTab;
+  chessSubTab?: RoutableChessAnalyticsSubTab;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -138,9 +154,20 @@ export function buildWorkbenchUrl(params: {
   view?: 'lesson';
   itemId?: string;
 }): string {
-  const { labId, chessRoomCode, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  const { labId, chessRoomCode, chessTab, chessSubTab, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
   if (labId === 'chess-workbench') {
-    return chessRoomCode ? `/labs/chess?room=${encodeURIComponent(chessRoomCode)}` : '/labs/chess';
+    const query = new URLSearchParams();
+    if (chessTab && chessTab !== 'import' && VALID_CHESS_TABS.has(chessTab)) {
+      query.set('tab', chessTab);
+    }
+    if (chessTab === 'analytics' && chessSubTab === 'compare') {
+      query.set('sub', 'compare');
+    }
+    if (chessRoomCode) {
+      query.set('room', chessRoomCode);
+    }
+    const qs = query.toString();
+    return qs ? `/labs/chess?${qs}` : '/labs/chess';
   }
   if (!courseId) {
     return '/';
