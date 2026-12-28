@@ -180,6 +180,7 @@ const DEFAULT_PREFS: ChessPrefs = {
   chessComUsername: '',
   lichessUsername: '',
   flipped: false,
+  primaryPlayer: null,
 };
 
 export function loadChessPrefs(): ChessPrefs {
@@ -192,6 +193,10 @@ export function loadChessPrefs(): ChessPrefs {
       chessComUsername: typeof parsed.chessComUsername === 'string' ? parsed.chessComUsername : '',
       lichessUsername: typeof parsed.lichessUsername === 'string' ? parsed.lichessUsername : '',
       flipped: Boolean(parsed.flipped),
+      primaryPlayer:
+        typeof parsed.primaryPlayer === 'string' && parsed.primaryPlayer.trim()
+          ? parsed.primaryPlayer.trim()
+          : null,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -201,7 +206,14 @@ export function loadChessPrefs(): ChessPrefs {
 export function saveChessPrefs(prefs: ChessPrefs): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    const normalized: ChessPrefs = {
+      ...prefs,
+      primaryPlayer:
+        typeof prefs.primaryPlayer === 'string' && prefs.primaryPlayer.trim()
+          ? prefs.primaryPlayer.trim()
+          : null,
+    };
+    window.localStorage.setItem(PREFS_KEY, JSON.stringify(normalized));
   } catch {
     // Ignore storage quota errors
   }

@@ -9,7 +9,9 @@ export interface ChessSavedGamesCardProps {
   scopedGames: readonly ChessGameRecord[];
   players: readonly string[];
   activePlayer: string | null;
+  primaryPlayer?: string | null;
   onSelectPlayer: (player: string | null) => void;
+  onSetPrimaryPlayer?: (player: string | null) => void;
   onOpenGame: (game: ChessGameRecord) => void;
 }
 
@@ -18,7 +20,9 @@ export const ChessSavedGamesCard = memo(function ChessSavedGamesCard({
   scopedGames,
   players,
   activePlayer,
+  primaryPlayer = null,
   onSelectPlayer,
+  onSetPrimaryPlayer,
   onOpenGame,
 }: ChessSavedGamesCardProps) {
   if (games.length === 0) return null;
@@ -29,7 +33,9 @@ export const ChessSavedGamesCard = memo(function ChessSavedGamesCard({
         players={players}
         totalGames={games.length}
         activePlayer={activePlayer}
+        primaryPlayer={primaryPlayer}
         onSelectPlayer={onSelectPlayer}
+        onSetPrimaryPlayer={onSetPrimaryPlayer}
       />
       <SurfaceCard className="overflow-hidden">
         <div className="border-b border-subtle px-4 py-2 text-xs font-semibold text-ink-muted">

@@ -95,6 +95,7 @@ export interface ChessPrefs {
   chessComUsername: string;
   lichessUsername: string;
   flipped: boolean;
+  primaryPlayer?: string | null;
 }
 
 export type ChessMoveQuality = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';

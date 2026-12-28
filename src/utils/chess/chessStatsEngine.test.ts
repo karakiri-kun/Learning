@@ -4,6 +4,7 @@ import {
   computeChessStats,
   extractDistinctChessPlayers,
   filterGamesByPlayer,
+  resolveDefaultChessPlayerFilter,
   resolveMetricToneClass,
 } from './chessStatsEngine.ts';
 import type { ChessGameRecord } from './chessTypes.ts';
@@ -93,4 +94,13 @@ test('resolveMetricToneClass derives semantic tone from value and polarity', () 
   assert.equal(resolveMetricToneClass(60, 'higher-is-better'), 'text-tone-ok');
   assert.equal(resolveMetricToneClass(48, 'higher-is-better'), 'text-ink-primary');
   assert.equal(resolveMetricToneClass(30, 'higher-is-better'), 'text-tone-warn');
+});
+
+test('resolveDefaultChessPlayerFilter matches case-insensitively and falls back to null', () => {
+  assert.equal(resolveDefaultChessPlayerFilter(['Hikaru', 'Alice'], 'alice'), 'Alice');
+  assert.equal(resolveDefaultChessPlayerFilter(['Hikaru', 'Alice'], '  HIKARU '), 'Hikaru');
+  assert.equal(resolveDefaultChessPlayerFilter(['Hikaru', 'Alice'], 'bob'), null);
+  assert.equal(resolveDefaultChessPlayerFilter(['Hikaru', 'Alice'], null), null);
+  assert.equal(resolveDefaultChessPlayerFilter(['Hikaru', 'Alice'], '   '), null);
+  assert.equal(resolveDefaultChessPlayerFilter([], 'alice'), null);
 });
