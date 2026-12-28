@@ -237,7 +237,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           </span>
         </div>
 
-        <div className="divide-y divide-[var(--border-subtle)] border-y border-subtle">
+        <ul className="divide-y divide-[var(--border-subtle)] border-y border-subtle">
           {lesson.miniTasks.map((task) => {
             const isStale = staleTaskIds.includes(task.id);
             const isDone = !isStale && completedTaskIds.includes(task.id);
@@ -276,7 +276,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
               />
             );
           })}
-        </div>
+        </ul>
       </section>
 
       {/* 3. Mandatory Mastery Gate Milestone */}

@@ -90,7 +90,7 @@ function navigateAndMeasure(screen, viewport) {
         if (startBtn && isVisible(startBtn)) startBtn.click();
       } else if (screen.mode === 'chess-lab') {
         const boardTab = await waitFor(() => {
-          const el = Array.from(document.querySelectorAll('[role="tab"]')).find((t) => /board & replay/i.test(t.textContent || ''));
+          const el = Array.from(document.querySelectorAll('button, [role="tab"]')).find((t) => /board & replay/i.test(t.textContent || ''));
           return el && isVisible(el) ? el : null;
         }, 4000);
         if (boardTab) boardTab.click();
