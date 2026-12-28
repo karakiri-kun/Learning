@@ -195,8 +195,30 @@ function auditPublicIntegrity(snapshot: RepoSnapshot): string[] {
   const swFile = snapshot.getFile('public/sw.js');
   if (!swFile) {
     issues.push('Missing required service worker file "public/sw.js".');
-  } else if (!swFile.content.includes('/assets/') || !swFile.content.includes('text/html')) {
-    issues.push('public/sw.js must guard `/assets/` responses against `text/html` cache poisoning.');
+  } else {
+    if (!swFile.content.includes('/assets/') || !swFile.content.includes('text/html')) {
+      issues.push('public/sw.js must guard `/assets/` responses against `text/html` cache poisoning.');
+    }
+    const installBlockMatch = swFile.content.match(
+      /addEventListener\(\s*['"]install['"][\s\S]*?(?=addEventListener\(\s*['"]activate['"]|$)/
+    );
+    if (installBlockMatch && /skipWaiting\s*\(/.test(installBlockMatch[0])) {
+      issues.push(
+        'public/sw.js must not call `self.skipWaiting()` inside its `install` listener (Zero-Surprise-Reload SW lifecycle).'
+      );
+    }
+  }
+
+  const pwaHookFile = snapshot.getFile('src/hooks/usePwaInstallUpdate.ts');
+  if (pwaHookFile) {
+    if (
+      pwaHookFile.content.includes('attachSwControllerChangeReload') ||
+      pwaHookFile.content.includes('controllerchange')
+    ) {
+      issues.push(
+        'src/hooks/usePwaInstallUpdate.ts must not attach a `controllerchange` auto-reload listener (Zero-Surprise-Reload SW lifecycle).'
+      );
+    }
   }
 
   return issues;

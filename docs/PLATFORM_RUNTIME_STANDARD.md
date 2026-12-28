@@ -22,6 +22,7 @@ Static delivery under `public/` must preserve browser security posture and preve
 1. **Security Header Baseline (`public/_headers`)**: `public/_headers` must exist and declare `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` alongside the Content-Security-Policy derived from `shared/externalIntegrations.ts`.
 2. **Cache-Poisoning Guard (`public/sw.js`)**: `public/sw.js` must exist and reject `text/html` responses for `/assets/` requests (evicting poisoned cache entries and returning `404` instead of caching SPA fallback HTML as JavaScript/CSS).
 3. **Immutable vs. No-Cache Split**: Hashed bundles under `/assets/*` use immutable long-lived caching; `/index.html`, `/sw.js`, `/manifest.webmanifest`, and `/offline-manifest.json` use `no-cache`.
+4. **Zero-Surprise-Reload Service Worker Lifecycle**: `public/sw.js` must never call `self.skipWaiting()` unconditionally inside `install`, and client code must never auto-reload on `controllerchange`; rely on network-first navigate (4s timeout) plus `vite:preloadError` recovery.
 
 ---
 

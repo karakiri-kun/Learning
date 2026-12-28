@@ -172,6 +172,26 @@ test('runPlatformRuntimeAudit enforces public/_headers security headers and publ
   });
 });
 
+test('runPlatformRuntimeAudit flags self.skipWaiting() inside install in public/sw.js', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'public/sw.js',
+      [
+        "self.addEventListener('install', (event) => { event.waitUntil(Promise.resolve().then(() => self.skipWaiting())); });",
+        "self.addEventListener('activate', () => {});",
+        'if (url.pathname.startsWith("/assets/") && contentType.includes("text/html")) { return new Response("", { status: 404 }); }',
+      ].join('\n')
+    );
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('skipWaiting'));
+    assert.ok(result.issues[0].includes('public/sw.js'));
+  });
+});
+
 test('runPlatformRuntimeAudit flags unregistered /api routes and worker imports from src/ or server/', () => {
   withTempRepo((dir) => {
     seedValidPlatformRepo(dir);

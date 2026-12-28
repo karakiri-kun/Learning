@@ -22,7 +22,6 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw.execCache.v2', backend: 'sessionStorage', category: 'cache', owner: 'useRustRunner' },
   { key: 'rbw.prefetchQueue.v3', backend: 'sessionStorage', category: 'cache', owner: 'useDrillPrefetchAndQuiz' },
   { key: 'rbw.staleChunkReloadAt', backend: 'sessionStorage', category: 'cache', owner: 'chunkLoadRecovery' },
-  { key: 'rbw.swControllerReloadAt', backend: 'sessionStorage', category: 'cache', owner: 'chunkLoadRecovery' },
   { key: 'rbw.pendingChessRoom.v1', backend: 'sessionStorage', category: 'cache', owner: 'src/utils/labRegistry.ts' },
   { key: 'mastery-workbench:governance-runtime-cache:v1', backend: 'localStorage', category: 'cache', owner: 'useGovernanceRuntime' },
 
