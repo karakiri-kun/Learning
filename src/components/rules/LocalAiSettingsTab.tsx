@@ -13,6 +13,7 @@ import type { WebGpuCapabilityReport } from '../../utils/ai/webGpuLlmClient';
 import { WebGpuTierPanel } from './WebGpuTierPanel';
 
 const MODE_OPTIONS: readonly { id: AiProviderMode; label: string; desc: string }[] = [
+  { id: 'auto', label: 'Auto · Smart Route (Default)', desc: 'Automatically picks Verified Ollama, Cached WebGPU Gemma 4, or Cloud Edge Gemma 4 — zero manual switching.' },
   { id: 'edge', label: 'Cloud Edge · Gemma 4 (Instant)', desc: 'Zero-install Gemma 4 26B A4B on Cloudflare Edge (free daily pool; sign in for 5x higher rate limits).' },
   { id: 'local', label: 'Local LLM ($0)', desc: 'Use your local Ollama or LM Studio model; falls back cleanly to offline reference if stopped.' },
   { id: 'webgpu', label: 'Browser WebGPU (Beta · Zero-Install)', desc: 'Run Gemma 4 E2B (~1.0 GB) directly in-browser via WebGPU with a 4,096-token tab-safety cap.' },
@@ -65,6 +66,7 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
     setTestResult(null);
     const res = await testLocalLlmConnection(config.baseUrl);
     setTestResult(res);
+    if (res.ok) updateAndSave({ localServerVerified: true });
     setTesting(false);
   };
 

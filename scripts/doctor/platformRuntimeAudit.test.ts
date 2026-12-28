@@ -44,7 +44,12 @@ function seedValidPlatformRepo(dir: string): void {
   writeFile(
     dir,
     'src/utils/ai/localLlmClient.ts',
-    "export const DEFAULT_LOCAL_AI_CONFIG = { mode: 'edge' } as const;\n"
+    "export const DEFAULT_LOCAL_AI_CONFIG = { mode: 'auto' } as const;\n"
+  );
+  writeFile(
+    dir,
+    'src/utils/ai/aiCoachRouter.ts',
+    'export function resolveAutoAiRouteChain() { return ["edge"]; }\n'
   );
   writeFile(
     dir,

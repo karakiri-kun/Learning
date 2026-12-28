@@ -103,7 +103,7 @@ test('Math Cram, Coach Nudge, Planner Strip, and Local AI UI components SSR-rend
   assert.match(localAiHtml, /OLLAMA_ORIGINS/);
   assert.match(localAiHtml, /data-testid="local-ai-mode-local"/);
   assert.match(localAiHtml, /data-testid="local-ai-mode-offline"/);
-  assert.doesNotMatch(localAiHtml, /data-testid="local-ai-mode-auto"/);
+  assert.match(localAiHtml, /data-testid="local-ai-mode-auto"/);
   assert.doesNotMatch(localAiHtml, /data-testid="local-ai-mode-server"/);
   assert.doesNotMatch(localAiHtml, /Server \/ Cloud/);
 });

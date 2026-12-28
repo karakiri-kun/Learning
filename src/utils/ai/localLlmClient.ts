@@ -4,7 +4,14 @@
  * Enables $0/token interactive Socratic coaching directly from the browser PWA or local dev.
  */
 
-export type AiProviderMode = 'edge' | 'webgpu' | 'local' | 'offline';
+import {
+  executeRoutedAiCascade,
+  formatResolvedAiRouteLabel,
+  hasCachedWebGpuWeights,
+  resolveAutoAiRouteChain,
+  type ResolvedAiRoute,
+} from './aiCoachRouter.ts';
+export type AiProviderMode = 'auto' | 'edge' | 'webgpu' | 'local' | 'offline';
 export type LocalThinkingMode = 'auto' | 'off';
 
 export interface LocalAiConfig {
@@ -13,18 +20,13 @@ export interface LocalAiConfig {
   model: string;
   thinkingMode: LocalThinkingMode;
   webGpuTier?: 'e2b' | 'e4b';
+  localServerVerified?: boolean;
 }
 
 const LOCAL_AI_STORAGE_KEY = 'rbw.aiProviderConfig.v1';
 export const LOCAL_AI_CONFIG_CHANGED_EVENT = 'rbw:local-ai-config-changed';
 
-const RETIRED_LOCAL_MODELS = new Set([
-  'phi4',
-  'qwen2.5-math:7b',
-  'qwen2.5-coder:7b',
-  'deepseek-r1:14b',
-  'qwen2.5-coder:14b',
-]);
+const RETIRED_LOCAL_MODELS = new Set(['phi4', 'qwen2.5-math:7b', 'qwen2.5-coder:7b', 'deepseek-r1:14b', 'qwen2.5-coder:14b']);
 
 export const RECOMMENDED_LOCAL_MODELS = [
   { id: 'gemma4:e4b', label: 'Gemma 4 E4B (8 GB RAM · STEM, Rust & German, Thinking)' },
@@ -32,14 +34,26 @@ export const RECOMMENDED_LOCAL_MODELS = [
 ] as const;
 
 export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
-  mode: 'edge',
+  mode: 'auto',
   baseUrl: 'http://localhost:11434/v1',
   model: 'gemma4:e4b',
   thinkingMode: 'auto',
   webGpuTier: 'e2b',
+  localServerVerified: false,
 };
 
-export function formatLocalAiModelLabel(config: LocalAiConfig): string {
+export function formatLocalAiModelLabel(
+  config: LocalAiConfig,
+  resolvedRoute?: ResolvedAiRoute
+): string {
+  if (resolvedRoute) {
+    return formatResolvedAiRouteLabel(resolvedRoute, {
+      isAuto: config.mode === 'auto',
+      localModel: config.model,
+      webGpuTier: config.webGpuTier ?? 'e2b',
+    });
+  }
+  if (config.mode === 'auto') return 'Auto · Gemma 4';
   if (config.mode === 'offline') return 'Offline';
   if (config.mode === 'edge') return 'Cloud Edge · Gemma 4';
   if (config.mode === 'webgpu') {
@@ -54,25 +68,18 @@ export function loadLocalAiConfig(): LocalAiConfig {
     const raw = window.localStorage.getItem(LOCAL_AI_STORAGE_KEY);
     if (!raw) return DEFAULT_LOCAL_AI_CONFIG;
     const parsed = JSON.parse(raw) as Partial<LocalAiConfig>;
-    // Gracefully default unknown/missing values to edge (web-first zero-install policy)
+    // Gracefully default unknown/missing values to auto
     const mode: AiProviderMode =
-      parsed.mode === 'edge' || parsed.mode === 'local' || parsed.mode === 'offline' || parsed.mode === 'webgpu'
+      parsed.mode === 'auto' || parsed.mode === 'edge' || parsed.mode === 'local' || parsed.mode === 'offline' || parsed.mode === 'webgpu'
         ? parsed.mode
-        : 'edge';
-    const baseUrl =
-      typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim().length > 0
-        ? parsed.baseUrl.trim().replace(/\/+$/, '')
-        : DEFAULT_LOCAL_AI_CONFIG.baseUrl;
-    const rawModel =
-      typeof parsed.model === 'string' && parsed.model.trim().length > 0
-        ? parsed.model.trim()
-        : DEFAULT_LOCAL_AI_CONFIG.model;
-    const model = RETIRED_LOCAL_MODELS.has(rawModel.toLowerCase())
-      ? DEFAULT_LOCAL_AI_CONFIG.model
-      : rawModel;
+        : 'auto';
+    const baseUrl = typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim().length > 0 ? parsed.baseUrl.trim().replace(/\/+$/, '') : DEFAULT_LOCAL_AI_CONFIG.baseUrl;
+    const rawModel = typeof parsed.model === 'string' && parsed.model.trim().length > 0 ? parsed.model.trim() : DEFAULT_LOCAL_AI_CONFIG.model;
+    const model = RETIRED_LOCAL_MODELS.has(rawModel.toLowerCase()) ? DEFAULT_LOCAL_AI_CONFIG.model : rawModel;
     const thinkingMode: LocalThinkingMode = parsed.thinkingMode === 'off' ? 'off' : 'auto';
     const webGpuTier: 'e2b' | 'e4b' = parsed.webGpuTier === 'e4b' ? 'e4b' : 'e2b';
-    return { mode, baseUrl, model, thinkingMode, webGpuTier };
+    const localServerVerified = Boolean(parsed.localServerVerified);
+    return { mode, baseUrl, model, thinkingMode, webGpuTier, localServerVerified };
   } catch {
     return DEFAULT_LOCAL_AI_CONFIG;
   }
@@ -87,6 +94,7 @@ export function saveLocalAiConfig(
     model: next.model.trim() || DEFAULT_LOCAL_AI_CONFIG.model,
     thinkingMode: next.thinkingMode === 'off' ? 'off' : 'auto',
     webGpuTier: next.webGpuTier === 'e4b' ? 'e4b' : 'e2b',
+    localServerVerified: Boolean(next.localServerVerified),
   };
   if (typeof window !== 'undefined') {
     try {
@@ -110,17 +118,10 @@ export async function testLocalLlmConnection(
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 3500);
   try {
-    const res = await fetch(`${cleanBase}/models`, {
-      method: 'GET',
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      return { ok: false, models: [], error: `HTTP ${res.status} from ${cleanBase}/models` };
-    }
+    const res = await fetch(`${cleanBase}/models`, { method: 'GET', signal: controller.signal });
+    if (!res.ok) return { ok: false, models: [], error: `HTTP ${res.status} from ${cleanBase}/models` };
     const json = (await res.json()) as { data?: Array<{ id?: string }> };
-    const models = Array.isArray(json?.data)
-      ? json.data.map((m) => m.id).filter((id): id is string => typeof id === 'string')
-      : [];
+    const models = Array.isArray(json?.data) ? json.data.map((m) => m.id).filter((id): id is string => typeof id === 'string') : [];
     return { ok: true, models };
   } catch (err) {
     const msg =
@@ -168,11 +169,7 @@ export type LocalChatMessage =
     };
 
 function hasImageContentParts(messages: readonly LocalChatMessage[]): boolean {
-  return messages.some(
-    (msg) =>
-      Array.isArray(msg.content) &&
-      msg.content.some((part) => part.type === 'image_url')
-  );
+  return messages.some((msg) => Array.isArray(msg.content) && msg.content.some((part) => part.type === 'image_url'));
 }
 
 function isLocalhostBaseUrl(baseUrl: string): boolean {
@@ -226,10 +223,28 @@ export async function streamLocalLlmChat(params: {
   onToken: (visibleAccumulatedText: string) => void;
   onThinking?: () => void;
 }): Promise<
-  | { ok: true; text: string }
-  | { ok: false; error: string; fallbackToLocalOrOffline?: boolean }
+  | { ok: true; text: string; resolvedRoute?: ResolvedAiRoute }
+  | { ok: false; error: string; resolvedRoute?: ResolvedAiRoute; fallbackToLocalOrOffline?: boolean }
 > {
   const { config, messages, signal, connectTimeoutMs = LOCAL_LLM_CONNECT_TIMEOUT_MS, onToken, onThinking } = params;
+  if (config.mode === 'auto') {
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    let hasCachedWebGpuReady = false;
+    if (await hasCachedWebGpuWeights()) {
+      try {
+        const { probeWebGpuCapability } = await import('./webGpuLlmClient');
+        const cap = await probeWebGpuCapability();
+        hasCachedWebGpuReady = Boolean(cap.tierAvailability[config.webGpuTier ?? 'e2b']?.ready);
+      } catch { hasCachedWebGpuReady = false; }
+    }
+    const chain = resolveAutoAiRouteChain({ isOffline, hasVerifiedLocal: Boolean(config.localServerVerified), hasCachedWebGpuReady });
+    return executeRoutedAiCascade({
+      chain,
+      tryRoute: (route) => route === 'offline'
+        ? Promise.resolve({ ok: false, error: 'You are offline and no cached local model is ready.' })
+        : streamLocalLlmChat({ ...params, config: { ...config, mode: route } }),
+    });
+  }
   if (config.mode === 'edge') {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       return { ok: false, error: 'You are offline. Reconnect for Cloud Edge AI, or switch to Local Ollama / Offline Reference.' };
@@ -271,20 +286,11 @@ export async function streamLocalLlmChat(params: {
       }
     }
     const { streamWebGpuLlmChat } = await import('./webGpuLlmClient');
-    return streamWebGpuLlmChat({
-      modelId: config.webGpuTier ?? 'e2b',
-      messages,
-      signal,
-      onToken,
-      onThinking,
-    });
+    return streamWebGpuLlmChat({ modelId: config.webGpuTier ?? 'e2b', messages, signal, onToken, onThinking });
   }
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   if (hasImageContentParts(messages) && !isLocalhostBaseUrl(config.baseUrl)) {
-    return {
-      ok: false,
-      error: 'Image attachments are restricted to localhost LLM endpoints for privacy.',
-    };
+    return { ok: false, error: 'Image attachments are restricted to localhost LLM endpoints for privacy.' };
   }
   const linked = createLinkedTimeoutSignal(connectTimeoutMs, signal);
   const thinkingOff = config.thinkingMode === 'off';
@@ -310,22 +316,11 @@ export async function streamLocalLlmChat(params: {
       return { ok: false, error: `Local model returned HTTP ${res.status}` };
     }
 
-    const finalText = await readOpenAiSseStream(
-      res.body,
-      ({ visibleAccumulated, isThinking }) => {
-        if (isThinking && !visibleAccumulated) {
-          onThinking?.();
-          return;
-        }
-        if (visibleAccumulated) {
-          onToken(visibleAccumulated);
-        }
-      }
-    );
-    if (!finalText) {
-      return { ok: false, error: 'Local model returned an empty response.' };
-    }
-    return { ok: true, text: finalText };
+    const finalText = await readOpenAiSseStream(res.body, ({ visibleAccumulated, isThinking }) => {
+      if (isThinking && !visibleAccumulated) { onThinking?.(); return; }
+      if (visibleAccumulated) onToken(visibleAccumulated);
+    });
+    return finalText ? { ok: true, text: finalText } : { ok: false, error: 'Local model returned an empty response.' };
   } catch (err) {
     linked.cleanup();
     if (linked.didTimeout()) {
@@ -352,10 +347,7 @@ export async function requestLocalLlmJson<T>(params: {
   const { config, messages, signal, timeoutMs = LOCAL_LLM_JSON_TIMEOUT_MS } = params;
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   if (hasImageContentParts(messages) && !isLocalhostBaseUrl(config.baseUrl)) {
-    return {
-      ok: false,
-      error: 'Image attachments are restricted to localhost LLM endpoints for privacy.',
-    };
+    return { ok: false, error: 'Image attachments are restricted to localhost LLM endpoints for privacy.' };
   }
   const linked = createLinkedTimeoutSignal(timeoutMs, signal);
   try {
