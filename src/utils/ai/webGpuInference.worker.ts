@@ -117,6 +117,21 @@ let activeModelId: string | null = null;
 let activeGenerator: TextGenerationPipelineLike | null = null;
 const activeStoppingCriteria = new Map<string, StoppingCriteriaLike>();
 
+const NETWORK_DOWNLOAD_ERROR =
+  'Network error downloading Gemma 4 model weights from Hugging Face. Check your internet connection and try again.';
+
+function formatWorkerError(err: unknown, fallback: string): string {
+  const message = err instanceof Error ? err.message : fallback;
+  if (
+    message === 'Failed to fetch' ||
+    message === 'Load failed' ||
+    message.includes('NetworkError')
+  ) {
+    return NETWORK_DOWNLOAD_ERROR;
+  }
+  return message;
+}
+
 function postResponse(message: WebGpuWorkerResponse): void {
   self.postMessage(message);
 }
@@ -187,7 +202,7 @@ async function handleLoad(requestId: string, modelId: string): Promise<void> {
     postResponse({
       type: 'error',
       requestId,
-      error: err instanceof Error ? err.message : 'Failed to load WebGPU model.',
+      error: formatWorkerError(err, 'Failed to load WebGPU model.'),
     });
   }
 }
@@ -234,7 +249,7 @@ async function handleGenerate(
     postResponse({
       type: 'error',
       requestId,
-      error: err instanceof Error ? err.message : 'WebGPU inference failed.',
+      error: formatWorkerError(err, 'WebGPU inference failed.'),
     });
   } finally {
     activeStoppingCriteria.delete(requestId);
