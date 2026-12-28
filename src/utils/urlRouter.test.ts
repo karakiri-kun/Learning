@@ -265,3 +265,25 @@ test('cloudSyncMerge sanitizes and union-merges multi-course activeCourseId, pro
   assert.equal(sanitized.mathProgress?.signals?.activeModuleId, 'sns-m1');
   assert.equal(sanitized.mathProgress?.signals?.attemptsByItemId['sns-m1-p1'], undefined);
 });
+
+test('urlRouter preserves recognized deep-link query params losslessly on round-trip', () => {
+  const cases: Array<{ path: string; search: string; expected: string }> = [
+    { path: '/labs/chess', search: '', expected: '/labs/chess' },
+    { path: '/labs/chess', search: '?room=A1B2C3D4', expected: '/labs/chess?room=A1B2C3D4' },
+    { path: '/course/rust/lesson/3', search: '', expected: '/course/rust/lesson/3' },
+    {
+      path: '/course/ieee754/module/ieee-m1',
+      search: '?view=lesson',
+      expected: '/course/ieee754/module/ieee-m1?view=lesson',
+    },
+    {
+      path: '/course/probability',
+      search: '?tab=cram&sub=tree',
+      expected: '/course/probability?tab=cram&sub=tree',
+    },
+  ];
+
+  for (const { path, search, expected } of cases) {
+    assert.equal(buildWorkbenchUrl(parseWorkbenchUrl(path, search)), expected);
+  }
+});
