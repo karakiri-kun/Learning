@@ -297,3 +297,25 @@ test('runPlatformRuntimeAudit enforces single AI router (no direct webGpuLlmClie
     assert.ok(result.issues[0].includes('badDirectImport.ts'));
   });
 });
+
+test('runPlatformRuntimeAudit enforces jsDelivr /+esm endpoints over raw .js/.mjs URLs', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'src/utils/ai/goodCdn.ts',
+      "export const GOOD_URL = 'https://cdn.jsdelivr.net/npm/pkg@1.0.0/+esm';\n"
+    );
+    assert.deepEqual(runPlatformRuntimeAudit(dir).issues, []);
+
+    writeFile(
+      dir,
+      'src/utils/ai/badCdn.ts',
+      "export const BAD_URL = 'https://cdn.jsdelivr.net/npm/pkg@1.0.0/dist/index.min.js';\n"
+    );
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('CDN runtime ESM violation'));
+    assert.ok(result.issues[0].includes('badCdn.ts'));
+  });
+});

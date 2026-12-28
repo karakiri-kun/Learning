@@ -32,6 +32,7 @@ Core study loads fast offline and never leaks unapproved external origins (enfor
 1. **Lazy SDK Quarantine**: Heavy optional client SDKs (`google-calendar-client`, `webgpu-llm-client`) remain dynamically loaded behind `createLazyModuleLoader` (`LAZY_QUARANTINED_MODULES`) and never enter the eager initial bundle via static imports.
 2. **Zero-Wildcard CSP Origin Registry**: Every external `https://` origin contacted by `src/` must be declared in `shared/externalIntegrations.ts` and stay synchronized with `public/_headers` with zero production wildcards.
 3. **Lazy-Boundary Intent & URL Sovereignty**: Deep-link query parameters (`?room=`, `?tab=`, `?view=`, `?item=`) and pre-mount user intents MUST be captured synchronously in the eager shell (`src/App.tsx` / `src/utils/urlRouter.ts`) and passed as props (or persisted across OAuth redirects) — never left exclusively to a `React.lazy` chunk's mount effect. Eager URL sync (`src/hooks/useWorkbenchUrlSync.ts`) MUST preserve all recognized query parameters for the active route losslessly (enforced by Doctor Check `[10]` and `src/utils/urlRouter.test.ts`).
+4. **CDN Runtime ESM Safety**: Any browser-executed dynamic `import()` targeting `https://cdn.jsdelivr.net/npm/...` MUST use a bundled `/+esm` endpoint (never raw `/dist/*.js` files that may contain unresolvable bare module specifiers), enforced by Doctor Check `[19]`.
 
 ---
 
