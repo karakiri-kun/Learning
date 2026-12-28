@@ -56,79 +56,31 @@ Governed by `docs/CODE_ARCHITECTURE_STANDARD.md` and `docs/PLATFORM_RUNTIME_STAN
 Every `### ... Standard` section below MUST declare `Enforced by: Doctor Check [N]` pointing to a live check in `scripts/curriculum-doctor.mjs`.
 
 ### Documentation Standard
-
 Enforced by: Doctor Check [9]
-
-Governs repository Markdown truth and conciseness (`scripts/doctor/docsStandardAudit.ts` + `scripts/doctor/readmeFreshnessAudit.ts`):
-1. **Explicit Manifest**: Every `.md` outside `docs/reference/` must be registered in `ALLOWED_REPO_DOCS`.
-2. **Real Path Truth**: Every backticked repo file path must exist on disk (skipping wildcards/placeholders).
-3. **Real API Route Truth**: Every backticked `/api/...` route must belong to `LIVE_API_ROUTES`.
-4. **Real Script Truth**: Every backticked `npm run <script>` must exist in `package.json`.
-5. **Real Env Var Truth**: Every backticked env var must be declared in `.env.example` or standard runtime defaults (`NODE_ENV`, `PATH`, `E2E_BASE_URL`, `E2E_PLAYWRIGHT_BROWSER`, `CARGO_HOME`).
-6. **Conciseness Cap**: Every registered `.md` stays `<= 220` lines, and `README.md` `AUTO-SYNC:STATS` stays synced dynamically across all active courses.
+Repository Markdown files must be registered in `ALLOWED_REPO_DOCS`, stay `<= 220` lines, and reference only real disk paths, `LIVE_API_ROUTES`, `package.json` scripts, and declared env vars (`scripts/doctor/docsStandardAudit.ts`, `scripts/doctor/readmeFreshnessAudit.ts`). `README.md` `AUTO-SYNC:STATS` stays synced dynamically across all active courses.
 
 ### Pedagogy Standard
-
 Enforced by: Doctor Check [14]
-
-1. **One concept per visual stage** — concrete visual first, formal symbols last.
-2. **Zero undefined jargon** in introductory headlines, subtitles, or mission prompts.
-3. **Practice prerequisite parity** — demonstrate every tested term/formula beforehand.
-4. **Causal mechanism ("Why Before Rule")** — show the failure/problem before stating conventions.
-5. **Visual continuity & coordinate truth** — preserve prior physical visuals and proportional axes.
-6. **5-Phase Spine**: single running anchor, zero mid-topic detours, one concept taught once, mandatory `assembly-pipeline` synthesis stage, formula-to-assembly traceability, and faded completion check before Practice.
+Teach one concept per visual stage using a single running anchor and the 5-phase spine: concrete visual and causal mechanism ("Why Before Rule") first, zero undefined jargon, prerequisite parity before practice, and a mandatory `assembly-pipeline` synthesis stage with faded completion check.
 
 ### Ground-Truth Oracle Standard
-
 Enforced by: Doctor Check [15]
-
-1. **No unverified `compilerVerified: true`**: Compiler outcomes, error codes, fault lines, and expected stdout must be backed by live `rustc` execution (`scripts/doctor/rustcTruthOracle.ts`).
-2. **All 7 Rust banks gated in CI**: `npm run test:rustc-oracle` compiles and executes `MASTERY_PREDICT_BANK`, `CURATED_VERDICT_BLITZ`, `CURATED_EXACT_RECALL`, `CURATED_SPOT_FAULT`, `CURATED_EXPLAIN_WHY`, `CURATED_BUG_SURGERY`, and `DEFAULT_LESSONS` (including all 14 `Fix the Error` `miniTasks`) inside the Rust-toolchain CI job in `.github/workflows/ci-quality-gate.yml`.
-3. **Runtime-panic tests use `std::hint::black_box`**: Hide runtime inputs from MIR constant folding so `rustc` compiles and panics at runtime instead of failing compile-time `unconditional_panic`.
-4. **Hardware IEEE 754 oracle**: `src/utils/math/ieee754HardwareOracle.test.ts` independently verifies hardware-computable `IEEE754_COURSE_SPEC` answers with `Float32Array`, `Float64Array`, `DataView`, `Math.fround`, and `BigInt`.
-5. **Honest oracle separation**: Keep executable compiler and hardware oracles distinct from curated static fixtures and deterministic unit checks.
+Every `compilerVerified: true` Rust outcome must be backed by live `rustc` execution (`npm run test:rustc-oracle`, using `std::hint::black_box` for runtime panics) across all 7 Rust banks in CI (`scripts/doctor/rustcTruthOracle.ts`). Hardware-computable IEEE 754 answers are independently verified by `src/utils/math/ieee754HardwareOracle.test.ts`.
 
 ### Testing Standard
-
-Enforced by: Doctor Check [16]
-
-Governs automated verification, 1-to-1 standard-to-test coverage, and zero-bypass test integrity (`docs/TESTING_STANDARD.md` + `scripts/doctor/testSuiteAudit.ts`):
-1. **Auto-discovery** via `scripts/run-tests.mjs` (`*.test.{ts,tsx,mjs}` under `src/`, `server/`, `worker/`, `shared/`, `scripts/`).
-2. **1-to-1 Standard Coverage**: Every `docs/*_STANDARD.md` maps to verified test file(s) in `STANDARD_TEST_COVERAGE_MANIFEST`.
-3. **Zero-Bypass Integrity & Size Cap**: `0` `.skip`/`.only`/`.todo` bypasses, `0` assertion-free test files, and strict `<= 600`-line ceiling (`LEGACY_OVERSIZED_TEST_ALLOWLIST` is empty).
-4. **Public-contract assertions** via `node:test` + `node:assert/strict`, positive dependency hygiene, and stale env/route detection.
+Enforced by: Doctor Check [16] — Canonical Law: `docs/TESTING_STANDARD.md`
 
 ### Styling Standard
-
-Enforced by: Doctor Check [17]
-
-Governs visual tokens, typography, radii, and primitive composition (`docs/STYLING_STANDARD.md` + `scripts/doctor/stylingAudit.ts`):
-1. **Canvas Token Sync**: `--surface-canvas` in `src/index.css` matches `index.html` theme color and body background.
-2. **Zero Legacy `[var(--...)]` Syntax**: Use `@theme` utilities instead of arbitrary `[var(--...)]` tokens.
-3. **UI Hex, Palette & Scale Ratchets**: Non-viz components follow `docs/STYLING_STANDARD.md` semantic tokens, canonical type/radius scales, and shared primitives.
+Enforced by: Doctor Check [17] — Canonical Law: `docs/STYLING_STANDARD.md`
 
 ### Product Design Standard
-
-Enforced by: Doctor Check [18]
-
-Governs learner comprehension, interaction honesty, layout geometry, and executable standards (`docs/APP_CONSTITUTION.md`, `docs/DESIGN_STANDARD.md`, `docs/LAYOUT_STANDARD.md`, and `scripts/doctor/productDesignAudit.ts`):
-1. **App Constitution (Articles I–VII) & Binding Standards**: All 7 Articles in `docs/APP_CONSTITUTION.md` plus every `docs/*_STANDARD.md` are bidirectionally bound and machine-checked.
-2. **Every Element Earns Its Pixels**: No decorative status boxes or redundant chrome.
-3. **Affordance Honesty**: No non-interactive `<div>`/`<span>` with `cursor-pointer` lacking `onClick` or interactive `role=`.
-4. **Copy-to-State Coherence**: Zero dangling meta-references or brittle directional layout copy.
-5. **Primary-CTA Discipline**: `<= 2` `tactile-primary` usages per component file.
-6. **Executable-Standard Binding**: Every standard section binds to a real check in `scripts/curriculum-doctor.mjs`.
+Enforced by: Doctor Check [18] — Canonical Law: `docs/DESIGN_STANDARD.md` & `docs/LAYOUT_STANDARD.md`
 
 ### Platform & Runtime Standard
+Enforced by: Doctor Check [19] — Canonical Law: `docs/PLATFORM_RUNTIME_STANDARD.md` & `docs/CODE_ARCHITECTURE_STANDARD.md`
 
-Enforced by: Doctor Check [19]
-
-Governs backend, edge, database, static delivery, and full-codebase standard coverage (`docs/PLATFORM_RUNTIME_STANDARD.md`, `docs/CODE_ARCHITECTURE_STANDARD.md`, and `scripts/doctor/platformRuntimeAudit.ts`):
-1. **100% Directory-to-Standard Coverage**: Every `src/*` subdirectory and top-level code directory (`server/`, `worker/`, `shared/`, `scripts/`, `supabase/`, `public/`) is mapped in `CODE_COVERAGE_MANIFEST` to a registered Standard doc and live Doctor Check.
-2. **SQL Migration Security**: Every `public` table in `supabase/migrations/*.sql` enables RLS; every `security definer` function locks `search_path = ''`.
-3. **Edge Headers & SW Guard**: `public/_headers` declares `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`; `public/sw.js` blocks `/assets/` `text/html` cache poisoning.
-4. **Route Parity & `worker/` Firewall**: Every `/api/...` route in `worker/index.ts` and `server/routes/*.ts` belongs to `LIVE_API_ROUTES`; `worker/` never imports `src/` or `server/`.
-5. **Storage Key Sovereignty**: Every persisted browser storage key in `src/` MUST be registered in `src/utils/storageRegistry.ts`.
+### Security Standard
+Enforced by: Doctor Check [4] — Canonical Law: `docs/SECURITY_STANDARD.md`
 
 ## 4. Version Control & Verification Gate
 
