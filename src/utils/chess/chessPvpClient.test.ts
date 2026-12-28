@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {
+  buildChessInviteLink,
   buildPhoenixBroadcastMessage,
   buildPhoenixJoinMessage,
   convertMatchToChessGameRecord,
@@ -27,6 +28,17 @@ const SAMPLE_MATCH: ChessMatchRow = {
   created_at: '2026-12-27T10:00:00.000Z',
   updated_at: '2026-12-27T10:15:00.000Z',
 };
+
+test('buildChessInviteLink strips trailing slashes and normalizes room code', () => {
+  assert.equal(
+    buildChessInviteLink('https://learn.example.com///', ' ab12cd34 '),
+    'https://learn.example.com/labs/chess?room=AB12CD34'
+  );
+  assert.equal(
+    buildChessInviteLink('http://localhost:5173', 'wxyz9876'),
+    'http://localhost:5173/labs/chess?room=WXYZ9876'
+  );
+});
 
 test('buildPhoenixJoinMessage formats realtime room join frame', () => {
   const frame = buildPhoenixJoinMessage(' ab12cd34 ', '7');

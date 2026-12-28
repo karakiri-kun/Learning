@@ -16,6 +16,7 @@ import {
 } from '../../utils/chess/chessStorageDb';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
+import { parseWorkbenchUrl } from '../../utils/urlRouter';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
@@ -35,7 +36,11 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   onBackHome,
 }: ChessWorkbenchPageProps) {
   const initialPrefs = useMemo(() => loadChessPrefs(), []);
-  const [tab, setTab] = useState<WorkbenchTab>('import');
+  const initialRoomCode = useMemo(
+    () => (typeof window === 'undefined' ? null : parseWorkbenchUrl(window.location.pathname, window.location.search).chessRoomCode ?? null),
+    []
+  );
+  const [tab, setTab] = useState<WorkbenchTab>(initialRoomCode ? 'pvp' : 'import');
   const [games, setGames] = useState<ChessGameRecord[]>([]);
   const [puzzles, setPuzzles] = useState<ChessBlunderPuzzle[]>([]);
   const engineRef = useRef<UciEngineClient | null>(null);
@@ -483,7 +488,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
             />
           )}
 
-          {tab === 'pvp' && <ChessPvpPanel onAnalyzeCompletedMatch={handleAnalyzePvpMatch} />}
+          {tab === 'pvp' && <ChessPvpPanel initialRoomCode={initialRoomCode} onAnalyzeCompletedMatch={handleAnalyzePvpMatch} />}
         </div>
       </div>
     </section>

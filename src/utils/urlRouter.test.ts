@@ -16,6 +16,17 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
   assert.deepEqual(parseWorkbenchUrl('/', ''), {});
   assert.deepEqual(parseWorkbenchUrl('/labs/chess', ''), { labId: 'chess-workbench' });
   assert.equal(buildWorkbenchUrl({ labId: 'chess-workbench' }), '/labs/chess');
+  assert.deepEqual(parseWorkbenchUrl('/labs/chess', '?room= a1b2c3d4 '), {
+    labId: 'chess-workbench',
+    chessRoomCode: 'A1B2C3D4',
+  });
+  assert.deepEqual(parseWorkbenchUrl('/labs/chess', '?room=bad!'), {
+    labId: 'chess-workbench',
+  });
+  assert.equal(
+    buildWorkbenchUrl({ labId: 'chess-workbench', chessRoomCode: 'ABCD1234' }),
+    '/labs/chess?room=ABCD1234'
+  );
 
   assert.deepEqual(parseWorkbenchUrl('/course/rust/lesson/4', '?tab=mastery'), {
     courseId: 'rust',

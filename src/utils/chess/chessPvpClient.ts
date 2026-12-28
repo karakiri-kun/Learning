@@ -43,6 +43,10 @@ export interface PhoenixFrame {
   readonly ref: string;
 }
 
+export function buildChessInviteLink(origin: string, roomCode: string): string {
+  return `${origin.replace(/\/+$/, '')}/labs/chess?room=${encodeURIComponent(roomCode.trim().toUpperCase())}`;
+}
+
 export function buildPhoenixJoinMessage(roomCode: string, ref = '1'): PhoenixFrame {
   return {
     topic: `realtime:chess-room:${roomCode.trim().toUpperCase()}`,
