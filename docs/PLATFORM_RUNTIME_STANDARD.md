@@ -54,3 +54,15 @@ In-browser WebGPU AI inference must stay hardware-gated, isolated from the UI th
 2. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
 3. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
 4. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.
+
+---
+
+## 6. Hosting, Deployment & Server Health Law
+
+Production hosting, Cloudflare Workers deployment, and local Express runtime parity must preserve bounded asset sizes, deterministic timeouts, and uncached readiness probes:
+
+1. **Static Asset Ceilings (`dist/`)**: Every built asset in `dist/` (all file types: `.js`, `.wasm`, `.png`, `.json`, etc.) must stay `<= 10 MiB` (well below Cloudflare Workers Static Assets' 25 MiB hard ceiling) and total `dist/` size must stay `<= 40 MiB`.
+2. **Deployment Config Contract (`wrangler.jsonc`)**: `wrangler.jsonc` must declare `main: "worker/index.ts"`, `assets.directory: "./dist"`, `assets.not_found_handling: "single-page-application"`, `assets.run_worker_first` containing `"/api/*"`, and `observability.enabled: true`.
+3. **Outbound Upstream Timeouts & Mutating Route Guards**: Every production `worker/` and `server/routes/` file that calls outbound `fetch(` must bind an `AbortController` or `AbortSignal` timeout, and every mutating `/api/*` route in `worker/index.ts` must enforce same-origin and rate-limit guards.
+4. **Uncached Health Probe (`/api/health`)**: Both `worker/index.ts` and the Express server (`server.ts` / `server/routes/runtimeRoute.ts`) must expose `/api/health` with `Cache-Control: no-store` returning `ok: true` and `ready: true`.
+5. **Stateless Host Portability**: `worker/` remains stateless and mirrored by `server/` with zero proprietary storage bindings required for core study flows.

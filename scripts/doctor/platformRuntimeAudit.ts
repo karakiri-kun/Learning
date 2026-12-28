@@ -11,6 +11,7 @@
  */
 import path from 'node:path';
 import { ALLOWED_REPO_DOCS, LIVE_API_ROUTES } from './docsStandardAudit.ts';
+import { auditHostingAndServerHealth } from './hostingHealthAudit.ts';
 import { parseRegisteredDoctorCheckIds } from './productDesignAudit.ts';
 import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
@@ -387,6 +388,7 @@ export function runPlatformRuntimeAudit(
   const workerBoundary = auditWorkerBoundaryFirewall(snap);
   const storageRegistry = auditStorageRegistryCompleteness(snap);
   const onDeviceAi = auditOnDeviceAiRuntimeLaw(snap);
+  const hostingHealth = auditHostingAndServerHealth(rootDir, snap);
 
   return {
     issues: [
@@ -397,6 +399,7 @@ export function runPlatformRuntimeAudit(
       ...workerBoundary.issues,
       ...storageRegistry.issues,
       ...onDeviceAi,
+      ...hostingHealth.issues,
     ],
     coveredDirCount: coverage.coveredDirCount,
     uncoveredDirCount: coverage.uncoveredDirCount,
