@@ -24,6 +24,7 @@ All surfaces, text, borders, status tones, and accents originate from the `@them
 1. **Value-Driven Metric Polarity**: Status tones (`text-tone-ok`, `text-tone-warn`, `text-tone-error`, `text-ink-primary`) on KPIs and telemetry metrics MUST be derived from the metric's value and polarity (higher-is-better vs. lower-is-better), never statically hardcoded (e.g., `0%` Timeout Loss is `text-tone-ok`, never `text-amber-400`).
 2. **External Character Hygiene**: External API slugs and text headers (e.g., Chess.com `ECOUrl` `%27`, HTML entities `&#39;` / `&apos;` / `&amp;`) MUST pass through a deterministic decoder/normalizer before persistence and display.
 3. **Structured Data & Comparison Tables**: Single-entity tables use absolute benchmark polarity (`resolveMetricToneClass`); head-to-head comparison tables (`data-table-kind="comparative"`) use relative row-leader highlighting (`resolveComparativeTone`: strictly better value by polarity -> `text-tone-ok`, trailing/tied/non-directional rows -> `text-ink-primary`) — never mixing single-entity absolute thresholds into comparative tables. Numeric table cells use `tabular-nums`, multi-column tables wrap in `overflow-x-auto`, and zero-row tables omit their headers (Zero-Ghost-Section).
+4. **Zero-Denominator Honesty**: Rates with `N = 0` render `—` (`text-ink-muted`), never `0%`, and comparative tables stay neutral when either side lacks observations (`N = 0`).
 
 ---
 

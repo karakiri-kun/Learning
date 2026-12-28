@@ -195,4 +195,69 @@ describe('chessMatchupPredictor', () => {
     assert.equal(typeof msgs[1].content, 'string');
     assert.ok(String(msgs[1].content).includes('Sicilian Defense'));
   });
+
+  it('refuses to predict when either player has N = 0 games in selected timeClass', () => {
+    const games = [
+      makeGame({
+        id: 'r1',
+        timeClass: 'rapid',
+        userColor: 'white',
+        whiteName: 'Alice',
+        whiteRating: 1600,
+        blackName: 'Pool',
+      }),
+      makeGame({
+        id: 'b1',
+        timeClass: 'blitz',
+        userColor: 'white',
+        whiteName: 'Bob',
+        whiteRating: 1500,
+        blackName: 'Pool',
+      }),
+    ];
+
+    const pred = predictChessMatchup(games, 'Alice', 'Bob', { timeClass: 'rapid' });
+    assert.equal(pred.predictable, false);
+    assert.ok(pred.unpredictableReason !== null);
+    assert.ok(pred.unpredictableReason.includes('Bob'));
+    assert.equal(pred.symmetric.winA, 0);
+    assert.equal(pred.symmetric.draw, 0);
+    assert.equal(pred.symmetric.winB, 0);
+    assert.equal(pred.expectedScoreOutOf10.a, 0);
+    assert.equal(pred.expectedScoreOutOf10.b, 0);
+
+    const msgs = buildMatchupCoachingMessages(pred);
+    assert.equal(msgs.length, 2);
+    assert.ok(String(msgs[1].content).includes('Bob'));
+  });
+
+  it('flags confounded time controls (Simpson\'s paradox) when strata are disjoint under All', () => {
+    const games = [
+      makeGame({ id: 'r1', timeClass: 'rapid', whiteName: 'Alice', blackName: 'Pool' }),
+      makeGame({ id: 'b1', timeClass: 'blitz', whiteName: 'Bob', blackName: 'Pool' }),
+    ];
+
+    const pred = predictChessMatchup(games, 'Alice', 'Bob');
+    assert.ok(pred.confoundedStrataWarning !== null);
+    assert.ok(pred.confoundedStrataWarning.includes("Simpson's paradox"));
+    assert.ok(pred.confoundedStrataWarning.includes('Rapid'));
+    assert.ok(pred.confoundedStrataWarning.includes('Blitz'));
+    assert.deepEqual(pred.stratumCounts, [
+      { timeClass: 'blitz', countA: 0, countB: 1 },
+      { timeClass: 'rapid', countA: 1, countB: 0 },
+    ]);
+  });
+
+  it('does not flag confounded strata when both players overlap in the same time control', () => {
+    const games = [
+      makeGame({ id: 'r1', timeClass: 'rapid', whiteName: 'Alice', blackName: 'Pool' }),
+      makeGame({ id: 'r2', timeClass: 'rapid', whiteName: 'Bob', blackName: 'Pool' }),
+    ];
+
+    const pred = predictChessMatchup(games, 'Alice', 'Bob');
+    assert.equal(pred.confoundedStrataWarning, null);
+    assert.deepEqual(pred.stratumCounts, [
+      { timeClass: 'rapid', countA: 1, countB: 1 },
+    ]);
+  });
 });
