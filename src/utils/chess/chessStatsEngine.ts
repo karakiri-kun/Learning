@@ -15,6 +15,41 @@ function emptySplit(): ChessColorSplit {
   return { games: 0, wins: 0, draws: 0, losses: 0, winRatePct: 0 };
 }
 
+function getTrackedPlayerName(game: ChessGameRecord): string {
+  const raw = game.userColor === 'white' ? game.whiteName : game.blackName;
+  return raw.trim();
+}
+
+export function extractDistinctChessPlayers(
+  games: readonly ChessGameRecord[]
+): string[] {
+  const byKey = new Map<string, { display: string; count: number }>();
+  for (const game of games) {
+    const name = getTrackedPlayerName(game);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      byKey.set(key, { display: name, count: 1 });
+    }
+  }
+  return Array.from(byKey.values())
+    .sort((a, b) => b.count - a.count || a.display.localeCompare(b.display))
+    .map((entry) => entry.display);
+}
+
+export function filterGamesByPlayer(
+  games: readonly ChessGameRecord[],
+  player: string | null
+): ChessGameRecord[] {
+  if (!player) return [...games];
+  const target = player.trim().toLowerCase();
+  if (!target) return [...games];
+  return games.filter((game) => getTrackedPlayerName(game).toLowerCase() === target);
+}
+
 export function computeChessStats(
   games: readonly ChessGameRecord[]
 ): ChessAggregateStats {

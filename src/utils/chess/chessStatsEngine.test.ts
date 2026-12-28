@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computeChessStats } from './chessStatsEngine.ts';
+import {
+  computeChessStats,
+  extractDistinctChessPlayers,
+  filterGamesByPlayer,
+} from './chessStatsEngine.ts';
 import type { ChessGameRecord } from './chessTypes.ts';
 
 function makeGame(overrides: Partial<ChessGameRecord>): ChessGameRecord {
@@ -51,4 +55,31 @@ test('computeChessStats calculates W/D/L, color split, openings, and clock press
   assert.equal(stats.clockStats.lowClockGames, 2);
   assert.equal(stats.topOpenings[0].eco, 'C50');
   assert.equal(stats.topOpenings[0].games, 2);
+});
+
+test('extractDistinctChessPlayers deduplicates case-insensitively and sorts by game count', () => {
+  const games = [
+    makeGame({ id: '1', userColor: 'white', whiteName: 'Hikaru', blackName: 'opp1' }),
+    makeGame({ id: '2', userColor: 'black', whiteName: 'opp2', blackName: 'hikaru' }),
+    makeGame({ id: '3', userColor: 'white', whiteName: 'alice', blackName: 'bob' }),
+    makeGame({ id: '4', userColor: 'white', whiteName: 'Hikaru', blackName: 'opp3' }),
+  ];
+  assert.deepEqual(extractDistinctChessPlayers(games), ['Hikaru', 'alice']);
+});
+
+test('filterGamesByPlayer returns all games when null or filters case-insensitively by tracked user', () => {
+  const games = [
+    makeGame({ id: '1', userColor: 'white', whiteName: 'Hikaru', blackName: 'alice' }),
+    makeGame({ id: '2', userColor: 'black', whiteName: 'opp', blackName: 'hikaru' }),
+    makeGame({ id: '3', userColor: 'white', whiteName: 'alice', blackName: 'Hikaru' }),
+  ];
+  assert.equal(filterGamesByPlayer(games, null).length, 3);
+  assert.deepEqual(
+    filterGamesByPlayer(games, 'HIKARU').map((g) => g.id),
+    ['1', '2']
+  );
+  assert.deepEqual(
+    filterGamesByPlayer(games, 'alice').map((g) => g.id),
+    ['3']
+  );
 });

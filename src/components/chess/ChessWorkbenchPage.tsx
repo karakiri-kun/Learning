@@ -4,7 +4,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { importFromChessCom, importFromLichess } from '../../utils/chess/chessImportClient';
 import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/chessPgnParser';
 import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
-import { computeChessStats } from '../../utils/chess/chessStatsEngine';
+import {
+  computeChessStats,
+  extractDistinctChessPlayers,
+  filterGamesByPlayer,
+} from '../../utils/chess/chessStatsEngine';
 import {
   clearChessGames,
   loadChessGames,
@@ -23,7 +27,9 @@ import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
 import { ChessBlunderPuzzlesPanel } from './ChessBlunderPuzzlesPanel';
 import { ChessBoardReplayPanel } from './ChessBoardReplayPanel';
+import { ChessPlayerFilterBar } from './ChessPlayerFilterBar';
 import { ChessPvpPanel } from './ChessPvpPanel';
+import { ChessSavedGamesCard } from './ChessSavedGamesCard';
 
 type WorkbenchTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
 
@@ -42,6 +48,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const initialRoomCode = useMemo(() => initialRoomCodeProp ?? (typeof window === 'undefined' ? null : parseWorkbenchUrl(window.location.pathname, window.location.search).chessRoomCode ?? readPendingChessRoom()), [initialRoomCodeProp]);
   const [tab, setTab] = useState<WorkbenchTab>(initialRoomCode ? 'pvp' : 'import');
   const [games, setGames] = useState<ChessGameRecord[]>([]);
+  const [activePlayerFilter, setActivePlayerFilter] = useState<string | null>(null);
   const [puzzles, setPuzzles] = useState<ChessBlunderPuzzle[]>([]);
   const engineRef = useRef<UciEngineClient | null>(null);
   const getEngine = useCallback(() => {
@@ -77,7 +84,17 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     saveChessPrefs({ chessComUsername: chessComUser, lichessUsername: lichessUser, flipped });
   }, [chessComUser, lichessUser, flipped]);
 
-  const stats = useMemo(() => computeChessStats(games), [games]);
+  const distinctPlayers = useMemo(() => extractDistinctChessPlayers(games), [games]);
+  const effectivePlayerFilter = useMemo(() => {
+    if (!activePlayerFilter) return null;
+    const key = activePlayerFilter.toLowerCase();
+    return distinctPlayers.some((p) => p.toLowerCase() === key) ? activePlayerFilter : null;
+  }, [activePlayerFilter, distinctPlayers]);
+  const scopedGames = useMemo(
+    () => filterGamesByPlayer(games, effectivePlayerFilter),
+    [games, effectivePlayerFilter]
+  );
+  const stats = useMemo(() => computeChessStats(scopedGames), [scopedGames]);
   const duePuzzleCount = useMemo(() => puzzles.filter((p) => p.fsrs.due <= Date.now()).length, [puzzles]);
   const handlePuzzlesExtracted = useCallback(async (extracted: ChessBlunderPuzzle[]) => {
     await upsertChessPuzzles(extracted);
@@ -175,6 +192,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const handleClearGames = useCallback(async () => {
     await clearChessGames();
     setGames([]);
+    setActivePlayerFilter(null);
     setSelectedGameId(null);
     setFrameIdx(0);
     setFreeMode(true);
@@ -409,46 +427,28 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                 </div>
               </SurfaceCard>
 
-              {games.length > 0 && (
-                <SurfaceCard className="overflow-hidden">
-                  <div className="border-b border-subtle px-4 py-2 text-xs font-semibold text-ink-muted">
-                    Saved Games ({games.length})
-                  </div>
-                  <ul className="divide-y divide-subtle max-h-80 overflow-y-auto">
-                    {games.slice(0, 50).map((game) => (
-                      <li
-                        key={game.id}
-                        onClick={() => handleOpenGame(game)}
-                        className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs hover:bg-surface-elevated/40 cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-medium text-ink-primary truncate">
-                            {game.whiteName} vs. {game.blackName}
-                          </div>
-                          <div className="text-ink-muted truncate">
-                            {game.dateLabel} · {game.eco} {game.openingName}
-                          </div>
-                        </div>
-                        <span
-                          className={`shrink-0 font-mono uppercase text-[11px] px-2 py-0.5 rounded ${
-                            game.result === 'win'
-                              ? 'bg-emerald-500/15 text-emerald-400'
-                              : game.result === 'loss'
-                                ? 'bg-rose-500/15 text-rose-400'
-                                : 'bg-surface-elevated text-ink-secondary'
-                          }`}
-                        >
-                          {game.result}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </SurfaceCard>
-              )}
+              <ChessSavedGamesCard
+                games={games}
+                scopedGames={scopedGames}
+                players={distinctPlayers}
+                activePlayer={effectivePlayerFilter}
+                onSelectPlayer={setActivePlayerFilter}
+                onOpenGame={handleOpenGame}
+              />
             </div>
           )}
 
-          {tab === 'analytics' && <ChessAnalyticsPanel stats={stats} puzzles={puzzles} />}
+          {tab === 'analytics' && (
+            <div className="space-y-4">
+              <ChessPlayerFilterBar
+                players={distinctPlayers}
+                totalGames={games.length}
+                activePlayer={effectivePlayerFilter}
+                onSelectPlayer={setActivePlayerFilter}
+              />
+              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} />
+            </div>
+          )}
 
           {tab === 'board' && (
             <ChessBoardReplayPanel

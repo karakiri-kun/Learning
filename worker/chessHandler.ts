@@ -8,6 +8,7 @@ export interface ChessImportRequestBody {
   platform?: unknown;
   username?: unknown;
   maxMonths?: unknown;
+  maxGames?: unknown;
 }
 
 export interface ChessComRawPlayer {
@@ -31,6 +32,12 @@ function clampMaxMonths(raw: unknown): number {
   const num = typeof raw === 'number' ? raw : Number(raw);
   if (!Number.isFinite(num)) return 2;
   return Math.max(1, Math.min(6, Math.trunc(num)));
+}
+
+function clampMaxGames(raw: unknown): number {
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(num)) return 50;
+  return Math.max(1, Math.min(100, Math.trunc(num)));
 }
 
 function sanitizeGame(raw: ChessComRawGame): ChessComRawGame {
@@ -85,6 +92,7 @@ export async function handleChessImport(
   }
 
   const maxMonths = clampMaxMonths(body.maxMonths);
+  const maxGames = clampMaxGames(body.maxGames);
   const headers: Record<string, string> = {
     'User-Agent': CHESSCOM_USER_AGENT,
     Accept: 'application/json',
@@ -126,14 +134,17 @@ export async function handleChessImport(
 
   const targetUrls = allUrls.slice(-maxMonths).reverse();
   const games: ChessComRawGame[] = [];
+  let monthsFetched = 0;
 
   for (const archiveUrl of targetUrls) {
+    if (games.length >= maxGames) break;
     let monthRes: Response;
     try {
       monthRes = await fetchImpl(archiveUrl, { method: 'GET', headers });
     } catch {
       return jsonResponse({ error: 'Upstream failure fetching Chess.com monthly archive.' }, 502);
     }
+    monthsFetched += 1;
 
     if (monthRes.status === 429) {
       return jsonResponse({ error: 'Chess.com rate limit reached. Please retry shortly.' }, 429);
@@ -144,11 +155,14 @@ export async function handleChessImport(
 
     const monthData = (await monthRes.json()) as { games?: unknown };
     if (Array.isArray(monthData.games)) {
+      const monthGames: ChessComRawGame[] = [];
       for (const item of monthData.games) {
         if (item && typeof item === 'object') {
-          games.push(sanitizeGame(item as ChessComRawGame));
+          monthGames.push(sanitizeGame(item as ChessComRawGame));
         }
       }
+      monthGames.sort((a, b) => (b.end_time ?? 0) - (a.end_time ?? 0));
+      games.push(...monthGames);
     }
   }
 
@@ -157,8 +171,8 @@ export async function handleChessImport(
       ok: true,
       platform: 'chesscom',
       username,
-      monthsFetched: targetUrls.length,
-      games,
+      monthsFetched,
+      games: games.slice(0, maxGames),
     },
     200,
     { 'Cache-Control': 'no-store' }
