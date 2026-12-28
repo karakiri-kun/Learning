@@ -324,5 +324,16 @@ export async function preloadWebGpuModel(
 
 export function unloadWebGpuModel(): void {
   if (!workerInstance) return;
-  postToWorker(workerInstance, { type: 'unload' });
+  const worker = workerInstance;
+  workerInstance = null;
+  postToWorker(worker, { type: 'unload' });
+  for (const pending of pendingRequests.values()) {
+    if (pending.kind === 'load') {
+      pending.resolve({ ok: false, error: 'WebGPU worker unloaded.' });
+    } else {
+      pending.reject(createAbortError());
+    }
+  }
+  pendingRequests.clear();
+  worker.terminate();
 }
