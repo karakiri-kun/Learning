@@ -422,6 +422,15 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
         </SurfaceCard>
       )}
 
+      {prediction.predictable && (
+        <ChessCoachCard
+          title="Gemma Scouting Report"
+          actionLabel="Build Match Plan"
+          getMessages={getCoachMessages}
+          resetKey={`${playerA}:${playerB}:${effectiveTimeClass ?? 'all'}:${profileA.stats.totalGames}:${profileB.stats.totalGames}`}
+        />
+      )}
+
       <SurfaceCard className="overflow-x-auto" data-table-kind="comparative">
         <div className="border-b border-subtle px-4 py-2.5 grid grid-cols-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
           <span className="truncate text-ink-primary">{playerA}</span>
@@ -484,15 +493,6 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
             </table>
           </div>
         </SurfaceCard>
-      )}
-
-      {prediction.predictable && (
-        <ChessCoachCard
-          title="Gemma Scouting Report"
-          actionLabel="Build Match Plan"
-          getMessages={getCoachMessages}
-          resetKey={`${playerA}:${playerB}:${effectiveTimeClass ?? 'all'}:${profileA.stats.totalGames}:${profileB.stats.totalGames}`}
-        />
       )}
     </div>
   );

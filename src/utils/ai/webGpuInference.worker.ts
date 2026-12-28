@@ -5,9 +5,7 @@
  */
 
 const TRANSFORMERS_CDN_URL =
-  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
-const TRANSFORMERS_WASM_CDN_BASE =
-  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/';
+  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm';
 
 export interface WorkerChatMessage {
   readonly role: 'system' | 'user' | 'assistant' | 'tool';
@@ -130,9 +128,6 @@ async function loadTransformers(): Promise<TransformersModuleLike> {
     ).then((mod) => {
       mod.env.allowLocalModels = false;
       mod.env.useBrowserCache = true;
-      if (mod.env.backends?.onnx?.wasm) {
-        mod.env.backends.onnx.wasm.wasmPaths = TRANSFORMERS_WASM_CDN_BASE;
-      }
       return mod;
     });
   }
@@ -204,6 +199,15 @@ async function handleGenerate(
   maxNewTokens: number = 1024
 ): Promise<void> {
   try {
+    if (!(activeGenerator && activeModelId === modelId)) {
+      postResponse({
+        type: 'progress',
+        requestId,
+        status: 'init',
+        progress: 0,
+        file: 'Initializing WebGPU runtime',
+      });
+    }
     const { mod, generator } = await ensureModelLoaded(requestId, modelId);
     const stoppingCriteria = new mod.InterruptableStoppingCriteria();
     activeStoppingCriteria.set(requestId, stoppingCriteria);

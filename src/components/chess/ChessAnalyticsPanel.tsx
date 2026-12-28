@@ -135,6 +135,13 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         </SurfaceCard>
       </div>
 
+      <ChessCoachCard
+        title="Gemma Training Focus"
+        actionLabel="Build 3-Point Plan"
+        getMessages={getCoachMessages}
+        resetKey={`${stats.totalGames}:${puzzles.length}`}
+      />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <SurfaceCard className="p-4 space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
@@ -223,13 +230,6 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
           </div>
         </SurfaceCard>
       )}
-
-      <ChessCoachCard
-        title="Gemma Training Focus"
-        actionLabel="Build 3-Point Plan"
-        getMessages={getCoachMessages}
-        resetKey={`${stats.totalGames}:${puzzles.length}`}
-      />
     </div>
   );
 });
