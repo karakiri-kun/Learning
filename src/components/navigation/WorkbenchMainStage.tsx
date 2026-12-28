@@ -45,6 +45,7 @@ interface WorkbenchMainStageProps {
   isCodeLab: boolean;
   isRustLobby: boolean;
   activeLabId: InteractiveLabId | null;
+  initialChessRoomCode?: string | null;
   onCloseLab: () => void;
   activeCourseId: CourseId;
   activeCourse: CourseCatalogEntry;
@@ -86,6 +87,7 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     isCodeLab,
     isRustLobby,
     activeLabId,
+    initialChessRoomCode = null,
     onCloseLab,
     activeCourse,
     activeMathCourseId,
@@ -118,7 +120,7 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     return (
       <PaneErrorBoundary paneName="Chess Mastery Workbench">
         <Suspense fallback={<WorkspaceSkeleton />}>
-          <ChessWorkbenchPage onBackHome={onCloseLab} />
+          <ChessWorkbenchPage initialRoomCode={initialChessRoomCode} onBackHome={onCloseLab} />
         </Suspense>
       </PaneErrorBoundary>
     );

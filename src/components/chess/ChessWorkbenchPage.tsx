@@ -16,6 +16,7 @@ import {
 } from '../../utils/chess/chessStorageDb';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
+import { readPendingChessRoom } from '../../utils/labRegistry';
 import { parseWorkbenchUrl } from '../../utils/urlRouter';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
@@ -27,19 +28,18 @@ import { ChessPvpPanel } from './ChessPvpPanel';
 type WorkbenchTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
 
 export interface ChessWorkbenchPageProps {
+  initialRoomCode?: string | null;
   onBackHome: () => void;
 }
 
 const INITIAL_FEN = new Chess().fen();
 
 export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
+  initialRoomCode: initialRoomCodeProp = null,
   onBackHome,
 }: ChessWorkbenchPageProps) {
   const initialPrefs = useMemo(() => loadChessPrefs(), []);
-  const initialRoomCode = useMemo(
-    () => (typeof window === 'undefined' ? null : parseWorkbenchUrl(window.location.pathname, window.location.search).chessRoomCode ?? null),
-    []
-  );
+  const initialRoomCode = useMemo(() => initialRoomCodeProp ?? (typeof window === 'undefined' ? null : parseWorkbenchUrl(window.location.pathname, window.location.search).chessRoomCode ?? readPendingChessRoom()), [initialRoomCodeProp]);
   const [tab, setTab] = useState<WorkbenchTab>(initialRoomCode ? 'pvp' : 'import');
   const [games, setGames] = useState<ChessGameRecord[]>([]);
   const [puzzles, setPuzzles] = useState<ChessBlunderPuzzle[]>([]);

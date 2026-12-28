@@ -195,7 +195,14 @@ export function useWorkbenchUrlSync({
       pendingHydrateCourseIdRef.current = null;
     }
     if (activeLabId === 'chess-workbench') {
-      syncBrowserUrl(buildWorkbenchUrl({ labId: 'chess-workbench' }), 'push');
+      const currentParsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      const targetUrl = buildWorkbenchUrl({
+        labId: 'chess-workbench',
+        chessRoomCode: currentParsed.chessRoomCode,
+      });
+      if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
+        syncBrowserUrl(targetUrl, 'push');
+      }
       if (!/^\[\d{2}:\d{2}/.test(document.title)) {
         document.title = 'Chess Mastery Workbench | Mastery Workbench';
       }

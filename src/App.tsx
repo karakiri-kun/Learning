@@ -20,7 +20,7 @@ import { useWorkbenchUrlSync } from './hooks/useWorkbenchUrlSync';
 import type { CourseId } from './types/course';
 import type { FsrsReviewQueueItem } from './types/fsrs';
 import { parseWorkbenchUrl, type RoutableMathTab } from './utils/urlRouter';
-import { subscribeInteractiveLab, type InteractiveLabId } from './utils/labRegistry';
+import { readPendingChessRoom, savePendingChessRoom, subscribeInteractiveLab, type InteractiveLabId } from './utils/labRegistry';
 import { clearLastActiveSession } from './utils/sessionContinuity';
 
 const loadCurriculumRulesModal = () =>
@@ -194,14 +194,20 @@ function WorkbenchShell() {
     selectMathModule,
   } = useCourseHubState();
   const gov = useGovernanceState();
+  const [initialChessRoomCode, setInitialChessRoomCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const urlRoom = parseWorkbenchUrl(window.location.pathname, window.location.search).chessRoomCode ?? null;
+    if (urlRoom) savePendingChessRoom(urlRoom);
+    return urlRoom ?? readPendingChessRoom();
+  });
   const [activeLabId, setActiveLabId] = useState<InteractiveLabId | null>(() => {
     if (typeof window === 'undefined') return null;
-    return parseWorkbenchUrl(window.location.pathname, window.location.search).labId ?? null;
+    return parseWorkbenchUrl(window.location.pathname, window.location.search).labId ?? (readPendingChessRoom() ? 'chess-workbench' : null);
   });
   const [isHomeView, setIsHomeView] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
-    return !parsed.courseId && !parsed.labId;
+    return !parsed.courseId && !parsed.labId && !readPendingChessRoom();
   });
   const [isRustLobby, setIsRustLobby] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -234,7 +240,7 @@ function WorkbenchShell() {
   if (activeCourseId === 'rust') lastRustLessonRef.current = { id: lesson.id, title: lesson.title };
 
   const handleOpenLab = useCallback((labId: InteractiveLabId) => { setActiveLabId(labId); setIsHomeView(false); setIsInFocusedSession(false); }, []);
-  const handleCloseLab = useCallback(() => { setActiveLabId(null); setIsHomeView(true); }, []);
+  const handleCloseLab = useCallback(() => { savePendingChessRoom(null); setInitialChessRoomCode(null); setActiveLabId(null); setIsHomeView(true); }, []);
   useEffect(() => subscribeInteractiveLab(handleOpenLab), [handleOpenLab]);
 
   useEffect(() => {
@@ -329,9 +335,7 @@ function WorkbenchShell() {
     [launchMathModuleItem, onGuardedSelectCourse, onPaneTabChange, onSelectLesson]
   );
 
-  const handlePrefetchRulesModal = useCallback(() => {
-    void loadCurriculumRulesModal();
-  }, []);
+  const handlePrefetchRulesModal = useCallback(() => { void loadCurriculumRulesModal(); }, []);
 
   const isCodeLab = activeCourse.labMode === 'rustc';
   const activeMathCourseId = isMathCourseId(activeCourseId) ? activeCourseId : ('probability' as const);
@@ -436,6 +440,7 @@ function WorkbenchShell() {
           isCodeLab={isCodeLab}
           isRustLobby={isRustLobby}
           activeLabId={activeLabId}
+          initialChessRoomCode={initialChessRoomCode}
           onCloseLab={handleCloseLab}
           activeCourseId={activeCourseId}
           activeCourse={activeCourse}
