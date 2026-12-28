@@ -7,6 +7,7 @@ import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { useCloudAccountState } from '../../context/WorkbenchContext';
 import { savePendingChessRoom } from '../../utils/labRegistry';
 import { readSupabaseSession } from '../../utils/storage/supabaseRestPrimitives';
+import { ActionInputRow } from '../ui/ActionInputRow';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessBoardSvg } from './ChessBoardSvg';
@@ -444,16 +445,15 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
             <Users className="w-4 h-4 text-ink-secondary" aria-hidden="true" />
             <h3 className="text-xs font-semibold text-ink-primary">Join by Invite Link</h3>
           </div>
-          <input
-            type="text"
+          <ActionInputRow
             value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value)}
+            onChange={setJoinCode}
+            onSubmit={handleJoinRoom}
             placeholder="Paste invite link or room code"
-            className="w-full rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs font-mono text-ink-primary"
+            submitLabel="Join Room"
+            disabled={isBusy}
+            inputAriaLabel="Invite link or room code"
           />
-          <Button variant="secondary" size="sm" disabled={isBusy || joinCode.trim().length < 4} onClick={handleJoinRoom}>
-            Join Room
-          </Button>
         </SurfaceCard>
       </div>
 
