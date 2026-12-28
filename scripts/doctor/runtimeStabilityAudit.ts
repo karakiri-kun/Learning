@@ -145,7 +145,71 @@ export function auditCoreProviderHookMemoization(
   return issues;
 }
 
-/** Runs both static runtime stability guards (missing-deps effects + core provider hook memoization). */
+/**
+ * Lazy-Boundary URL Sovereignty Guard:
+ * 1. Verifies `docs/CODE_ARCHITECTURE_STANDARD.md` declares `Lazy-Boundary Intent & URL Sovereignty`.
+ * 2. Verifies `src/hooks/useWorkbenchUrlSync.ts` preserves `chessRoomCode` inside the
+ *    `activeLabId === 'chess-workbench'` block (never strips `?room=` via `buildWorkbenchUrl({ labId: 'chess-workbench' })`).
+ * 3. Scans files lazy-loaded by `src/components/navigation/WorkbenchMainStage.tsx` so any
+ *    lazy route reading `window.location.search` also accepts an explicit `initial*` eager-shell prop.
+ */
+export function auditLazyBoundaryUrlSovereignty(
+  rootDir: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
+  const issues: string[] = [];
+
+  const archDoc = snap.getFile('docs/CODE_ARCHITECTURE_STANDARD.md')?.content ?? null;
+  if (archDoc === null || !archDoc.includes('Lazy-Boundary Intent & URL Sovereignty')) {
+    issues.push(
+      'docs/CODE_ARCHITECTURE_STANDARD.md must declare the "Lazy-Boundary Intent & URL Sovereignty" law in §3.'
+    );
+  }
+
+  const urlSyncSrc = snap.getStrippedContent('src/hooks/useWorkbenchUrlSync.ts');
+  if (urlSyncSrc !== null) {
+    const chessBlockIdx = urlSyncSrc.indexOf("activeLabId === 'chess-workbench'");
+    if (chessBlockIdx !== -1) {
+      const blockSlice = urlSyncSrc.slice(chessBlockIdx, chessBlockIdx + 600);
+      const buildCallMatch = blockSlice.match(/buildWorkbenchUrl\s*\(\s*\{([\s\S]*?)\}\s*\)/);
+      if (buildCallMatch && !/\bchessRoomCode\b/.test(buildCallMatch[1])) {
+        issues.push(
+          'src/hooks/useWorkbenchUrlSync.ts calls buildWorkbenchUrl(...) for chess-workbench without preserving chessRoomCode — deep-link ?room= parameters will be stripped before the lazy chunk mounts.'
+        );
+      }
+    }
+  }
+
+  const mainStageSrc = snap.getStrippedContent('src/components/navigation/WorkbenchMainStage.tsx');
+  if (mainStageSrc !== null) {
+    const lazyImportRe = /import\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+    for (const match of mainStageSrc.matchAll(lazyImportRe)) {
+      const importPath = match[1];
+      if (!importPath.startsWith('../')) continue;
+      const relBase = `src/components/${importPath.slice(3)}`;
+      const candidatePath = snap.getStrippedContent(`${relBase}.tsx`) !== null
+        ? `${relBase}.tsx`
+        : snap.getStrippedContent(`${relBase}.ts`) !== null
+          ? `${relBase}.ts`
+          : null;
+      if (!candidatePath) continue;
+      const lazySrc = snap.getStrippedContent(candidatePath);
+      if (lazySrc !== null && /\bwindow\.location\.search\b/.test(lazySrc)) {
+        const hasInitialProp = /\b(?:initial[A-Z]\w*|launchIntent|requested[A-Z]\w*Tab)\s*\??\s*:/.test(lazySrc);
+        if (!hasInitialProp) {
+          issues.push(
+            `${candidatePath} is lazy-loaded by WorkbenchMainStage.tsx and reads window.location.search without accepting an explicit eager-shell initial* prop.`
+          );
+        }
+      }
+    }
+  }
+
+  return issues;
+}
+
+/** Runs static runtime stability guards (missing-deps effects, core provider hook memoization, and lazy-boundary URL sovereignty). */
 export function auditRuntimeStability(rootDir: string, snapshot?: RepoSnapshot): string[] {
   const snap = snapshot ?? createRepoSnapshot(rootDir);
   const issues: string[] = [];
@@ -156,5 +220,6 @@ export function auditRuntimeStability(rootDir: string, snapshot?: RepoSnapshot):
     }
   }
   issues.push(...auditCoreProviderHookMemoization(rootDir, snap));
+  issues.push(...auditLazyBoundaryUrlSovereignty(rootDir, snap));
   return issues.sort();
 }

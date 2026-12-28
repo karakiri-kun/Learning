@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CORE_MEMOIZED_PROVIDER_HOOKS,
   auditCoreProviderHookMemoization,
+  auditLazyBoundaryUrlSovereignty,
   auditRuntimeStability,
   findMissingDepEffects,
 } from './runtimeStabilityAudit.ts';
@@ -76,6 +77,35 @@ test('auditCoreProviderHookMemoization passes on the real repo and catches unmem
     const issues = auditCoreProviderHookMemoization(fixture);
     assert.equal(issues.length, 1, issues.join('\n'));
     assert.ok(issues[0].includes(CORE_MEMOIZED_PROVIDER_HOOKS[0]));
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
+});
+
+test('auditLazyBoundaryUrlSovereignty passes on the real repo and catches stripped chessRoomCode regressions', () => {
+  assert.deepEqual(auditLazyBoundaryUrlSovereignty(REPO_ROOT), []);
+
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-url-sovereignty-'));
+  try {
+    const archPath = path.join(fixture, 'docs/CODE_ARCHITECTURE_STANDARD.md');
+    fs.mkdirSync(path.dirname(archPath), { recursive: true });
+    fs.writeFileSync(archPath, '# Standard\n\n3. **Lazy-Boundary Intent & URL Sovereignty**\n');
+
+    const syncPath = path.join(fixture, 'src/hooks/useWorkbenchUrlSync.ts');
+    fs.mkdirSync(path.dirname(syncPath), { recursive: true });
+    fs.writeFileSync(
+      syncPath,
+      [
+        "if (activeLabId === 'chess-workbench') {",
+        "  const targetUrl = buildWorkbenchUrl({ labId: 'chess-workbench' });",
+        '  syncBrowserUrl(targetUrl, "push");',
+        '}',
+      ].join('\n')
+    );
+
+    const issues = auditLazyBoundaryUrlSovereignty(fixture);
+    assert.equal(issues.length, 1, issues.join('\n'));
+    assert.ok(issues[0].includes('chessRoomCode'));
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }
