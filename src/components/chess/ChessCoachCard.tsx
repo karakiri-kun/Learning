@@ -1,4 +1,4 @@
-import { Sparkles, Square as StopIcon } from 'lucide-react';
+import { Loader2, Sparkles, Square as StopIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   LOCAL_AI_CONFIG_CHANGED_EVENT,
@@ -7,8 +7,13 @@ import {
   saveLocalAiConfig,
   type LocalChatMessage,
 } from '../../utils/ai/localLlmClient';
+import {
+  WEBGPU_STATUS_EVENT,
+  type WebGpuLiveStatus,
+} from '../../utils/ai/webGpuWorkerClient';
 import { streamChessCoachResponse } from '../../utils/chess/chessCoachClient';
 import { Button } from '../ui/Button';
+import { StatusNotice } from '../ui/StatusNotice';
 import { SurfaceCard } from '../ui/SurfaceCard';
 
 export interface ChessCoachCardProps {
@@ -33,6 +38,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<{ message: string; progress?: number } | null>(null);
   const [modelLabel, setModelLabel] = useState(() => getActiveModelLabel());
   const abortRef = useRef<AbortController | null>(null);
 
@@ -40,10 +46,31 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     abortRef.current?.abort();
     abortRef.current = null;
     setIsStreaming(false);
+    setLiveStatus(null);
     setText('');
     setError(null);
     setModelLabel(getActiveModelLabel());
   }, [resetKey]);
+
+  useEffect(() => {
+    if (!isStreaming) return;
+    const onWebGpuStatus = (event: Event) => {
+      const detail = (event as CustomEvent<WebGpuLiveStatus>).detail;
+      if (!detail || typeof detail !== 'object') return;
+      if (detail.phase === 'idle') {
+        setLiveStatus(null);
+        return;
+      }
+      setLiveStatus({
+        message: detail.message,
+        progress: typeof detail.progress === 'number' ? detail.progress : undefined,
+      });
+    };
+    window.addEventListener(WEBGPU_STATUS_EVENT, onWebGpuStatus);
+    return () => {
+      window.removeEventListener(WEBGPU_STATUS_EVENT, onWebGpuStatus);
+    };
+  }, [isStreaming]);
 
   useEffect(() => {
     const syncLabel = () => setModelLabel(getActiveModelLabel());
@@ -66,6 +93,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     abortRef.current?.abort();
     abortRef.current = null;
     setIsStreaming(false);
+    setLiveStatus(null);
   }, []);
 
   const handleAskCoach = useCallback(async () => {
@@ -75,12 +103,19 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     setText('');
     setError(null);
     setIsStreaming(true);
+    setLiveStatus({
+      message:
+        loadLocalAiConfig().mode === 'webgpu'
+          ? 'Initializing WebGPU model...'
+          : 'Connecting to local model...',
+    });
 
     try {
       const messages = getMessages();
       const res = await streamChessCoachResponse(messages, {
         signal: controller.signal,
         onDelta: (accumulated) => {
+          setLiveStatus(null);
           setText(accumulated);
         },
       });
@@ -98,6 +133,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
       if (abortRef.current === controller) {
         abortRef.current = null;
         setIsStreaming(false);
+        setLiveStatus(null);
       }
     }
   }, [getMessages]);
@@ -124,6 +160,32 @@ export const ChessCoachCard = memo(function ChessCoachCard({
         )}
       </div>
 
+      {isStreaming && !text && (
+        <div className="space-y-1.5" role="status" aria-live="polite">
+          <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-ink-muted shrink-0" aria-hidden="true" />
+              <span className="truncate">{liveStatus?.message ?? 'Thinking...'}</span>
+            </span>
+            {typeof liveStatus?.progress === 'number' && (
+              <span className="font-mono tabular-nums shrink-0">
+                {Math.round(liveStatus.progress)}%
+              </span>
+            )}
+          </div>
+          {typeof liveStatus?.progress === 'number' &&
+            liveStatus.progress > 0 &&
+            liveStatus.progress < 100 && (
+              <div className="h-1.5 w-full rounded-full bg-surface-interactive overflow-hidden">
+                <div
+                  className="h-full bg-tone-ok transition-all"
+                  style={{ width: `${Math.min(100, Math.max(0, liveStatus.progress))}%` }}
+                />
+              </div>
+            )}
+        </div>
+      )}
+
       {text && (
         <div className="text-sm leading-relaxed text-ink-secondary whitespace-pre-wrap">
           {text}
@@ -131,21 +193,25 @@ export const ChessCoachCard = memo(function ChessCoachCard({
       )}
 
       {error && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs leading-relaxed text-ink-muted">
-            {error}
-          </p>
+        <div className="space-y-2">
+          <StatusNotice
+            tone="error"
+            message={error}
+            onDismiss={() => setError(null)}
+          />
           {loadLocalAiConfig().mode === 'local' && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                saveLocalAiConfig({ ...loadLocalAiConfig(), mode: 'webgpu' });
-                void handleAskCoach();
-              }}
-            >
-              Switch to Browser WebGPU
-            </Button>
+            <div className="flex justify-end">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  saveLocalAiConfig({ ...loadLocalAiConfig(), mode: 'webgpu' });
+                  void handleAskCoach();
+                }}
+              >
+                Switch to Browser WebGPU
+              </Button>
+            </div>
           )}
         </div>
       )}

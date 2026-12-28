@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   clearWebGpuModelCache,
   DEFAULT_WEBGPU_MODEL_ID,
@@ -294,4 +295,14 @@ test('saveLocalAiConfig and loadLocalAiConfig persist mode: webgpu and webGpuTie
     assert.equal(loaded.mode, 'webgpu');
     assert.equal(loaded.webGpuTier, 'e4b');
   });
+});
+
+test('webGpuInference.worker.ts loads transformers via jsDelivr +esm endpoint', () => {
+  const workerSource = fs.readFileSync(
+    new URL('./webGpuInference.worker.ts', import.meta.url),
+    'utf8'
+  );
+  assert.match(workerSource, /cdn\.jsdelivr\.net\/npm\/@huggingface\/transformers@4\.3\.2\/\+esm/);
+  assert.doesNotMatch(workerSource, /\/dist\/transformers\.web\.min\.js/);
+  assert.doesNotMatch(workerSource, /TRANSFORMERS_WASM_CDN_BASE/);
 });

@@ -15,6 +15,20 @@ import type {
   WorkerChatMessage,
 } from './webGpuInference.worker.ts';
 
+export const WEBGPU_STATUS_EVENT = 'rbw:webgpu-status';
+
+export interface WebGpuLiveStatus {
+  phase: 'init' | 'downloading' | 'ready' | 'generating' | 'idle';
+  file?: string;
+  progress?: number;
+  message: string;
+}
+
+function dispatchWebGpuStatus(detail: WebGpuLiveStatus): void {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+  window.dispatchEvent(new CustomEvent<WebGpuLiveStatus>(WEBGPU_STATUS_EVENT, { detail }));
+}
+
 export interface WebGpuDownloadProgress {
   readonly file?: string;
   readonly progress?: number;
@@ -85,7 +99,19 @@ function handleWorkerMessage(event: MessageEvent<WebGpuWorkerResponse>): void {
   if (!pending) return;
 
   switch (msg.type) {
-    case 'progress':
+    case 'progress': {
+      const progressVal = typeof msg.progress === 'number' ? Math.round(msg.progress) : undefined;
+      const isInit = msg.status === 'init';
+      dispatchWebGpuStatus({
+        phase: isInit ? 'init' : 'downloading',
+        file: msg.file,
+        progress: progressVal,
+        message: isInit
+          ? msg.file || 'Initializing WebGPU runtime...'
+          : msg.file
+            ? `Downloading ${msg.file}...`
+            : 'Downloading WebGPU model...',
+      });
       if (pending.kind === 'load') {
         pending.onProgress?.({
           file: msg.file,
@@ -96,7 +122,12 @@ function handleWorkerMessage(event: MessageEvent<WebGpuWorkerResponse>): void {
         });
       }
       break;
+    }
     case 'ready':
+      dispatchWebGpuStatus({
+        phase: 'ready',
+        message: 'WebGPU model ready.',
+      });
       if (pending.kind === 'load') {
         pendingRequests.delete(msg.requestId);
         pending.resolve({ ok: true, modelId: msg.modelId });
@@ -108,12 +139,20 @@ function handleWorkerMessage(event: MessageEvent<WebGpuWorkerResponse>): void {
       }
       break;
     case 'done':
+      dispatchWebGpuStatus({
+        phase: 'idle',
+        message: 'Done.',
+      });
       if (pending.kind === 'generate') {
         pendingRequests.delete(msg.requestId);
         pending.resolve();
       }
       break;
     case 'error':
+      dispatchWebGpuStatus({
+        phase: 'idle',
+        message: msg.error || 'WebGPU error.',
+      });
       pendingRequests.delete(msg.requestId);
       if (pending.kind === 'load') {
         pending.resolve({ ok: false, error: msg.error || 'WebGPU model failed to load.' });
@@ -199,6 +238,11 @@ const workerRuntimeEngine: WebGpuRuntimeEngine = {
           params.signal?.removeEventListener('abort', onAbort);
           reject(err);
         },
+      });
+
+      dispatchWebGpuStatus({
+        phase: 'generating',
+        message: 'Generating response...',
       });
 
       postToWorker(worker, {
