@@ -413,6 +413,18 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     }
   }
 
+  // CDN Runtime ESM Safety: browser-executed jsDelivr npm module URLs must use /+esm, not raw .js/.mjs files.
+  const rawJsDelivrRe = /https:\/\/cdn\.jsdelivr\.net\/npm\/[^\s'"`)]+\.(?:m?js)\b/g;
+  for (const file of srcFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    for (const m of stripped.matchAll(rawJsDelivrRe)) {
+      if (m[0].includes('/+esm')) continue;
+      issues.push(
+        `CDN runtime ESM violation in ${file.relPath}: "${m[0]}" must use a bundled /+esm endpoint instead of a raw .js/.mjs file.`
+      );
+    }
+  }
+
   return issues;
 }
 
