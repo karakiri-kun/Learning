@@ -1,5 +1,4 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { CHESS_PIECE_PATHS, type ChessPieceType } from './chessPiecePaths';
 
 export interface ChessBoardArrow {
   from: string;
@@ -41,8 +40,10 @@ const DARK_SQ = '#1E293B';
 const SELECTED_SQ = 'rgba(56, 189, 248, 0.45)';
 const LAST_MOVE_SQ = 'rgba(250, 204, 21, 0.28)';
 
-const PIECE_SCALE = 84 / 45;
-const PIECE_OFFSET = (100 - 84) / 2;
+function pieceToCode(piece: string): string {
+  const color = piece === piece.toUpperCase() ? 'w' : 'b';
+  return `${color}${piece.toUpperCase()}`;
+}
 
 export function coordsToSquare(svgX: number, svgY: number, flipped: boolean): string | null {
   if (svgX < 0 || svgX >= 800 || svgY < 0 || svgY >= 800) return null;
@@ -81,25 +82,6 @@ function squareToCoords(square: string, flipped: boolean): { x: number; y: numbe
   const col = flipped ? 7 - fIdx : fIdx;
   const row = flipped ? 7 - rIdx : rIdx;
   return { x: col * 100 + 50, y: row * 100 + 50 };
-}
-
-function renderPiecePaths(piece: string) {
-  const def = CHESS_PIECE_PATHS[piece.toLowerCase() as ChessPieceType];
-  if (!def) return null;
-  const isWhitePiece = piece === piece.toUpperCase();
-  const fill = isWhitePiece ? '#F8FAFC' : '#111827';
-  const stroke = isWhitePiece ? '#0F172A' : '#CBD5E1';
-  const strokeWidth = isWhitePiece ? 1.6 : 1.5;
-  return (
-    <>
-      {def.fillPaths.map((d, idx) => (
-        <path key={idx} d={d} fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
-      ))}
-      {def.detailPaths?.map((d, idx) => (
-        <path key={`d-${idx}`} d={d} fill="none" stroke={stroke} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
-      ))}
-    </>
-  );
 }
 
 export const ChessBoardSvg = memo(function ChessBoardSvg({
@@ -290,13 +272,15 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
             {isLegal && !piece && <circle cx={x + 50} cy={y + 50} r={14} fill="rgba(56, 189, 248, 0.55)" />}
             {isLegal && piece && <circle cx={x + 50} cy={y + 50} r={42} fill="none" stroke="rgba(56, 189, 248, 0.7)" strokeWidth={7} />}
             {piece && (
-              <g
-                transform={`translate(${x + PIECE_OFFSET}, ${y + PIECE_OFFSET}) scale(${PIECE_SCALE})`}
+              <image
+                href={`/chess-pieces/${pieceToCode(piece)}.svg`}
+                x={x + 6}
+                y={y + 6}
+                width={88}
+                height={88}
                 opacity={isDragOrigin ? 0.25 : 1}
                 style={{ pointerEvents: 'none' }}
-              >
-                {renderPiecePaths(piece)}
-              </g>
+              />
             )}
             {showRank && (
               <text x={x + 8} y={y + 22} fontSize={18} fontWeight={600} fill={isLight ? '#cbd5e1' : '#94a3b8'} style={{ pointerEvents: 'none' }}>
@@ -333,12 +317,14 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
       })}
 
       {dragState?.isDragging && (
-        <g
-          transform={`translate(${dragState.svgX - 48}, ${dragState.svgY - 48}) scale(${PIECE_SCALE * 1.14})`}
+        <image
+          href={`/chess-pieces/${pieceToCode(dragState.piece)}.svg`}
+          x={dragState.svgX - 50}
+          y={dragState.svgY - 50}
+          width={100}
+          height={100}
           style={{ pointerEvents: 'none', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.45))' }}
-        >
-          {renderPiecePaths(dragState.piece)}
-        </g>
+        />
       )}
     </svg>
   );

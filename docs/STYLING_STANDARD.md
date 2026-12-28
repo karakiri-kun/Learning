@@ -80,3 +80,10 @@ Compose UI from the shared primitives before introducing custom wrappers:
 - **`src/components/ui/OverlayShell.tsx`**: Canonical modal/sheet/dialog shell enforcing elevation, backdrop contrast, and keyboard/click-outside dismissal.
 
 When a shared primitive lacks a legitimate variant, extend the primitive cleanly instead of duplicating utility classes across feature components.
+
+---
+
+## 5. SVG & Visual Asset Law
+
+1. **Asset Provenance**: Complex figurative graphics (chess pieces, icons, illustrations) MUST come from a canonical icon library (`lucide-react`) or a verified, permissively licensed vector set (CC0 / MIT / BSD / CC-BY-4.0 with `LICENSE.txt` attribution) — never hand-typed approximate SVG paths. Custom inline `<svg>` is reserved for geometric data visualizations and schematic diagrams.
+2. **Explicit `viewBox` Hygiene (Doctor Check `[17]`)**: Every inline `<svg>` element in `src/components/` MUST declare an explicit `viewBox` attribute so scaling never clips across viewports.
