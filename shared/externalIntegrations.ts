@@ -100,6 +100,16 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
       description: 'Lichess public games export API (CORS-enabled)',
       connectSrc: ['https://lichess.org'],
     },
+    {
+      id: 'huggingface-webgpu-models',
+      description: 'Hugging Face model weight delivery for in-browser WebGPU inference',
+      connectSrc: [
+        'https://huggingface.co',
+        'https://cdn-lfs.hf.co',
+        'https://cdn-lfs-us-1.hf.co',
+        'https://cas-bridge.xethub.hf.co',
+      ],
+    },
   ];
 }
 
@@ -128,5 +138,14 @@ export const LAZY_QUARANTINED_MODULES: readonly LazyQuarantinedModuleRule[] = [
     expectedLazyChunkPrefix: 'googleCalendarClient-',
     remediationHint:
       'Import pure types/helpers from `src/utils/googleCalendarSync.ts` and load `googleCalendarClient` lazily on user action via `createLazyModuleLoader(() => import("../../utils/googleCalendarClient"))`.',
+  },
+  {
+    id: 'webgpu-llm-client',
+    forbiddenStaticImportPattern:
+      /^\s*import\s+(?!type\b)[^;]*?from\s+['"][^'"]*webGpuLlmClient(?:\.ts)?['"]/gm,
+    allowedImporterFiles: [],
+    expectedLazyChunkPrefix: 'webGpuLlmClient-',
+    remediationHint:
+      'Load `webGpuLlmClient` lazily on user action via `createLazyModuleLoader(() => import("../../utils/ai/webGpuLlmClient"))` instead of static imports in eager code.',
   },
 ];

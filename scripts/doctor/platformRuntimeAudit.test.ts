@@ -43,6 +43,11 @@ function seedValidPlatformRepo(dir: string): void {
   );
   writeFile(
     dir,
+    'src/utils/ai/webGpuLlmClient.ts',
+    'export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;\nexport const WEBGPU_MODEL_TIERS = { e2b: {}, e4b: {} };\nexport async function clearWebGpuModelCache() { return { cleared: false, deletedEntries: 0 }; }\n'
+  );
+  writeFile(
+    dir,
     'supabase/migrations/001_init.sql',
     [
       'create table if not exists public.user_profiles (id uuid primary key);',
@@ -179,5 +184,31 @@ test('runPlatformRuntimeAudit flags unregistered browser storage keys in src/ wh
     assert.equal(result.issues.length, 1);
     assert.ok(result.issues[0].includes('rbw.secretNewKey.v1'));
     assert.ok(result.issues[0].includes('src/utils/storageRegistry.ts'));
+  });
+});
+
+test('runPlatformRuntimeAudit enforces on-device AI worker isolation and forbids unsafe-eval in _headers', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'src/utils/ai/badMainThread.ts',
+      "import { pipeline } from '@huggingface/transformers';\nexport { pipeline };\n"
+    );
+    writeFile(
+      dir,
+      'src/utils/ai/goodWorker.worker.ts',
+      "import { pipeline } from '@huggingface/transformers';\nexport { pipeline };\n"
+    );
+    writeFile(
+      dir,
+      'public/_headers',
+      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=()\n  Content-Security-Policy: script-src 'self' 'unsafe-eval'\n"
+    );
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.issues.length, 2);
+    assert.ok(result.issues.some((m) => m.includes('badMainThread.ts') && m.includes('*.worker.ts')));
+    assert.ok(result.issues.some((m) => m.includes("never contain 'unsafe-eval'")));
   });
 });

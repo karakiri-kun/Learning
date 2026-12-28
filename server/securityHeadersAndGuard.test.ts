@@ -448,8 +448,9 @@ test('buildContentSecurityPolicy permits minimal Supabase, Rust Playground, and 
     assert.equal(d['base-uri'], "'self'");
   }
 
-  // Production CSP stays strictly hardened: no unsafe-eval, no unsafe-inline in script-src, and ZERO wildcards
-  assert.equal(prod['script-src'].includes('unsafe-eval'), false);
+  // Production CSP stays strictly hardened: only wasm-unsafe-eval (never unsafe-eval), no unsafe-inline in script-src, and ZERO wildcards
+  assert.equal(prod['script-src'].includes("'unsafe-eval'"), false);
+  assert.equal(prod['script-src'].includes("'wasm-unsafe-eval'"), true);
   assert.equal(prod['script-src'].includes('unsafe-inline'), false);
   assert.equal(prodCsp.includes('*'), false);
 

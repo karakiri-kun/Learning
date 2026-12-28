@@ -41,7 +41,7 @@ Production dependencies shipped to learners must remain permissively licensed an
 
 Delivery layers must defend against clickjacking, MIME sniffing, script injection, and cache poisoning.
 
-1. **Zero-Wildcard CSP**: Production Content Security Policy is derived from `shared/externalIntegrations.ts`, contains zero wildcards (`*`), and stays strictly synced between `server/middleware/security.ts` and `public/_headers`.
+1. **Zero-Wildcard CSP**: Production Content Security Policy is derived from `shared/externalIntegrations.ts`, contains zero wildcards (`*`), and stays strictly synced between `server/middleware/security.ts` and `public/_headers`. `script-src` permits `'wasm-unsafe-eval'` (never `'unsafe-eval'`) strictly for WebAssembly execution, and Hugging Face weight-delivery origins are explicitly allowlisted with zero wildcards.
 2. **Hardened Transport & Security Headers**: `public/_headers` enforces HSTS (`max-age=31536000; includeSubDomains`), `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`.
 3. **Mutating Route Guards**: Mutating API routes (`/api/rust/execute`, `/api/rust/warm`, `/api/chess/import`) enforce same-origin and rate-limit guards in the runtime middleware.
 4. **Service Worker Cache Integrity**: `public/sw.js` rejects `text/html` responses under `/assets/` to prevent cache poisoning during deployments.
