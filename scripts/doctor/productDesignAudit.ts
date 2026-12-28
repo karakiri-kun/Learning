@@ -46,15 +46,6 @@ const COPY_LEAK_PATTERNS: readonly { label: string; regex: RegExp }[] = [
 const INTERACTIVE_ROLE_RE =
   /\brole\s*=\s*(?:["'](?:button|tab|link|checkbox|switch|option)["']|\{\s*["'](?:button|tab|link|checkbox|switch|option)["']\s*\})/;
 
-const REQUIRED_CORE_STANDARDS: readonly { label: string; headingRe: RegExp }[] = [
-  { label: 'Pedagogy', headingRe: /\bPedagogy\b.*\bStandard\b/i },
-  { label: 'Ground-Truth Oracle', headingRe: /\bGround-Truth Oracle\b.*\bStandard\b/i },
-  { label: 'Testing', headingRe: /\bTesting\b.*\bStandard\b/i },
-  { label: 'Styling', headingRe: /\bStyling\b.*\bStandard\b/i },
-  { label: 'Product Design', headingRe: /\bProduct Design\b.*\bStandard\b/i },
-  { label: 'Platform & Runtime', headingRe: /\bPlatform\b.*\bStandard\b/i },
-];
-
 export interface ProductDesignAuditResult {
   issues: string[];
   copyLeakCount: number;
@@ -188,62 +179,48 @@ function auditAgentsStandardBindings(snapshot: RepoSnapshot): {
     return { issues: ['scripts/curriculum-doctor.mjs not found for executable-standard binding check.'], boundStandardCount, brokenBindingCount };
   }
 
-  const agentsSource = agentsFile.content;
   const registeredIds = parseRegisteredDoctorCheckIds(doctorFile.content);
-  const lines = agentsFile.lines;
-
-  const preamble = lines.slice(0, MAX_AGENTS_CONSTITUTION_MANDATE_LINE).join('\n');
+  const preamble = agentsFile.lines.slice(0, MAX_AGENTS_CONSTITUTION_MANDATE_LINE).join('\n');
   if (!preamble.includes('docs/APP_CONSTITUTION.md')) {
     issues.push(
       `AGENTS.md must cite \`docs/APP_CONSTITUTION.md\` within its opening ${MAX_AGENTS_CONSTITUTION_MANDATE_LINE} lines (Constitutional Mandate preamble) so the supreme charter cannot be removed or buried.`
     );
   }
 
-  const headingIndices: { level: number; title: string; lineIndex: number }[] = [];
-  for (let i = 0; i < lines.length; i += 1) {
-    const m = lines[i].match(/^(#{2,3})\s+(.+)$/);
-    if (m) headingIndices.push({ level: m[1].length, title: m[2].trim(), lineIndex: i });
+  const constitutionFile = snapshot.getFile('docs/APP_CONSTITUTION.md');
+  if (!constitutionFile) {
+    return { issues, boundStandardCount, brokenBindingCount };
   }
 
-  const standardSections = headingIndices.filter(
-    (h) => h.level === 3 && /\bStandard\b/i.test(h.title)
+  const bindingStandardsSection = constitutionFile.content.split(/^##\s+Binding Standards\b/m)[1] ?? '';
+  const standardDocPaths = new Set<string>(
+    [...bindingStandardsSection.matchAll(/`(docs\/[A-Z0-9_]+_STANDARD\.md)`/g)].map((m) => m[1])
   );
-  const bindingRe = /Enforced by:\s*Doctor Check \[(\d+)\]/g;
+  const checkCiteRe = /Doctor Check\s+`?\[(\d+)\]`?/g;
 
-  for (const sec of standardSections) {
-    const nextHeading = headingIndices.find(
-      (h) => h.lineIndex > sec.lineIndex && h.level <= sec.level
-    );
-    const bodyEnd = nextHeading ? nextHeading.lineIndex : lines.length;
-    const body = lines.slice(sec.lineIndex + 1, bodyEnd).join('\n');
-    const secBindings = [...body.matchAll(bindingRe)].map((m) => Number(m[1]));
+  for (const standardDoc of standardDocPaths) {
+    const stdFile = snapshot.getFile(standardDoc);
+    if (!stdFile) continue;
 
-    if (secBindings.length === 0) {
+    const citedChecks = [...stdFile.content.matchAll(checkCiteRe)].map((m) => Number(m[1]));
+    if (citedChecks.length === 0) {
       issues.push(
-        `AGENTS.md standard section "${sec.title}" is missing an "Enforced by: Doctor Check [N]" binding.`
+        `Executable-standard binding missing in ${standardDoc}: listed in docs/APP_CONSTITUTION.md but declares no \`Doctor Check [N]\`.`
       );
       continue;
     }
-    boundStandardCount += 1;
-  }
 
-  for (const required of REQUIRED_CORE_STANDARDS) {
-    const found = standardSections.find((s) => required.headingRe.test(s.title));
-    if (!found) {
-      issues.push(
-        `AGENTS.md is missing required core standard section for "${required.label}" (### ... ${required.label} Standard).`
-      );
+    let hasBroken = false;
+    for (const checkId of citedChecks) {
+      if (!registeredIds.has(checkId)) {
+        hasBroken = true;
+        brokenBindingCount += 1;
+        issues.push(
+          `${standardDoc} references "Doctor Check [${checkId}]", which does not exist in scripts/curriculum-doctor.mjs.`
+        );
+      }
     }
-  }
-
-  for (const match of agentsSource.matchAll(bindingRe)) {
-    const checkId = Number(match[1]);
-    if (!registeredIds.has(checkId)) {
-      brokenBindingCount += 1;
-      issues.push(
-        `AGENTS.md references "Enforced by: Doctor Check [${checkId}]", which does not exist in scripts/curriculum-doctor.mjs.`
-      );
-    }
+    if (!hasBroken) boundStandardCount += 1;
   }
 
   return { issues, boundStandardCount, brokenBindingCount };

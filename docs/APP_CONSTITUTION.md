@@ -71,7 +71,7 @@ Design principles that are not checked in CI decay over time.
 
 1. **Executable Constitution**: This document is registered in `ALLOWED_REPO_DOCS` and checked for conciseness (`<= 220` lines) and real path truth by Doctor Check `[9]` (`scripts/doctor/docsStandardAudit.ts`).
 2. **Structural Invariants**: All 7 Articles, primary-CTA ceilings, affordance honesty, copy coherence, Home header utility action budgets, and the Three-Tier Law Contract (all 3 Tiers defined in `docs/DESIGN_STANDARD.md` and `docs/LAYOUT_STANDARD.md`, declared via `data-ui-tier` in primary views, and Signal-First Tier-3 reading order) are mechanically enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`).
-3. **Binding Reference**: `AGENTS.md` binds every engineering and product standard to a live check in `scripts/curriculum-doctor.mjs`. Any constitutional amendment requires updating both this document and its corresponding automated audit.
+3. **Binding Reference**: `docs/APP_CONSTITUTION.md` binds every engineering and product standard to a live check in `scripts/curriculum-doctor.mjs`, and `AGENTS.md` directs agents to abide by the Constitution and Standards. Any constitutional amendment requires updating both this document and its corresponding automated audit.
 
 ---
 
@@ -86,3 +86,4 @@ The following Constitution-rooted standards operationalize these Articles and ar
 - **Code Architecture Standard**: `docs/CODE_ARCHITECTURE_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[4]`, `[6]`, `[7]`, `[13]`, and `[19]`).
 - **Testing Standard**: `docs/TESTING_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[15]` and `[16]`).
 - **Security Standard**: `docs/SECURITY_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[4]`, `[6]`, and `[19]`).
+- **Development Standard**: `docs/DEVELOPMENT_STANDARD.md` (Articles VI, VII — enforced by Doctor Check `[9]`, `[11]`, `[12]`, `[14]`, and `[15]`).

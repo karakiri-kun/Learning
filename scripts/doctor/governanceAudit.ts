@@ -171,11 +171,10 @@ export function auditAgentsContract(
   const content = agentsFile.content;
   const issues: string[] = [];
   const requiredTokens = [
+    'docs/APP_CONSTITUTION.md',
+    'docs/DEVELOPMENT_STANDARD.md',
     'npm run doctor',
     'npm run verify',
-    'releaseManifest.ts',
-    'supabase/migrations',
-    '500',
   ];
   for (const token of requiredTokens) {
     if (!content.includes(token)) {
@@ -186,6 +185,21 @@ export function auditAgentsContract(
     issues.push(
       'AGENTS.md contains stale course status ("planned tracks for `Linear Algebra` and `Signals & Systems`"); Signals & Systems is active.'
     );
+  }
+
+  const devStandardFile = snap.getFile('docs/DEVELOPMENT_STANDARD.md');
+  if (!devStandardFile) {
+    issues.push(
+      'docs/DEVELOPMENT_STANDARD.md is missing. Maintain docs/DEVELOPMENT_STANDARD.md for release, migration, pedagogy, and oracle laws.'
+    );
+  } else {
+    for (const token of ['releaseManifest.ts', 'supabase/migrations']) {
+      if (!devStandardFile.content.includes(token)) {
+        issues.push(
+          `docs/DEVELOPMENT_STANDARD.md is missing required developer workflow reference "${token}".`
+        );
+      }
+    }
   }
   return issues;
 }

@@ -76,6 +76,7 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
       'Canonical Domain Objects: Interactive Lab and User Management.',
       '## Article VI — Ground-Truth Verification & Local-First Sovereignty',
       '## Article VII — Machine-Enforced Governance',
+      '## Binding Standards',
       ...REQUIRED_CONSTITUTION_STANDARD_DOCS.map((doc) => `- \`${doc}\``),
     ].join('\n')
   );
@@ -177,20 +178,19 @@ test('runProductDesignAudit flags component files with >= 3 tactile-primary CTAs
   });
 });
 
-test('runProductDesignAudit flags unbound and broken AGENTS.md Doctor Check bindings', () => {
+test('runProductDesignAudit flags unbound and broken Constitution Binding Standards Doctor Check references', () => {
   withTempRepo((dir) => {
-    seedValidStandards(dir, '### Accessibility Standard\nKeep contrast readable.');
+    seedValidStandards(dir);
+    writeFile(dir, 'docs/DESIGN_STANDARD.md', '# Design Standard\n\nRooted in `docs/APP_CONSTITUTION.md` (Article I).\n\nTier 1, Tier 2, Tier 3.\ndata-interaction-surface="direct-manipulation"\n## 8. Domain Object & User Management Surface Law\n');
     const unboundResult = runProductDesignAudit(dir);
-    assert.equal(unboundResult.issues.length, 1);
-    assert.match(unboundResult.issues[0], /Accessibility Standard.*missing/);
+    assert.ok(unboundResult.issues.some((m) => m.includes('docs/DESIGN_STANDARD.md') && m.includes('declares no `Doctor Check [N]`')), unboundResult.issues.join('\n'));
   });
-
   withTempRepo((dir) => {
-    seedValidStandards(dir, '### Accessibility Standard\nEnforced by: Doctor Check [99]');
+    seedValidStandards(dir);
+    writeFile(dir, 'docs/DESIGN_STANDARD.md', '# Design Standard\n\nRooted in `docs/APP_CONSTITUTION.md` (Article I). Enforced by Doctor Check `[99]`.\n\nTier 1, Tier 2, Tier 3.\ndata-interaction-surface="direct-manipulation"\n## 8. Domain Object & User Management Surface Law\n');
     const brokenResult = runProductDesignAudit(dir);
     assert.equal(brokenResult.brokenBindingCount, 1);
-    assert.equal(brokenResult.issues.length, 1);
-    assert.match(brokenResult.issues[0], /Doctor Check \[99\].*does not exist/);
+    assert.ok(brokenResult.issues.some((m) => m.includes('Doctor Check [99]') && m.includes('does not exist')), brokenResult.issues.join('\n'));
   });
 });
 

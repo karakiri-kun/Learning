@@ -25,6 +25,7 @@ export const ALLOWED_REPO_DOCS: ReadonlyArray<string> = [
   'docs/CODE_ARCHITECTURE_STANDARD.md',
   'docs/TESTING_STANDARD.md',
   'docs/SECURITY_STANDARD.md',
+  'docs/DEVELOPMENT_STANDARD.md',
   'AGENTS.md',
   'CONTRIBUTING.md',
   'GOVERNANCE.md',
