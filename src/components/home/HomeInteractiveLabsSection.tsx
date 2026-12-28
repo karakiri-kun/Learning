@@ -4,12 +4,12 @@ import { useLanguage } from '../../hooks/useLanguage';
 import {
   INTERACTIVE_LABS,
   loadPinnedLabIds,
+  openInteractiveLab,
   savePinnedLabIds,
   togglePinnedLabId,
   type InteractiveLabDescriptor,
   type InteractiveLabId,
 } from '../../utils/labRegistry';
-import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import {
   resolveSymmetricalColumns,
   SymmetricalCardGrid,
@@ -39,7 +39,7 @@ export const HomeInteractiveLabsSection = memo(function HomeInteractiveLabsSecti
       <button
         type="button"
         data-testid={`home-lab-card-${lab.id}`}
-        onClick={() => openUtilityOverlay(lab.overlayId)}
+        onClick={() => openInteractiveLab(lab.id)}
         className="w-full h-full text-left rounded-2xl bg-surface-panel hover:bg-surface-elevated border border-subtle hover:border-strong p-4 flex flex-col justify-between gap-3 transition-colors"
       >
         <div className="space-y-1.5 pr-16">

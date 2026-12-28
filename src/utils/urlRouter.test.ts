@@ -14,6 +14,8 @@ import { DEFAULT_MASTERY_STATS } from './masteryEngine.ts';
 
 test('urlRouter parses and builds canonical course, lesson, module, and tab URLs cleanly', () => {
   assert.deepEqual(parseWorkbenchUrl('/', ''), {});
+  assert.deepEqual(parseWorkbenchUrl('/labs/chess', ''), { labId: 'chess-workbench' });
+  assert.equal(buildWorkbenchUrl({ labId: 'chess-workbench' }), '/labs/chess');
 
   assert.deepEqual(parseWorkbenchUrl('/course/rust/lesson/4', '?tab=mastery'), {
     courseId: 'rust',

@@ -1,10 +1,8 @@
-import type { UtilityOverlayId } from './ui/utilityOverlayBus';
-
 export type InteractiveLabId = 'chess-workbench';
 
 export interface InteractiveLabDescriptor {
   readonly id: InteractiveLabId;
-  readonly overlayId: UtilityOverlayId;
+  readonly path: string;
   readonly title: string;
   readonly subtitle: string;
   readonly badge: string;
@@ -13,12 +11,31 @@ export interface InteractiveLabDescriptor {
 export const INTERACTIVE_LABS: readonly InteractiveLabDescriptor[] = [
   {
     id: 'chess-workbench',
-    overlayId: 'chess-workbench',
+    path: '/labs/chess',
     title: 'Chess Mastery Workbench',
     subtitle: 'Chess.com & Lichess sync · Lozza oracle · Gemma coach · PvP',
     badge: 'Interactive Lab',
   },
 ] as const;
+
+export const OPEN_LAB_EVENT = 'rbw:open-lab';
+
+export function openInteractiveLab(labId: InteractiveLabId): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<InteractiveLabId>(OPEN_LAB_EVENT, { detail: labId }));
+}
+
+export function subscribeInteractiveLab(listener: (labId: InteractiveLabId) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<unknown>).detail;
+    if (isInteractiveLabId(detail)) {
+      listener(detail);
+    }
+  };
+  window.addEventListener(OPEN_LAB_EVENT, handler);
+  return () => window.removeEventListener(OPEN_LAB_EVENT, handler);
+}
 
 export const PINNED_LABS_STORAGE_KEY = 'rbw.pinnedLabs.v1';
 

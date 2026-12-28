@@ -20,6 +20,7 @@ import { useWorkbenchUrlSync } from './hooks/useWorkbenchUrlSync';
 import type { CourseId } from './types/course';
 import type { FsrsReviewQueueItem } from './types/fsrs';
 import { parseWorkbenchUrl, type RoutableMathTab } from './utils/urlRouter';
+import { subscribeInteractiveLab, type InteractiveLabId } from './utils/labRegistry';
 import { clearLastActiveSession } from './utils/sessionContinuity';
 
 const loadCurriculumRulesModal = () =>
@@ -193,10 +194,14 @@ function WorkbenchShell() {
     selectMathModule,
   } = useCourseHubState();
   const gov = useGovernanceState();
+  const [activeLabId, setActiveLabId] = useState<InteractiveLabId | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseWorkbenchUrl(window.location.pathname, window.location.search).labId ?? null;
+  });
   const [isHomeView, setIsHomeView] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
-    return !parsed.courseId;
+    return !parsed.courseId && !parsed.labId;
   });
   const [isRustLobby, setIsRustLobby] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -219,36 +224,26 @@ function WorkbenchShell() {
   const [isAudioOpen, setIsAudioOpen] = useState(false);
   const [isAudioActive, setIsAudioActive] = useState(false);
 
-  const handleToggleAudio = useCallback(() => {
-    setHasOpenedAudio(true);
-    setIsAudioOpen((prev) => !prev);
-  }, []);
-  const handleCloseAudio = useCallback(() => {
-    setIsAudioOpen(false);
-  }, []);
-  const focusAudioControl = useMemo(
-    () => ({ isOpen: isAudioOpen, isActive: isAudioActive, onToggle: handleToggleAudio }),
-    [isAudioOpen, isAudioActive, handleToggleAudio]
-  );
+  const handleToggleAudio = useCallback(() => { setHasOpenedAudio(true); setIsAudioOpen((prev) => !prev); }, []);
+  const handleCloseAudio = useCallback(() => { setIsAudioOpen(false); }, []);
+  const focusAudioControl = useMemo(() => ({ isOpen: isAudioOpen, isActive: isAudioActive, onToggle: handleToggleAudio }), [isAudioOpen, isAudioActive, handleToggleAudio]);
   const lastRustLessonRef = useRef<{ id: number; title: string }>({
     id: activeCourseId === 'rust' ? lesson.id : 1,
-    title:
-      activeCourseId === 'rust'
-        ? lesson.title
-        : 'First Steps in Rust, Bindings & Booleans',
+    title: activeCourseId === 'rust' ? lesson.title : 'First Steps in Rust, Bindings & Booleans',
   });
-  if (activeCourseId === 'rust') {
-    lastRustLessonRef.current = { id: lesson.id, title: lesson.title };
-  }
+  if (activeCourseId === 'rust') lastRustLessonRef.current = { id: lesson.id, title: lesson.title };
+
+  const handleOpenLab = useCallback((labId: InteractiveLabId) => { setActiveLabId(labId); setIsHomeView(false); setIsInFocusedSession(false); }, []);
+  const handleCloseLab = useCallback(() => { setActiveLabId(null); setIsHomeView(true); }, []);
+  useEffect(() => subscribeInteractiveLab(handleOpenLab), [handleOpenLab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopstate = () => {
       const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
-      setIsHomeView(!parsed.courseId);
-      if (parsed.courseId === 'rust') {
-        setIsRustLobby(!parsed.lessonId);
-      }
+      setActiveLabId(parsed.labId ?? null);
+      setIsHomeView(!parsed.courseId && !parsed.labId);
+      if (parsed.courseId === 'rust') setIsRustLobby(!parsed.lessonId);
     };
     window.addEventListener('popstate', onPopstate);
     return () => window.removeEventListener('popstate', onPopstate);
@@ -257,6 +252,7 @@ function WorkbenchShell() {
   useWorkbenchUrlSync({
     isHomeView,
     isRustLobby,
+    activeLabId,
     activeCourseId,
     activeLessonId: lesson.id,
     activeLessonTitle: lesson.title,
@@ -275,6 +271,7 @@ function WorkbenchShell() {
       if (courseId === 'rust' || courseId === 'ieee754') {
         ensureFullCurriculumLoaded();
       }
+      setActiveLabId(null);
       setIsHomeView(false);
       setIsInFocusedSession(false);
       setIsRustLobby(courseId === 'rust');
@@ -408,6 +405,7 @@ function WorkbenchShell() {
             ieeeCompletedCount={ieeeCompletedLessonsCount}
             onGoHome={() => {
               clearLastActiveSession();
+              setActiveLabId(null);
               setIsInFocusedSession(false);
               setIsHomeView(true);
             }}
@@ -436,6 +434,8 @@ function WorkbenchShell() {
           isHomeView={isHomeView}
           isCodeLab={isCodeLab}
           isRustLobby={isRustLobby}
+          activeLabId={activeLabId}
+          onCloseLab={handleCloseLab}
           activeCourseId={activeCourseId}
           activeCourse={activeCourse}
           activeMathCourseId={activeMathCourseId}
@@ -470,7 +470,7 @@ function WorkbenchShell() {
       <ConnectedGovernanceModal />
       <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />
       <ConnectedCommandPalette
-        onGoHome={() => { clearLastActiveSession(); setIsInFocusedSession(false); setIsHomeView(true); }}
+        onGoHome={() => { clearLastActiveSession(); setActiveLabId(null); setIsInFocusedSession(false); setIsHomeView(true); }}
         onOpenCourse={handleOpenCourseFromNav}
         onLaunchRustLesson={handleLaunchRustLesson}
         onToggleAudio={handleToggleAudio}
@@ -487,8 +487,6 @@ function WorkbenchShell() {
 }
 
 export function App() {
-  return (
-    <CourseHubProvider><WorkbenchProvider><GovernanceProvider><WorkbenchShell /></GovernanceProvider></WorkbenchProvider></CourseHubProvider>
-  );
+  return <CourseHubProvider><WorkbenchProvider><GovernanceProvider><WorkbenchShell /></GovernanceProvider></WorkbenchProvider></CourseHubProvider>;
 }
 export default App;

@@ -6,6 +6,7 @@ import { useGlobalKeyboardShortcuts } from '../../hooks/useGlobalKeyboardShortcu
 import type { CourseId } from '../../types/course';
 import type { CommandPaletteItem } from '../../utils/commandPaletteIndex';
 import { toggleUiLanguage } from '../../utils/i18n';
+import { openInteractiveLab } from '../../utils/labRegistry';
 import {
   subscribeUtilityOverlay,
   type UtilityOverlayId,
@@ -119,7 +120,8 @@ export const ConnectedCommandPalette = memo(function ConnectedCommandPalette({
             setActiveOverlay('manage-courses');
             return;
           case 'open-chess-workbench':
-            setActiveOverlay('chess-workbench');
+            setActiveOverlay(null);
+            openInteractiveLab('chess-workbench');
             return;
           case 'open-knowledge-graph':
             setActiveOverlay('knowledge-graph');

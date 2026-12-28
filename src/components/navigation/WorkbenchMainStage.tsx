@@ -6,6 +6,7 @@ import type { FsrsReviewQueueItem } from '../../types/fsrs';
 import type { LeftPaneTab } from '../LessonPane';
 import type { MathLaunchIntent } from '../../hooks/useCourseHub';
 import type { ActiveTopicMode } from '../../utils/topicFocusMode';
+import type { InteractiveLabId } from '../../utils/labRegistry';
 import type { RoutableMathTab } from '../../utils/urlRouter';
 
 const HomeDashboardView = lazy(() =>
@@ -33,11 +34,18 @@ const ComingSoonCourseView = lazy(() =>
     default: m.ComingSoonCourseView,
   }))
 );
+const ChessWorkbenchPage = lazy(() =>
+  import('../chess/ChessWorkbenchPage').then((m) => ({
+    default: m.ChessWorkbenchPage,
+  }))
+);
 
 interface WorkbenchMainStageProps {
   isHomeView: boolean;
   isCodeLab: boolean;
   isRustLobby: boolean;
+  activeLabId: InteractiveLabId | null;
+  onCloseLab: () => void;
   activeCourseId: CourseId;
   activeCourse: CourseCatalogEntry;
   activeMathCourseId: MathCourseId;
@@ -77,6 +85,8 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     isHomeView,
     isCodeLab,
     isRustLobby,
+    activeLabId,
+    onCloseLab,
     activeCourse,
     activeMathCourseId,
     mathProgressByCourse,
@@ -103,6 +113,16 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     onMarkActiveMathCramMilestone,
     onRecordActiveMathAttempt,
   } = props;
+
+  if (activeLabId === 'chess-workbench') {
+    return (
+      <PaneErrorBoundary paneName="Chess Mastery Workbench">
+        <Suspense fallback={<WorkspaceSkeleton />}>
+          <ChessWorkbenchPage onBackHome={onCloseLab} />
+        </Suspense>
+      </PaneErrorBoundary>
+    );
+  }
 
   if (isHomeView) {
     return (
