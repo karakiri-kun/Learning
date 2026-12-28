@@ -386,6 +386,25 @@ export function runStylingAudit(
     );
   }
 
+  for (const file of componentFiles) {
+    if (!file.content.includes('data-table-kind="comparative"')) continue;
+    if (!file.content.includes('resolveComparativeTone')) {
+      issues.push(
+        `Comparative table regression: ${file.relPath} declares data-table-kind="comparative" without using resolveComparativeTone. Per docs/STYLING_STANDARD.md §1.`
+      );
+    }
+    if (file.content.includes('resolveMetricToneClass')) {
+      issues.push(
+        `Comparative table regression: ${file.relPath} declares data-table-kind="comparative" and must not call resolveMetricToneClass. Use resolveComparativeTone per docs/STYLING_STANDARD.md §1.`
+      );
+    }
+    if (!file.content.includes('tabular-nums')) {
+      issues.push(
+        `Comparative table regression: ${file.relPath} declares data-table-kind="comparative" without tabular-nums. Per docs/STYLING_STANDARD.md §1.`
+      );
+    }
+  }
+
   return {
     issues,
     canvasHex: canvasResult.canvasHex,
