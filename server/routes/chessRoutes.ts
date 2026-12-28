@@ -27,6 +27,12 @@ function clampMaxMonths(raw: unknown): number {
   return Math.max(1, Math.min(6, Math.trunc(num)));
 }
 
+function clampMaxGames(raw: unknown): number {
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(num)) return 50;
+  return Math.max(1, Math.min(100, Math.trunc(num)));
+}
+
 function sanitizeGame(raw: ChessComRawGame): ChessComRawGame {
   return {
     url: typeof raw.url === 'string' ? raw.url : undefined,
@@ -64,6 +70,7 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
       platform?: unknown;
       username?: unknown;
       maxMonths?: unknown;
+      maxGames?: unknown;
     };
 
     if (body.platform !== 'chesscom') {
@@ -82,6 +89,7 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
     }
 
     const maxMonths = clampMaxMonths(body.maxMonths);
+    const maxGames = clampMaxGames(body.maxGames);
     const headers: Record<string, string> = {
       'User-Agent': CHESSCOM_USER_AGENT,
       Accept: 'application/json',
@@ -128,8 +136,10 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
 
     const targetUrls = allUrls.slice(-maxMonths).reverse();
     const games: ChessComRawGame[] = [];
+    let monthsFetched = 0;
 
     for (const archiveUrl of targetUrls) {
+      if (games.length >= maxGames) break;
       let monthRes: Response;
       try {
         monthRes = await fetch(archiveUrl, { method: 'GET', headers });
@@ -137,6 +147,7 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
         res.status(502).json({ error: 'Upstream failure fetching Chess.com monthly archive.' });
         return;
       }
+      monthsFetched += 1;
 
       if (monthRes.status === 429) {
         res.status(429).json({ error: 'Chess.com rate limit reached. Please retry shortly.' });
@@ -149,11 +160,14 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
 
       const monthData = (await monthRes.json()) as { games?: unknown };
       if (Array.isArray(monthData.games)) {
+        const monthGames: ChessComRawGame[] = [];
         for (const item of monthData.games) {
           if (item && typeof item === 'object') {
-            games.push(sanitizeGame(item as ChessComRawGame));
+            monthGames.push(sanitizeGame(item as ChessComRawGame));
           }
         }
+        monthGames.sort((a, b) => (b.end_time ?? 0) - (a.end_time ?? 0));
+        games.push(...monthGames);
       }
     }
 
@@ -162,8 +176,8 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
       ok: true,
       platform: 'chesscom',
       username,
-      monthsFetched: targetUrls.length,
-      games,
+      monthsFetched,
+      games: games.slice(0, maxGames),
     });
   });
 

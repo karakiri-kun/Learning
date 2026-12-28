@@ -74,3 +74,49 @@ test('handleChessImport maps 404 and 429 cleanly', async () => {
   );
   assert.equal(res429.status, 429);
 });
+
+test('handleChessImport caps results to maxGames newest-first and stops fetching older archives', async () => {
+  const fetchedUrls: string[] = [];
+  const fakeFetch = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    fetchedUrls.push(url);
+    if (url.endsWith('/games/archives')) {
+      return new Response(
+        JSON.stringify({
+          archives: [
+            'https://api.chess.com/pub/player/hikaru/games/2026/01',
+            'https://api.chess.com/pub/player/hikaru/games/2026/02',
+          ],
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        games: [
+          { url: `${url}/1`, end_time: 100, white: { username: 'hikaru' } },
+          { url: `${url}/2`, end_time: 300, white: { username: 'hikaru' } },
+          { url: `${url}/3`, end_time: 200, white: { username: 'hikaru' } },
+        ],
+      }),
+      { status: 200 }
+    );
+  };
+
+  const res = await handleChessImport(
+    makeRequest({ platform: 'chesscom', username: 'hikaru', maxMonths: 2, maxGames: 2 }),
+    fakeFetch
+  );
+  assert.equal(res.status, 200);
+  const json = (await res.json()) as {
+    monthsFetched: number;
+    games: Array<{ url?: string; end_time?: number }>;
+  };
+  assert.equal(json.monthsFetched, 1);
+  assert.equal(fetchedUrls.length, 2);
+  assert.equal(json.games.length, 2);
+  assert.deepEqual(
+    json.games.map((g) => g.end_time),
+    [300, 200]
+  );
+});
