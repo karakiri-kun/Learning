@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import { Check, Copy, LogOut, RefreshCw, Sparkles, Swords, Users } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buildChessInviteLink, ChessRealtimeChannel, convertMatchToChessGameRecord, createSparringMatch, fetchSparringMatch, joinSparringMatch, listMySparringMatches, submitSparringMove, type ChessMatchResult, type ChessMatchRow, type ChessTimeControlId } from '../../utils/chess/chessPvpClient';
+import { buildChessInviteLink, ChessRealtimeChannel, convertMatchToChessGameRecord, createSparringMatch, extractChessRoomCodeFromInput, fetchSparringMatch, joinSparringMatch, listMySparringMatches, submitSparringMove, type ChessMatchResult, type ChessMatchRow, type ChessTimeControlId } from '../../utils/chess/chessPvpClient';
 export { buildChessInviteLink };
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { useCloudAccountState } from '../../context/WorkbenchContext';
@@ -145,8 +145,11 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
   }, [myDisplayName, timeControl, refreshList]);
 
   const handleJoinRoom = useCallback(async () => {
-    const code = joinCode.trim().toUpperCase();
-    if (!code) return;
+    const code = extractChessRoomCodeFromInput(joinCode);
+    if (!code) {
+      setErrorMsg('Enter a valid invite link or room code (4-12 letters/numbers).');
+      return;
+    }
     setErrorMsg(null);
     setIsBusy(true);
     try {
@@ -439,15 +442,14 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
         <SurfaceCard className="p-4 space-y-3">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-ink-secondary" aria-hidden="true" />
-            <h3 className="text-xs font-semibold text-ink-primary">Join by Invite Code</h3>
+            <h3 className="text-xs font-semibold text-ink-primary">Join by Invite Link</h3>
           </div>
           <input
             type="text"
             value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-            placeholder="e.g. A1B2C3D4"
-            maxLength={12}
-            className="w-full rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs font-mono text-ink-primary uppercase"
+            onChange={(e) => setJoinCode(e.target.value)}
+            placeholder="Paste invite link or room code"
+            className="w-full rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs font-mono text-ink-primary"
           />
           <Button variant="secondary" size="sm" disabled={isBusy || joinCode.trim().length < 4} onClick={handleJoinRoom}>
             Join Room
@@ -455,19 +457,15 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
         </SurfaceCard>
       </div>
 
-      <SurfaceCard className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-subtle px-4 py-2">
-          <span className="text-xs font-semibold text-ink-muted">Recent Sparring Matches</span>
-          <Button variant="ghost" size="sm" onClick={refreshList}>
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Refresh</span>
-          </Button>
-        </div>
-        {matches.length === 0 ? (
-          <p className="px-4 py-4 text-xs text-ink-muted leading-relaxed">
-            No sparring rooms yet. Create a room and share the 8-character invite code with a friend.
-          </p>
-        ) : (
+      {matches.length > 0 && (
+        <SurfaceCard className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-subtle px-4 py-2">
+            <span className="text-xs font-semibold text-ink-muted">Recent Sparring Matches</span>
+            <Button variant="ghost" size="sm" onClick={refreshList}>
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Refresh</span>
+            </Button>
+          </div>
           <ul className="divide-y divide-subtle max-h-56 overflow-y-auto">
             {matches.map((m) => (
               <li
@@ -489,8 +487,8 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
               </li>
             ))}
           </ul>
-        )}
-      </SurfaceCard>
+        </SurfaceCard>
+      )}
     </div>
   );
 });

@@ -7,6 +7,7 @@ import {
   buildPhoenixBroadcastMessage,
   buildPhoenixJoinMessage,
   convertMatchToChessGameRecord,
+  extractChessRoomCodeFromInput,
   parsePhoenixBroadcastPayload,
   type ChessMatchRow,
 } from './chessPvpClient.ts';
@@ -28,6 +29,18 @@ const SAMPLE_MATCH: ChessMatchRow = {
   created_at: '2026-12-27T10:00:00.000Z',
   updated_at: '2026-12-27T10:15:00.000Z',
 };
+
+test('extractChessRoomCodeFromInput parses full URLs, relative paths, raw codes, and rejects invalid inputs', () => {
+  assert.equal(
+    extractChessRoomCodeFromInput('https://mastery-workbench.fahrezapurnomo162.workers.dev/labs/chess?room=ae875631'),
+    'AE875631'
+  );
+  assert.equal(extractChessRoomCodeFromInput('/labs/chess?room=A1B2C3D4'), 'A1B2C3D4');
+  assert.equal(extractChessRoomCodeFromInput('  a1b2c3d4  '), 'A1B2C3D4');
+  assert.equal(extractChessRoomCodeFromInput('https://example.com'), null);
+  assert.equal(extractChessRoomCodeFromInput('ab'), null);
+  assert.equal(extractChessRoomCodeFromInput(''), null);
+});
 
 test('buildChessInviteLink strips trailing slashes and normalizes room code', () => {
   assert.equal(

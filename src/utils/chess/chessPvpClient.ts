@@ -47,6 +47,19 @@ export function buildChessInviteLink(origin: string, roomCode: string): string {
   return `${origin.replace(/\/+$/, '')}/labs/chess?room=${encodeURIComponent(roomCode.trim().toUpperCase())}`;
 }
 
+export function extractChessRoomCodeFromInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/room=/i.test(trimmed)) {
+    const match = /[?&]room=([A-Za-z0-9]{4,12})(?:$|[&#])/i.exec(trimmed);
+    return match?.[1] ? match[1].toUpperCase() : null;
+  }
+  if (/^[A-Za-z0-9]{4,12}$/.test(trimmed)) {
+    return trimmed.toUpperCase();
+  }
+  return null;
+}
+
 export function buildPhoenixJoinMessage(roomCode: string, ref = '1'): PhoenixFrame {
   return {
     topic: `realtime:chess-room:${roomCode.trim().toUpperCase()}`,
@@ -148,11 +161,13 @@ export async function fetchSparringMatch(matchId: string): Promise<ChessMatchRow
 
 export async function listMySparringMatches(limit = 10): Promise<ChessMatchRow[]> {
   const rows = await supabaseRestFetch<ChessMatchRow[]>({
-    path: `chess_matches?select=*&order=updated_at.desc&limit=${Math.max(1, Math.min(50, limit))}`,
+    path: `chess_matches?status=neq.aborted&select=*&order=updated_at.desc&limit=${Math.max(1, Math.min(50, limit))}`,
     method: 'GET',
     requireAuth: true,
   });
-  return Array.isArray(rows) ? rows : [];
+  return Array.isArray(rows)
+    ? rows.filter((m) => m.status !== 'aborted' && !(m.status === 'completed' && m.move_count === 0))
+    : [];
 }
 
 export async function submitSparringMove(
