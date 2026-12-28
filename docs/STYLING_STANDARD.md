@@ -20,6 +20,10 @@ All surfaces, text, borders, status tones, and accents originate from the `@them
 3. **No New Hardcoded Hex Colors in UI**: Ban new hardcoded `#RRGGBB` hex colors in UI components outside data visualizations, charts, and SVG diagrams.
 4. **Canvas Token Sync**: `--surface-canvas` in `src/index.css` must stay synced with `index.html` theme color and document background.
 
+### Information-Display & Character Hygiene
+1. **Value-Driven Metric Polarity**: Status tones (`text-tone-ok`, `text-tone-warn`, `text-tone-error`, `text-ink-primary`) on KPIs and telemetry metrics MUST be derived from the metric's value and polarity (higher-is-better vs. lower-is-better), never statically hardcoded (e.g., `0%` Timeout Loss is `text-tone-ok`, never `text-amber-400`).
+2. **External Character Hygiene**: External API slugs and text headers (e.g., Chess.com `ECOUrl` `%27`, HTML entities `&#39;` / `&apos;` / `&amp;`) MUST pass through a deterministic decoder/normalizer before persistence and display.
+
 ---
 
 ## 2. Canonical Typography Scale

@@ -1,3 +1,4 @@
+import { normalizeOpeningText } from './chessPgnParser.ts';
 import type {
   ChessAggregateStats,
   ChessColorSplit,
@@ -5,6 +6,22 @@ import type {
   ChessOpeningStat,
   ChessTerminationKind,
 } from './chessTypes.ts';
+
+export type MetricPolarity = 'higher-is-better' | 'lower-is-better';
+
+export function resolveMetricToneClass(
+  valuePct: number,
+  polarity: MetricPolarity
+): string {
+  if (polarity === 'higher-is-better') {
+    if (valuePct >= 55) return 'text-tone-ok';
+    if (valuePct >= 40) return 'text-ink-primary';
+    return 'text-tone-warn';
+  }
+  if (valuePct <= 5) return 'text-tone-ok';
+  if (valuePct < 20) return 'text-tone-warn';
+  return 'text-tone-error';
+}
 
 function toPct(part: number, total: number): number {
   if (total <= 0) return 0;
@@ -94,13 +111,14 @@ export function computeChessStats(
       timeoutLosses += 1;
     }
 
-    const key = `${game.userColor}|${game.eco}|${game.openingName}`;
+    const openingName = normalizeOpeningText(game.openingName);
+    const key = `${game.userColor}|${game.eco}|${openingName}`;
     let entry = openingMap.get(key);
     if (!entry) {
       entry = {
         key,
         eco: game.eco,
-        openingName: game.openingName,
+        openingName,
         color: game.userColor,
         games: 0,
         wins: 0,

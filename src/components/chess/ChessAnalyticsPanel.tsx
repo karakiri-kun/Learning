@@ -1,5 +1,6 @@
 import { memo, useCallback } from 'react';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
+import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
 import type { ChessAggregateStats, ChessBlunderPuzzle } from '../../utils/chess/chessTypes';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
@@ -39,7 +40,12 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         </SurfaceCard>
         <SurfaceCard className="p-3.5">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Win Rate</div>
-          <div className="text-xl font-semibold tabular-nums text-emerald-400 mt-0.5">
+          <div
+            className={`text-xl font-semibold tabular-nums mt-0.5 ${resolveMetricToneClass(
+              stats.winRatePct,
+              'higher-is-better'
+            )}`}
+          >
             {stats.winRatePct}%
           </div>
         </SurfaceCard>
@@ -51,7 +57,12 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         </SurfaceCard>
         <SurfaceCard className="p-3.5">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Timeout Loss</div>
-          <div className="text-xl font-semibold tabular-nums text-amber-400 mt-0.5">
+          <div
+            className={`text-xl font-semibold tabular-nums mt-0.5 ${resolveMetricToneClass(
+              stats.clockStats.timeoutLossRatePct,
+              'lower-is-better'
+            )}`}
+          >
             {stats.clockStats.timeoutLossRatePct}%
           </div>
         </SurfaceCard>

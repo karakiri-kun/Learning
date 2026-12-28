@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { normalizeOpeningText } from '../../utils/chess/chessPgnParser';
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessPlayerFilterBar } from './ChessPlayerFilterBar';
@@ -46,7 +47,7 @@ export const ChessSavedGamesCard = memo(function ChessSavedGamesCard({
                   {game.whiteName} vs. {game.blackName}
                 </div>
                 <div className="text-ink-muted truncate">
-                  {game.dateLabel} · {game.eco} {game.openingName}
+                  {game.dateLabel} · {game.eco} {normalizeOpeningText(game.openingName)}
                 </div>
               </div>
               <span
