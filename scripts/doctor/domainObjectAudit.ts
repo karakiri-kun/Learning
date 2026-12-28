@@ -1,5 +1,11 @@
 import type { RepoSnapshot } from './repoSnapshot.ts';
 
+const DIRECT_MANIPULATION_ATTR = 'data-interaction-surface="direct-manipulation"';
+
+export const REQUIRED_DIRECT_MANIPULATION_FILES = [
+  'src/components/chess/ChessBoardSvg.tsx',
+] as const;
+
 export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
 
@@ -18,13 +24,17 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
   }
 
   const designStdFile = snapshot.getFile('docs/DESIGN_STANDARD.md');
-  if (
-    designStdFile &&
-    !designStdFile.content.includes('## 8. Domain Object & User Management Surface Law')
-  ) {
-    issues.push(
-      'docs/DESIGN_STANDARD.md must include "## 8. Domain Object & User Management Surface Law".'
-    );
+  if (designStdFile) {
+    if (!designStdFile.content.includes('## 8. Domain Object & User Management Surface Law')) {
+      issues.push(
+        'docs/DESIGN_STANDARD.md must include "## 8. Domain Object & User Management Surface Law".'
+      );
+    }
+    if (!designStdFile.content.includes(DIRECT_MANIPULATION_ATTR)) {
+      issues.push(
+        `Direct-manipulation law regression: docs/DESIGN_STANDARD.md must declare ${DIRECT_MANIPULATION_ATTR}.`
+      );
+    }
   }
 
   const manageCoursesFile = snapshot.getFile('src/components/courses/ManageCoursesModal.tsx');
@@ -37,6 +47,39 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     issues.push(
       'Management Surface Purity violation in src/components/courses/ManageCoursesModal.tsx: Manage My Courses must manage Course enrollment only (no Interactive Lab launchers or utility overlay triggers).'
     );
+  }
+
+  for (const relPath of REQUIRED_DIRECT_MANIPULATION_FILES) {
+    const file = snapshot.getFile(relPath);
+    if (file && !file.content.includes(DIRECT_MANIPULATION_ATTR)) {
+      issues.push(
+        `Direct-manipulation law regression: ${relPath} must declare ${DIRECT_MANIPULATION_ATTR}.`
+      );
+    }
+  }
+
+  for (const file of snapshot.getFiles({ dir: 'src/components', exts: ['.tsx'], includeTests: false })) {
+    if (!file.content.includes(DIRECT_MANIPULATION_ATTR)) continue;
+
+    if (!file.content.includes('touch-none')) {
+      issues.push(
+        `Direct-manipulation law regression: ${file.relPath} is missing "touch-none".`
+      );
+    }
+    if (
+      !file.content.includes('onPointerDown') ||
+      !file.content.includes('onPointerMove') ||
+      !file.content.includes('onPointerUp')
+    ) {
+      issues.push(
+        `Direct-manipulation law regression: ${file.relPath} must implement onPointerDown, onPointerMove, and onPointerUp.`
+      );
+    }
+    if (!file.content.includes('pointerdown') || !file.content.includes('Escape')) {
+      issues.push(
+        `Direct-manipulation law regression: ${file.relPath} must dismiss active state on pointerdown and Escape.`
+      );
+    }
   }
 
   return issues;
