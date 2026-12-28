@@ -5,6 +5,7 @@ import {
   DEFAULT_WEBGPU_MODEL_ID,
   probeWebGpuCapability,
   registerWebGpuRuntime,
+  resolveWebGpuModelId,
   streamWebGpuLlmChat,
   trimMessagesToTokenBudget,
   WEBGPU_MAX_CONTEXT_TOKENS,
@@ -268,14 +269,29 @@ test('streamWebGpuLlmChat returns graceful fallback signal when no runtime is at
   });
 });
 
-test('saveLocalAiConfig and loadLocalAiConfig persist mode: webgpu', async () => {
+test('resolveWebGpuModelId maps tier ids and preserves valid model ids', () => {
+  assert.equal(resolveWebGpuModelId(), WEBGPU_MODEL_TIERS.e2b.modelId);
+  assert.equal(resolveWebGpuModelId('e2b'), WEBGPU_MODEL_TIERS.e2b.modelId);
+  assert.equal(resolveWebGpuModelId('e4b'), WEBGPU_MODEL_TIERS.e4b.modelId);
+  assert.equal(resolveWebGpuModelId('E4B'), WEBGPU_MODEL_TIERS.e4b.modelId);
+  assert.equal(
+    resolveWebGpuModelId('onnx-community/gemma-4-E4B-it-ONNX'),
+    'onnx-community/gemma-4-E4B-it-ONNX'
+  );
+  assert.equal(resolveWebGpuModelId('unknown-model'), DEFAULT_WEBGPU_MODEL_ID);
+});
+
+test('saveLocalAiConfig and loadLocalAiConfig persist mode: webgpu and webGpuTier', async () => {
   await withMockLocalStorage(() => {
     const saved = saveLocalAiConfig({
       ...DEFAULT_LOCAL_AI_CONFIG,
       mode: 'webgpu',
+      webGpuTier: 'e4b',
     });
     assert.equal(saved.mode, 'webgpu');
+    assert.equal(saved.webGpuTier, 'e4b');
     const loaded = loadLocalAiConfig();
     assert.equal(loaded.mode, 'webgpu');
+    assert.equal(loaded.webGpuTier, 'e4b');
   });
 });

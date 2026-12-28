@@ -10,18 +10,13 @@ import {
   type LocalThinkingMode,
 } from '../../utils/ai/localLlmClient';
 import type { WebGpuCapabilityReport } from '../../utils/ai/webGpuLlmClient';
+import { WebGpuTierPanel } from './WebGpuTierPanel';
 
 const MODE_OPTIONS: readonly { id: AiProviderMode; label: string; desc: string }[] = [
   { id: 'local', label: 'Local LLM ($0)', desc: 'Use your local Ollama or LM Studio model; falls back cleanly to offline reference if stopped.' },
   { id: 'webgpu', label: 'Browser WebGPU (Beta · Zero-Install)', desc: 'Run Gemma 4 E2B (~1.0 GB) directly in-browser via WebGPU with a 4,096-token tab-safety cap.' },
   { id: 'offline', label: 'Offline Reference ($0)', desc: 'Instant 0ms course formulas, traps, and heuristics with zero network calls.' },
 ];
-
-const WEBGPU_READINESS_LABEL: Record<WebGpuCapabilityReport['readiness'], string> = {
-  ready: 'Ready for Gemma 4 E2B (~1.0 GB)',
-  limited: 'Limited VRAM',
-  unsupported: 'Unsupported — use Ollama',
-};
 
 const THINKING_MODE_OPTIONS: readonly { id: LocalThinkingMode; label: string; desc: string }[] = [
   { id: 'auto', label: 'Auto (Thinking)', desc: '2048 token budget · deeper STEM, Rust & German reasoning.' },
@@ -117,53 +112,14 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
         </div>
       </div>
 
-      {/* Browser WebGPU Readiness Panel */}
-      <div
-        data-testid="webgpu-readiness-panel"
-        className="rounded-lg bg-surface-panel border border-subtle p-3 space-y-2"
-      >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="font-mono text-[11px] text-ink-muted">
-            In-Browser WebGPU (Gemma 4 E2B · 4,096-token tab-safety cap)
-          </div>
-          <button
-            type="button"
-            data-testid="webgpu-probe-btn"
-            disabled={probingGpu}
-            onClick={() => void runWebGpuProbe()}
-            className="px-2.5 py-1 rounded-md bg-white/[0.08] hover:bg-white/[0.14] text-white font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3 h-3 ${probingGpu ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>{probingGpu ? 'Checking...' : 'Check WebGPU Hardware'}</span>
-          </button>
-        </div>
-        {gpuReport && (
-          <div
-            className={`rounded-md border px-3 py-2 space-y-1 ${
-              gpuReport.readiness === 'ready'
-                ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
-                : 'bg-amber-500/10 border-amber-500/35 text-amber-200'
-            }`}
-          >
-            <div className="font-semibold inline-flex items-center gap-1.5">
-              {gpuReport.readiness === 'ready' ? (
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              ) : (
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              )}
-              <span>{WEBGPU_READINESS_LABEL[gpuReport.readiness]}</span>
-            </div>
-            <div className="text-[11px] opacity-90">{gpuReport.reason}</div>
-            <div className="flex items-center gap-3 flex-wrap font-mono text-[11px] opacity-85 pt-0.5">
-              <span>Max Buffer: {gpuReport.maxBufferMb} MB</span>
-              <span>
-                Storage Quota: {gpuReport.freeStorageMb !== null ? `${gpuReport.freeStorageMb} MB free` : 'Unknown'}
-              </span>
-              <span>Context Cap: 4,096 tokens</span>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Browser WebGPU Readiness & Tier Panel */}
+      <WebGpuTierPanel
+        selectedTier={config.webGpuTier ?? 'e2b'}
+        onSelectTier={(tier) => updateAndSave({ webGpuTier: tier })}
+        gpuReport={gpuReport}
+        probingGpu={probingGpu}
+        onProbeGpu={() => void runWebGpuProbe()}
+      />
 
       {/* Endpoint + Model */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

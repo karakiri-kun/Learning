@@ -337,6 +337,20 @@ function hasUnclosedThinkingTag(raw: string): boolean {
   return OPEN_THINK_RE.test(raw.replace(COMPLETE_THINK_RE, ''));
 }
 
+export function resolveWebGpuModelId(tierOrModelId?: string): string {
+  if (!tierOrModelId) return DEFAULT_WEBGPU_MODEL_ID;
+  const normalized = tierOrModelId.trim().toLowerCase();
+  if (normalized === 'e4b') return WEBGPU_MODEL_TIERS.e4b.modelId;
+  if (normalized === 'e2b') return WEBGPU_MODEL_TIERS.e2b.modelId;
+  if (
+    tierOrModelId.includes('onnx-community/gemma-4-') ||
+    tierOrModelId.includes('litertlm')
+  ) {
+    return tierOrModelId;
+  }
+  return DEFAULT_WEBGPU_MODEL_ID;
+}
+
 export async function streamWebGpuLlmChat(params: {
   modelId?: string;
   messages: readonly LocalChatMessage[];
@@ -346,13 +360,9 @@ export async function streamWebGpuLlmChat(params: {
   onThinking?: () => void;
 }): Promise<WebGpuChatResult> {
   const { messages, signal, maxContextTokens = WEBGPU_MAX_CONTEXT_TOKENS, onToken, onThinking } = params;
-  const modelId =
-    params.modelId &&
-    (params.modelId.includes('onnx-community/gemma-4-') || params.modelId.includes('litertlm'))
-      ? params.modelId
-      : DEFAULT_WEBGPU_MODEL_ID;
+  const modelId = resolveWebGpuModelId(params.modelId);
 
-  const engine = activeRuntimeEngine;
+  let engine = activeRuntimeEngine;
   if (!engine) {
     const cap = await probeWebGpuCapability();
     const error = cap.supported
