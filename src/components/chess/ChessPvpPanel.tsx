@@ -1,7 +1,8 @@
 import { Chess, type Square } from 'chess.js';
 import { Check, Copy, LogOut, RefreshCw, Sparkles, Swords, Users } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChessRealtimeChannel, convertMatchToChessGameRecord, createSparringMatch, fetchSparringMatch, joinSparringMatch, listMySparringMatches, submitSparringMove, type ChessMatchResult, type ChessMatchRow, type ChessTimeControlId } from '../../utils/chess/chessPvpClient';
+import { buildChessInviteLink, ChessRealtimeChannel, convertMatchToChessGameRecord, createSparringMatch, fetchSparringMatch, joinSparringMatch, listMySparringMatches, submitSparringMove, type ChessMatchResult, type ChessMatchRow, type ChessTimeControlId } from '../../utils/chess/chessPvpClient';
+export { buildChessInviteLink };
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { readSupabaseSession } from '../../utils/storage/supabaseRestPrimitives';
 import { Button } from '../ui/Button';
@@ -9,6 +10,7 @@ import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessBoardSvg } from './ChessBoardSvg';
 
 export interface ChessPvpPanelProps {
+  initialRoomCode?: string | null;
   onAnalyzeCompletedMatch: (game: ChessGameRecord) => Promise<void> | void;
 }
 
@@ -19,32 +21,27 @@ const TIME_CONTROLS: readonly { id: ChessTimeControlId; label: string }[] = [
 ];
 
 export const ChessPvpPanel = memo(function ChessPvpPanel({
+  initialRoomCode = null,
   onAnalyzeCompletedMatch,
 }: ChessPvpPanelProps) {
   const session = useMemo(() => readSupabaseSession(), []);
   const myUid = session?.user.uid ?? null;
   const myDisplayName = session?.user.displayName || 'Learner';
-
   const [timeControl, setTimeControl] = useState<ChessTimeControlId>('rapid-10');
-  const [joinCode, setJoinCode] = useState('');
+  const [joinCode, setJoinCode] = useState(() => initialRoomCode?.trim().toUpperCase() ?? '');
   const [matches, setMatches] = useState<ChessMatchRow[]>([]);
   const [activeMatch, setActiveMatch] = useState<ChessMatchRow | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedState, setCopiedState] = useState<'none' | 'link' | 'code'>('none');
   const [isLive, setIsLive] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
   const channelRef = useRef<ChessRealtimeChannel | null>(null);
+  const autoJoinedRef = useRef<string | null>(null);
 
   const refreshList = useCallback(async () => {
     if (!myUid) return;
-    try {
-      const list = await listMySparringMatches(10);
-      setMatches(list);
-    } catch {
-      // Non-fatal in lobby
-    }
+    try { setMatches(await listMySparringMatches(10)); } catch { /* Non-fatal */ }
   }, [myUid]);
 
   useEffect(() => {
@@ -226,13 +223,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
   );
 
   const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
-
-  const handlePieceDrop = useCallback(
-    (from: string, to: string) => {
-      void executeMove(from, to);
-    },
-    [executeMove]
-  );
+  const handlePieceDrop = useCallback((from: string, to: string) => { void executeMove(from, to); }, [executeMove]);
 
   const handleSquareClick = useCallback(
     async (square: string) => {
@@ -268,28 +259,39 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
     }
   }, [activeMatch, myColor, refreshList]);
 
-  const handleCopyInvite = useCallback(async () => {
+  useEffect(() => {
+    const code = initialRoomCode?.trim().toUpperCase();
+    if (!myUid || !code || activeMatch?.room_code === code || autoJoinedRef.current === code) return;
+    autoJoinedRef.current = code;
+    setIsBusy(true);
+    setErrorMsg(null);
+    joinSparringMatch(code, myDisplayName)
+      .then((joined) => { setActiveMatch(joined); setJoinCode(''); setSelectedSquare(null); channelRef.current?.broadcastMatchUpdate(joined); void refreshList(); })
+      .catch((err) => setErrorMsg(err instanceof Error ? err.message : 'Room not found or already full.'))
+      .finally(() => setIsBusy(false));
+  }, [myUid, initialRoomCode, activeMatch?.room_code, myDisplayName, refreshList]);
+
+  const handleCopyInvite = useCallback(async (kind: 'link' | 'code') => {
     if (!activeMatch) return;
-    try {
-      await navigator.clipboard.writeText(activeMatch.room_code);
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 1800);
-    } catch {
-      // Ignore clipboard errors
-    }
+    const text = kind === 'link' ? buildChessInviteLink(window.location.origin, activeMatch.room_code) : activeMatch.room_code;
+    try { await navigator.clipboard.writeText(text); setCopiedState(kind); setTimeout(() => setCopiedState('none'), 1800); } catch { /* ignore */ }
   }, [activeMatch]);
 
   if (!myUid) {
     return (
       <SurfaceCard className="p-6 text-center space-y-2">
         <Users className="w-7 h-7 mx-auto text-ink-muted" aria-hidden="true" />
-        <h3 className="text-sm font-semibold text-ink-primary">
-          Sign in to Spar with Friends
-        </h3>
-        <p className="text-xs leading-relaxed text-ink-muted max-w-md mx-auto">
-          Friend & study-group sparring rooms use your existing Cloud Sync account for
-          private invite codes and live Realtime sync—no separate chess login required.
-        </p>
+        <h3 className="text-sm font-semibold text-ink-primary">Sign in to Spar with Friends</h3>
+        {initialRoomCode ? (
+          <p className="text-xs leading-relaxed text-emerald-300 max-w-md mx-auto">
+            You&apos;ve been invited to Chess Sparring Room{' '}
+            <span className="font-mono font-semibold text-ink-primary">{initialRoomCode}</span>. Sign in above to join immediately.
+          </p>
+        ) : (
+          <p className="text-xs leading-relaxed text-ink-muted max-w-md mx-auto">
+            Friend & study-group sparring rooms use your existing Cloud Sync account for private invite links and live Realtime sync—no separate chess login required.
+          </p>
+        )}
       </SurfaceCard>
     );
   }
@@ -330,14 +332,16 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
                   {opponentName}
                 </div>
               </div>
-              <Button variant="secondary" size="sm" onClick={handleCopyInvite}>
-                {copiedCode ? (
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                <span>{copiedCode ? 'Copied' : 'Copy Code'}</span>
-              </Button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button variant="primary" size="sm" onClick={() => void handleCopyInvite('link')}>
+                  {copiedState === 'link' ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>{copiedState === 'link' ? 'Invite link copied!' : 'Copy Invite Link'}</span>
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => void handleCopyInvite('code')}>
+                  {copiedState === 'code' ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>{copiedState === 'code' ? 'Copied' : 'Copy Code'}</span>
+                </Button>
+              </div>
             </div>
 
             {errorMsg && (

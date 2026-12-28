@@ -13,6 +13,7 @@ export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
 
 export interface WorkbenchUrlRoute {
   labId?: InteractiveLabId;
+  chessRoomCode?: string;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -47,6 +48,13 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
 
   if (segments[0] === 'labs' && segments[1] === 'chess') {
     route.labId = 'chess-workbench';
+    if (search) {
+      const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+      const rawRoom = params.get('room')?.trim().toUpperCase();
+      if (rawRoom && /^[A-Z0-9]{4,12}$/.test(rawRoom)) {
+        route.chessRoomCode = rawRoom;
+      }
+    }
     return route;
   }
 
@@ -120,6 +128,7 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
  */
 export function buildWorkbenchUrl(params: {
   labId?: InteractiveLabId;
+  chessRoomCode?: string;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -129,9 +138,9 @@ export function buildWorkbenchUrl(params: {
   view?: 'lesson';
   itemId?: string;
 }): string {
-  const { labId, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  const { labId, chessRoomCode, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
   if (labId === 'chess-workbench') {
-    return '/labs/chess';
+    return chessRoomCode ? `/labs/chess?room=${encodeURIComponent(chessRoomCode)}` : '/labs/chess';
   }
   if (!courseId) {
     return '/';
