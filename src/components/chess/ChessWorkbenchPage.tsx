@@ -25,6 +25,7 @@ import { readPendingChessRoom } from '../../utils/labRegistry';
 import { parseWorkbenchUrl } from '../../utils/urlRouter';
 import { ActionInputRow } from '../ui/ActionInputRow';
 import { Button } from '../ui/Button';
+import { StatusNotice } from '../ui/StatusNotice';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
 import { ChessBlunderPuzzlesPanel } from './ChessBlunderPuzzlesPanel';
@@ -336,14 +337,18 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-5 sm:py-6">
         <div className="max-w-6xl w-full mx-auto space-y-5">
           {statusMsg && (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-              {statusMsg}
-            </div>
+            <StatusNotice
+              tone="ok"
+              message={statusMsg}
+              onDismiss={() => setStatusMsg(null)}
+            />
           )}
           {errorMsg && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-              {errorMsg}
-            </div>
+            <StatusNotice
+              tone="error"
+              message={errorMsg}
+              onDismiss={() => setErrorMsg(null)}
+            />
           )}
 
           {tab === 'import' && (
