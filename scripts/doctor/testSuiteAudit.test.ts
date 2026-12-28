@@ -53,15 +53,15 @@ test('discoverTestFiles finds sorted forward-slash test files and ignores node_m
   });
 });
 
-test('runTestSuiteAudit passes with 0 issues, 7 covered standards, 0 bypasses, and zero oversized exemptions on the live repository', () => {
+test('runTestSuiteAudit passes with 0 issues, 8 covered standards, 0 bypasses, and zero oversized exemptions on the live repository', () => {
   const result = runTestSuiteAudit(REPO_ROOT);
   assert.deepEqual(result.issues, [], result.issues.join('\n'));
   assert.ok(result.testFileCount >= 58);
   assert.ok(result.dependencyCount >= 15);
   assert.equal(LEGACY_OVERSIZED_TEST_ALLOWLIST.size, 0);
   assert.equal(result.oversizedLegacyCount, 0);
-  assert.equal(Object.keys(STANDARD_TEST_COVERAGE_MANIFEST).length, 7);
-  assert.equal(result.coveredStandardCount, 7);
+  assert.equal(Object.keys(STANDARD_TEST_COVERAGE_MANIFEST).length, 8);
+  assert.equal(result.coveredStandardCount, 8);
   assert.equal(result.bypassViolationCount, 0);
 });
 

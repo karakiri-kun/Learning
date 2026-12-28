@@ -53,6 +53,10 @@ export const STANDARD_TEST_COVERAGE_MANIFEST: Readonly<Record<string, readonly s
     'scripts/doctor/securityGuards.test.ts',
     'src/utils/storage/supabaseRlsMigrations.test.ts',
   ],
+  'docs/DEVELOPMENT_STANDARD.md': [
+    'scripts/doctor/docsStandardAudit.test.ts',
+    'scripts/doctor/gitHygieneAudit.test.ts',
+  ],
 };
 
 const SOURCE_SCAN_DIRS = ['src', 'server', 'worker', 'scripts', 'shared'] as const;
