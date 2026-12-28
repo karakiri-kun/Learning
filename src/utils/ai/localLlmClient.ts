@@ -12,7 +12,7 @@ export interface LocalAiConfig {
   baseUrl: string;
   model: string;
   thinkingMode: LocalThinkingMode;
-  webGpuTier?: 'lite' | 'e2b' | 'e4b';
+  webGpuTier?: 'e2b' | 'e4b';
 }
 
 const LOCAL_AI_STORAGE_KEY = 'rbw.aiProviderConfig.v1';
@@ -36,15 +36,13 @@ export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
   baseUrl: 'http://localhost:11434/v1',
   model: 'gemma4:e4b',
   thinkingMode: 'auto',
-  webGpuTier: 'lite',
+  webGpuTier: 'e2b',
 };
 
 export function formatLocalAiModelLabel(config: LocalAiConfig): string {
   if (config.mode === 'offline') return 'Offline';
   if (config.mode === 'webgpu') {
-    if (config.webGpuTier === 'e4b') return 'WebGPU · Gemma 4 E4B';
-    if (config.webGpuTier === 'e2b') return 'WebGPU · Gemma 4 E2B';
-    return 'WebGPU · Qwen3 0.6B';
+    return config.webGpuTier === 'e4b' ? 'WebGPU · Gemma 4 E4B' : 'WebGPU · Gemma 4 E2B';
   }
   return `Ollama · ${config.model}`;
 }
@@ -72,8 +70,7 @@ export function loadLocalAiConfig(): LocalAiConfig {
       ? DEFAULT_LOCAL_AI_CONFIG.model
       : rawModel;
     const thinkingMode: LocalThinkingMode = parsed.thinkingMode === 'off' ? 'off' : 'auto';
-    const webGpuTier: 'lite' | 'e2b' | 'e4b' =
-      parsed.webGpuTier === 'e4b' ? 'e4b' : parsed.webGpuTier === 'e2b' ? 'e2b' : 'lite';
+    const webGpuTier: 'e2b' | 'e4b' = parsed.webGpuTier === 'e4b' ? 'e4b' : 'e2b';
     return { mode, baseUrl, model, thinkingMode, webGpuTier };
   } catch {
     return DEFAULT_LOCAL_AI_CONFIG;
@@ -88,7 +85,7 @@ export function saveLocalAiConfig(
     baseUrl: next.baseUrl.trim().replace(/\/+$/, '') || DEFAULT_LOCAL_AI_CONFIG.baseUrl,
     model: next.model.trim() || DEFAULT_LOCAL_AI_CONFIG.model,
     thinkingMode: next.thinkingMode === 'off' ? 'off' : 'auto',
-    webGpuTier: next.webGpuTier === 'e4b' ? 'e4b' : next.webGpuTier === 'e2b' ? 'e2b' : 'lite',
+    webGpuTier: next.webGpuTier === 'e4b' ? 'e4b' : 'e2b',
   };
   if (typeof window !== 'undefined') {
     try {
@@ -251,7 +248,7 @@ export async function streamLocalLlmChat(params: {
     }
     const { streamWebGpuLlmChat } = await import('./webGpuLlmClient');
     return streamWebGpuLlmChat({
-      modelId: config.webGpuTier ?? 'lite',
+      modelId: config.webGpuTier ?? 'e2b',
       messages,
       signal,
       onToken,

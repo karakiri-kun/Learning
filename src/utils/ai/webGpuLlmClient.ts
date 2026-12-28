@@ -1,13 +1,14 @@
 /**
  * Zero-dependency In-Browser WebGPU Local AI Hardware Probe & Pluggable Runtime Bridge.
- * Defaults to Qwen3 0.6B (`onnx-community/Qwen3-0.6B-ONNX`, ~540 MB) with recalibrated
- * Gemma 4 E2B/E4B shard-safe hardware gates and a 4,096-token context cap.
+ * Strictly approved workbench models: Gemma 4 E2B (`onnx-community/gemma-4-E2B-it-ONNX`) and
+ * Gemma 4 E4B (`onnx-community/gemma-4-E4B-it-ONNX`) with shard-safe hardware gates and a
+ * 4,096-token context cap.
  */
 
 import { stripThinkingTags } from '../../../shared/openAiStream.ts';
 import type { LocalChatMessage } from './localLlmClient.ts';
 
-export type WebGpuModelTierId = 'lite' | 'e2b' | 'e4b';
+export type WebGpuModelTierId = 'e2b' | 'e4b';
 
 export interface WebGpuModelTierSpec {
   readonly id: WebGpuModelTierId;
@@ -23,15 +24,6 @@ export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;
 export const WEBGPU_WEIGHT_CACHE_NAME = 'transformers-cache';
 
 export const WEBGPU_MODEL_TIERS: Readonly<Record<WebGpuModelTierId, WebGpuModelTierSpec>> = {
-  lite: {
-    id: 'lite',
-    modelId: 'onnx-community/Qwen3-0.6B-ONNX',
-    label: 'Qwen3 0.6B (Safe · ~540 MB)',
-    minBufferMb: 640,
-    minStorageMb: 1200,
-    requiresShaderF16: false,
-    maxContextTokens: WEBGPU_MAX_CONTEXT_TOKENS,
-  },
   e2b: {
     id: 'e2b',
     modelId: 'onnx-community/gemma-4-E2B-it-ONNX',
@@ -52,7 +44,7 @@ export const WEBGPU_MODEL_TIERS: Readonly<Record<WebGpuModelTierId, WebGpuModelT
   },
 };
 
-export const DEFAULT_WEBGPU_MODEL_ID = WEBGPU_MODEL_TIERS.lite.modelId;
+export const DEFAULT_WEBGPU_MODEL_ID = WEBGPU_MODEL_TIERS.e2b.modelId;
 
 const CHARS_PER_TOKEN = 4;
 const OPEN_THINK_RE = /<think>|<\|channel>thought/i;
@@ -188,7 +180,6 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
   const freeStorageMb = await estimateFreeStorageMb(nav);
 
   const unavailableTiers = (reason: string): Record<WebGpuModelTierId, WebGpuTierAvailability> => ({
-    lite: { ready: false, reason },
     e2b: { ready: false, reason },
     e4b: { ready: false, reason },
   });
@@ -240,7 +231,6 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
   const shaderF16Supported = Boolean(adapter.features?.has?.('shader-f16'));
 
   const tierAvailability: Record<WebGpuModelTierId, WebGpuTierAvailability> = {
-    lite: evaluateTier(WEBGPU_MODEL_TIERS.lite, maxBufferMb, freeStorageMb, shaderF16Supported),
     e2b: evaluateTier(WEBGPU_MODEL_TIERS.e2b, maxBufferMb, freeStorageMb, shaderF16Supported),
     e4b: evaluateTier(WEBGPU_MODEL_TIERS.e4b, maxBufferMb, freeStorageMb, shaderF16Supported),
   };
@@ -249,9 +239,7 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
     ? 'e4b'
     : tierAvailability.e2b.ready
       ? 'e2b'
-      : tierAvailability.lite.ready
-        ? 'lite'
-        : null;
+      : null;
 
   if (!recommendedTier) {
     return {
@@ -262,8 +250,8 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
       recommendedModel: DEFAULT_WEBGPU_MODEL_ID,
       recommendedTier: null,
       tierAvailability,
-      readiness: tierAvailability.lite.ready ? 'ready' : 'limited',
-      reason: tierAvailability.lite.reason,
+      readiness: 'limited',
+      reason: `Gemma 4 E2B requires >= 2,048 MB GPU buffer and shader-f16 in-browser (${tierAvailability.e2b.reason}) — use local Ollama (gemma4:e2b / gemma4:e4b) or Offline Reference.`,
     };
   }
 
@@ -275,7 +263,7 @@ export async function probeWebGpuCapability(): Promise<WebGpuCapabilityReport> {
     recommendedModel: WEBGPU_MODEL_TIERS[recommendedTier].modelId,
     recommendedTier,
     tierAvailability,
-    readiness: tierAvailability.lite.ready ? 'ready' : 'limited',
+    readiness: tierAvailability.e2b.ready ? 'ready' : 'limited',
     reason: tierAvailability[recommendedTier].reason,
   };
 }
@@ -352,11 +340,10 @@ function hasUnclosedThinkingTag(raw: string): boolean {
 }
 
 export function resolveWebGpuTierId(tierOrModelId?: string): WebGpuModelTierId {
-  if (!tierOrModelId) return 'lite';
+  if (!tierOrModelId) return 'e2b';
   const normalized = tierOrModelId.trim().toLowerCase();
   if (normalized === 'e4b' || normalized.includes('gemma-4-e4b')) return 'e4b';
-  if (normalized === 'e2b' || normalized.includes('gemma-4-e2b')) return 'e2b';
-  return 'lite';
+  return 'e2b';
 }
 
 export function resolveWebGpuModelId(tierOrModelId?: string): string {
@@ -364,12 +351,7 @@ export function resolveWebGpuModelId(tierOrModelId?: string): string {
   const normalized = tierOrModelId.trim().toLowerCase();
   if (normalized === 'e4b') return WEBGPU_MODEL_TIERS.e4b.modelId;
   if (normalized === 'e2b') return WEBGPU_MODEL_TIERS.e2b.modelId;
-  if (normalized === 'lite') return WEBGPU_MODEL_TIERS.lite.modelId;
-  if (
-    tierOrModelId.includes('onnx-community/Qwen3-') ||
-    tierOrModelId.includes('onnx-community/gemma-4-') ||
-    tierOrModelId.includes('litertlm')
-  ) {
+  if (tierOrModelId.includes('onnx-community/gemma-4-') || tierOrModelId.includes('litertlm')) {
     return tierOrModelId;
   }
   return DEFAULT_WEBGPU_MODEL_ID;

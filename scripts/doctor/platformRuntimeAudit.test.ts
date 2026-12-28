@@ -49,7 +49,7 @@ function seedValidPlatformRepo(dir: string): void {
   writeFile(
     dir,
     'src/utils/ai/webGpuLlmClient.ts',
-    'export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;\nexport const WEBGPU_MODEL_TIERS = { lite: {}, e2b: {}, e4b: {} };\nexport async function clearWebGpuModelCache() { return { cleared: false, deletedEntries: 0 }; }\n'
+    "export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;\nexport const WEBGPU_MODEL_TIERS = { e2b: { modelId: 'onnx-community/gemma-4-E2B-it-ONNX' }, e4b: { modelId: 'onnx-community/gemma-4-E4B-it-ONNX' } };\nexport async function clearWebGpuModelCache() { return { cleared: false, deletedEntries: 0 }; }\n"
   );
   writeFile(
     dir,
@@ -317,5 +317,22 @@ test('runPlatformRuntimeAudit enforces jsDelivr /+esm endpoints over raw .js/.mj
     assert.equal(result.issues.length, 1);
     assert.ok(result.issues[0].includes('CDN runtime ESM violation'));
     assert.ok(result.issues[0].includes('badCdn.ts'));
+  });
+});
+
+test('runPlatformRuntimeAudit rejects sub-1B unapproved model tokens (negative proof)', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'src/utils/ai/webGpuLlmClient.ts',
+      "export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;\nexport const WEBGPU_MODEL_TIERS = { lite: { modelId: 'onnx-community/Qwen3-0.6B-ONNX' }, e2b: { modelId: 'onnx-community/gemma-4-E2B-it-ONNX' }, e4b: { modelId: 'onnx-community/gemma-4-E4B-it-ONNX' } };\nexport async function clearWebGpuModelCache() { return { cleared: false, deletedEntries: 0 }; }\n"
+    );
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.ok(
+      result.issues.some((m) => m.includes('LLM Model Capability Floor violation')),
+      `Expected capability floor violation, got: ${result.issues.join('; ')}`
+    );
   });
 });

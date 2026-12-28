@@ -51,11 +51,12 @@ Client persistence remains local-first, auditable, and safe to evict selectively
 
 In-browser WebGPU AI inference must stay hardware-gated, isolated from the UI thread, honest about readiness, and cleanly evictable:
 
-1. **Hardware-Tiered Model Gating & Pre-Flight OOM Guard**: Every in-browser AI model tier (`lite`, `e2b`, `e4b`) must declare measured shard-safe `minBufferMb`, `minStorageMb`, `requiresShaderF16`, and `maxContextTokens <= 4096` in `WEBGPU_MODEL_TIERS` (`src/utils/ai/webGpuLlmClient.ts`), and `src/utils/ai/webGpuWorkerClient.ts` must run a mandatory pre-flight `probeWebGpuCapability()` gate before loading weights or generating inside the worker.
-2. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
-3. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
-4. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.
-5. **Web-First Default & Single Router**: `DEFAULT_LOCAL_AI_CONFIG.mode = 'webgpu'`; feature modules must route inference through `streamLocalLlmChat()` in `src/utils/ai/localLlmClient.ts`, never importing `webGpuLlmClient` directly.
+1. **Hardware-Tiered Model Gating & Pre-Flight OOM Guard**: Every in-browser AI model tier (`e2b`, `e4b`) must declare measured shard-safe `minBufferMb`, `minStorageMb`, `requiresShaderF16`, and `maxContextTokens <= 4096` in `WEBGPU_MODEL_TIERS` (`src/utils/ai/webGpuLlmClient.ts`), and `src/utils/ai/webGpuWorkerClient.ts` must run a mandatory pre-flight `probeWebGpuCapability()` gate before loading weights or generating inside the worker.
+2. **Approved LLM Model Registry & Capability Floor**: Approved workbench models must be permissively licensed (`Apache-2.0`/`MIT`), support reasoning/thinking, and clear `MMLU-Pro >= 50%` (strictly **Gemma 4 E2B** & **Gemma 4 E4B**); sub-1B models (`< 1B` params) are prohibited — fail closed on below-gate GPUs instead of downgrading or OOM-crashing.
+3. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
+4. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
+5. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.
+6. **Web-First Default & Single Router**: `DEFAULT_LOCAL_AI_CONFIG.mode = 'webgpu'`; feature modules must route inference through `streamLocalLlmChat()` in `src/utils/ai/localLlmClient.ts`, never importing `webGpuLlmClient` directly.
 
 ---
 

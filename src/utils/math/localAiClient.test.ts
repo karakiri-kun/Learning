@@ -209,7 +209,7 @@ test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat tr
   assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
   assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu' }),
-    'WebGPU · Qwen3 0.6B'
+    'WebGPU · Gemma 4 E2B'
   );
   assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e2b' }),
@@ -356,7 +356,7 @@ test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat tr
   assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
   assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu' }),
-    'WebGPU · Qwen3 0.6B'
+    'WebGPU · Gemma 4 E2B'
   );
   assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu', webGpuTier: 'e2b' }),
