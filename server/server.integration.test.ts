@@ -34,7 +34,10 @@ test('Security headers: production CSP strips unsafe-inline from script-src whil
       .split(';')
       .map((s) => s.trim())
       .find((s) => s.startsWith('script-src'));
-    assert.equal(scriptDirective, "script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com");
+    assert.equal(
+      scriptDirective,
+      "script-src 'self' 'wasm-unsafe-eval' https://www.youtube.com https://cdn.jsdelivr.net"
+    );
     assert.equal(scriptDirective?.includes('unsafe-inline'), false);
     assert.equal(scriptDirective?.includes("'unsafe-eval'"), false);
     assert.equal(scriptDirective?.includes("'wasm-unsafe-eval'"), true);
