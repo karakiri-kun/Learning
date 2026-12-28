@@ -124,6 +124,18 @@ test('normalizeOpeningText restores Chess.com possessives, hyphens, and strips m
     normalizeOpeningText('Queens Gambit Declined O O O'),
     "Queen's Gambit Declined O-O-O"
   );
+  assert.equal(
+    normalizeOpeningText('Van t Kruijs Opening'),
+    "Van 't Kruijs Opening"
+  );
+  assert.equal(
+    normalizeOpeningText('Sicilian Defense O Kelly Variation'),
+    "Sicilian Defense O'Kelly Variation"
+  );
+  assert.equal(
+    normalizeOpeningText('St George Defense'),
+    'St. George Defense'
+  );
 
   const pgnWithEcoUrl = `[Event "Live Chess"]
 [Site "Chess.com"]
