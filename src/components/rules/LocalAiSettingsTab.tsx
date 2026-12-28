@@ -13,6 +13,7 @@ import type { WebGpuCapabilityReport } from '../../utils/ai/webGpuLlmClient';
 import { WebGpuTierPanel } from './WebGpuTierPanel';
 
 const MODE_OPTIONS: readonly { id: AiProviderMode; label: string; desc: string }[] = [
+  { id: 'edge', label: 'Cloud Edge · Gemma 4 (Instant)', desc: 'Zero-install Gemma 4 26B A4B on Cloudflare Edge (free daily pool; sign in for 5x higher rate limits).' },
   { id: 'local', label: 'Local LLM ($0)', desc: 'Use your local Ollama or LM Studio model; falls back cleanly to offline reference if stopped.' },
   { id: 'webgpu', label: 'Browser WebGPU (Beta · Zero-Install)', desc: 'Run Gemma 4 E2B (~1.0 GB) directly in-browser via WebGPU with a 4,096-token tab-safety cap.' },
   { id: 'offline', label: 'Offline Reference ($0)', desc: 'Instant 0ms course formulas, traps, and heuristics with zero network calls.' },
@@ -89,7 +90,7 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
         <div className="font-mono uppercase tracking-wider text-[11px] text-ink-muted">
           AI Routing Mode
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {MODE_OPTIONS.map((opt) => {
             const active = config.mode === opt.id;
             return (
@@ -188,7 +189,7 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
         <div className="font-mono uppercase tracking-wider text-[11px] text-ink-muted">
           Reasoning Mode
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {THINKING_MODE_OPTIONS.map((opt) => {
             const active = config.thinkingMode === opt.id;
             return (

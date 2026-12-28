@@ -23,6 +23,7 @@ import {
   resolveDynamicRuntimePolicy,
   type AdaptiveInfrastructureSignals,
 } from './server/runtimeConfig.ts';
+import { createAiRouter } from './server/routes/aiRoutes.ts';
 import { createChessRouter } from './server/routes/chessRoutes.ts';
 import { createRustRouter } from './server/routes/rustRoutes.ts';
 import { createRuntimeRouter } from './server/routes/runtimeRoute.ts';
@@ -147,6 +148,7 @@ async function createServer() {
     })
   );
   app.use(createChessRouter({ importLimiter: chessImportLimiter }));
+  app.use(createAiRouter());
 
   // Prevent unmatched /api/* routes from falling through to Vite/SPA index.html (HTTP 200 HTML)
   app.use('/api', (_req, res) => {

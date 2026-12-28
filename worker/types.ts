@@ -11,6 +11,9 @@ export interface WorkerExecutionContext {
 export interface WorkerEnv {
   ASSETS: AssetFetcher;
   RUST_EDITION?: string;
+  AI?: {
+    run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+  };
 }
 
 export type FetchLike = typeof fetch;

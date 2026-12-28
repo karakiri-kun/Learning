@@ -105,9 +105,11 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     setIsStreaming(true);
     setLiveStatus({
       message:
-        loadLocalAiConfig().mode === 'webgpu'
-          ? 'Initializing WebGPU model...'
-          : 'Connecting to local model...',
+        loadLocalAiConfig().mode === 'edge'
+          ? 'Generating with Cloud Edge Gemma 4...'
+          : loadLocalAiConfig().mode === 'webgpu'
+            ? 'Initializing WebGPU model...'
+            : 'Connecting to local model...',
     });
 
     try {
@@ -205,11 +207,11 @@ export const ChessCoachCard = memo(function ChessCoachCard({
                 variant="secondary"
                 size="sm"
                 onClick={() => {
-                  saveLocalAiConfig({ ...loadLocalAiConfig(), mode: 'webgpu' });
+                  saveLocalAiConfig({ ...loadLocalAiConfig(), mode: 'edge' });
                   void handleAskCoach();
                 }}
               >
-                Switch to Browser WebGPU
+                Switch to Cloud Edge
               </Button>
             </div>
           )}

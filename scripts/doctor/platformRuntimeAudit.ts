@@ -411,11 +411,11 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     );
   }
 
-  // Web-First Default: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'webgpu'.
+  // Web-First Default: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'edge'.
   const localClientFile = snapshot.getFile('src/utils/ai/localLlmClient.ts');
-  if (!localClientFile || !/DEFAULT_LOCAL_AI_CONFIG[\s\S]*?mode:\s*['"]webgpu['"]/.test(localClientFile.content)) {
+  if (!localClientFile || !/DEFAULT_LOCAL_AI_CONFIG[\s\S]*?mode:\s*['"]edge['"]/.test(localClientFile.content)) {
     issues.push(
-      `Web-first AI default violation: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'webgpu'.`
+      `Web-first AI default violation: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'edge'.`
     );
   }
   if (localClientFile) {
