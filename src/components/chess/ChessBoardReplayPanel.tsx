@@ -1,6 +1,5 @@
 import { Chess, type Square } from 'chess.js';
 import {
-  Bot,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -373,12 +372,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
               <h3 className="text-xs font-semibold text-ink-primary">Free Practice Board</h3>
               <span className="rounded-full bg-surface-base border border-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">{activeTurnLabel}</span>
             </div>
-            <p className="text-xs text-ink-muted leading-relaxed">Click any piece to move, or switch to Play vs Engine.</p>
-            <div className="flex flex-wrap gap-1.5">
-              <Button variant="secondary" size="sm" onClick={onResetFreeBoard}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span>Reset</span></Button>
-              <Button variant="ghost" size="sm" onClick={onToggleFlip}><FlipVertical2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Flip</span></Button>
-              <Button variant="ghost" size="sm" onClick={() => startVsEngineGame(userSide)}><Bot className="w-3.5 h-3.5" aria-hidden="true" /><span>Play vs Engine</span></Button>
-            </div>
+            <p className="text-xs text-ink-muted leading-relaxed">Drag or click any piece to test lines, or switch to Play vs Engine to spar with Lozza.</p>
           </div>
         ) : activeGame ? (
           <>
