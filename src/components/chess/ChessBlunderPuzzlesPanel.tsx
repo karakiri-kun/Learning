@@ -83,52 +83,63 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     [onUpdatePuzzle]
   );
 
+  const attemptMove = useCallback(
+    async (from: string, to: string): Promise<boolean> => {
+      if (!activePuzzle || solveState === 'solved') return false;
+      const engine = new Chess(activePuzzle.fen);
+      try {
+        const move = engine.move({ from: from as Square, to: to as Square, promotion: 'q' });
+        if (!move) return false;
+        const playedUci = `${move.from}${move.to}${move.promotion ?? ''}`;
+        const isCorrect =
+          playedUci.startsWith(activePuzzle.bestMoveUci.slice(0, 4)) ||
+          engine.isCheckmate();
+        setSelectedSquare(null);
+        setLastMove({ from: move.from, to: move.to });
+
+        if (isCorrect) {
+          const rating: FsrsRating = failedOnce ? 1 : hintUsed ? 2 : 3;
+          setSolveState('solved');
+          setFeedback(
+            `Best move found: ${activePuzzle.bestMoveSan}! (${failedOnce ? 'Retry scheduled' : hintUsed ? 'Hard · hint used' : 'Good · scheduled with FSRS-6'})`
+          );
+          await gradeAndSave(activePuzzle, rating);
+        } else {
+          setSolveState('wrong');
+          setFailedOnce(true);
+          setFeedback(
+            `Not quite — ${move.san} misses the tactic. Try again or show hint.`
+          );
+          await gradeAndSave(activePuzzle, 1);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [activePuzzle, solveState, failedOnce, hintUsed, gradeAndSave]
+  );
+
+  const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
+
+  const handlePieceDrop = useCallback(
+    (from: string, to: string) => {
+      void attemptMove(from, to);
+    },
+    [attemptMove]
+  );
+
   const handleSquareClick = useCallback(
     async (square: string) => {
       if (!activePuzzle || solveState === 'solved') return;
-      const engine = new Chess(activePuzzle.fen);
-
       if (selectedSquare && selectedSquare !== square) {
-        try {
-          const move = engine.move({
-            from: selectedSquare as Square,
-            to: square as Square,
-            promotion: 'q',
-          });
-          if (move) {
-            const playedUci = `${move.from}${move.to}${move.promotion ?? ''}`;
-            const isCorrect =
-              playedUci.startsWith(activePuzzle.bestMoveUci.slice(0, 4)) ||
-              engine.isCheckmate();
-            setSelectedSquare(null);
-            setLastMove({ from: move.from, to: move.to });
-
-            if (isCorrect) {
-              const rating: FsrsRating = failedOnce ? 1 : hintUsed ? 2 : 3;
-              setSolveState('solved');
-              setFeedback(
-                `Best move found: ${activePuzzle.bestMoveSan}! (${failedOnce ? 'Retry scheduled' : hintUsed ? 'Hard · hint used' : 'Good · scheduled with FSRS-6'})`
-              );
-              await gradeAndSave(activePuzzle, rating);
-            } else {
-              setSolveState('wrong');
-              setFailedOnce(true);
-              setFeedback(
-                `Not quite — ${move.san} misses the tactic. Try again or show hint.`
-              );
-              await gradeAndSave(activePuzzle, 1);
-            }
-            return;
-          }
-        } catch {
-          // Fall through to re-select square
-        }
+        if (await attemptMove(selectedSquare, square)) return;
       }
-
+      const engine = new Chess(activePuzzle.fen);
       const piece = engine.get(square as Square);
       setSelectedSquare(piece && piece.color === activePuzzle.sideToMove ? square : null);
     },
-    [activePuzzle, selectedSquare, solveState, failedOnce, hintUsed, gradeAndSave]
+    [activePuzzle, selectedSquare, solveState, attemptMove]
   );
 
   const handleNext = useCallback(() => {
@@ -180,6 +191,8 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           legalTargets={legalTargets}
           arrows={arrows}
           onSquareClick={handleSquareClick}
+          onPieceDrop={solveState === 'solved' ? undefined : handlePieceDrop}
+          onClearSelection={handleClearSelection}
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button

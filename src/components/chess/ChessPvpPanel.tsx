@@ -163,75 +163,87 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
     }
   }, [joinCode, myDisplayName, refreshList]);
 
+  const executeMove = useCallback(
+    async (from: string, to: string): Promise<boolean> => {
+      if (!activeMatch || !isMyTurn) return false;
+      const nextGame = new Chess(activeMatch.fen);
+      if (activeMatch.pgn.trim()) {
+        try {
+          nextGame.loadPgn(activeMatch.pgn);
+        } catch {
+          // Keep FEN-loaded position
+        }
+      }
+      try {
+        const move = nextGame.move({ from: from as Square, to: to as Square, promotion: 'q' });
+        if (!move) return false;
+        let status: ChessMatchRow['status'] = 'active';
+        let result: ChessMatchResult | null = null;
+        let termination: string | null = null;
+        if (nextGame.isCheckmate()) {
+          status = 'completed';
+          result = myColor === 'w' ? '1-0' : '0-1';
+          termination = 'checkmate';
+        } else if (nextGame.isDraw()) {
+          status = 'completed';
+          result = '1/2-1/2';
+          termination = nextGame.isStalemate() ? 'stalemate' : 'draw';
+        }
+        const optimistic: ChessMatchRow = {
+          ...activeMatch,
+          fen: nextGame.fen(),
+          pgn: nextGame.pgn(),
+          move_count: activeMatch.move_count + 1,
+          status,
+          result,
+          termination,
+        };
+        const prev = activeMatch;
+        setActiveMatch(optimistic);
+        setSelectedSquare(null);
+        try {
+          const saved = await submitSparringMove(prev.id, prev.move_count, {
+            fen: optimistic.fen,
+            pgn: optimistic.pgn,
+            move_count: optimistic.move_count,
+            status: optimistic.status,
+            result: optimistic.result,
+            termination: optimistic.termination,
+          });
+          setActiveMatch(saved);
+          channelRef.current?.broadcastMatchUpdate(saved);
+        } catch (err) {
+          setErrorMsg(err instanceof Error ? err.message : 'Failed to save move.');
+          const latest = await fetchSparringMatch(prev.id).catch(() => null);
+          if (latest) setActiveMatch(latest);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [activeMatch, isMyTurn, myColor]
+  );
+
+  const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
+
+  const handlePieceDrop = useCallback(
+    (from: string, to: string) => {
+      void executeMove(from, to);
+    },
+    [executeMove]
+  );
+
   const handleSquareClick = useCallback(
     async (square: string) => {
       if (!activeMatch || !isMyTurn) return;
       if (selectedSquare && selectedSquare !== square) {
-        const nextGame = new Chess(activeMatch.fen);
-        if (activeMatch.pgn.trim()) {
-          try {
-            nextGame.loadPgn(activeMatch.pgn);
-          } catch {
-            // Keep FEN-loaded position
-          }
-        }
-        try {
-          const move = nextGame.move({
-            from: selectedSquare as Square,
-            to: square as Square,
-            promotion: 'q',
-          });
-          if (move) {
-            let status: ChessMatchRow['status'] = 'active';
-            let result: ChessMatchResult | null = null;
-            let termination: string | null = null;
-            if (nextGame.isCheckmate()) {
-              status = 'completed';
-              result = myColor === 'w' ? '1-0' : '0-1';
-              termination = 'checkmate';
-            } else if (nextGame.isDraw()) {
-              status = 'completed';
-              result = '1/2-1/2';
-              termination = nextGame.isStalemate() ? 'stalemate' : 'draw';
-            }
-            const optimistic: ChessMatchRow = {
-              ...activeMatch,
-              fen: nextGame.fen(),
-              pgn: nextGame.pgn(),
-              move_count: activeMatch.move_count + 1,
-              status,
-              result,
-              termination,
-            };
-            const prev = activeMatch;
-            setActiveMatch(optimistic);
-            setSelectedSquare(null);
-            try {
-              const saved = await submitSparringMove(prev.id, prev.move_count, {
-                fen: optimistic.fen,
-                pgn: optimistic.pgn,
-                move_count: optimistic.move_count,
-                status: optimistic.status,
-                result: optimistic.result,
-                termination: optimistic.termination,
-              });
-              setActiveMatch(saved);
-              channelRef.current?.broadcastMatchUpdate(saved);
-            } catch (err) {
-              setErrorMsg(err instanceof Error ? err.message : 'Failed to save move.');
-              const latest = await fetchSparringMatch(prev.id).catch(() => null);
-              if (latest) setActiveMatch(latest);
-            }
-            return;
-          }
-        } catch {
-          // Fall through to piece selection
-        }
+        if (await executeMove(selectedSquare, square)) return;
       }
       const piece = chessInstance.get(square as Square);
       setSelectedSquare(piece && piece.color === myColor ? square : null);
     },
-    [activeMatch, chessInstance, isMyTurn, myColor, selectedSquare]
+    [activeMatch, chessInstance, isMyTurn, myColor, selectedSquare, executeMove]
   );
 
   const handleResignOrAbort = useCallback(async () => {
@@ -296,6 +308,8 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
             legalTargets={legalTargets}
             interactiveColor={myColor}
             onSquareClick={isMyTurn && activeMatch.status === 'active' ? handleSquareClick : undefined}
+            onPieceDrop={isMyTurn && activeMatch.status === 'active' ? handlePieceDrop : undefined}
+            onClearSelection={handleClearSelection}
           />
           <div className="flex items-center justify-between text-xs text-ink-muted px-1">
             <span>

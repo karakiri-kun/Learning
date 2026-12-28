@@ -253,6 +253,22 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
     return analysis.plies[safeFrameIdx - 1] ?? null;
   }, [analysis, safeFrameIdx]);
 
+  const handleClearSelection = useCallback(() => { if (vsEngine) setEngineSelected(null); else if (selectedSquare) onSquareClick(selectedSquare); }, [vsEngine, selectedSquare, onSquareClick]);
+
+  const handlePieceDrop = useCallback((from: string, to: string) => {
+    if (vsEngine) {
+      const chess = engineGameRef.current;
+      if (engineThinking || chess.isGameOver() || chess.turn() !== (userSide === 'white' ? 'w' : 'b')) return;
+      try {
+        const moved = chess.move({ from: from as Square, to: to as Square, promotion: 'q' });
+        if (moved) { setEngineFen(chess.fen()); setEngineLastMove({ from: moved.from, to: moved.to }); setEngineSelected(null); void requestEngineReply(); }
+      } catch { setEngineSelected(null); }
+      return;
+    }
+    if (selectedSquare !== from) onSquareClick(from);
+    onSquareClick(to);
+  }, [vsEngine, userSide, engineThinking, requestEngineReply, selectedSquare, onSquareClick]);
+
   const effectiveFreeMode = !vsEngine && (freeMode || !activeGame);
   const currentMode: 'free' | 'engine' | 'replay' = vsEngine ? 'engine' : effectiveFreeMode ? 'free' : 'replay';
 
@@ -289,7 +305,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       <div className="space-y-3">
         <div className="flex items-stretch gap-2">
           <ChessEvalBar cp={evalDisplay.cp} mate={evalDisplay.mate} winChancePct={evalDisplay.win} flipped={activeFlipped} />
-          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking ? undefined : handleEngineSquareClick) : effectiveFreeMode ? onSquareClick : undefined} className="flex-1 min-w-0" />
+          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking ? undefined : handleEngineSquareClick) : effectiveFreeMode ? onSquareClick : undefined} onPieceDrop={effectiveFreeMode || (vsEngine && !engineThinking) ? handlePieceDrop : undefined} onClearSelection={handleClearSelection} className="flex-1 min-w-0" />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {currentMode === 'replay' && (
