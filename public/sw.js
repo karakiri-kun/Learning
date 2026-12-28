@@ -1,5 +1,5 @@
 const CACHE_NAME = '__PWA_CACHE_NAME__';
-const NAVIGATE_NETWORK_TIMEOUT_MS = 1500;
+const NAVIGATE_NETWORK_TIMEOUT_MS = 4000;
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -30,7 +30,6 @@ self.addEventListener('install', (event) => {
         }
       })
       .catch(() => undefined)
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -63,7 +62,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // SPA navigation: 1.5s network-race stale-while-revalidate fallback to cached index.html
+  // SPA navigation: 4s network-race stale-while-revalidate fallback to cached index.html
   if (request.mode === 'navigate') {
     const networkFetch = fetch(request).then((res) => {
       if (res.ok) {

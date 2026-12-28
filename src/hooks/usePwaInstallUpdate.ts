@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { attachSwControllerChangeReload } from '../utils/chunkLoadRecovery';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -38,7 +37,6 @@ export function initPwaServiceWorker(): void {
   });
 
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    attachSwControllerChangeReload(navigator.serviceWorker);
     window.addEventListener('load', () => {
       void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     });
