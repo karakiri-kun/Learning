@@ -54,6 +54,7 @@ In-browser WebGPU AI inference must stay hardware-gated, isolated from the UI th
 2. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
 3. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
 4. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.
+5. **Web-First Default & Single Router**: `DEFAULT_LOCAL_AI_CONFIG.mode = 'webgpu'`; feature modules must route inference through `streamLocalLlmChat()` in `src/utils/ai/localLlmClient.ts`, never importing `webGpuLlmClient` directly.
 
 ---
 

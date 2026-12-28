@@ -1,6 +1,12 @@
 import { Sparkles, Square as StopIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { loadLocalAiConfig, type LocalChatMessage } from '../../utils/ai/localLlmClient';
+import {
+  LOCAL_AI_CONFIG_CHANGED_EVENT,
+  formatLocalAiModelLabel,
+  loadLocalAiConfig,
+  saveLocalAiConfig,
+  type LocalChatMessage,
+} from '../../utils/ai/localLlmClient';
 import { streamChessCoachResponse } from '../../utils/chess/chessCoachClient';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
@@ -14,10 +20,7 @@ export interface ChessCoachCardProps {
 }
 
 function getActiveModelLabel(): string {
-  const cfg = loadLocalAiConfig();
-  if (cfg.mode === 'offline') return 'Offline';
-  if (cfg.mode === 'webgpu') return `WebGPU · ${cfg.model}`;
-  return `Ollama · ${cfg.model}`;
+  return formatLocalAiModelLabel(loadLocalAiConfig());
 }
 
 export const ChessCoachCard = memo(function ChessCoachCard({
@@ -41,6 +44,16 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     setError(null);
     setModelLabel(getActiveModelLabel());
   }, [resetKey]);
+
+  useEffect(() => {
+    const syncLabel = () => setModelLabel(getActiveModelLabel());
+    window.addEventListener(LOCAL_AI_CONFIG_CHANGED_EVENT, syncLabel);
+    window.addEventListener('storage', syncLabel);
+    return () => {
+      window.removeEventListener(LOCAL_AI_CONFIG_CHANGED_EVENT, syncLabel);
+      window.removeEventListener('storage', syncLabel);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -118,9 +131,23 @@ export const ChessCoachCard = memo(function ChessCoachCard({
       )}
 
       {error && (
-        <p className="text-xs leading-relaxed text-ink-muted">
-          {error}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs leading-relaxed text-ink-muted">
+            {error}
+          </p>
+          {loadLocalAiConfig().mode === 'local' && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                saveLocalAiConfig({ ...loadLocalAiConfig(), mode: 'webgpu' });
+                void handleAskCoach();
+              }}
+            >
+              Switch to Browser WebGPU
+            </Button>
+          )}
+        </div>
       )}
     </SurfaceCard>
   );

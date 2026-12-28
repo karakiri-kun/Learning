@@ -43,6 +43,11 @@ function seedValidPlatformRepo(dir: string): void {
   );
   writeFile(
     dir,
+    'src/utils/ai/localLlmClient.ts',
+    "export const DEFAULT_LOCAL_AI_CONFIG = { mode: 'webgpu' } as const;\n"
+  );
+  writeFile(
+    dir,
     'src/utils/ai/webGpuLlmClient.ts',
     'export const WEBGPU_MAX_CONTEXT_TOKENS = 4096;\nexport const WEBGPU_MODEL_TIERS = { e2b: {}, e4b: {} };\nexport async function clearWebGpuModelCache() { return { cleared: false, deletedEntries: 0 }; }\n'
   );
@@ -254,5 +259,21 @@ test('runPlatformRuntimeAudit enforces zero-stub WebGPU runtime registration', (
     const result = runPlatformRuntimeAudit(dir);
     assert.equal(result.issues.length, 1);
     assert.ok(result.issues[0].includes('Zero-stub WebGPU violation'));
+  });
+});
+
+test('runPlatformRuntimeAudit enforces single AI router (no direct webGpuLlmClient imports outside ai/ and rules/)', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    writeFile(
+      dir,
+      'src/utils/chess/badDirectImport.ts',
+      "import { streamWebGpuLlmChat } from '../ai/webGpuLlmClient.ts';\nexport { streamWebGpuLlmChat };\n"
+    );
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('Single AI Router violation'));
+    assert.ok(result.issues[0].includes('badDirectImport.ts'));
   });
 });
