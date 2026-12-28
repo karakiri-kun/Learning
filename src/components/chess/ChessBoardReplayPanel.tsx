@@ -277,7 +277,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       <div className="space-y-3">
         <div className="flex items-stretch gap-2">
           <ChessEvalBar cp={evalDisplay.cp} mate={evalDisplay.mate} winChancePct={evalDisplay.win} flipped={activeFlipped} />
-          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} onSquareClick={vsEngine ? handleEngineSquareClick : onSquareClick} className="flex-1 min-w-0" />
+          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking ? undefined : handleEngineSquareClick) : freeMode ? onSquareClick : undefined} className="flex-1 min-w-0" />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

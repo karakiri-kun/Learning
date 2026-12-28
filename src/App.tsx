@@ -398,6 +398,7 @@ function WorkbenchShell() {
         {!isInFocusedSession && (
           <TopBar
             isHomeView={isHomeView}
+            isLabView={Boolean(activeLabId)}
             activeContextLabel={activeContextLabel}
             totalLessons={totalLessons}
             completedCount={completedLessonsCount}
