@@ -1,5 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { CheckCircle2, Download, RefreshCw, ShieldAlert, Trash2, X } from 'lucide-react';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import type { WebGpuCapabilityReport, WebGpuModelTierId } from '../../utils/ai/webGpuLlmClient';
 import type { WebGpuDownloadProgress } from '../../utils/ai/webGpuWorkerClient';
 import { StatusNotice } from '../ui/StatusNotice';
@@ -37,6 +38,7 @@ export const WebGpuTierPanel = memo(function WebGpuTierPanel({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const { isOffline } = useNetworkStatus();
 
   const selectedTierAvailability = gpuReport?.tierAvailability[selectedTier];
   const canLoadSelected = selectedTierAvailability ? selectedTierAvailability.ready : true;
@@ -202,7 +204,7 @@ export const WebGpuTierPanel = memo(function WebGpuTierPanel({
           <button
             type="button"
             data-testid="webgpu-load-btn"
-            disabled={!canLoadSelected || clearing}
+            disabled={!canLoadSelected || clearing || isOffline}
             onClick={() => void handleLoadModel()}
             className="px-3 py-1.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-medium inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -252,6 +254,12 @@ export const WebGpuTierPanel = memo(function WebGpuTierPanel({
               />
             </div>
           )}
+        </div>
+      )}
+
+      {isOffline && (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          Offline — connect to download uncached Gemma 4 weights; already-cached weights still run offline.
         </div>
       )}
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNetworkStatus } from './useNetworkStatus';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -54,24 +55,15 @@ function detectStandalone(): boolean {
 
 export function usePwaInstallUpdate(): PwaInstallUpdateState {
   const [, setTick] = useState(0);
-  const [isOffline, setIsOffline] = useState(() =>
-    typeof navigator !== 'undefined' ? !navigator.onLine : false
-  );
+  const { isOffline } = useNetworkStatus();
 
   useEffect(() => {
     initPwaServiceWorker();
     const bump = () => setTick((t) => t + 1);
     listeners.add(bump);
 
-    const onOnline = () => setIsOffline(false);
-    const onOffline = () => setIsOffline(true);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-
     return () => {
       listeners.delete(bump);
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
     };
   }, []);
 

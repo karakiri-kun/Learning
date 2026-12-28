@@ -21,6 +21,7 @@ import {
 } from '../../utils/chess/chessStorageDb';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { readPendingChessRoom } from '../../utils/labRegistry';
 import { parseWorkbenchUrl } from '../../utils/urlRouter';
 import { ActionInputRow } from '../ui/ActionInputRow';
@@ -68,6 +69,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const { isOffline } = useNetworkStatus();
 
   // Board & Replay state
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
@@ -353,6 +355,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
 
           {tab === 'import' && (
             <div className="space-y-4">
+              {isOffline && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">Offline — reconnect to sync Chess.com or Lichess. Local PGN paste, Analytics, Board, and Lozza work offline.</div>}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <SurfaceCard className="p-4 space-y-2">
                   <h3 className="text-xs font-semibold text-ink-primary">Chess.com Sync</h3>
@@ -362,7 +365,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                     onSubmit={handleChessComSync}
                     placeholder="Username (e.g. hikaru)"
                     submitLabel="Sync"
-                    disabled={isBusy}
+                    disabled={isBusy || isOffline}
                     inputAriaLabel="Chess.com username"
                   />
                 </SurfaceCard>
@@ -375,7 +378,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                     onSubmit={handleLichessSync}
                     placeholder="Username (e.g. drnykterstein)"
                     submitLabel="Sync"
-                    disabled={isBusy}
+                    disabled={isBusy || isOffline}
                     inputAriaLabel="Lichess username"
                   />
                 </SurfaceCard>

@@ -5,6 +5,7 @@ import { buildChessInviteLink, ChessRealtimeChannel, convertMatchToChessGameReco
 export { buildChessInviteLink };
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { useCloudAccountState } from '../../context/WorkbenchContext';
+import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { savePendingChessRoom } from '../../utils/labRegistry';
 import { readSupabaseSession } from '../../utils/storage/supabaseRestPrimitives';
 import { ActionInputRow } from '../ui/ActionInputRow';
@@ -29,6 +30,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
 }: ChessPvpPanelProps) {
   const session = useMemo(() => readSupabaseSession(), []);
   const { signIn } = useCloudAccountState();
+  const { isOffline } = useNetworkStatus();
   const myUid = session?.user.uid ?? null;
   const myDisplayName = session?.user.displayName || 'Learner';
   const [timeControl, setTimeControl] = useState<ChessTimeControlId>('rapid-10');
@@ -407,6 +409,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
 
   return (
     <div className="space-y-4">
+      {isOffline && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">Offline — Spar (PvP) requires an internet connection.</div>}
       {isBusy && initialRoomCode && (
         <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
           Joining room <span className="font-mono font-semibold">{initialRoomCode}</span>...
@@ -435,7 +438,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
               </option>
             ))}
           </select>
-          <Button variant="primary" size="sm" disabled={isBusy} onClick={handleCreateRoom}>
+          <Button variant="primary" size="sm" disabled={isBusy || isOffline} onClick={handleCreateRoom}>
             Create Room
           </Button>
         </SurfaceCard>
@@ -451,7 +454,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
             onSubmit={handleJoinRoom}
             placeholder="Paste invite link or room code"
             submitLabel="Join Room"
-            disabled={isBusy}
+            disabled={isBusy || isOffline}
             inputAriaLabel="Invite link or room code"
           />
         </SurfaceCard>

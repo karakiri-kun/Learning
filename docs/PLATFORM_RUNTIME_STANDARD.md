@@ -68,3 +68,13 @@ Production hosting, Cloudflare Workers deployment, and local Express runtime par
 3. **Outbound Upstream Timeouts & Mutating Route Guards**: Every production `worker/` and `server/routes/` file that calls outbound `fetch(` must bind an `AbortController` or `AbortSignal` timeout, and every mutating `/api/*` route in `worker/index.ts` must enforce same-origin and rate-limit guards.
 4. **Uncached Health Probe (`/api/health`)**: Both `worker/index.ts` and the Express server (`server.ts` / `server/routes/runtimeRoute.ts`) must expose `/api/health` with `Cache-Control: no-store` returning `ok: true` and `ready: true`.
 5. **Stateless Host Portability**: `worker/` remains stateless and mirrored by `server/` with zero proprietary storage bindings required for core study flows.
+
+---
+
+## 7. Network Connectivity & Offline-First Degradation Law
+
+Browser connectivity transitions must degrade gracefully without breaking local study or firing doomed network calls:
+
+1. **Local-First Guarantee**: Core study, FSRS-6, already-imported Chess games & Analytics, Play vs. Lozza, and cached WebGPU weights remain 100% usable offline.
+2. **Proactive Offline Honesty**: Network-only actions (Chess.com/Lichess sync, PvP matchmaking, uncached WebGPU downloads) check connectivity upfront via `useNetworkStatus()` (`src/hooks/useNetworkStatus.ts`) and surface an honest offline cue instead of firing doomed `fetch()` calls.
+3. **Zero-Reload Recovery**: Online/offline state subscribes to browser `online` and `offline` events so controls re-enable automatically when connectivity returns.

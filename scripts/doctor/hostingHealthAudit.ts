@@ -222,8 +222,36 @@ function auditHealthProbeContract(snapshot: RepoSnapshot): string[] {
   return issues;
 }
 
+function auditNetworkStatusLaw(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  const hookFile = snapshot.getFile('src/hooks/useNetworkStatus.ts');
+  if (!hookFile) {
+    // Only enforce on full repos where src/components/ exists (keeps synthetic minimal fixtures green).
+    if (snapshot.getFile('src/components/chess/ChessPvpPanel.tsx') || snapshot.getFile('src/components/rules/WebGpuTierPanel.tsx')) {
+      issues.push('Missing canonical connectivity hook "src/hooks/useNetworkStatus.ts".');
+    }
+    return issues;
+  }
+  const hookSrc = snapshot.getStrippedContent(hookFile.relPath) ?? hookFile.content;
+  if (!hookSrc.includes('useNetworkStatus')) {
+    issues.push('src/hooks/useNetworkStatus.ts must define "useNetworkStatus".');
+  }
+  for (const rel of [
+    'src/components/chess/ChessPvpPanel.tsx',
+    'src/components/rules/WebGpuTierPanel.tsx',
+  ]) {
+    const file = snapshot.getFile(rel);
+    if (!file) continue;
+    const src = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    if (!src.includes('useNetworkStatus')) {
+      issues.push(`${rel} must import and use "useNetworkStatus" for offline-aware degradation.`);
+    }
+  }
+  return issues;
+}
+
 /**
- * Runs all 4 Hosting, Deployment & Server Health checks for Doctor Check [19].
+ * Runs all Hosting, Deployment, Server Health & Network Connectivity checks for Doctor Check [19].
  */
 export function auditHostingAndServerHealth(
   rootDir: string,
@@ -234,9 +262,10 @@ export function auditHostingAndServerHealth(
   const dist = auditDistAssetCeilings(rootDir);
   const fetchIssues = auditOutboundFetchTimeoutsAndGuards(snap);
   const healthIssues = auditHealthProbeContract(snap);
+  const networkIssues = auditNetworkStatusLaw(snap);
 
   return {
-    issues: [...wranglerIssues, ...dist.issues, ...fetchIssues, ...healthIssues],
+    issues: [...wranglerIssues, ...dist.issues, ...fetchIssues, ...healthIssues, ...networkIssues],
     checkedDistFiles: dist.checkedDistFiles,
     maxAssetBytes: dist.maxAssetBytes,
     totalDistBytes: dist.totalDistBytes,
