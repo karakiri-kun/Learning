@@ -1,0 +1,244 @@
+/**
+ * Hosting, Deployment & Server Health Audit (`scripts/doctor/hostingHealthAudit.ts`).
+ *
+ * Modular audit invoked by Doctor Check [19] enforcing Section 6 of
+ * `docs/PLATFORM_RUNTIME_STANDARD.md`:
+ *  1. `wrangler.jsonc` Deployment Config Contract.
+ *  2. Static Asset Ceilings (`dist/`): single file <= 10 MiB, total <= 40 MiB.
+ *  3. Outbound `fetch(` / `fetchImpl(` Timeout Hygiene & mutating route guards.
+ *  4. Uncached Health Probe (`/api/health` with `Cache-Control: no-store`).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
+
+export const HOSTING_MAX_SINGLE_ASSET_BYTES = 10 * 1024 * 1024;
+export const HOSTING_MAX_TOTAL_DIST_BYTES = 40 * 1024 * 1024;
+
+const BYTES_PER_MIB = 1024 * 1024;
+
+export interface HostingHealthAuditResult {
+  issues: string[];
+  checkedDistFiles: number;
+  maxAssetBytes: number;
+  totalDistBytes: number;
+}
+
+interface WranglerConfig {
+  main?: unknown;
+  assets?: {
+    directory?: unknown;
+    not_found_handling?: unknown;
+    run_worker_first?: unknown;
+  };
+  observability?: {
+    enabled?: unknown;
+  };
+}
+
+function stripJsonComments(raw: string): string {
+  return raw
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+}
+
+function formatMiB(bytes: number): string {
+  return (bytes / BYTES_PER_MIB).toFixed(2);
+}
+
+function walkFilesRecursive(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...walkFilesRecursive(full));
+    } else if (entry.isFile()) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+function auditWranglerConfig(rootDir: string, snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  const wranglerPath = path.join(rootDir, 'wrangler.jsonc');
+  let raw: string | null = snapshot.getFile('wrangler.jsonc')?.content ?? null;
+  if (raw === null && fs.existsSync(wranglerPath)) {
+    raw = fs.readFileSync(wranglerPath, 'utf8');
+  }
+  if (raw === null) {
+    issues.push('Missing required deployment config "wrangler.jsonc".');
+    return issues;
+  }
+
+  let parsed: WranglerConfig;
+  try {
+    parsed = JSON.parse(stripJsonComments(raw)) as WranglerConfig;
+  } catch (err) {
+    issues.push(
+      `Invalid JSON in wrangler.jsonc: ${err instanceof Error ? err.message : 'parse error'}.`
+    );
+    return issues;
+  }
+
+  if (parsed.main !== 'worker/index.ts') {
+    issues.push(
+      `wrangler.jsonc contract violation: "main" must be "worker/index.ts" (got ${JSON.stringify(parsed.main)}).`
+    );
+  }
+  if (parsed.assets?.directory !== './dist') {
+    issues.push(
+      `wrangler.jsonc contract violation: "assets.directory" must be "./dist" (got ${JSON.stringify(parsed.assets?.directory)}).`
+    );
+  }
+  if (parsed.assets?.not_found_handling !== 'single-page-application') {
+    issues.push(
+      `wrangler.jsonc contract violation: "assets.not_found_handling" must be "single-page-application" (got ${JSON.stringify(parsed.assets?.not_found_handling)}).`
+    );
+  }
+  if (
+    !Array.isArray(parsed.assets?.run_worker_first) ||
+    !parsed.assets.run_worker_first.includes('/api/*')
+  ) {
+    issues.push(
+      'wrangler.jsonc contract violation: "assets.run_worker_first" must be an array containing "/api/*".'
+    );
+  }
+  if (parsed.observability?.enabled !== true) {
+    issues.push(
+      'wrangler.jsonc contract violation: "observability.enabled" must be true.'
+    );
+  }
+
+  return issues;
+}
+
+function auditDistAssetCeilings(rootDir: string) {
+  const issues: string[] = [];
+  const distDir = path.join(rootDir, 'dist');
+  let checkedDistFiles = 0;
+  let maxAssetBytes = 0;
+  let totalDistBytes = 0;
+
+  if (!fs.existsSync(distDir) || !fs.statSync(distDir).isDirectory()) {
+    return { issues, checkedDistFiles, maxAssetBytes, totalDistBytes };
+  }
+
+  for (const filePath of walkFilesRecursive(distDir)) {
+    const size = fs.statSync(filePath).size;
+    checkedDistFiles += 1;
+    totalDistBytes += size;
+    if (size > maxAssetBytes) maxAssetBytes = size;
+
+    if (size > HOSTING_MAX_SINGLE_ASSET_BYTES) {
+      const rel = path.relative(rootDir, filePath).split(path.sep).join('/');
+      issues.push(
+        `Static asset ceiling violation: "${rel}" is ${formatMiB(size)} MiB (max ${formatMiB(HOSTING_MAX_SINGLE_ASSET_BYTES)} MiB).`
+      );
+    }
+  }
+
+  if (totalDistBytes > HOSTING_MAX_TOTAL_DIST_BYTES) {
+    issues.push(
+      `Static asset ceiling violation: total dist/ size is ${formatMiB(totalDistBytes)} MiB (max ${formatMiB(HOSTING_MAX_TOTAL_DIST_BYTES)} MiB).`
+    );
+  }
+
+  return { issues, checkedDistFiles, maxAssetBytes, totalDistBytes };
+}
+
+function auditOutboundFetchTimeoutsAndGuards(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  const candidateFiles = [
+    ...snapshot.getFiles({ dir: 'worker', exts: ['.ts'], includeTests: false }),
+    ...snapshot.getFiles({ dir: 'server/routes', exts: ['.ts'], includeTests: false }),
+  ];
+
+  const outboundFetchCallRe = /\b(?:fetch|fetchImpl)\s*\(/;
+  const abortTimeoutRe = /\b(?:AbortController|AbortSignal)\b/;
+
+  for (const file of candidateFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    if (file.relPath === 'worker/types.ts') continue;
+    if (file.relPath === 'worker/index.ts') {
+      // worker/index.ts defines the handler fetch() and delegates to env.ASSETS.fetch(request).
+      if (!stripped.includes('isSameOriginRequest')) {
+        issues.push(
+          'worker/index.ts must enforce isSameOriginRequest for mutating /api/* POST routes.'
+        );
+      }
+      if (!stripped.includes('createWorkerRateLimiter') || !stripped.includes('429')) {
+        issues.push(
+          'worker/index.ts must enforce rate limiting (createWorkerRateLimiter / 429) for mutating /api/* POST routes.'
+        );
+      }
+      continue;
+    }
+
+    if (outboundFetchCallRe.test(stripped) && !abortTimeoutRe.test(stripped)) {
+      issues.push(
+        `Outbound timeout violation in ${file.relPath}: calls fetch(/fetchImpl( without AbortController or AbortSignal.`
+      );
+    }
+  }
+
+  return issues;
+}
+
+function auditHealthProbeContract(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+
+  const workerEntry = snapshot.getFile('worker/index.ts');
+  if (!workerEntry) {
+    issues.push('Missing required worker entrypoint "worker/index.ts" for /api/health probe check.');
+  } else {
+    const stripped = snapshot.getStrippedContent('worker/index.ts') ?? workerEntry.content;
+    if (!stripped.includes('/api/health') || !stripped.includes('no-store')) {
+      issues.push(
+        'Health probe violation in worker/index.ts: must define "/api/health" and set Cache-Control "no-store".'
+      );
+    }
+  }
+
+  const runtimeRoute = snapshot.getFile('server/routes/runtimeRoute.ts');
+  const serverEntry = snapshot.getFile('server.ts');
+  const expressHealthHost = [runtimeRoute, serverEntry].find(
+    (f) => f && (snapshot.getStrippedContent(f.relPath) ?? f.content).includes('/api/health')
+  );
+  if (!expressHealthHost) {
+    issues.push(
+      'Health probe violation: Express server (server.ts or server/routes/runtimeRoute.ts) must define "/api/health".'
+    );
+  } else {
+    const stripped =
+      snapshot.getStrippedContent(expressHealthHost.relPath) ?? expressHealthHost.content;
+    if (!stripped.includes('no-store')) {
+      issues.push(
+        `Health probe violation in ${expressHealthHost.relPath}: "/api/health" must set Cache-Control "no-store".`
+      );
+    }
+  }
+
+  return issues;
+}
+
+/**
+ * Runs all 4 Hosting, Deployment & Server Health checks for Doctor Check [19].
+ */
+export function auditHostingAndServerHealth(
+  rootDir: string,
+  snapshot?: RepoSnapshot
+): HostingHealthAuditResult {
+  const snap = snapshot ?? createRepoSnapshot(rootDir);
+  const wranglerIssues = auditWranglerConfig(rootDir, snap);
+  const dist = auditDistAssetCeilings(rootDir);
+  const fetchIssues = auditOutboundFetchTimeoutsAndGuards(snap);
+  const healthIssues = auditHealthProbeContract(snap);
+
+  return {
+    issues: [...wranglerIssues, ...dist.issues, ...fetchIssues, ...healthIssues],
+    checkedDistFiles: dist.checkedDistFiles,
+    maxAssetBytes: dist.maxAssetBytes,
+    totalDistBytes: dist.totalDistBytes,
+  };
+}

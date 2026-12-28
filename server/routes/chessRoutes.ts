@@ -101,7 +101,14 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
 
     let archivesRes: Response;
     try {
-      archivesRes = await fetch(archivesUrl, { method: 'GET', headers });
+      archivesRes = await fetch(archivesUrl, {
+        method: 'GET',
+        headers,
+        signal:
+          typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+            ? AbortSignal.timeout(15_000)
+            : undefined,
+      });
     } catch {
       res.status(502).json({ error: 'Unable to reach Chess.com API.' });
       return;
@@ -142,7 +149,14 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
       if (games.length >= maxGames) break;
       let monthRes: Response;
       try {
-        monthRes = await fetch(archiveUrl, { method: 'GET', headers });
+        monthRes = await fetch(archiveUrl, {
+          method: 'GET',
+          headers,
+          signal:
+            typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+              ? AbortSignal.timeout(15_000)
+              : undefined,
+        });
       } catch {
         res.status(502).json({ error: 'Upstream failure fetching Chess.com monthly archive.' });
         return;

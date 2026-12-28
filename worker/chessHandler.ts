@@ -104,7 +104,14 @@ export async function handleChessImport(
 
   let archivesRes: Response;
   try {
-    archivesRes = await fetchImpl(archivesUrl, { method: 'GET', headers });
+    archivesRes = await fetchImpl(archivesUrl, {
+      method: 'GET',
+      headers,
+      signal:
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(15_000)
+          : undefined,
+    });
   } catch {
     return jsonResponse({ error: 'Unable to reach Chess.com API.' }, 502);
   }
@@ -140,7 +147,14 @@ export async function handleChessImport(
     if (games.length >= maxGames) break;
     let monthRes: Response;
     try {
-      monthRes = await fetchImpl(archiveUrl, { method: 'GET', headers });
+      monthRes = await fetchImpl(archiveUrl, {
+        method: 'GET',
+        headers,
+        signal:
+          typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+            ? AbortSignal.timeout(15_000)
+            : undefined,
+      });
     } catch {
       return jsonResponse({ error: 'Upstream failure fetching Chess.com monthly archive.' }, 502);
     }

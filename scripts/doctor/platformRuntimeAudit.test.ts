@@ -72,8 +72,33 @@ function seedValidPlatformRepo(dir: string): void {
   );
   writeFile(
     dir,
+    'wrangler.jsonc',
+    JSON.stringify({
+      main: 'worker/index.ts',
+      assets: {
+        directory: './dist',
+        not_found_handling: 'single-page-application',
+        run_worker_first: ['/api/*'],
+      },
+      observability: { enabled: true },
+    })
+  );
+  writeFile(
+    dir,
     'worker/index.ts',
-    'export function route(pathname: string) { if (!pathname.startsWith("/api/")) return; if (pathname === "/api/health") return 200; }\n'
+    [
+      'export function route(pathname: string) {',
+      '  if (!pathname.startsWith("/api/")) return;',
+      '  if (pathname === "/api/health") return { status: 200, cache: "no-store" };',
+      '  if (!isSameOriginRequest()) return { status: 403 };',
+      '  if (!createWorkerRateLimiter()) return { status: 429 };',
+      '}',
+    ].join('\n')
+  );
+  writeFile(
+    dir,
+    'server/routes/runtimeRoute.ts',
+    'router.get("/api/health", (_req, res) => { res.setHeader("Cache-Control", "no-store"); res.json({ ok: true, ready: true }); });\n'
   );
   writeFile(
     dir,
@@ -151,6 +176,9 @@ test('runPlatformRuntimeAudit flags unregistered /api routes and worker imports 
       [
         "import { foo } from '../src/utils/helper.ts';",
         "import { bar } from '../server/routes/rustRoutes.ts';",
+        'if (pathname === "/api/health") return { status: 200, cache: "no-store" };',
+        'if (!isSameOriginRequest()) return { status: 403 };',
+        'if (!createWorkerRateLimiter()) return { status: 429 };',
         'if (pathname === "/api/shadow/secret") return { foo, bar };',
       ].join('\n')
     );
