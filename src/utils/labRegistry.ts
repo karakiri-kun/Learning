@@ -38,6 +38,32 @@ export function subscribeInteractiveLab(listener: (labId: InteractiveLabId) => v
 }
 
 export const PINNED_LABS_STORAGE_KEY = 'rbw.pinnedLabs.v1';
+export const PENDING_CHESS_ROOM_KEY = 'rbw.pendingChessRoom.v1';
+
+export function readPendingChessRoom(): string | null {
+  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_CHESS_ROOM_KEY);
+    const cleaned = raw?.trim().toUpperCase() ?? '';
+    return cleaned.length > 0 ? cleaned : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePendingChessRoom(code: string | null): void {
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  try {
+    const cleaned = code?.trim().toUpperCase() ?? '';
+    if (cleaned.length > 0) {
+      window.sessionStorage.setItem(PENDING_CHESS_ROOM_KEY, cleaned);
+    } else {
+      window.sessionStorage.removeItem(PENDING_CHESS_ROOM_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 const VALID_LAB_IDS = new Set<string>(INTERACTIVE_LABS.map((lab) => lab.id));
 

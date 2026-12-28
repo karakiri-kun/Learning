@@ -4,6 +4,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildChessInviteLink, ChessRealtimeChannel, convertMatchToChessGameRecord, createSparringMatch, fetchSparringMatch, joinSparringMatch, listMySparringMatches, submitSparringMove, type ChessMatchResult, type ChessMatchRow, type ChessTimeControlId } from '../../utils/chess/chessPvpClient';
 export { buildChessInviteLink };
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
+import { useCloudAccountState } from '../../context/WorkbenchContext';
+import { savePendingChessRoom } from '../../utils/labRegistry';
 import { readSupabaseSession } from '../../utils/storage/supabaseRestPrimitives';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
@@ -25,6 +27,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
   onAnalyzeCompletedMatch,
 }: ChessPvpPanelProps) {
   const session = useMemo(() => readSupabaseSession(), []);
+  const { signIn } = useCloudAccountState();
   const myUid = session?.user.uid ?? null;
   const myDisplayName = session?.user.displayName || 'Learner';
   const [timeControl, setTimeControl] = useState<ChessTimeControlId>('rapid-10');
@@ -148,6 +151,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
     setIsBusy(true);
     try {
       const joined = await joinSparringMatch(code, myDisplayName);
+      savePendingChessRoom(null);
       setActiveMatch(joined);
       setJoinCode('');
       setSelectedSquare(null);
@@ -243,20 +247,11 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
     const isAbort = activeMatch.move_count === 0;
     const result: ChessMatchResult | null = isAbort ? null : myColor === 'w' ? '0-1' : '1-0';
     try {
-      const updated = await submitSparringMove(activeMatch.id, activeMatch.move_count, {
-        fen: activeMatch.fen,
-        pgn: activeMatch.pgn,
-        move_count: activeMatch.move_count,
-        status: isAbort ? 'aborted' : 'completed',
-        result,
-        termination: isAbort ? 'aborted' : 'resignation',
-      });
+      const updated = await submitSparringMove(activeMatch.id, activeMatch.move_count, { fen: activeMatch.fen, pgn: activeMatch.pgn, move_count: activeMatch.move_count, status: isAbort ? 'aborted' : 'completed', result, termination: isAbort ? 'aborted' : 'resignation' });
       setActiveMatch(updated);
       channelRef.current?.broadcastMatchUpdate(updated);
       void refreshList();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not update match.');
-    }
+    } catch (err) { setErrorMsg(err instanceof Error ? err.message : 'Could not update match.'); }
   }, [activeMatch, myColor, refreshList]);
 
   useEffect(() => {
@@ -266,7 +261,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
     setIsBusy(true);
     setErrorMsg(null);
     joinSparringMatch(code, myDisplayName)
-      .then((joined) => { setActiveMatch(joined); setJoinCode(''); setSelectedSquare(null); channelRef.current?.broadcastMatchUpdate(joined); void refreshList(); })
+      .then((joined) => { savePendingChessRoom(null); setActiveMatch(joined); setJoinCode(''); setSelectedSquare(null); channelRef.current?.broadcastMatchUpdate(joined); void refreshList(); })
       .catch((err) => setErrorMsg(err instanceof Error ? err.message : 'Room not found or already full.'))
       .finally(() => setIsBusy(false));
   }, [myUid, initialRoomCode, activeMatch?.room_code, myDisplayName, refreshList]);
@@ -283,10 +278,13 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
         <Users className="w-7 h-7 mx-auto text-ink-muted" aria-hidden="true" />
         <h3 className="text-sm font-semibold text-ink-primary">Sign in to Spar with Friends</h3>
         {initialRoomCode ? (
-          <p className="text-xs leading-relaxed text-emerald-300 max-w-md mx-auto">
-            You&apos;ve been invited to Chess Sparring Room{' '}
-            <span className="font-mono font-semibold text-ink-primary">{initialRoomCode}</span>. Sign in above to join immediately.
-          </p>
+          <div className="space-y-3">
+            <p className="text-xs leading-relaxed text-emerald-300 max-w-md mx-auto">
+              You&apos;ve been invited to Chess Sparring Room{' '}
+              <span className="font-mono font-semibold text-ink-primary">{initialRoomCode}</span>. Sign in to join immediately.
+            </p>
+            <Button variant="primary" size="sm" onClick={() => void signIn()}>Sign in to Join Room</Button>
+          </div>
         ) : (
           <p className="text-xs leading-relaxed text-ink-muted max-w-md mx-auto">
             Friend & study-group sparring rooms use your existing Cloud Sync account for private invite links and live Realtime sync—no separate chess login required.
@@ -405,6 +403,11 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
 
   return (
     <div className="space-y-4">
+      {isBusy && initialRoomCode && (
+        <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
+          Joining room <span className="font-mono font-semibold">{initialRoomCode}</span>...
+        </div>
+      )}
       {errorMsg && (
         <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
           {errorMsg}
