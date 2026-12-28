@@ -282,7 +282,7 @@ test('HomeCourseBentoGrid onboarding renders zero header utility buttons and ret
   assert.doesNotMatch(returningHtml, /data-testid="fsrs-open-review-drawer-btn"/);
 });
 
-test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove button and expands Browse More Courses by default', () => {
+test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove button and keeps Browse More Courses collapsed by default', () => {
   const enrolledCourse = COURSE_CATALOG[0];
   const catalogCourses = COURSE_CATALOG.slice(1, 3).map((course) => ({
     course,
@@ -330,7 +330,8 @@ test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove but
   assert.match(html, /opacity-60 group-hover:opacity-100/);
   assert.match(html, /data-testid="home-course-bento-grid" data-symmetrical-cols="3" class="flex flex-wrap justify-center gap-4 items-stretch"/);
   assert.doesNotMatch(html, /md:col-span-6/);
-  assert.match(html, /data-testid="home-browse-catalog-grid"/);
+  assert.doesNotMatch(html, /data-testid="home-browse-catalog-grid"/);
+  assert.match(html, /data-testid="home-browse-catalog-toggle"/);
 
   // When 3+ courses are enrolled, Browse More Courses starts collapsed
   const threeEnrolledHtml = renderHtml(

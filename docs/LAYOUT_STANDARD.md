@@ -24,7 +24,7 @@ Every page and primary content container must select one of four canonical width
 Course and topic tiles across **ALL Tier 1 (`data-ui-tier="1"`, Home) and Tier 2 (`data-ui-tier="2"`, Course Lobby) views** (`src/components/home/HomeCourseBentoGrid.tsx`, `src/components/math/CourseTopicsBentoGrid.tsx`, and `src/components/code/RustCourseLobbyView.tsx`) must preserve uniform, comfortable aspect ratios regardless of enrollment or topic count:
 
 1. **Canonical Unified Grid (`src/components/ui/SymmetricalCardGrid.tsx`)**: All Tier-1 Home and Tier-2 Course Lobbies (`HomeCourseBentoGrid.tsx`, `CourseTopicsBentoGrid.tsx`, and `RustCourseLobbyView.tsx`) must compose `SymmetricalCardGrid` (`flex flex-wrap justify-center gap-4 items-stretch`) with uniform card widths (`SYMMETRICAL_CARD_ITEM_CLASS`): 4 columns when `count >= 4 && count % 4 === 0` (`4, 8, 12`) and 3 columns otherwise (`1, 2, 3, 5, 6, 9, 10, 11, 14+`). Centering partial final rows guarantees 100% bilateral symmetry and identical card widths for every `N` with zero left-aligned orphan rows.
-2. **Anti-Hero-Hijack Law**: Never hijack item 1 (or the active course/topic) out of its natural grid into a separate Focus/Continue Hero banner above the grid (`showContinueHero: false`, `excludeActiveCourseFromGrid: false`, `excludeActiveTopicFromGrid: false`). Keep every course and every topic (`01..N`) in its natural grid order and highlight the active card cleanly in-place with a subtle accent border, uniform footer, and non-overlapping `• Active` indicator.
+2. **Anti-Hero-Hijack Law**: Never hijack item 1 (or the active course/topic) out of its natural grid into a separate Focus/Continue Hero banner above the grid (`showContinueHero: false`, `excludeActiveCourseFromGrid: false`, `excludeActiveTopicFromGrid: false`). Keep every course and every topic (`01..N`) in its natural grid order and highlight the active card cleanly in-place with uniform neutral borders, uniform footer, and non-overlapping `• Active` indicator.
 3. **Anti-Stretch Ceiling**: A single course or topic tile must never stretch wider than `520px` on a `1280px` desktop viewport (enforce via multi-column track sizing rather than letting 1 item span the full row).
 4. **No Asymmetric Tile Stretching**: Permanently ban `md:col-span-6` and `resolveBentoColumnSpans` (and similar wide span hacks) across all Tier-1 and Tier-2 grids (`HomeCourseBentoGrid.tsx`, `CourseTopicsBentoGrid.tsx`, `RustCourseLobbyView.tsx`) so card proportions and grid rhythm never distort.
 5. **Right-Pinned Action Bars**: Give variable-length titles/descriptions `flex-1 min-w-0` and forward CTAs `shrink-0 self-end sm:self-center` (or `ml-auto`) so buttons never wrap awkwardly or clip.
@@ -45,12 +45,12 @@ Top-of-view headers obey strict button ceilings to preserve calm orientation:
 
 ---
 
-## 4. Viewport Balance & Zero-Void Law
+## 4. Collapsed-by-Default Catalog & Active-First Home Ordering
 
-Avoid leaving the lower half of the desktop viewport empty when the learner has only 1–2 enrolled courses:
+Keep Tier-1 Home calm and focused on active work for returning learners:
 
-- **1–2 Enrolled Courses**: `Browse More Courses` starts **expanded** below `My Courses` so the viewport remains balanced and catalog discovery is immediate.
-- **3+ Enrolled Courses**: `Browse More Courses` starts **collapsed** so the learner's active `My Courses` grid commands full attention.
+- **Collapsed-by-Default Catalog Law**: For all returning learners (`>= 1` enrolled), `Browse More Courses` starts **collapsed** by default.
+- **Active-First Tier-1 Ordering Law**: Active workspaces (**`My Courses`** + pinned **`Interactive Labs`**) group together at the top with calm vertical spacing (zero mid-page horizontal divider lines slicing between active workspaces); discovery disclosures (`Browse More Courses`, unpinned `Interactive Labs`, `Manage Courses`) render cleanly **below** all active workspaces.
 - **All Courses Enrolled (0 remaining)**: Omit `Browse More Courses` completely (Zero-Ghost-Section Law in `docs/DESIGN_STANDARD.md`).
 
 ---
@@ -68,5 +68,5 @@ Layout invariants are verified against real rendered DOM geometry in `scripts/e2
 
 | Viewport | Dimensions | Verified States |
 |---|---|---|
-| **Desktop** | `1280x800` | `0` enrolled (onboarding), `1` enrolled (single-card anti-stretch + expanded catalog), `3+` enrolled (full grid + collapsed catalog) |
+| **Desktop** | `1280x800` | `0` enrolled (onboarding), `1` enrolled (single-card anti-stretch + collapsed catalog), `3+` enrolled (full grid + collapsed catalog) |
 | **Mobile** | `390x844` | `0` enrolled, `1` enrolled, `3+` enrolled (zero horizontal overflow, readable tap targets, clean vertical stacking) |

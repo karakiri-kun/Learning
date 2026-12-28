@@ -17,6 +17,7 @@ import { recordFsrsReviewEvent, restoreAllSuspendedFsrsCards, restoreCourseFsrsC
 import { resolveHomeLayoutState } from '../../utils/ui/adaptiveShellState';
 import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import { clearLastActiveSession, loadLastActiveSession, type LastActiveSessionCheckpoint } from '../../utils/sessionContinuity';
+import { loadPinnedLabIds, savePinnedLabIds, togglePinnedLabId, type InteractiveLabId } from '../../utils/labRegistry';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
 import { HomeInteractiveLabsSection } from './HomeInteractiveLabsSection';
@@ -94,6 +95,15 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const [lastSession, setLastSession] = useState<LastActiveSessionCheckpoint | null>(() =>
     loadLastActiveSession()
   );
+  const [pinnedLabIds, setPinnedLabIds] = useState<InteractiveLabId[]>(() => loadPinnedLabIds());
+
+  const handleToggleLabPin = (labId: InteractiveLabId) => {
+    setPinnedLabIds((prev) => {
+      const next = togglePinnedLabId(prev, labId);
+      savePinnedLabIds(next);
+      return next;
+    });
+  };
 
   const handleResumeLastSession = () => {
     if (!lastSession || typeof window === 'undefined') return;
@@ -387,8 +397,19 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenKnowledgeGraph={() => openUtilityOverlay('knowledge-graph')}
           onOpenObservatory={() => openUtilityOverlay('observatory')}
           onManageCourses={() => openUtilityOverlay('manage-courses')}
+          pinnedLabsSlot={
+            <HomeInteractiveLabsSection
+              mode="pinned"
+              pinnedIds={pinnedLabIds}
+              onTogglePin={handleToggleLabPin}
+            />
+          }
         />
-        <HomeInteractiveLabsSection />
+        <HomeInteractiveLabsSection
+          mode="discovery"
+          pinnedIds={pinnedLabIds}
+          onTogglePin={handleToggleLabPin}
+        />
         </div>
 
         {warmupOpen && (
