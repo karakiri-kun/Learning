@@ -82,5 +82,25 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     }
   }
 
+  const chessWorkbenchFile = snapshot.getFile('src/components/chess/ChessWorkbenchPage.tsx');
+  if (chessWorkbenchFile) {
+    const statusNoticeFile = snapshot.getFile('src/components/ui/StatusNotice.tsx');
+    if (
+      !statusNoticeFile ||
+      !statusNoticeFile.content.includes('data-feedback-surface') ||
+      !statusNoticeFile.content.includes('autoDismissMs') ||
+      !statusNoticeFile.content.includes('onDismiss')
+    ) {
+      issues.push(
+        'Ephemeral Feedback Notice Law regression: src/components/ui/StatusNotice.tsx must exist and implement data-feedback-surface, autoDismissMs, and onDismiss.'
+      );
+    }
+    if (!chessWorkbenchFile.content.includes('StatusNotice')) {
+      issues.push(
+        'Ephemeral Feedback Notice Law regression: src/components/chess/ChessWorkbenchPage.tsx must import and use StatusNotice for statusMsg and errorMsg.'
+      );
+    }
+  }
+
   return issues;
 }

@@ -2,6 +2,7 @@ import { memo, useRef, useState } from 'react';
 import { CheckCircle2, Download, RefreshCw, ShieldAlert, Trash2, X } from 'lucide-react';
 import type { WebGpuCapabilityReport, WebGpuModelTierId } from '../../utils/ai/webGpuLlmClient';
 import type { WebGpuDownloadProgress } from '../../utils/ai/webGpuWorkerClient';
+import { StatusNotice } from '../ui/StatusNotice';
 
 interface WebGpuTierPanelProps {
   readonly selectedTier: WebGpuModelTierId;
@@ -255,10 +256,18 @@ export const WebGpuTierPanel = memo(function WebGpuTierPanel({
       )}
 
       {statusMessage && (
-        <div className="text-[11px] font-mono text-emerald-300">{statusMessage}</div>
+        <StatusNotice
+          tone="ok"
+          message={statusMessage}
+          onDismiss={() => setStatusMessage(null)}
+        />
       )}
       {errorMessage && (
-        <div className="text-[11px] font-mono text-amber-300">{errorMessage}</div>
+        <StatusNotice
+          tone="error"
+          message={errorMessage}
+          onDismiss={() => setErrorMessage(null)}
+        />
       )}
     </div>
   );
