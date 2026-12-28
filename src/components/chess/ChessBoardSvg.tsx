@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { CHESS_PIECE_PATHS, type ChessPieceType } from './chessPiecePaths';
 
 export interface ChessBoardArrow {
@@ -16,7 +16,21 @@ export interface ChessBoardSvgProps {
   arrows?: readonly ChessBoardArrow[];
   interactiveColor?: 'w' | 'b';
   onSquareClick?: (square: string) => void;
+  onPieceDrop?: (from: string, to: string) => void;
+  onClearSelection?: () => void;
   className?: string;
+}
+
+interface DragState {
+  pointerId: number;
+  fromSq: string;
+  piece: string;
+  startX: number;
+  startY: number;
+  svgX: number;
+  svgY: number;
+  isDragging: boolean;
+  wasAlreadySelected: boolean;
 }
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
@@ -29,6 +43,15 @@ const LAST_MOVE_SQ = 'rgba(250, 204, 21, 0.28)';
 
 const PIECE_SCALE = 84 / 45;
 const PIECE_OFFSET = (100 - 84) / 2;
+
+export function coordsToSquare(svgX: number, svgY: number, flipped: boolean): string | null {
+  if (svgX < 0 || svgX >= 800 || svgY < 0 || svgY >= 800) return null;
+  const col = Math.floor(svgX / 100);
+  const row = Math.floor(svgY / 100);
+  const fIdx = flipped ? 7 - col : col;
+  const rIdx = flipped ? 7 - row : row;
+  return `${FILES[fIdx]}${RANKS[rIdx]}`;
+}
 
 function parseFenPlacement(fen: string): Map<string, string> {
   const board = new Map<string, string>();
@@ -60,6 +83,25 @@ function squareToCoords(square: string, flipped: boolean): { x: number; y: numbe
   return { x: col * 100 + 50, y: row * 100 + 50 };
 }
 
+function renderPiecePaths(piece: string) {
+  const def = CHESS_PIECE_PATHS[piece.toLowerCase() as ChessPieceType];
+  if (!def) return null;
+  const isWhitePiece = piece === piece.toUpperCase();
+  const fill = isWhitePiece ? '#F8FAFC' : '#111827';
+  const stroke = isWhitePiece ? '#0F172A' : '#CBD5E1';
+  const strokeWidth = isWhitePiece ? 1.6 : 1.5;
+  return (
+    <>
+      {def.fillPaths.map((d, idx) => (
+        <path key={idx} d={d} fill={fill} stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+      {def.detailPaths?.map((d, idx) => (
+        <path key={`d-${idx}`} d={d} fill="none" stroke={stroke} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </>
+  );
+}
+
 export const ChessBoardSvg = memo(function ChessBoardSvg({
   fen,
   flipped = false,
@@ -69,12 +111,120 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
   arrows = [],
   interactiveColor,
   onSquareClick,
+  onPieceDrop,
+  onClearSelection,
   className = '',
 }: ChessBoardSvgProps) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const isInteractive = Boolean(onSquareClick || onPieceDrop);
+
   const pieces = useMemo(() => parseFenPlacement(fen), [fen]);
   const legalSet = useMemo(() => new Set(legalTargets), [legalTargets]);
   const fenTurn: 'w' | 'b' = fen.split(' ')[1] === 'b' ? 'b' : 'w';
   const activeColor = interactiveColor ?? fenTurn;
+
+  const clearSelection = useCallback(() => {
+    if (onClearSelection) onClearSelection();
+    else if (selectedSquare) onSquareClick?.(selectedSquare);
+  }, [onClearSelection, onSquareClick, selectedSquare]);
+
+  useEffect(() => {
+    if (!selectedSquare) return;
+    const onOutside = (e: PointerEvent) => {
+      if (svgRef.current && !svgRef.current.contains(e.target as Node)) clearSelection();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') clearSelection();
+    };
+    window.addEventListener('pointerdown', onOutside);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onOutside);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [selectedSquare, clearSelection]);
+
+  const toSvgCoords = (clientX: number, clientY: number) => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return null;
+    return {
+      svgX: ((clientX - rect.left) / rect.width) * 800,
+      svgY: ((clientY - rect.top) / rect.height) * 800,
+    };
+  };
+
+  const handlePointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!isInteractive || e.button !== 0) return;
+    const pt = toSvgCoords(e.clientX, e.clientY);
+    if (!pt) return;
+    const sq = coordsToSquare(pt.svgX, pt.svgY, flipped);
+    if (!sq) {
+      clearSelection();
+      return;
+    }
+    if (selectedSquare && legalSet.has(sq)) {
+      if (onPieceDrop) onPieceDrop(selectedSquare, sq);
+      else onSquareClick?.(sq);
+      return;
+    }
+    const piece = pieces.get(sq);
+    const isWhite = piece ? piece === piece.toUpperCase() : false;
+    const isOwnPiece = Boolean(piece) && (isWhite ? activeColor === 'w' : activeColor === 'b');
+    if (piece && isOwnPiece) {
+      const wasAlreadySelected = selectedSquare === sq;
+      if (!wasAlreadySelected) onSquareClick?.(sq);
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setDragState({
+        pointerId: e.pointerId,
+        fromSq: sq,
+        piece,
+        startX: e.clientX,
+        startY: e.clientY,
+        svgX: pt.svgX,
+        svgY: pt.svgY,
+        isDragging: false,
+        wasAlreadySelected,
+      });
+    } else {
+      clearSelection();
+    }
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    const pt = toSvgCoords(e.clientX, e.clientY);
+    if (!pt) return;
+    const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+    setDragState((prev) =>
+      prev && prev.pointerId === e.pointerId
+        ? { ...prev, svgX: pt.svgX, svgY: pt.svgY, isDragging: prev.isDragging || dist >= 5 }
+        : prev
+    );
+  };
+
+  const handlePointerUpOrCancel = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    const drag = dragState;
+    setDragState(null);
+    if (e.type === 'pointercancel') {
+      clearSelection();
+      return;
+    }
+    if (drag.isDragging) {
+      const pt = toSvgCoords(e.clientX, e.clientY);
+      const targetSq = pt ? coordsToSquare(pt.svgX, pt.svgY, flipped) : null;
+      if (targetSq && targetSq !== drag.fromSq && legalSet.has(targetSq)) {
+        if (onPieceDrop) onPieceDrop(drag.fromSq, targetSq);
+        else onSquareClick?.(targetSq);
+      } else {
+        clearSelection();
+      }
+    } else if (drag.wasAlreadySelected) {
+      clearSelection();
+    }
+  };
 
   const squares = useMemo(() => {
     const out: Array<{ sq: string; x: number; y: number; isLight: boolean; showRank: string | null; showFile: string | null }> = [];
@@ -97,22 +247,22 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
     return out;
   }, [flipped]);
 
+  const hoverSq = dragState?.isDragging ? coordsToSquare(dragState.svgX, dragState.svgY, flipped) : null;
+
   return (
     <svg
+      ref={svgRef}
       viewBox="0 0 800 800"
       role="img"
       aria-label="Interactive chessboard"
-      className={`w-full h-auto max-w-md aspect-square select-none rounded-xl border border-subtle shadow-sm ${className}`}
+      onPointerDown={isInteractive ? handlePointerDown : undefined}
+      onPointerMove={isInteractive ? handlePointerMove : undefined}
+      onPointerUp={isInteractive ? handlePointerUpOrCancel : undefined}
+      onPointerCancel={isInteractive ? handlePointerUpOrCancel : undefined}
+      className={`w-full h-auto max-w-md aspect-square select-none rounded-xl border border-subtle shadow-sm ${isInteractive ? 'touch-none' : ''} ${dragState?.isDragging ? 'cursor-grabbing' : ''} ${className}`}
     >
       <defs>
-        <marker
-          id="chess-arrow-head"
-          markerWidth="4"
-          markerHeight="4"
-          refX="2.5"
-          refY="2"
-          orient="auto"
-        >
+        <marker id="chess-arrow-head" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
           <polygon points="0 0, 4 2, 0 4" fill="rgba(56, 189, 248, 0.85)" />
         </marker>
       </defs>
@@ -122,106 +272,38 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
         const isSelected = selectedSquare === sq;
         const isLastMove = lastMove && (lastMove.from === sq || lastMove.to === sq);
         const isLegal = legalSet.has(sq);
+        const isHoverTarget = Boolean(dragState?.isDragging) && hoverSq === sq && isLegal;
+        const isDragOrigin = Boolean(dragState?.isDragging) && dragState?.fromSq === sq;
         const isWhitePiece = piece ? piece === piece.toUpperCase() : false;
         const isOwnPiece = Boolean(piece) && (isWhitePiece ? activeColor === 'w' : activeColor === 'b');
-        const canInteractSquare = Boolean(onSquareClick) && (isLegal || isSelected || isOwnPiece);
+        const canInteractSquare = isInteractive && (isLegal || isSelected || isOwnPiece);
 
         return (
-          <g
-            key={sq}
-            data-square={sq}
-            onClick={onSquareClick && (canInteractSquare || Boolean(selectedSquare)) ? () => onSquareClick(sq) : undefined}
-            className={canInteractSquare ? 'cursor-pointer' : 'cursor-default'}
-          >
-            <rect
-              x={x}
-              y={y}
-              width={100}
-              height={100}
-              fill={isLight ? LIGHT_SQ : DARK_SQ}
-            />
-            {isLastMove && (
-              <rect x={x} y={y} width={100} height={100} fill={LAST_MOVE_SQ} />
+          <g key={sq} data-square={sq} className={canInteractSquare ? 'cursor-pointer' : 'cursor-default'}>
+            <rect x={x} y={y} width={100} height={100} fill={isLight ? LIGHT_SQ : DARK_SQ} />
+            {isLastMove && <rect x={x} y={y} width={100} height={100} fill={LAST_MOVE_SQ} />}
+            {isSelected && <rect x={x} y={y} width={100} height={100} fill={SELECTED_SQ} />}
+            {isHoverTarget && (
+              <rect x={x + 2.5} y={y + 2.5} width={95} height={95} fill="none" stroke="rgba(56, 189, 248, 0.9)" strokeWidth={5} />
             )}
-            {isSelected && (
-              <rect x={x} y={y} width={100} height={100} fill={SELECTED_SQ} />
-            )}
-            {isLegal && !piece && (
-              <circle
-                cx={x + 50}
-                cy={y + 50}
-                r={14}
-                fill="rgba(56, 189, 248, 0.55)"
-              />
-            )}
-            {isLegal && piece && (
-              <circle
-                cx={x + 50}
-                cy={y + 50}
-                r={42}
-                fill="none"
-                stroke="rgba(56, 189, 248, 0.7)"
-                strokeWidth={7}
-              />
-            )}
-            {piece && (() => {
-              const def = CHESS_PIECE_PATHS[piece.toLowerCase() as ChessPieceType];
-              if (!def) return null;
-              const fill = isWhitePiece ? '#F8FAFC' : '#111827';
-              const stroke = isWhitePiece ? '#0F172A' : '#CBD5E1';
-              const strokeWidth = isWhitePiece ? 1.6 : 1.5;
-              return (
-                <g
-                  transform={`translate(${x + PIECE_OFFSET}, ${y + PIECE_OFFSET}) scale(${PIECE_SCALE})`}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {def.fillPaths.map((d, idx) => (
-                    <path
-                      key={idx}
-                      d={d}
-                      fill={fill}
-                      stroke={stroke}
-                      strokeWidth={strokeWidth}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  ))}
-                  {def.detailPaths?.map((d, idx) => (
-                    <path
-                      key={`d-${idx}`}
-                      d={d}
-                      fill="none"
-                      stroke={stroke}
-                      strokeWidth={1.3}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  ))}
-                </g>
-              );
-            })()}
-            {showRank && (
-              <text
-                x={x + 8}
-                y={y + 22}
-                fontSize={18}
-                fontWeight={600}
-                fill={isLight ? '#cbd5e1' : '#94a3b8'}
+            {isLegal && !piece && <circle cx={x + 50} cy={y + 50} r={14} fill="rgba(56, 189, 248, 0.55)" />}
+            {isLegal && piece && <circle cx={x + 50} cy={y + 50} r={42} fill="none" stroke="rgba(56, 189, 248, 0.7)" strokeWidth={7} />}
+            {piece && (
+              <g
+                transform={`translate(${x + PIECE_OFFSET}, ${y + PIECE_OFFSET}) scale(${PIECE_SCALE})`}
+                opacity={isDragOrigin ? 0.25 : 1}
                 style={{ pointerEvents: 'none' }}
               >
+                {renderPiecePaths(piece)}
+              </g>
+            )}
+            {showRank && (
+              <text x={x + 8} y={y + 22} fontSize={18} fontWeight={600} fill={isLight ? '#cbd5e1' : '#94a3b8'} style={{ pointerEvents: 'none' }}>
                 {showRank}
               </text>
             )}
             {showFile && (
-              <text
-                x={x + 91}
-                y={y + 92}
-                textAnchor="end"
-                fontSize={18}
-                fontWeight={600}
-                fill={isLight ? '#cbd5e1' : '#94a3b8'}
-                style={{ pointerEvents: 'none' }}
-              >
+              <text x={x + 91} y={y + 92} textAnchor="end" fontSize={18} fontWeight={600} fill={isLight ? '#cbd5e1' : '#94a3b8'} style={{ pointerEvents: 'none' }}>
                 {showFile}
               </text>
             )}
@@ -248,6 +330,15 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
           />
         );
       })}
+
+      {dragState?.isDragging && (
+        <g
+          transform={`translate(${dragState.svgX - 48}, ${dragState.svgY - 48}) scale(${PIECE_SCALE * 1.14})`}
+          style={{ pointerEvents: 'none', filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.45))' }}
+        >
+          {renderPiecePaths(dragState.piece)}
+        </g>
+      )}
     </svg>
   );
 });

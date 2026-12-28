@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ChessBoardSvg } from './ChessBoardSvg';
+import { ChessBoardSvg, coordsToSquare } from './ChessBoardSvg';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -46,5 +46,36 @@ describe('ChessBoardSvg cursor honesty', () => {
     assert.equal((html.match(/class="cursor-pointer"/g) ?? []).length, 18);
     assert.ok(html.includes('data-square="e3" class="cursor-pointer"'));
     assert.ok(html.includes('data-square="e4" class="cursor-pointer"'));
+  });
+
+  it('adds touch-none class when interactive and omits it in replay mode', () => {
+    const replayHtml = renderToStaticMarkup(<ChessBoardSvg fen={START_FEN} />);
+    const interactiveHtml = renderToStaticMarkup(
+      <ChessBoardSvg fen={START_FEN} onSquareClick={() => {}} />
+    );
+    assert.ok(!replayHtml.includes('touch-none'));
+    assert.ok(interactiveHtml.includes('touch-none'));
+  });
+});
+
+describe('coordsToSquare', () => {
+  it('maps SVG coordinates to algebraic squares when unflipped', () => {
+    assert.equal(coordsToSquare(50, 50, false), 'a8');
+    assert.equal(coordsToSquare(750, 50, false), 'h8');
+    assert.equal(coordsToSquare(50, 750, false), 'a1');
+    assert.equal(coordsToSquare(450, 650, false), 'e2');
+  });
+
+  it('maps SVG coordinates to algebraic squares when flipped', () => {
+    assert.equal(coordsToSquare(50, 50, true), 'h1');
+    assert.equal(coordsToSquare(750, 750, true), 'a8');
+    assert.equal(coordsToSquare(350, 150, true), 'e2');
+  });
+
+  it('returns null for out-of-bounds coordinates', () => {
+    assert.equal(coordsToSquare(-1, 50, false), null);
+    assert.equal(coordsToSquare(50, -0.1, false), null);
+    assert.equal(coordsToSquare(800, 50, false), null);
+    assert.equal(coordsToSquare(50, 800, false), null);
   });
 });

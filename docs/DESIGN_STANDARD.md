@@ -79,6 +79,7 @@ Every Tier 3 study stage (`src/components/math/MathTopicLessonStage.tsx`, `src/c
 2. **Focal Objective Prominence**: The active Objective card uses elevated contrast (`bg-surface-elevated`), a left course accent (`border-l-2` with `var(--course-accent)`), an explicit `Step X/N` micro-pill, and crisp `text-ink-primary` prompt typography — never recessed `inset` footnote styling.
 3. **Calm De-Boxing & Zero Redundant Prose**: Inside interactive labs, avoid nested decorative boxes, duplicate subtitles, and explanatory walls of text that compete with live manipulation.
 4. **Subtitle Copy Economy**: Tier-3 foundation chapter subtitles (`src/utils/math/foundationsEngine.ts`, `src/components/math/foundationLabRegistry.tsx`) MUST be a single crisp sentence (`<= 105` characters) so they scan cleanly without awkward multi-line stubs.
+5. **Direct-Manipulation Instrument Ergonomics**: Interactive spatial instruments (such as `ChessBoardSvg`) MUST support both pointer drag-and-drop and click-to-move with `touch-none` capture, and MUST clear active selection/trajectory immediately on empty-square click, outside-board click, invalid drop, or `Escape`.
 
 ---
 
