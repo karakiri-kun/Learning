@@ -79,7 +79,7 @@ test('runStylingAudit flags hardcoded UI hex regressions while excluding data-vi
   withTempRepo((dir) => {
     seedSyncedShell(dir);
     writeFile(dir, 'src/components/Panel.tsx', 'export const P = () => <div className="bg-[#112233] text-[#445566]" />;');
-    writeFile(dir, 'src/components/WaveSvg.tsx', 'export const S = () => <svg fill="#AABBCC" />;');
+    writeFile(dir, 'src/components/WaveSvg.tsx', 'export const S = () => <svg viewBox="0 0 24 24" fill="#AABBCC" />;');
     writeFile(dir, 'src/components/ChartVisualizer.tsx', 'export const V = () => <div data-c="#DDEEFF" />;');
     writeFile(dir, 'src/components/Panel.test.tsx', 'export const T = "#998877";');
 
@@ -337,5 +337,24 @@ test('runStylingAudit flags inline borderColor overrides in Tier-1/Tier-2 lobby 
     const result = runStylingAudit(dir);
     assert.equal(result.issues.length, 1);
     assert.match(result.issues[0], /Border discipline regression: src\/components\/home\/HomeCourseBentoGrid\.tsx/);
+  });
+});
+
+test('runStylingAudit flags inline <svg> elements missing explicit viewBox', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/Diagram.tsx',
+      'export const D = () => <svg className="w-6 h-6"><circle cx="12" cy="12" r="10" /></svg>;'
+    );
+    writeFile(
+      dir,
+      'src/components/DiagramOk.tsx',
+      'export const Ok = () => <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /></svg>;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /SVG viewBox regression: found 1/);
   });
 });

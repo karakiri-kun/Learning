@@ -44,7 +44,7 @@ export const KnowledgeGraphCanvas = memo(function KnowledgeGraphCanvas({
   onHoverNode,
 }: KnowledgeGraphCanvasProps) {
   return (
-    <svg width="100%" height="100%" role="img" aria-label="Cross-course prerequisite skill tree graph" className="block w-full h-full">
+    <svg viewBox={`0 0 ${layout.bounds.width} ${layout.bounds.height}`} width="100%" height="100%" role="img" aria-label="Cross-course prerequisite skill tree graph" className="block w-full h-full">
       <defs>
         <pattern id="kg-grid" width="32" height="32" patternUnits="userSpaceOnUse">
           <circle cx="1.5" cy="1.5" r="1" fill="var(--border-strong)" opacity="0.45" />

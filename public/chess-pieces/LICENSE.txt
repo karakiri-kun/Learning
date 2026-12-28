@@ -1,0 +1,12 @@
+Kosal Chess Piece Set
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Author: Kosal Sen / Philatype
+Source: lichess-org/lila (public/piece/kosal/)
+https://github.com/lichess-org/lila/tree/master/public/piece/kosal
+
+The 12 SVG files in this directory (wK.svg, wQ.svg, wR.svg, wB.svg, wN.svg,
+wP.svg, bK.svg, bQ.svg, bR.svg, bB.svg, bN.svg, bP.svg) are unmodified
+copies of the official Kosal chess piece set distributed by Lichess under
+the CC BY 4.0 license.

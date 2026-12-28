@@ -58,6 +58,7 @@ const LOBBY_CARD_GRID_FILES = [
   'src/components/code/RustCourseLobbyView.tsx',
 ] as const;
 const INLINE_BORDER_COLOR_RE = /borderColor\s*:/;
+const SVG_MISSING_VIEWBOX_RE = /<svg\b(?![^>]*\bviewBox\s*=)[^>]*>/g;
 
 export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
@@ -368,6 +369,21 @@ export function runStylingAudit(
         `Border discipline regression: ${relPath} applies inline borderColor override on peer lobby cards (ceiling: 0). Use uniform border-subtle / hover:border-strong per docs/STYLING_STANDARD.md.`
       );
     }
+  }
+
+  let missingViewBoxCount = 0;
+  let missingViewBoxFileCount = 0;
+  for (const file of componentFiles) {
+    const hits = countMatches(file.content, SVG_MISSING_VIEWBOX_RE);
+    if (hits > 0) {
+      missingViewBoxCount += hits;
+      missingViewBoxFileCount += 1;
+    }
+  }
+  if (missingViewBoxCount > 0) {
+    issues.push(
+      `SVG viewBox regression: found ${missingViewBoxCount} inline <svg> element(s) missing explicit viewBox across ${missingViewBoxFileCount} component file(s) (ceiling: 0). Per docs/STYLING_STANDARD.md §5.`
+    );
   }
 
   return {
