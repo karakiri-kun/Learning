@@ -8,6 +8,7 @@
  *  5. Three-Tier Law Contract & Tier-3 Signal-First Reading Order Guard.
  */
 import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repoSnapshot.ts';
+import { auditDomainObjectAndManagementPurity } from './domainObjectAudit.ts';
 
 export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
 export const MAX_HOME_HEADER_UTILITY_BUTTONS = 3;
@@ -406,6 +407,9 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
       'Layout Standard §2 anti-hero-hijack violation in src/components/math/MathCoursePane.tsx: CourseTopicHeroCard is banned; render all topics in CourseTopicsBentoGrid.'
     );
   }
+
+  // Domain Object Taxonomy & Management Surface Purity Guard
+  issues.push(...auditDomainObjectAndManagementPurity(snapshot));
 
   return { issues, homeHeaderUtilityButtonCount, courseLobbyHeaderButtonCount };
 }

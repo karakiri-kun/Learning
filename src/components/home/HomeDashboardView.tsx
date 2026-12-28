@@ -19,6 +19,7 @@ import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import { clearLastActiveSession, loadLastActiveSession, type LastActiveSessionCheckpoint } from '../../utils/sessionContinuity';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
+import { HomeInteractiveLabsSection } from './HomeInteractiveLabsSection';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ReviewNudgeStrip } from '../retention/ReviewNudgeStrip';
@@ -387,6 +388,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenObservatory={() => openUtilityOverlay('observatory')}
           onManageCourses={() => openUtilityOverlay('manage-courses')}
         />
+        <HomeInteractiveLabsSection />
         </div>
 
         {warmupOpen && (

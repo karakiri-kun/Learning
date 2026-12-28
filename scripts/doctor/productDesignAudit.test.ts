@@ -73,6 +73,7 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
       '## Article III — Three-Tier Spatial Hierarchy & Hard Action Budgets',
       '## Article IV — Lifecycle-Gated Progressive Disclosure',
       '## Article V — One Job, One Surface',
+      'Canonical Domain Objects: Interactive Lab and User Management.',
       '## Article VI — Ground-Truth Verification & Local-First Sovereignty',
       '## Article VII — Machine-Enforced Governance',
       ...REQUIRED_CONSTITUTION_STANDARD_DOCS.map((doc) => `- \`${doc}\``),
@@ -82,7 +83,7 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     writeFile(
       dir,
       doc,
-      `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n\nTier 1, Tier 2, Tier 3.\n`
+      `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n\nTier 1, Tier 2, Tier 3.\n${doc === 'docs/DESIGN_STANDARD.md' ? '## 8. Domain Object & User Management Surface Law\n' : ''}`
     );
   }
 }
@@ -214,6 +215,7 @@ test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and 
         '## Article III — Hierarchy',
         '## Article IV — Disclosure',
         '## Article V — One Surface',
+        'Canonical Domain Objects: Interactive Lab and User Management.',
         '## Article VI — Oracles',
         ...REQUIRED_CONSTITUTION_STANDARD_DOCS.map((doc) => `- \`${doc}\``),
       ].join('\n')
@@ -246,6 +248,7 @@ test('runProductDesignAudit enforces App Constitution presence, 7 Articles, and 
         '## Article III — Hierarchy',
         '## Article IV — Disclosure',
         '## Article V — One Surface',
+        'Canonical Domain Objects: Interactive Lab and User Management.',
         '## Article VI — Oracles',
         '## Article VII — Governance',
         '- `docs/DESIGN_STANDARD.md`',
@@ -520,6 +523,22 @@ test('runProductDesignAudit enforces Three-Tier Law Contract and Tier-3 Signal-F
     assert.ok(
       inverted.issues.some((m) => m.includes('MathTopicLessonStage.tsx: <LessonDiscoveryBar> must render before <HeroIeee754Stage> and <MathVisualizerWidget>')),
       inverted.issues.join('\n')
+    );
+  });
+});
+
+test('runProductDesignAudit enforces Management Surface Purity in ManageCoursesModal.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/courses/ManageCoursesModal.tsx',
+      `export const ManageCoursesModal = () => <button onClick={() => openUtilityOverlay('chess-workbench')}>Chess</button>;`
+    );
+    const result = runProductDesignAudit(dir);
+    assert.ok(
+      result.issues.some((m) => m.includes('Management Surface Purity violation')),
+      result.issues.join('\n')
     );
   });
 });

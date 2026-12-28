@@ -116,6 +116,7 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw.leftPanePct.v1', backend: 'localStorage', category: 'preference', owner: 'workspaceLayout' },
   { key: 'rbw.mentorWidthPx.v1', backend: 'localStorage', category: 'preference', owner: 'workspaceLayout' },
   { key: 'rbw.chessPrefs.v1', backend: 'localStorage', category: 'preference', owner: 'chessStorageDb' },
+  { key: 'rbw.pinnedLabs.v1', backend: 'localStorage', category: 'preference', owner: 'src/utils/labRegistry.ts' },
 ] as const;
 
 const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(
