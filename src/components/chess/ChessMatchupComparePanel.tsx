@@ -4,7 +4,7 @@ import {
   buildMatchupCoachingMessages,
   predictChessMatchup,
 } from '../../utils/chess/chessMatchupPredictor';
-import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
+import { resolveComparativeTone } from '../../utils/chess/chessStatsEngine';
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
@@ -108,46 +108,58 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
       label: 'Effective Rating',
       valA: `${profileA.effectiveRating}${profileA.hasRatings ? ` ±${profileA.ratingSigma}` : ' (est)'}`,
       valB: `${profileB.effectiveRating}${profileB.hasRatings ? ` ±${profileB.ratingSigma}` : ' (est)'}`,
-      toneA: 'text-ink-primary',
-      toneB: 'text-ink-primary',
+      ...resolveComparativeTone(
+        profileA.effectiveRating,
+        profileB.effectiveRating,
+        profileA.hasRatings && profileB.hasRatings ? 'higher-is-better' : 'neutral'
+      ),
     },
     {
       label: 'Games',
       valA: String(profileA.stats.totalGames),
       valB: String(profileB.stats.totalGames),
-      toneA: 'text-ink-primary',
-      toneB: 'text-ink-primary',
+      ...resolveComparativeTone(
+        profileA.stats.totalGames,
+        profileB.stats.totalGames,
+        'neutral'
+      ),
     },
     {
       label: 'Win Rate',
       valA: `${profileA.stats.winRatePct}%`,
       valB: `${profileB.stats.winRatePct}%`,
-      toneA: resolveMetricToneClass(profileA.stats.winRatePct, 'higher-is-better'),
-      toneB: resolveMetricToneClass(profileB.stats.winRatePct, 'higher-is-better'),
+      ...resolveComparativeTone(
+        profileA.stats.winRatePct,
+        profileB.stats.winRatePct,
+        'higher-is-better'
+      ),
     },
     {
       label: 'White Win %',
       valA: `${profileA.stats.white.winRatePct}%`,
       valB: `${profileB.stats.white.winRatePct}%`,
-      toneA: resolveMetricToneClass(profileA.stats.white.winRatePct, 'higher-is-better'),
-      toneB: resolveMetricToneClass(profileB.stats.white.winRatePct, 'higher-is-better'),
+      ...resolveComparativeTone(
+        profileA.stats.white.winRatePct,
+        profileB.stats.white.winRatePct,
+        'higher-is-better'
+      ),
     },
     {
       label: 'Black Win %',
       valA: `${profileA.stats.black.winRatePct}%`,
       valB: `${profileB.stats.black.winRatePct}%`,
-      toneA: resolveMetricToneClass(profileA.stats.black.winRatePct, 'higher-is-better'),
-      toneB: resolveMetricToneClass(profileB.stats.black.winRatePct, 'higher-is-better'),
+      ...resolveComparativeTone(
+        profileA.stats.black.winRatePct,
+        profileB.stats.black.winRatePct,
+        'higher-is-better'
+      ),
     },
     {
       label: 'Timeout Loss %',
       valA: `${profileA.stats.clockStats.timeoutLossRatePct}%`,
       valB: `${profileB.stats.clockStats.timeoutLossRatePct}%`,
-      toneA: resolveMetricToneClass(
+      ...resolveComparativeTone(
         profileA.stats.clockStats.timeoutLossRatePct,
-        'lower-is-better'
-      ),
-      toneB: resolveMetricToneClass(
         profileB.stats.clockStats.timeoutLossRatePct,
         'lower-is-better'
       ),
@@ -156,15 +168,17 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
       label: 'Low-Clock Games',
       valA: String(profileA.stats.clockStats.lowClockGames),
       valB: String(profileB.stats.clockStats.lowClockGames),
-      toneA: 'text-ink-primary',
-      toneB: 'text-ink-primary',
+      ...resolveComparativeTone(
+        profileA.stats.clockStats.lowClockGames,
+        profileB.stats.clockStats.lowClockGames,
+        'lower-is-better'
+      ),
     },
     {
       label: 'Avg Moves',
       valA: String(profileA.avgMoveCount),
       valB: String(profileB.avgMoveCount),
-      toneA: 'text-ink-primary',
-      toneB: 'text-ink-primary',
+      ...resolveComparativeTone(profileA.avgMoveCount, profileB.avgMoveCount, 'neutral'),
     },
   ];
 
@@ -333,7 +347,7 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
         )}
       </SurfaceCard>
 
-      <SurfaceCard className="overflow-hidden">
+      <SurfaceCard className="overflow-x-auto" data-table-kind="comparative">
         <div className="border-b border-subtle px-4 py-2.5 grid grid-cols-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
           <span className="truncate text-ink-primary">{playerA}</span>
           <span className="text-center">Metric</span>

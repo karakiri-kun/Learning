@@ -4,6 +4,7 @@ import {
   computeChessStats,
   extractDistinctChessPlayers,
   filterGamesByPlayer,
+  resolveComparativeTone,
   resolveDefaultChessPlayerFilter,
   resolveMetricToneClass,
 } from './chessStatsEngine.ts';
@@ -94,6 +95,37 @@ test('resolveMetricToneClass derives semantic tone from value and polarity', () 
   assert.equal(resolveMetricToneClass(60, 'higher-is-better'), 'text-tone-ok');
   assert.equal(resolveMetricToneClass(48, 'higher-is-better'), 'text-ink-primary');
   assert.equal(resolveMetricToneClass(30, 'higher-is-better'), 'text-tone-warn');
+});
+
+test('resolveComparativeTone highlights strictly better row leader and keeps ties/neutral flat', () => {
+  assert.deepEqual(resolveComparativeTone(52, 44, 'higher-is-better'), {
+    toneA: 'text-tone-ok',
+    toneB: 'text-ink-primary',
+  });
+  assert.deepEqual(resolveComparativeTone(786, 1008, 'higher-is-better'), {
+    toneA: 'text-ink-primary',
+    toneB: 'text-tone-ok',
+  });
+  assert.deepEqual(resolveComparativeTone(2, 10, 'lower-is-better'), {
+    toneA: 'text-tone-ok',
+    toneB: 'text-ink-primary',
+  });
+  assert.deepEqual(resolveComparativeTone(10, 2, 'lower-is-better'), {
+    toneA: 'text-ink-primary',
+    toneB: 'text-tone-ok',
+  });
+  assert.deepEqual(resolveComparativeTone(0, 0, 'lower-is-better'), {
+    toneA: 'text-ink-primary',
+    toneB: 'text-ink-primary',
+  });
+  assert.deepEqual(resolveComparativeTone(50, 25, 'neutral'), {
+    toneA: 'text-ink-primary',
+    toneB: 'text-ink-primary',
+  });
+  assert.deepEqual(resolveComparativeTone(Number.NaN, 10, 'higher-is-better'), {
+    toneA: 'text-ink-primary',
+    toneB: 'text-ink-primary',
+  });
 });
 
 test('resolveDefaultChessPlayerFilter matches case-insensitively and falls back to null', () => {

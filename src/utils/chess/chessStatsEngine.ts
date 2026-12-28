@@ -8,6 +8,7 @@ import type {
 } from './chessTypes.ts';
 
 export type MetricPolarity = 'higher-is-better' | 'lower-is-better';
+export type ComparativeMetricPolarity = 'higher-is-better' | 'lower-is-better' | 'neutral';
 
 export function resolveMetricToneClass(
   valuePct: number,
@@ -21,6 +22,25 @@ export function resolveMetricToneClass(
   if (valuePct <= 5) return 'text-tone-ok';
   if (valuePct < 20) return 'text-tone-warn';
   return 'text-tone-error';
+}
+
+export function resolveComparativeTone(
+  valueA: number,
+  valueB: number,
+  polarity: ComparativeMetricPolarity
+): { toneA: string; toneB: string } {
+  if (
+    polarity === 'neutral' ||
+    !Number.isFinite(valueA) ||
+    !Number.isFinite(valueB) ||
+    valueA === valueB
+  ) {
+    return { toneA: 'text-ink-primary', toneB: 'text-ink-primary' };
+  }
+  const aLeads = polarity === 'higher-is-better' ? valueA > valueB : valueA < valueB;
+  return aLeads
+    ? { toneA: 'text-tone-ok', toneB: 'text-ink-primary' }
+    : { toneA: 'text-ink-primary', toneB: 'text-tone-ok' };
 }
 
 function toPct(part: number, total: number): number {
