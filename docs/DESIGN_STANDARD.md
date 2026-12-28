@@ -82,7 +82,12 @@ Every Tier 3 study stage (`src/components/math/MathTopicLessonStage.tsx`, `src/c
 5. **Direct-Manipulation Instrument Ergonomics (`data-interaction-surface="direct-manipulation"`)**: Every spatial instrument tagged `data-interaction-surface="direct-manipulation"` (including `src/components/chess/ChessBoardSvg.tsx`) is enforced by Doctor Check `[18]` (`scripts/doctor/domainObjectAudit.ts`) and MUST satisfy:
    - `touch-none` (prevents page scroll/zoom hijack during drag/pinch),
    - Full pointer gesture lifecycle (`onPointerDown` + `onPointerMove` + `onPointerUp`),
-   - Active state dismissal on empty/outside click (`pointerdown`) and `Escape`.
+   - Active state dismissal on empty/outside click (`pointerdown`) and `Escape`,
+   - All 4 direct-manipulation state transitions:
+     1. **Empty-space / outside / `Escape` cancellation** via dedicated `onClearSelection` (`selected(A) → null`, never simulated by re-clicking `A`),
+     2. **Same-target toggle cancellation** (`selected(A)` + click `A` → `null`),
+     3. **State overtake** (`selected(A)` + click own `B` → `selected(B)`),
+     4. **Atomic drag-drop** (`onPieceDrop(from, to)` executing directly without stale async click state).
 
 ---
 
