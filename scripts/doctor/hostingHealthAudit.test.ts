@@ -128,3 +128,27 @@ test('auditHostingAndServerHealth catches missing no-store on /api/health', () =
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+test('auditHostingAndServerHealth enforces Worker terminate() disposal in src/', () => {
+  const leakyDir = createTempRepo({
+    'wrangler.jsonc': VALID_WRANGLER,
+    'worker/index.ts': VALID_WORKER_INDEX,
+    'server.ts': VALID_SERVER_HEALTH,
+    'src/utils/leakyWorker.ts': `export function start() { return new Worker('./w.js'); }`,
+  });
+  const safeDir = createTempRepo({
+    'wrangler.jsonc': VALID_WRANGLER,
+    'worker/index.ts': VALID_WORKER_INDEX,
+    'server.ts': VALID_SERVER_HEALTH,
+    'src/utils/safeWorker.ts': `export function start() { const w = new Worker('./w.js'); return () => w.terminate(); }`,
+  });
+  try {
+    const leaky = auditHostingAndServerHealth(leakyDir);
+    assert.ok(leaky.issues.some((i) => i.includes('src/utils/leakyWorker.ts')));
+    const safe = auditHostingAndServerHealth(safeDir);
+    assert.deepEqual(safe.issues, []);
+  } finally {
+    fs.rmSync(leakyDir, { recursive: true, force: true });
+    fs.rmSync(safeDir, { recursive: true, force: true });
+  }
+});

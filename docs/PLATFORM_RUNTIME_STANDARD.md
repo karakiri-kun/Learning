@@ -78,3 +78,14 @@ Browser connectivity transitions must degrade gracefully without breaking local 
 1. **Local-First Guarantee**: Core study, FSRS-6, already-imported Chess games & Analytics, Play vs. Lozza, and cached WebGPU weights remain 100% usable offline.
 2. **Proactive Offline Honesty**: Network-only actions (Chess.com/Lichess sync, PvP matchmaking, uncached WebGPU downloads) check connectivity upfront via `useNetworkStatus()` (`src/hooks/useNetworkStatus.ts`) and surface an honest offline cue instead of firing doomed `fetch()` calls.
 3. **Zero-Reload Recovery**: Online/offline state subscribes to browser `online` and `offline` events so controls re-enable automatically when connectivity returns.
+
+---
+
+## 8. Resource, Memory & OOM Risk Law
+
+Runtime memory, GPU buffers, browser storage, and background workers must stay strictly bounded and cleanly disposable:
+
+1. **GPU & Buffer Gates (Pre-Flight OOM Prevention)**: GPU/WebGPU workloads declare measured, shard-safe `minBufferMb`, `minStorageMb`, and `requiresShaderF16` ceilings and pass a mandatory pre-flight probe (`probeWebGpuCapability()`) before allocating GPU buffers.
+2. **Bounded Allocations & Context Ceilings**: Every unbounded stream or payload enforces an explicit hard cap — in-browser LLM context (`<= 4,096` tokens), API request bodies (`<= 100 KB`), external sync batches (`<= 50` games/sync), and static assets (`<= 10 MiB`).
+3. **Worker & Handle Disposal (Memory Leak Prevention)**: Every module in `src/` that instantiates `new Worker(` MUST pair it with an explicit `.terminate()` lifecycle (`dispose()` / `unload()`) so workers never leak memory across sessions (enforced by Doctor Check `[19]`).
+4. **Storage Quota Honesty**: Multi-GB browser caches check `navigator.storage.estimate()` upfront and expose a 1-click eviction path (`clearWebGpuModelCache()`).

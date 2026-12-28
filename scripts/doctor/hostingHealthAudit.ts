@@ -250,8 +250,24 @@ function auditNetworkStatusLaw(snapshot: RepoSnapshot): string[] {
   return issues;
 }
 
+function auditWorkerMemoryDisposal(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  const srcFiles = snapshot.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
+
+  for (const file of srcFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    if (stripped.includes('new Worker(') && !stripped.includes('.terminate(')) {
+      issues.push(
+        `Worker memory leak risk in ${file.relPath}: instantiates "new Worker(" without a paired ".terminate(" lifecycle method.`
+      );
+    }
+  }
+
+  return issues;
+}
+
 /**
- * Runs all Hosting, Deployment, Server Health & Network Connectivity checks for Doctor Check [19].
+ * Runs all Hosting, Deployment, Server Health, Network Connectivity & Worker Disposal checks for Doctor Check [19].
  */
 export function auditHostingAndServerHealth(
   rootDir: string,
@@ -263,9 +279,17 @@ export function auditHostingAndServerHealth(
   const fetchIssues = auditOutboundFetchTimeoutsAndGuards(snap);
   const healthIssues = auditHealthProbeContract(snap);
   const networkIssues = auditNetworkStatusLaw(snap);
+  const workerIssues = auditWorkerMemoryDisposal(snap);
 
   return {
-    issues: [...wranglerIssues, ...dist.issues, ...fetchIssues, ...healthIssues, ...networkIssues],
+    issues: [
+      ...wranglerIssues,
+      ...dist.issues,
+      ...fetchIssues,
+      ...healthIssues,
+      ...networkIssues,
+      ...workerIssues,
+    ],
     checkedDistFiles: dist.checkedDistFiles,
     maxAssetBytes: dist.maxAssetBytes,
     totalDistBytes: dist.totalDistBytes,
