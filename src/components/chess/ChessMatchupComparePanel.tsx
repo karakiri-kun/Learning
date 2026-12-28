@@ -5,6 +5,7 @@ import {
   predictChessMatchup,
 } from '../../utils/chess/chessMatchupPredictor';
 import { resolveComparativeTone } from '../../utils/chess/chessStatsEngine';
+import { capitalizeLabel } from '../../utils/chess/chessStratumHonesty';
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
@@ -296,14 +297,13 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
                   key={tc}
                   type="button"
                   onClick={() => setTimeClass(tc)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                     effectiveTimeClass === tc
                       ? 'bg-surface-elevated text-ink-primary'
                       : 'text-ink-muted hover:text-ink-primary'
                   }`}
                 >
-                  {tc}
-                  {counts ? ` (${counts.countA} vs ${counts.countB})` : ''}
+                  {capitalizeLabel(tc)}{counts ? ` (${counts.countA} vs ${counts.countB})` : ''}
                 </button>
               );
             })}
