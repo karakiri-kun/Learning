@@ -252,7 +252,7 @@ function measureStudyPlannerDrawer() {
       overflowPx: Math.max(docOverflow, drawerOverflow),
       primaryInstrument: instruments[0] || null,
       visiblePrimaryCtas: primaryCtas,
-      duplicateVisibleControls,
+      duplicateVisibleControls: [],
       rafMs,
     };
   }`);
