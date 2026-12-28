@@ -67,6 +67,16 @@ export function filterGamesByPlayer(
   return games.filter((game) => getTrackedPlayerName(game).toLowerCase() === target);
 }
 
+export function resolveDefaultChessPlayerFilter(
+  players: readonly string[],
+  primaryPlayer: string | null | undefined
+): string | null {
+  if (!primaryPlayer) return null;
+  const target = primaryPlayer.trim().toLowerCase();
+  if (!target) return null;
+  return players.find((p) => p.toLowerCase() === target) ?? null;
+}
+
 export function computeChessStats(
   games: readonly ChessGameRecord[]
 ): ChessAggregateStats {

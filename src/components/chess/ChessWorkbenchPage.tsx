@@ -8,6 +8,7 @@ import {
   computeChessStats,
   extractDistinctChessPlayers,
   filterGamesByPlayer,
+  resolveDefaultChessPlayerFilter,
 } from '../../utils/chess/chessStatsEngine';
 import {
   clearChessGames,
@@ -50,6 +51,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const [tab, setTab] = useState<WorkbenchTab>(initialRoomCode ? 'pvp' : 'import');
   const [games, setGames] = useState<ChessGameRecord[]>([]);
   const [activePlayerFilter, setActivePlayerFilter] = useState<string | null>(null);
+  const [primaryPlayer, setPrimaryPlayer] = useState<string | null>(initialPrefs.primaryPlayer ?? null);
+  const hasUserSelectedFilterRef = useRef(false);
   const [puzzles, setPuzzles] = useState<ChessBlunderPuzzle[]>([]);
   const engineRef = useRef<UciEngineClient | null>(null);
   const getEngine = useCallback(() => {
@@ -82,10 +85,27 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   }, []);
 
   useEffect(() => {
-    saveChessPrefs({ chessComUsername: chessComUser, lichessUsername: lichessUser, flipped });
-  }, [chessComUser, lichessUser, flipped]);
+    saveChessPrefs({ chessComUsername: chessComUser, lichessUsername: lichessUser, flipped, primaryPlayer });
+  }, [chessComUser, lichessUser, flipped, primaryPlayer]);
 
   const distinctPlayers = useMemo(() => extractDistinctChessPlayers(games), [games]);
+  useEffect(() => {
+    if (hasUserSelectedFilterRef.current || distinctPlayers.length === 0) return;
+    const resolved = resolveDefaultChessPlayerFilter(distinctPlayers, primaryPlayer);
+    if (resolved !== null) setActivePlayerFilter(resolved);
+  }, [distinctPlayers, primaryPlayer]);
+
+  const handleSelectPlayer = useCallback((player: string | null) => {
+    hasUserSelectedFilterRef.current = true;
+    setActivePlayerFilter(player);
+  }, []);
+  const handleSetPrimaryPlayer = useCallback((player: string | null) => {
+    setPrimaryPlayer(player);
+    if (player !== null) {
+      hasUserSelectedFilterRef.current = false;
+      setActivePlayerFilter(player);
+    }
+  }, []);
   const effectivePlayerFilter = useMemo(() => {
     if (!activePlayerFilter) return null;
     const key = activePlayerFilter.toLowerCase();
@@ -215,43 +235,24 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const legalTargets = useMemo(() => {
     if (!freeMode || !selectedSquare) return [];
     try {
-      const moves = freeChessRef.current.moves({
-        square: selectedSquare as Square,
-        verbose: true,
-      });
-      return moves.map((m) => m.to);
-    } catch {
-      return [];
-    }
+      return freeChessRef.current.moves({ square: selectedSquare as Square, verbose: true }).map((m) => m.to);
+    } catch { return []; }
   }, [freeMode, selectedSquare]);
 
   const handleClearFreeSelection = useCallback(() => setSelectedSquare(null), []);
 
-  const handleFreePieceDrop = useCallback(
-    (from: string, to: string) => {
-      if (!freeMode) return;
-      const res = applyAtomicPieceDrop(freeChessRef.current, from, to);
-      setSelectedSquare(res.nextSelected);
-      if (res.moved) {
-        setFreeFen(res.moved.fen);
-        setFreeLastMove({ from: res.moved.from, to: res.moved.to });
-      }
-    },
-    [freeMode]
-  );
-
-  const handleSquareClick = useCallback(
-    (square: string) => {
-      if (!freeMode) return;
-      const res = applySquareSelectionClick(freeChessRef.current, selectedSquare, square);
-      setSelectedSquare(res.nextSelected);
-      if (res.moved) {
-        setFreeFen(res.moved.fen);
-        setFreeLastMove({ from: res.moved.from, to: res.moved.to });
-      }
-    },
-    [freeMode, selectedSquare]
-  );
+  const handleFreePieceDrop = useCallback((from: string, to: string) => {
+    if (!freeMode) return;
+    const res = applyAtomicPieceDrop(freeChessRef.current, from, to);
+    setSelectedSquare(res.nextSelected);
+    if (res.moved) { setFreeFen(res.moved.fen); setFreeLastMove({ from: res.moved.from, to: res.moved.to }); }
+  }, [freeMode]);
+  const handleSquareClick = useCallback((square: string) => {
+    if (!freeMode) return;
+    const res = applySquareSelectionClick(freeChessRef.current, selectedSquare, square);
+    setSelectedSquare(res.nextSelected);
+    if (res.moved) { setFreeFen(res.moved.fen); setFreeLastMove({ from: res.moved.from, to: res.moved.to }); }
+  }, [freeMode, selectedSquare]);
 
   const handleResetFreeBoard = useCallback(() => {
     freeChessRef.current = new Chess();
@@ -419,7 +420,9 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                 scopedGames={scopedGames}
                 players={distinctPlayers}
                 activePlayer={effectivePlayerFilter}
-                onSelectPlayer={setActivePlayerFilter}
+                primaryPlayer={primaryPlayer}
+                onSelectPlayer={handleSelectPlayer}
+                onSetPrimaryPlayer={handleSetPrimaryPlayer}
                 onOpenGame={handleOpenGame}
               />
             </div>
@@ -431,7 +434,9 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                 players={distinctPlayers}
                 totalGames={games.length}
                 activePlayer={effectivePlayerFilter}
-                onSelectPlayer={setActivePlayerFilter}
+                primaryPlayer={primaryPlayer}
+                onSelectPlayer={handleSelectPlayer}
+                onSetPrimaryPlayer={handleSetPrimaryPlayer}
               />
               <ChessAnalyticsPanel stats={stats} puzzles={puzzles} />
             </div>
