@@ -33,6 +33,23 @@ export default defineConfig(({command}) => {
           }
         },
       },
+      {
+        name: 'omit-oversized-ort-wasm',
+        apply: 'build',
+        generateBundle(_options, bundle) {
+          for (const [fileName, asset] of Object.entries(bundle)) {
+            if (
+              asset.type === 'asset' &&
+              /ort-wasm-.*\.wasm$/i.test(fileName) &&
+              asset.source &&
+              (typeof asset.source === 'string' ? asset.source.length : asset.source.byteLength) >
+                20 * 1024 * 1024
+            ) {
+              delete bundle[fileName];
+            }
+          }
+        },
+      },
       createKatexWoff2OnlyPlugin(),
       createPwaPrecachePlugin(import.meta.dirname),
       circularChunkImportGuard(),
@@ -41,6 +58,9 @@ export default defineConfig(({command}) => {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
+    },
+    worker: {
+      format: 'es',
     },
     build: {
       rollupOptions: {

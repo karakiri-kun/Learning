@@ -348,6 +348,20 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     }
   }
 
+  // Zero-Stub Runtime Honesty: registerWebGpuRuntime( must be invoked in a production file
+  // under src/utils/ai/ other than src/utils/ai/webGpuLlmClient.ts.
+  const aiFiles = snapshot.getFiles({ dir: 'src/utils/ai', exts: ['.ts', '.tsx'], includeTests: false });
+  const hasRuntimeRegistrar = aiFiles.some((file) => {
+    if (file.relPath === WEBGPU_CLIENT_PATH) return false;
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    return /\bregisterWebGpuRuntime\s*\(/.test(stripped);
+  });
+  if (!hasRuntimeRegistrar) {
+    issues.push(
+      `Zero-stub WebGPU violation: registerWebGpuRuntime( must be invoked in at least one production file under src/utils/ai/ other than ${WEBGPU_CLIENT_PATH}.`
+    );
+  }
+
   const headersFile = snapshot.getFile('public/_headers');
   if (headersFile && headersFile.content.includes("'unsafe-eval'")) {
     issues.push(

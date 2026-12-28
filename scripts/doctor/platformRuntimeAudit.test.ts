@@ -48,6 +48,11 @@ function seedValidPlatformRepo(dir: string): void {
   );
   writeFile(
     dir,
+    'src/utils/ai/webGpuWorkerClient.ts',
+    "import { registerWebGpuRuntime } from './webGpuLlmClient.ts';\nexport function init() { registerWebGpuRuntime(null); }\n"
+  );
+  writeFile(
+    dir,
     'supabase/migrations/001_init.sql',
     [
       'create table if not exists public.user_profiles (id uuid primary key);',
@@ -210,5 +215,16 @@ test('runPlatformRuntimeAudit enforces on-device AI worker isolation and forbids
     assert.equal(result.issues.length, 2);
     assert.ok(result.issues.some((m) => m.includes('badMainThread.ts') && m.includes('*.worker.ts')));
     assert.ok(result.issues.some((m) => m.includes("never contain 'unsafe-eval'")));
+  });
+});
+
+test('runPlatformRuntimeAudit enforces zero-stub WebGPU runtime registration', () => {
+  withTempRepo((dir) => {
+    seedValidPlatformRepo(dir);
+    fs.rmSync(path.join(dir, 'src/utils/ai/webGpuWorkerClient.ts'));
+
+    const result = runPlatformRuntimeAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.ok(result.issues[0].includes('Zero-stub WebGPU violation'));
   });
 });

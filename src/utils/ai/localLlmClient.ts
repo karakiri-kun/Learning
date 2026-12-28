@@ -12,6 +12,7 @@ export interface LocalAiConfig {
   baseUrl: string;
   model: string;
   thinkingMode: LocalThinkingMode;
+  webGpuTier?: 'e2b' | 'e4b';
 }
 
 const LOCAL_AI_STORAGE_KEY = 'rbw.aiProviderConfig.v1';
@@ -34,6 +35,7 @@ export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
   baseUrl: 'http://localhost:11434/v1',
   model: 'gemma4:e4b',
   thinkingMode: 'auto',
+  webGpuTier: 'e2b',
 };
 
 export function loadLocalAiConfig(): LocalAiConfig {
@@ -57,7 +59,8 @@ export function loadLocalAiConfig(): LocalAiConfig {
       ? DEFAULT_LOCAL_AI_CONFIG.model
       : rawModel;
     const thinkingMode: LocalThinkingMode = parsed.thinkingMode === 'off' ? 'off' : 'auto';
-    return { mode, baseUrl, model, thinkingMode };
+    const webGpuTier: 'e2b' | 'e4b' = parsed.webGpuTier === 'e4b' ? 'e4b' : 'e2b';
+    return { mode, baseUrl, model, thinkingMode, webGpuTier };
   } catch {
     return DEFAULT_LOCAL_AI_CONFIG;
   }
@@ -71,6 +74,7 @@ export function saveLocalAiConfig(
     baseUrl: next.baseUrl.trim().replace(/\/+$/, '') || DEFAULT_LOCAL_AI_CONFIG.baseUrl,
     model: next.model.trim() || DEFAULT_LOCAL_AI_CONFIG.model,
     thinkingMode: next.thinkingMode === 'off' ? 'off' : 'auto',
+    webGpuTier: next.webGpuTier === 'e4b' ? 'e4b' : 'e2b',
   };
   if (typeof window !== 'undefined') {
     try {
@@ -222,9 +226,17 @@ export async function streamLocalLlmChat(params: {
     onThinking,
   } = params;
   if (config.mode === 'webgpu') {
+    if (typeof Worker !== 'undefined') {
+      try {
+        const { ensureWebGpuWorkerRegistered } = await import('./webGpuWorkerClient');
+        await ensureWebGpuWorkerRegistered();
+      } catch {
+        // Proceed to streamWebGpuLlmChat graceful fallback
+      }
+    }
     const { streamWebGpuLlmChat } = await import('./webGpuLlmClient');
     return streamWebGpuLlmChat({
-      modelId: config.model,
+      modelId: config.webGpuTier ?? 'e2b',
       messages,
       signal,
       onToken,
