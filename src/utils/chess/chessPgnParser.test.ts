@@ -136,6 +136,42 @@ test('normalizeOpeningText restores Chess.com possessives, hyphens, and strips m
     normalizeOpeningText('St George Defense'),
     'St. George Defense'
   );
+  assert.equal(
+    normalizeOpeningText('Sicilian Defense OKelly Variation'),
+    "Sicilian Defense O'Kelly Variation"
+  );
+  assert.equal(
+    normalizeOpeningText('OSullivan Gambit'),
+    "O'Sullivan Gambit"
+  );
+  assert.equal(
+    normalizeOpeningText('lHermet Variation'),
+    "l'Hermet Variation"
+  );
+  assert.equal(
+    normalizeOpeningText('Four Knights Game'),
+    'Four Knights Game'
+  );
+  assert.equal(
+    normalizeOpeningText('Two Bishops Opening'),
+    'Two Bishops Opening'
+  );
+  assert.equal(
+    normalizeOpeningText('Bishops Opening'),
+    "Bishop's Opening"
+  );
+  assert.equal(
+    normalizeOpeningText('Blackmar Diemer Gambit'),
+    'Blackmar-Diemer Gambit'
+  );
+  assert.equal(
+    normalizeOpeningText('Richter Rauzer'),
+    'Richter-Rauzer'
+  );
+  assert.equal(
+    normalizeOpeningText('Bogo Indian Defense'),
+    'Bogo-Indian Defense'
+  );
 
   const pgnWithEcoUrl = `[Event "Live Chess"]
 [Site "Chess.com"]
