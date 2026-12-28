@@ -7,6 +7,9 @@
 const TRANSFORMERS_CDN_URL =
   'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm';
 
+const ORT_WASM_CDN_BASE =
+  'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/';
+
 export interface WorkerChatMessage {
   readonly role: 'system' | 'user' | 'assistant' | 'tool';
   readonly content: string;
@@ -117,17 +120,23 @@ let activeModelId: string | null = null;
 let activeGenerator: TextGenerationPipelineLike | null = null;
 const activeStoppingCriteria = new Map<string, StoppingCriteriaLike>();
 
-const NETWORK_DOWNLOAD_ERROR =
-  'Network error downloading Gemma 4 model weights from Hugging Face. Check your internet connection and try again.';
+type WorkerErrorStage = 'runtime' | 'download' | 'inference';
 
-function formatWorkerError(err: unknown, fallback: string): string {
+function formatWorkerError(err: unknown, stage: WorkerErrorStage, fallback: string): string {
   const message = err instanceof Error ? err.message : fallback;
-  if (
+  const isNetworkError =
     message === 'Failed to fetch' ||
     message === 'Load failed' ||
-    message.includes('NetworkError')
-  ) {
-    return NETWORK_DOWNLOAD_ERROR;
+    message.includes('NetworkError');
+
+  if (stage === 'runtime') {
+    return `Failed to initialize WebGPU/ONNX runtime (${message}).`;
+  }
+  if (stage === 'download' && isNetworkError) {
+    return `Network error downloading Gemma 4 model weights (${message}). Check your internet connection and try again.`;
+  }
+  if (stage === 'download') {
+    return message;
   }
   return message;
 }
@@ -143,6 +152,9 @@ async function loadTransformers(): Promise<TransformersModuleLike> {
     ).then((mod) => {
       mod.env.allowLocalModels = false;
       mod.env.useBrowserCache = true;
+      if (mod.env.backends?.onnx?.wasm) {
+        mod.env.backends.onnx.wasm.wasmPaths = ORT_WASM_CDN_BASE;
+      }
       return mod;
     });
   }
@@ -195,14 +207,17 @@ async function ensureModelLoaded(
 }
 
 async function handleLoad(requestId: string, modelId: string): Promise<void> {
+  let stage: WorkerErrorStage = 'runtime';
   try {
+    await loadTransformers();
+    stage = 'download';
     await ensureModelLoaded(requestId, modelId);
     postResponse({ type: 'ready', requestId, modelId });
   } catch (err) {
     postResponse({
       type: 'error',
       requestId,
-      error: formatWorkerError(err, 'Failed to load WebGPU model.'),
+      error: formatWorkerError(err, stage, 'Failed to load WebGPU model.'),
     });
   }
 }
@@ -213,6 +228,7 @@ async function handleGenerate(
   messages: readonly WorkerChatMessage[],
   maxNewTokens: number = 1024
 ): Promise<void> {
+  let stage: WorkerErrorStage = 'runtime';
   try {
     if (!(activeGenerator && activeModelId === modelId)) {
       postResponse({
@@ -223,7 +239,10 @@ async function handleGenerate(
         file: 'Initializing WebGPU runtime',
       });
     }
+    await loadTransformers();
+    stage = 'download';
     const { mod, generator } = await ensureModelLoaded(requestId, modelId);
+    stage = 'inference';
     const stoppingCriteria = new mod.InterruptableStoppingCriteria();
     activeStoppingCriteria.set(requestId, stoppingCriteria);
 
@@ -249,7 +268,7 @@ async function handleGenerate(
     postResponse({
       type: 'error',
       requestId,
-      error: formatWorkerError(err, 'WebGPU inference failed.'),
+      error: formatWorkerError(err, stage, 'WebGPU inference failed.'),
     });
   } finally {
     activeStoppingCriteria.delete(requestId);

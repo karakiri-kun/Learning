@@ -74,6 +74,7 @@ export function buildContentSecurityPolicy(isProd: boolean): string {
   const scriptSrc = uniqueTokens([
     "'self'",
     "'wasm-unsafe-eval'",
+    'blob:',
     ...(isProd ? [] : ["'unsafe-inline'", "'unsafe-eval'"]),
     ...collect((s) => s.scriptSrc),
   ]);
@@ -81,6 +82,8 @@ export function buildContentSecurityPolicy(isProd: boolean): string {
   const fontSrc = uniqueTokens(["'self'", ...collect((s) => s.fontSrc), 'data:']);
   const connectSrc = uniqueTokens([
     "'self'",
+    'blob:',
+    'data:',
     ...collect((s) => s.connectSrc),
     ...(isProd ? [] : ['ws:', 'wss:']),
   ]);
@@ -100,7 +103,7 @@ export function buildContentSecurityPolicy(isProd: boolean): string {
     `connect-src ${connectSrc}`,
     `frame-src ${frameSrc}`,
     `img-src ${imgSrc}`,
-    "worker-src 'self'",
+    "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

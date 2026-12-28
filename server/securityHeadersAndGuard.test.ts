@@ -442,16 +442,21 @@ test('buildContentSecurityPolicy permits minimal Supabase, Rust Playground, and 
     assert.ok(d['connect-src'].includes('http://127.0.0.1:11434'));
     assert.ok(d['connect-src'].includes('http://localhost:1234'));
     assert.ok(d['connect-src'].includes('http://127.0.0.1:1234'));
+    assert.ok(d['connect-src'].includes('blob:'));
+    assert.ok(d['connect-src'].includes('data:'));
     assert.ok(d['script-src'].includes('https://www.youtube.com'));
+    assert.ok(d['script-src'].includes('blob:'));
+    assert.equal(d['worker-src'], "'self' blob:");
     assert.equal(d['frame-src'], "'self' https://www.youtube-nocookie.com https://www.youtube.com");
     assert.equal(d['object-src'], "'none'");
     assert.equal(d['base-uri'], "'self'");
   }
 
-  // Production CSP stays strictly hardened: only wasm-unsafe-eval (never unsafe-eval), no unsafe-inline in script-src, and ZERO wildcards
+  // Production CSP stays strictly hardened: only wasm-unsafe-eval (never unsafe-eval), no unsafe-inline in script-src, unquoted blob:, and ZERO wildcards
   assert.equal(prod['script-src'].includes("'unsafe-eval'"), false);
   assert.equal(prod['script-src'].includes("'wasm-unsafe-eval'"), true);
   assert.equal(prod['script-src'].includes('unsafe-inline'), false);
+  assert.equal(prodCsp.includes("'blob:'"), false);
   assert.equal(prodCsp.includes('*'), false);
 
   // Verify middleware actually attaches the updated CSP header over HTTP
