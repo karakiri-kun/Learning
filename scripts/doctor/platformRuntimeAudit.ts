@@ -332,6 +332,7 @@ function auditStorageRegistryCompleteness(snapshot: RepoSnapshot) {
 }
 
 const WEBGPU_CLIENT_PATH = 'src/utils/ai/webGpuLlmClient.ts';
+const FORBIDDEN_SUB_1B_MODEL_RE = /\b(?:Qwen3-0\.6B|0\.5B|0\.6B|0\.8B|360M)\b|\blite\s*:/i;
 const WORKER_ONLY_AI_IMPORT_RE =
   /\b(?:from\s+|import\s*\(\s*)['"](?:@huggingface\/transformers|onnxruntime-web)(?:\/[^'"]*)?['"]/g;
 
@@ -346,8 +347,19 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     if (!content.includes('WEBGPU_MODEL_TIERS')) {
       issues.push(`${WEBGPU_CLIENT_PATH} must declare WEBGPU_MODEL_TIERS.`);
     }
-    if (!/\blite\s*:/.test(content) || !/\be2b\s*:/.test(content) || !/\be4b\s*:/.test(content)) {
-      issues.push(`${WEBGPU_CLIENT_PATH} WEBGPU_MODEL_TIERS must include lite, e2b, and e4b entries.`);
+    if (!/\be2b\s*:/.test(content) || !/\be4b\s*:/.test(content)) {
+      issues.push(`${WEBGPU_CLIENT_PATH} WEBGPU_MODEL_TIERS must include e2b and e4b entries.`);
+    }
+    if (!content.includes('gemma-4-E2B') || !content.includes('gemma-4-E4B')) {
+      issues.push(
+        `${WEBGPU_CLIENT_PATH} must register approved Gemma 4 models (gemma-4-E2B and gemma-4-E4B).`
+      );
+    }
+    const badModel = content.match(FORBIDDEN_SUB_1B_MODEL_RE);
+    if (badModel) {
+      issues.push(
+        `LLM Model Capability Floor violation in ${WEBGPU_CLIENT_PATH}: forbidden sub-1B / unapproved model token "${badModel[0]}".`
+      );
     }
     const maxCtxMatch = content.match(/\bWEBGPU_MAX_CONTEXT_TOKENS\s*=\s*(\d+)/);
     if (!maxCtxMatch || Number(maxCtxMatch[1]) > 4096) {
@@ -405,6 +417,14 @@ function auditOnDeviceAiRuntimeLaw(snapshot: RepoSnapshot): string[] {
     issues.push(
       `Web-first AI default violation: DEFAULT_LOCAL_AI_CONFIG in src/utils/ai/localLlmClient.ts must set mode: 'webgpu'.`
     );
+  }
+  if (localClientFile) {
+    const badLocalModel = localClientFile.content.match(FORBIDDEN_SUB_1B_MODEL_RE);
+    if (badLocalModel) {
+      issues.push(
+        `LLM Model Capability Floor violation in src/utils/ai/localLlmClient.ts: forbidden sub-1B / unapproved model token "${badLocalModel[0]}".`
+      );
+    }
   }
 
   // Single Canonical AI Router: non-test files outside src/utils/ai/ and src/components/rules/ must not import webGpuLlmClient directly.

@@ -20,7 +20,6 @@ const WEBGPU_READINESS_LABEL: Record<WebGpuCapabilityReport['readiness'], string
 };
 
 const TIER_META: readonly { id: WebGpuModelTierId; title: string; subtitle: string }[] = [
-  { id: 'lite', title: 'Qwen3 0.6B', subtitle: 'Safe · ~540 MB · 4,096 ctx' },
   { id: 'e2b', title: 'Gemma 4 E2B', subtitle: 'Balanced · ~3.2 GB · shader-f16' },
   { id: 'e4b', title: 'Gemma 4 E4B', subtitle: 'Deep · ~5.5 GB · shader-f16' },
 ];
@@ -130,7 +129,7 @@ export const WebGpuTierPanel = memo(function WebGpuTierPanel({
       </div>
 
       {/* Tier Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {TIER_META.map((tier) => {
           const availability = gpuReport?.tierAvailability[tier.id];
           const disabledByHardware = availability ? !availability.ready : false;
