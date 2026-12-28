@@ -1,3 +1,4 @@
+import { handleEdgeAiCoach } from './aiHandler.ts';
 import { handleChessImport } from './chessHandler.ts';
 import { createWorkerRateLimiter } from './rateLimit.ts';
 import { handleRustExecute, handleRustWarm } from './rustHandler.ts';
@@ -15,6 +16,8 @@ export interface WorkerHandlerDeps {
   executeRateLimit?: { windowMs: number; maxRequests: number };
   warmRateLimit?: { windowMs: number; maxRequests: number };
   chessImportRateLimit?: { windowMs: number; maxRequests: number };
+  edgeAiGuestRateLimit?: { windowMs: number; maxRequests: number };
+  edgeAiAuthRateLimit?: { windowMs: number; maxRequests: number };
 }
 
 export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
@@ -27,6 +30,12 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
   );
   const chessImportLimiter = createWorkerRateLimiter(
     deps.chessImportRateLimit ?? { windowMs: 60_000, maxRequests: 12 }
+  );
+  const edgeAiGuestLimiter = createWorkerRateLimiter(
+    deps.edgeAiGuestRateLimit ?? { windowMs: 60_000, maxRequests: 2 }
+  );
+  const edgeAiAuthLimiter = createWorkerRateLimiter(
+    deps.edgeAiAuthRateLimit ?? { windowMs: 60_000, maxRequests: 10 }
   );
 
   return {
@@ -70,6 +79,20 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
             200,
             { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600' }
           );
+        }
+
+        if (method === 'POST' && pathname === '/api/ai/coach') {
+          if (!isSameOriginRequest(request)) {
+            return jsonResponse(
+              { error: 'Same-origin Origin header is required for Cloud Edge AI requests.' },
+              403
+            );
+          }
+
+          return await handleEdgeAiCoach(request, env, fetchImpl, {
+            guestLimiter: edgeAiGuestLimiter,
+            authLimiter: edgeAiAuthLimiter,
+          });
         }
 
         if (method === 'POST' && pathname === '/api/chess/import') {

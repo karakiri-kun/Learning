@@ -73,9 +73,13 @@ export async function readOpenAiSseStream(
       try {
         const parsed = JSON.parse(payload) as {
           choices?: OpenAiStreamChoice[];
+          response?: string;
         };
         const choice = parsed.choices?.[0];
-        const contentDelta = choice?.delta?.content ?? choice?.message?.content ?? '';
+        const contentDelta =
+          choice?.delta?.content ??
+          choice?.message?.content ??
+          (typeof parsed.response === 'string' ? parsed.response : '');
         const reasoningDelta =
           choice?.delta?.reasoning ??
           choice?.delta?.reasoning_content ??

@@ -4,7 +4,7 @@
  * Enables $0/token interactive Socratic coaching directly from the browser PWA or local dev.
  */
 
-export type AiProviderMode = 'local' | 'webgpu' | 'offline';
+export type AiProviderMode = 'edge' | 'webgpu' | 'local' | 'offline';
 export type LocalThinkingMode = 'auto' | 'off';
 
 export interface LocalAiConfig {
@@ -32,7 +32,7 @@ export const RECOMMENDED_LOCAL_MODELS = [
 ] as const;
 
 export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
-  mode: 'webgpu',
+  mode: 'edge',
   baseUrl: 'http://localhost:11434/v1',
   model: 'gemma4:e4b',
   thinkingMode: 'auto',
@@ -41,6 +41,7 @@ export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
 
 export function formatLocalAiModelLabel(config: LocalAiConfig): string {
   if (config.mode === 'offline') return 'Offline';
+  if (config.mode === 'edge') return 'Cloud Edge · Gemma 4';
   if (config.mode === 'webgpu') {
     return config.webGpuTier === 'e4b' ? 'WebGPU · Gemma 4 E4B' : 'WebGPU · Gemma 4 E2B';
   }
@@ -53,11 +54,11 @@ export function loadLocalAiConfig(): LocalAiConfig {
     const raw = window.localStorage.getItem(LOCAL_AI_STORAGE_KEY);
     if (!raw) return DEFAULT_LOCAL_AI_CONFIG;
     const parsed = JSON.parse(raw) as Partial<LocalAiConfig>;
-    // Gracefully default unknown/missing values to webgpu (web-first zero-install policy)
+    // Gracefully default unknown/missing values to edge (web-first zero-install policy)
     const mode: AiProviderMode =
-      parsed.mode === 'local' || parsed.mode === 'offline' || parsed.mode === 'webgpu'
+      parsed.mode === 'edge' || parsed.mode === 'local' || parsed.mode === 'offline' || parsed.mode === 'webgpu'
         ? parsed.mode
-        : 'webgpu';
+        : 'edge';
     const baseUrl =
       typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim().length > 0
         ? parsed.baseUrl.trim().replace(/\/+$/, '')
@@ -187,35 +188,34 @@ function isLocalhostBaseUrl(baseUrl: string): boolean {
 const LOCAL_LLM_CONNECT_TIMEOUT_MS = 3_000;
 export const LOCAL_LLM_JSON_TIMEOUT_MS = 15_000;
 
-function createLinkedTimeoutSignal(
-  timeoutMs: number,
-  externalSignal?: AbortSignal
-): { signal: AbortSignal; didTimeout: () => boolean; cleanup: () => void } {
+function createLinkedTimeoutSignal(timeoutMs: number, externalSignal?: AbortSignal) {
   const controller = new AbortController();
   let timedOut = false;
-
   const onExternalAbort = () => controller.abort();
   if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort();
-    } else {
-      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-    }
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
   }
-
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, timeoutMs);
-
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
   return {
     signal: controller.signal,
     didTimeout: () => timedOut,
-    cleanup: () => {
-      clearTimeout(timer);
-      externalSignal?.removeEventListener('abort', onExternalAbort);
-    },
+    cleanup: () => { clearTimeout(timer); externalSignal?.removeEventListener('abort', onExternalAbort); },
   };
+}
+
+function getOptionalSupabaseAccessToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem('rbw_supabase_session_v1');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { accessToken?: unknown; expiresAtMs?: unknown };
+    if (typeof parsed.accessToken !== 'string' || !parsed.accessToken) return null;
+    if (typeof parsed.expiresAtMs !== 'number' || parsed.expiresAtMs <= Date.now() + 30_000) return null;
+    return parsed.accessToken;
+  } catch {
+    return null;
+  }
 }
 
 export async function streamLocalLlmChat(params: {
@@ -229,14 +229,38 @@ export async function streamLocalLlmChat(params: {
   | { ok: true; text: string }
   | { ok: false; error: string; fallbackToLocalOrOffline?: boolean }
 > {
-  const {
-    config,
-    messages,
-    signal,
-    connectTimeoutMs = LOCAL_LLM_CONNECT_TIMEOUT_MS,
-    onToken,
-    onThinking,
-  } = params;
+  const { config, messages, signal, connectTimeoutMs = LOCAL_LLM_CONNECT_TIMEOUT_MS, onToken, onThinking } = params;
+  if (config.mode === 'edge') {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return { ok: false, error: 'You are offline. Reconnect for Cloud Edge AI, or switch to Local Ollama / Offline Reference.' };
+    }
+    const token = getOptionalSupabaseAccessToken();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const edgeLinked = createLinkedTimeoutSignal(15_000, signal);
+    try {
+      const res = await fetch('/api/ai/coach', { method: 'POST', headers, signal: edgeLinked.signal, body: JSON.stringify({ messages }) });
+      edgeLinked.cleanup();
+      if (!res.ok || !res.body) {
+        let errorMsg = `Cloud Edge AI returned HTTP ${res.status}.`;
+        try {
+          const errJson = (await res.json()) as { error?: unknown };
+          if (typeof errJson?.error === 'string' && errJson.error.trim()) errorMsg = errJson.error.trim();
+        } catch { /* ignore non-JSON error body */ }
+        return { ok: false, error: errorMsg, fallbackToLocalOrOffline: true };
+      }
+      const finalText = await readOpenAiSseStream(res.body, ({ visibleAccumulated, isThinking }) => {
+        if (isThinking && !visibleAccumulated) { onThinking?.(); return; }
+        if (visibleAccumulated) onToken(visibleAccumulated);
+      });
+      return finalText ? { ok: true, text: finalText } : { ok: false, error: 'Cloud Edge AI returned an empty response.' };
+    } catch (err) {
+      edgeLinked.cleanup();
+      if (edgeLinked.didTimeout()) return { ok: false, error: 'Cloud Edge AI request timed out. Try again or switch to Local Ollama / WebGPU.' };
+      if (err instanceof Error && err.name === 'AbortError') throw err;
+      return { ok: false, error: 'Cloud Edge AI is currently unreachable. Switch to Local Ollama or Browser WebGPU.' };
+    }
+  }
   if (config.mode === 'webgpu') {
     if (typeof Worker !== 'undefined') {
       try {
@@ -390,24 +414,15 @@ interface ToolCompletionChoice {
  * Signals `fallbackToStream: true` when the server returns HTTP 400 for `tools`.
  */
 export async function requestLocalLlmWithTools(params: {
-  config: LocalAiConfig;
-  messages: readonly LocalChatMessage[];
-  tools: readonly LocalToolDefinition[];
+  config: LocalAiConfig; messages: readonly LocalChatMessage[]; tools: readonly LocalToolDefinition[];
   executeTool: (name: string, args: Record<string, unknown>) => Promise<unknown>;
-  maxRounds?: number;
-  signal?: AbortSignal;
-  timeoutMs?: number;
-  onToolStart?: (toolName: string) => void;
-}): Promise<
-  | { ok: true; text: string; toolTraces: LocalLlmToolTrace[] }
-  | { ok: false; error: string; fallbackToStream?: boolean }
-> {
+  maxRounds?: number; signal?: AbortSignal; timeoutMs?: number; onToolStart?: (toolName: string) => void;
+}): Promise<{ ok: true; text: string; toolTraces: LocalLlmToolTrace[] } | { ok: false; error: string; fallbackToStream?: boolean }> {
   const { config, messages, tools, executeTool, signal, timeoutMs = LOCAL_LLM_JSON_TIMEOUT_MS, onToolStart } = params;
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
   if (hasImageContentParts(messages) && !isLocalhostBaseUrl(config.baseUrl)) {
     return { ok: false, error: 'Image attachments are restricted to localhost LLM endpoints for privacy.' };
   }
-
   const maxToolRounds = Math.min(2, Math.max(1, Math.floor(params.maxRounds ?? 2)));
   const thinkingOff = config.thinkingMode === 'off';
   const convo: LocalChatMessage[] = [...messages];
@@ -417,23 +432,13 @@ export async function requestLocalLlmWithTools(params: {
     const allowTools = round < maxToolRounds && tools.length > 0;
     const linked = createLinkedTimeoutSignal(timeoutMs, signal);
     let json: { choices?: ToolCompletionChoice[] };
-
     try {
       const payload: Record<string, unknown> = {
-        model: config.model,
-        stream: false,
-        temperature: 0.3,
-        max_tokens: thinkingOff ? 800 : 1536,
-        reasoning_effort: thinkingOff ? 'low' : 'medium',
-        messages: convo,
-        ...(allowTools ? { tools, tool_choice: 'auto' } : {}),
+        model: config.model, stream: false, temperature: 0.3,
+        max_tokens: thinkingOff ? 800 : 1536, reasoning_effort: thinkingOff ? 'low' : 'medium',
+        messages: convo, ...(allowTools ? { tools, tool_choice: 'auto' } : {}),
       };
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: linked.signal,
-        body: JSON.stringify(payload),
-      });
+      const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: linked.signal, body: JSON.stringify(payload) });
       if (!res.ok) {
         if (res.status === 400 && toolTraces.length === 0) {
           return { ok: false, error: 'Local model does not support tool calling (HTTP 400).', fallbackToStream: true };
@@ -445,9 +450,7 @@ export async function requestLocalLlmWithTools(params: {
       if (linked.didTimeout()) return { ok: false, error: 'Local LLM tool request timed out.' };
       if (err instanceof Error && err.name === 'AbortError') throw err;
       return { ok: false, error: err instanceof Error ? err.message : 'Local LLM tool request failed.' };
-    } finally {
-      linked.cleanup();
-    }
+    } finally { linked.cleanup(); }
 
     const msg = json.choices?.[0]?.message;
     const validCalls: LocalToolCall[] = (Array.isArray(msg?.tool_calls) ? msg.tool_calls : [])

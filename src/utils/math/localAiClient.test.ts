@@ -97,18 +97,18 @@ test('localLlmClient uses Gemma 4 E4B/E2B defaults, persists thinkingMode, sends
       assert.equal(savedOff.thinkingMode, 'off');
       assert.equal(loadLocalAiConfig().thinkingMode, 'off');
 
-      // Legacy configs lacking thinkingMode or using 'auto'/'server' migrate cleanly to webgpu (web-first default)
+      // Legacy configs lacking thinkingMode or using 'auto'/'server' migrate cleanly to edge (web-first default)
       memStorage.setItem(
         'rbw.aiProviderConfig.v1',
         JSON.stringify({ mode: 'auto', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
       );
-      assert.equal(loadLocalAiConfig().mode, 'webgpu');
+      assert.equal(loadLocalAiConfig().mode, 'edge');
       assert.equal(loadLocalAiConfig().thinkingMode, 'auto');
       memStorage.setItem(
         'rbw.aiProviderConfig.v1',
         JSON.stringify({ mode: 'server', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
       );
-      assert.equal(loadLocalAiConfig().mode, 'webgpu');
+      assert.equal(loadLocalAiConfig().mode, 'edge');
       memStorage.setItem(
         'rbw.aiProviderConfig.v1',
         JSON.stringify({ mode: 'offline', baseUrl: 'http://localhost:11434/v1', model: 'gemma4:e4b' })
@@ -205,7 +205,11 @@ test('localLlmClient uses Gemma 4 E4B/E2B defaults, persists thinkingMode, sends
 });
 
 test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat translates raw Failed to fetch errors', async () => {
-  assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'webgpu');
+  assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'edge');
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'edge' }),
+    'Cloud Edge · Gemma 4'
+  );
   assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
   assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu' }),
@@ -352,7 +356,11 @@ test('buildMathMentorContext packs active problem/errors/calibration cleanly, co
 });
 
 test('formatLocalAiModelLabel formats modes accurately and streamLocalLlmChat translates raw Failed to fetch errors', async () => {
-  assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'webgpu');
+  assert.equal(DEFAULT_LOCAL_AI_CONFIG.mode, 'edge');
+  assert.equal(
+    formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'edge' }),
+    'Cloud Edge · Gemma 4'
+  );
   assert.equal(formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'offline' }), 'Offline');
   assert.equal(
     formatLocalAiModelLabel({ ...DEFAULT_LOCAL_AI_CONFIG, mode: 'webgpu' }),
