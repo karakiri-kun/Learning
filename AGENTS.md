@@ -9,6 +9,7 @@ Read this file before structural, curriculum, schema, or Supabase changes. Rules
 1. **Supreme Charter**: Every AI agent and maintainer MUST read and abide by `docs/APP_CONSTITUTION.md` (Articles I–VII) before writing or modifying any code, UI, test, or doc.
 2. **Full Standard Alignment (Zero Standardless Code)**: Every file and directory MUST comply with its governing Constitutional Standard (`docs/DESIGN_STANDARD.md`, `docs/STYLING_STANDARD.md`, `docs/LAYOUT_STANDARD.md`, `docs/PLATFORM_RUNTIME_STANDARD.md`, `docs/CODE_ARCHITECTURE_STANDARD.md`, `docs/TESTING_STANDARD.md`, `docs/SECURITY_STANDARD.md`). Any new code directory, standard doc, or persisted browser storage key MUST be registered and covered by automated tests.
 3. **Zero Silent Bypass**: Never weaken a Doctor Check, raise a `0` ratchet ceiling, add `.skip`/`.only`/`.todo` test bypasses, or ship UI/layout changes outside the Constitution.
+4. **Mandatory Root-Cause Triage**: Before fixing any bug, visual defect, runtime failure, or UX flaw, explicitly classify it as **(a) Constitutional gap**, **(b) Standard / Law gap**, **(c) Enforcement gap**, or **(d) Mundane implementation oversight** (Law and Enforcement are sound; straightforward coding/integration mistake). Fix the root layer first — never patch symptoms blindly.
 
 ## 1. Architecture & Hard Boundaries
 
