@@ -199,3 +199,46 @@ test('runTestSuiteAudit flags .skip, .only, .todo, and zero-assertion test files
     assert.ok(result.issues.some((m) => m.includes('zero assertions') && m.includes('src/empty.test.ts')));
   });
 });
+
+test('runTestSuiteAudit flags happy-path-only Doctor audit tests and passes once a negative-proof assertion is added', () => {
+  withTempRepo((dir) => {
+    writeFile(dir, 'package.json', JSON.stringify({ dependencies: {}, devDependencies: {} }));
+    writeFile(
+      dir,
+      'scripts/doctor/dummyAudit.test.ts',
+      [
+        "import test from 'node:test';",
+        "import assert from 'node:assert/strict';",
+        "test('happy path only', () => {",
+        '  const issues: string[] = [];',
+        '  assert.equal(issues.length, 0);',
+        '});',
+      ].join('\n')
+    );
+
+    const failResult = runTestSuiteAudit(dir, { allowlist: new Set() });
+    assert.ok(
+      failResult.issues.some(
+        (m) => m.includes('missing negative-proof') && m.includes('scripts/doctor/dummyAudit.test.ts')
+      ),
+      failResult.issues.join('\n')
+    );
+
+    writeFile(
+      dir,
+      'scripts/doctor/dummyAudit.test.ts',
+      [
+        "import test from 'node:test';",
+        "import assert from 'node:assert/strict';",
+        "test('happy and negative path', () => {",
+        "  const issues: string[] = ['violation'];",
+        '  assert.ok(issues.length > 0);',
+        "  assert.ok(issues.some((m) => m.includes('violation')));",
+        '});',
+      ].join('\n')
+    );
+
+    const passResult = runTestSuiteAudit(dir, { allowlist: new Set() });
+    assert.equal(passResult.bypassViolationCount, 0, passResult.issues.join('\n'));
+  });
+});

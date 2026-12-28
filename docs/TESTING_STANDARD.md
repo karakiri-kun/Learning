@@ -34,6 +34,7 @@ Tests must never silently pass by skipping, narrowing, or omitting assertions (e
 3. **Zero Todo Placeholders**: Permanently `0` unimplemented placeholders (`.todo` or `{ todo: true }`).
 4. **Zero Assertion-Free Test Files**: Every discovered test file must execute at least one `assert.` check.
 5. **Strict 600-Line Ceiling**: Every test file must stay `<= 600` lines (`MAX_TEST_FILE_LINES`, with `LEGACY_OVERSIZED_TEST_ALLOWLIST` permanently empty).
+6. **Negative-Proof Guard Integrity**: Every Doctor audit test file (`scripts/doctor/*.test.ts`) must include at least one negative-case assertion (injecting a Law violation and asserting a failure/issue is reported), proving the guard actually fires on broken state rather than passing as a happy-path no-op.
 
 ---
 

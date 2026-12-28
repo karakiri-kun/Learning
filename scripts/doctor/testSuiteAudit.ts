@@ -71,6 +71,11 @@ const SELF_AUDIT_TEST = 'scripts/doctor/testSuiteAudit.test.ts';
 const SKIP_BYPASS_RE = /(?:\b(?:test|it|describe)\s*\.\s*skip\s*\(|\{\s*[^}]*\bskip\s*:\s*true\b)/;
 const ONLY_BYPASS_RE = /(?:\b(?:test|it|describe)\s*\.\s*only\s*\(|\{\s*[^}]*\bonly\s*:\s*true\b)/;
 const TODO_BYPASS_RE = /(?:\b(?:test|it|describe)\s*\.\s*todo\s*\(|\{\s*[^}]*\btodo\s*:\s*true\b)/;
+const DOCTOR_UTILITY_TEST_ALLOWLIST: ReadonlySet<string> = new Set([
+  'scripts/doctor/repoSnapshot.test.ts',
+]);
+const NEGATIVE_PROOF_ASSERTION_RE =
+  /(?:\bissues\s*\.\s*some\s*\(|\bissues\s*\.\s*length\s*(?:>|>=|!==?)|assert\s*\.\s*equal\s*\([^,]*\bissues\s*\.\s*length\s*,\s*[1-9]|assert\s*\.\s*match\s*\([^)]*\bissues\b|assert\s*\.\s*throws\s*\(|assert\s*\.\s*equal\s*\([^,]*\.ok\s*,\s*false\b|\bviolationCount\b|\bfailed\b)/;
 
 export interface TestSuiteAuditOptions {
   allowlist?: ReadonlySet<string>;
@@ -312,6 +317,16 @@ function auditZeroBypassTestIntegrity(
     }
     if (!/\bassert\./.test(stripped)) {
       issues.push(`Test bypass violation (zero assertions): ${relPath} contains zero assert.* calls.`);
+    }
+    if (
+      relPath.startsWith('scripts/doctor/') &&
+      relPath.endsWith('.test.ts') &&
+      !DOCTOR_UTILITY_TEST_ALLOWLIST.has(relPath) &&
+      !NEGATIVE_PROOF_ASSERTION_RE.test(stripped)
+    ) {
+      issues.push(
+        `Test bypass violation (missing negative-proof): ${relPath} has no negative-case assertion proving the Doctor guard fires on violations.`
+      );
     }
   }
 
