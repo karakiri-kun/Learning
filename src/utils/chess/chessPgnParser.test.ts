@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   computeGameReplayFrames,
+  normalizeOpeningText,
   parseChessComGames,
   parseLichessNdjson,
   parseRawPgnBatch,
@@ -81,4 +82,11 @@ test('parseRawPgnBatch handles multi-game PGN and computeGameReplayFrames builds
   assert.equal(frames[1].from, 'e2');
   assert.equal(frames[1].to, 'e4');
   assert.equal(frames[1].clockSec, 300);
+});
+
+test('normalizeOpeningText decodes URL escapes and HTML entities while preserving hyphens', () => {
+  assert.equal(normalizeOpeningText('Queen%27s Gambit'), "Queen's Gambit");
+  assert.equal(normalizeOpeningText('King&#39;s Indian'), "King's Indian");
+  assert.equal(normalizeOpeningText('Caro-Kann Defense'), 'Caro-Kann Defense');
+  assert.equal(normalizeOpeningText('%E0%A4%A'), '%E0%A4%A');
 });

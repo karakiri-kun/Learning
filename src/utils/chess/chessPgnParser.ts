@@ -98,10 +98,26 @@ function normalizePgnResult(value: string | undefined): '1-0' | '0-1' | '1/2-1/2
   return '*';
 }
 
+export function normalizeOpeningText(raw: string): string {
+  if (!raw) return '';
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  return decoded
+    .replace(/&#39;|&#x27;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function extractOpeningFromEcoUrl(ecoUrl: string | undefined): string {
   if (!ecoUrl) return '';
   const tail = ecoUrl.split('/').pop() ?? '';
-  return tail.replace(/-/g, ' ').trim();
+  return normalizeOpeningText(tail.replace(/-/g, ' '));
 }
 
 function buildGameId(source: ChessImportSource, url: string | undefined, white: string, black: string, date: string, moveCount: number): string {
