@@ -52,3 +52,12 @@ No code directory in the repository may exist outside machine-enforced governanc
 1. **Complete Coverage Manifest**: Every direct subdirectory of `src/` and every top-level code directory (`server/`, `worker/`, `shared/`, `scripts/`, `supabase/`, `public/`) must be mapped in `CODE_COVERAGE_MANIFEST`.
 2. **Dual Binding Requirement**: Each manifest entry must bind to an existing Standard document registered in `ALLOWED_REPO_DOCS` (`scripts/doctor/docsStandardAudit.ts`) AND at least one live Check ID in `scripts/curriculum-doctor.mjs`.
 3. **Zero Standardless Code**: Adding a new code directory without registering its governing Standard and Doctor Check fails CI immediately.
+
+---
+
+## 6. Statistical Integrity & Stratum Honesty
+
+Rooted in `docs/APP_CONSTITUTION.md` (Article VI):
+
+1. **Zero-Sample Refusal**: Predictive models must return `predictable: false` when either compared entity has `N = 0` observations in the selected stratum — never substitute a hardcoded prior rating to fabricate win probabilities.
+2. **Common-Support & Simpson's Paradox Guard**: Pooled cross-stratum comparisons must detect disjoint or severely skewed strata (e.g., 100% Rapid vs. 100% Blitz) and surface an explicit `confoundedStrataWarning`.

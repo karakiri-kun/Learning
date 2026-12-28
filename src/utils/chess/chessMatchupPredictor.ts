@@ -6,11 +6,19 @@
 import type { LocalChatMessage } from '../ai/localLlmClient.ts';
 import { normalizeOpeningText } from './chessPgnParser.ts';
 import { computeChessStats, filterGamesByPlayer } from './chessStatsEngine.ts';
+import {
+  buildUnpredictableReason,
+  computeConfoundedStrataWarning,
+  computeStratumCounts,
+  type StratumCount,
+} from './chessStratumHonesty.ts';
 import type {
   ChessAggregateStats,
   ChessGameRecord,
   ChessImportSource,
 } from './chessTypes.ts';
+
+export type { StratumCount };
 
 export interface PlayerRatingProfile {
   playerName: string;
@@ -54,6 +62,10 @@ export interface ChessMatchupPrediction {
   playerA: string;
   playerB: string;
   timeClass: string | null;
+  predictable: boolean;
+  unpredictableReason: string | null;
+  confoundedStrataWarning: string | null;
+  stratumCounts: readonly StratumCount[];
   profileA: PlayerRatingProfile;
   profileB: PlayerRatingProfile;
   symmetric: WdlProbabilities;
@@ -327,11 +339,32 @@ export function predictChessMatchup(
       ? list.filter((g) => (g.timeClass ?? '').toLowerCase() === timeClass.toLowerCase())
       : list;
 
-  const gamesA = byTime(filterGamesByPlayer(allGames, playerA));
-  const gamesB = byTime(filterGamesByPlayer(allGames, playerB));
+  const allGamesA = filterGamesByPlayer(allGames, playerA);
+  const allGamesB = filterGamesByPlayer(allGames, playerB);
+  const stratumCounts = computeStratumCounts(allGamesA, allGamesB);
+  const confoundedStrataWarning = computeConfoundedStrataWarning(stratumCounts, playerA, playerB, timeClass);
+
+  const gamesA = byTime(allGamesA);
+  const gamesB = byTime(allGamesB);
 
   const profileA = computePlayerRatingProfile(gamesA, playerA);
   const profileB = computePlayerRatingProfile(gamesB, playerB);
+  const h2h = computeHeadToHead(allGames, playerA, playerB, timeClass);
+  const openingClashes = buildOpeningClashes(profileA.stats, profileB.stats);
+
+  const zeroA = profileA.stats.totalGames === 0;
+  const zeroB = profileB.stats.totalGames === 0;
+  if (zeroA || zeroB) {
+    const z: WdlProbabilities = { winA: 0, draw: 0, winB: 0 };
+    return {
+      playerA, playerB, timeClass, predictable: false,
+      unpredictableReason: buildUnpredictableReason(playerA, playerB, zeroA, zeroB, timeClass),
+      confoundedStrataWarning, stratumCounts, profileA, profileB,
+      symmetric: z, aAsWhite: z, bAsWhite: z,
+      expectedScoreOutOf10: { a: 0, b: 0 }, uncertaintyMarginPct: 0,
+      h2h, openingClashes, crossPlatformWarning: null,
+    };
+  }
 
   const combinedGames = profileA.stats.totalGames + profileB.stats.totalGames;
   const combinedDraws = profileA.stats.draws + profileB.stats.draws;
@@ -357,7 +390,6 @@ export function predictChessMatchup(
   const bAsWhite = davidsonWdl(eBAsWhite, shrunkDrawRate);
 
   const rawSymmetricScore = (eAAsWhite + eBAsWhite) / 2;
-  const h2h = computeHeadToHead(allGames, playerA, playerB, timeClass);
   const h2hScorePoints = h2h.winsA + 0.5 * h2h.draws;
   const blendedScore =
     h2h.games > 0
@@ -388,6 +420,10 @@ export function predictChessMatchup(
     playerA,
     playerB,
     timeClass,
+    predictable: true,
+    unpredictableReason: null,
+    confoundedStrataWarning,
+    stratumCounts,
     profileA,
     profileB,
     symmetric,
@@ -396,7 +432,7 @@ export function predictChessMatchup(
     expectedScoreOutOf10,
     uncertaintyMarginPct,
     h2h,
-    openingClashes: buildOpeningClashes(profileA.stats, profileB.stats),
+    openingClashes,
     crossPlatformWarning,
   };
 }
@@ -404,6 +440,12 @@ export function predictChessMatchup(
 export function buildMatchupCoachingMessages(
   prediction: ChessMatchupPrediction
 ): LocalChatMessage[] {
+  if (!prediction.predictable) {
+    return [
+      { role: 'system', content: 'You are a pragmatic chess second. Be honest when there is insufficient data in the selected time control and do not invent odds or games.' },
+      { role: 'user', content: prediction.unpredictableReason ?? `Insufficient data to scout ${prediction.playerA} vs ${prediction.playerB} in this stratum.` },
+    ];
+  }
   const { profileA, profileB, symmetric, h2h, openingClashes } = prediction;
   const clashSummary =
     openingClashes.length > 0

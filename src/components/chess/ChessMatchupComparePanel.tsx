@@ -103,12 +103,48 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
   const { profileA, profileB, symmetric, aAsWhite, bAsWhite, h2h, openingClashes } =
     prediction;
 
+  const zeroA = profileA.stats.totalGames === 0;
+  const zeroB = profileB.stats.totalGames === 0;
+  const stratumLabel = effectiveTimeClass
+    ? effectiveTimeClass[0].toUpperCase() + effectiveTimeClass.slice(1)
+    : 'All';
+  const countByTimeClass = new Map(
+    prediction.stratumCounts.map((s) => [s.timeClass, s])
+  );
+
+  const rowTones = (
+    hasA: boolean,
+    hasB: boolean,
+    valA: number,
+    valB: number,
+    polarity: 'higher-is-better' | 'lower-is-better' | 'neutral'
+  ) => {
+    if (!hasA || !hasB) {
+      return {
+        toneA: hasA ? 'text-ink-primary' : 'text-ink-muted',
+        toneB: hasB ? 'text-ink-primary' : 'text-ink-muted',
+      };
+    }
+    return resolveComparativeTone(valA, valB, polarity);
+  };
+
+  const hasWhiteA = !zeroA && profileA.stats.white.games > 0;
+  const hasWhiteB = !zeroB && profileB.stats.white.games > 0;
+  const hasBlackA = !zeroA && profileA.stats.black.games > 0;
+  const hasBlackB = !zeroB && profileB.stats.black.games > 0;
+
   const comparisonRows = [
     {
       label: 'Effective Rating',
-      valA: `${profileA.effectiveRating}${profileA.hasRatings ? ` ±${profileA.ratingSigma}` : ' (est)'}`,
-      valB: `${profileB.effectiveRating}${profileB.hasRatings ? ` ±${profileB.ratingSigma}` : ' (est)'}`,
-      ...resolveComparativeTone(
+      valA: zeroA
+        ? '—'
+        : `${profileA.effectiveRating}${profileA.hasRatings ? ` ±${profileA.ratingSigma}` : ' (est)'}`,
+      valB: zeroB
+        ? '—'
+        : `${profileB.effectiveRating}${profileB.hasRatings ? ` ±${profileB.ratingSigma}` : ' (est)'}`,
+      ...rowTones(
+        !zeroA,
+        !zeroB,
         profileA.effectiveRating,
         profileB.effectiveRating,
         profileA.hasRatings && profileB.hasRatings ? 'higher-is-better' : 'neutral'
@@ -126,9 +162,11 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
     },
     {
       label: 'Win Rate',
-      valA: `${profileA.stats.winRatePct}%`,
-      valB: `${profileB.stats.winRatePct}%`,
-      ...resolveComparativeTone(
+      valA: zeroA ? '—' : `${profileA.stats.winRatePct}%`,
+      valB: zeroB ? '—' : `${profileB.stats.winRatePct}%`,
+      ...rowTones(
+        !zeroA,
+        !zeroB,
         profileA.stats.winRatePct,
         profileB.stats.winRatePct,
         'higher-is-better'
@@ -136,9 +174,11 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
     },
     {
       label: 'White Win %',
-      valA: `${profileA.stats.white.winRatePct}%`,
-      valB: `${profileB.stats.white.winRatePct}%`,
-      ...resolveComparativeTone(
+      valA: hasWhiteA ? `${profileA.stats.white.winRatePct}%` : '—',
+      valB: hasWhiteB ? `${profileB.stats.white.winRatePct}%` : '—',
+      ...rowTones(
+        hasWhiteA,
+        hasWhiteB,
         profileA.stats.white.winRatePct,
         profileB.stats.white.winRatePct,
         'higher-is-better'
@@ -146,9 +186,11 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
     },
     {
       label: 'Black Win %',
-      valA: `${profileA.stats.black.winRatePct}%`,
-      valB: `${profileB.stats.black.winRatePct}%`,
-      ...resolveComparativeTone(
+      valA: hasBlackA ? `${profileA.stats.black.winRatePct}%` : '—',
+      valB: hasBlackB ? `${profileB.stats.black.winRatePct}%` : '—',
+      ...rowTones(
+        hasBlackA,
+        hasBlackB,
         profileA.stats.black.winRatePct,
         profileB.stats.black.winRatePct,
         'higher-is-better'
@@ -156,9 +198,11 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
     },
     {
       label: 'Timeout Loss %',
-      valA: `${profileA.stats.clockStats.timeoutLossRatePct}%`,
-      valB: `${profileB.stats.clockStats.timeoutLossRatePct}%`,
-      ...resolveComparativeTone(
+      valA: zeroA ? '—' : `${profileA.stats.clockStats.timeoutLossRatePct}%`,
+      valB: zeroB ? '—' : `${profileB.stats.clockStats.timeoutLossRatePct}%`,
+      ...rowTones(
+        !zeroA,
+        !zeroB,
         profileA.stats.clockStats.timeoutLossRatePct,
         profileB.stats.clockStats.timeoutLossRatePct,
         'lower-is-better'
@@ -166,9 +210,11 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
     },
     {
       label: 'Low-Clock Games',
-      valA: String(profileA.stats.clockStats.lowClockGames),
-      valB: String(profileB.stats.clockStats.lowClockGames),
-      ...resolveComparativeTone(
+      valA: zeroA ? '—' : String(profileA.stats.clockStats.lowClockGames),
+      valB: zeroB ? '—' : String(profileB.stats.clockStats.lowClockGames),
+      ...rowTones(
+        !zeroA,
+        !zeroB,
         profileA.stats.clockStats.lowClockGames,
         profileB.stats.clockStats.lowClockGames,
         'lower-is-better'
@@ -176,9 +222,9 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
     },
     {
       label: 'Avg Moves',
-      valA: String(profileA.avgMoveCount),
-      valB: String(profileB.avgMoveCount),
-      ...resolveComparativeTone(profileA.avgMoveCount, profileB.avgMoveCount, 'neutral'),
+      valA: zeroA ? '—' : String(profileA.avgMoveCount),
+      valB: zeroB ? '—' : String(profileB.avgMoveCount),
+      ...rowTones(!zeroA, !zeroB, profileA.avgMoveCount, profileB.avgMoveCount, 'neutral'),
     },
   ];
 
@@ -243,23 +289,34 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
             >
               All
             </button>
-            {availableTimeClasses.map((tc) => (
-              <button
-                key={tc}
-                type="button"
-                onClick={() => setTimeClass(tc)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-colors cursor-pointer ${
-                  effectiveTimeClass === tc
-                    ? 'bg-surface-elevated text-ink-primary'
-                    : 'text-ink-muted hover:text-ink-primary'
-                }`}
-              >
-                {tc}
-              </button>
-            ))}
+            {availableTimeClasses.map((tc) => {
+              const counts = countByTimeClass.get(tc);
+              return (
+                <button
+                  key={tc}
+                  type="button"
+                  onClick={() => setTimeClass(tc)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium capitalize transition-colors cursor-pointer ${
+                    effectiveTimeClass === tc
+                      ? 'bg-surface-elevated text-ink-primary'
+                      : 'text-ink-muted hover:text-ink-primary'
+                  }`}
+                >
+                  {tc}
+                  {counts ? ` (${counts.countA} vs ${counts.countB})` : ''}
+                </button>
+              );
+            })}
           </div>
         )}
       </SurfaceCard>
+
+      {prediction.confoundedStrataWarning && (
+        <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-subtle bg-surface-panel/50 text-xs text-tone-warn">
+          <Info className="w-3.5 h-3.5 mt-0.5 shrink-0 text-tone-warn" aria-hidden="true" />
+          <span>{prediction.confoundedStrataWarning}</span>
+        </div>
+      )}
 
       {prediction.crossPlatformWarning && (
         <div className="flex items-start gap-2 px-3 py-2 rounded-lg border border-subtle bg-surface-panel/50 text-xs text-ink-secondary">
@@ -268,7 +325,24 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
         </div>
       )}
 
-      <SurfaceCard className="p-4 space-y-3.5">
+      {!prediction.predictable ? (
+        <SurfaceCard className="p-5 text-center space-y-2.5">
+          <h3 className="text-sm font-semibold text-ink-primary">
+            Insufficient Data in {stratumLabel}
+          </h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            {prediction.unpredictableReason}
+          </p>
+          {effectiveTimeClass !== null && (
+            <div>
+              <Button variant="ghost" size="sm" onClick={() => setTimeClass(null)}>
+                Switch back to All
+              </Button>
+            </div>
+          )}
+        </SurfaceCard>
+      ) : (
+        <SurfaceCard className="p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Predicted Match Outcome
@@ -345,7 +419,8 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
             </span>
           </div>
         )}
-      </SurfaceCard>
+        </SurfaceCard>
+      )}
 
       <SurfaceCard className="overflow-x-auto" data-table-kind="comparative">
         <div className="border-b border-subtle px-4 py-2.5 grid grid-cols-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
@@ -411,12 +486,14 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
         </SurfaceCard>
       )}
 
-      <ChessCoachCard
-        title="Gemma Scouting Report"
-        actionLabel="Build Match Plan"
-        getMessages={getCoachMessages}
-        resetKey={`${playerA}:${playerB}:${effectiveTimeClass ?? 'all'}:${profileA.stats.totalGames}:${profileB.stats.totalGames}`}
-      />
+      {prediction.predictable && (
+        <ChessCoachCard
+          title="Gemma Scouting Report"
+          actionLabel="Build Match Plan"
+          getMessages={getCoachMessages}
+          resetKey={`${playerA}:${playerB}:${effectiveTimeClass ?? 'all'}:${profileA.stats.totalGames}:${profileB.stats.totalGames}`}
+        />
+      )}
     </div>
   );
 });
