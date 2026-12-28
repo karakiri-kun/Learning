@@ -3,6 +3,7 @@ import { ArrowLeft, Trash2, Upload } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { importFromChessCom, importFromLichess } from '../../utils/chess/chessImportClient';
 import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/chessPgnParser';
+import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
 import { computeChessStats } from '../../utils/chess/chessStatsEngine';
 import {
   clearChessGames,
@@ -198,29 +199,30 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     }
   }, [freeMode, selectedSquare]);
 
+  const handleClearFreeSelection = useCallback(() => setSelectedSquare(null), []);
+
+  const handleFreePieceDrop = useCallback(
+    (from: string, to: string) => {
+      if (!freeMode) return;
+      const res = applyAtomicPieceDrop(freeChessRef.current, from, to);
+      setSelectedSquare(res.nextSelected);
+      if (res.moved) {
+        setFreeFen(res.moved.fen);
+        setFreeLastMove({ from: res.moved.from, to: res.moved.to });
+      }
+    },
+    [freeMode]
+  );
+
   const handleSquareClick = useCallback(
     (square: string) => {
       if (!freeMode) return;
-      const engine = freeChessRef.current;
-      if (selectedSquare && selectedSquare !== square) {
-        try {
-          const move = engine.move({
-            from: selectedSquare as Square,
-            to: square as Square,
-            promotion: 'q',
-          });
-          if (move) {
-            setFreeFen(engine.fen());
-            setFreeLastMove({ from: move.from, to: move.to });
-            setSelectedSquare(null);
-            return;
-          }
-        } catch {
-          // Fall through to re-select square
-        }
+      const res = applySquareSelectionClick(freeChessRef.current, selectedSquare, square);
+      setSelectedSquare(res.nextSelected);
+      if (res.moved) {
+        setFreeFen(res.moved.fen);
+        setFreeLastMove({ from: res.moved.from, to: res.moved.to });
       }
-      const piece = engine.get(square as Square);
-      setSelectedSquare(piece && piece.color === engine.turn() ? square : null);
     },
     [freeMode, selectedSquare]
   );
@@ -468,6 +470,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
               }}
               onResetFreeBoard={handleResetFreeBoard}
               onSquareClick={handleSquareClick}
+              onClearSelection={handleClearFreeSelection}
+              onFreePieceDrop={handleFreePieceDrop}
             />
           )}
 

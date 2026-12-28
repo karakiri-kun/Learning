@@ -28,6 +28,8 @@ describe('ChessBoardReplayPanel default playable state', () => {
         onToggleFreeMode={() => {}}
         onResetFreeBoard={() => {}}
         onSquareClick={() => {}}
+        onClearSelection={() => {}}
+        onFreePieceDrop={() => {}}
       />
     );
 
