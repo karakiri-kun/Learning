@@ -60,7 +60,7 @@ Duplicate pedagogy surfaces fragment mental models and dilute mastery tracking.
 Mastery claims must be backed by deterministic verification and remain usable offline.
 
 1. **Deterministic Oracles**: Code execution and compiler diagnostics come from live `rustc`; symbolic/numeric math grading comes from `safeMathEvaluator` and hardware IEEE 754 checks; spaced repetition scheduling comes from `FSRS-6`.
-2. **Local AI as Coach Only**: Optional local AI coaching (e.g., Gemma 4 E4B/E2B via Ollama or WebGPU) is strictly a Socratic coach and hint assistant — never an unverified grading oracle and never a hard dependency for core study.
+2. **AI as Coach Only**: Optional AI coaching (on-device WebGPU, local Ollama, or rate-limited edge Workers AI — Gemma 4 family) is strictly a Socratic coach and hint assistant — never an unverified grading oracle and never a hard dependency for offline study.
 3. **Local-First Persistence**: Progress, FSRS decks, and study plans work offline by default, with cloud sync treated as an optional merge layer.
 
 ---

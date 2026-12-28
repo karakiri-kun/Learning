@@ -5,8 +5,10 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   HOSTING_MAX_SINGLE_ASSET_BYTES,
+  auditEdgeAiHandlerLaw,
   auditHostingAndServerHealth,
 } from './hostingHealthAudit.ts';
+import { createRepoSnapshot } from './repoSnapshot.ts';
 
 function createTempRepo(files: Record<string, string | Buffer>): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-hosting-audit-'));
@@ -150,5 +152,48 @@ test('auditHostingAndServerHealth enforces Worker terminate() disposal in src/',
   } finally {
     fs.rmSync(leakyDir, { recursive: true, force: true });
     fs.rmSync(safeDir, { recursive: true, force: true });
+  }
+});
+
+test('auditEdgeAiHandlerLaw rejects missing 503 or 429/3021 handling and passes when present', () => {
+  const missing503Dir = createTempRepo({
+    'worker/aiHandler.ts': `
+      const MAX_BODY_BYTES = 32 * 1024;
+      export async function handleAi(fetchImpl: typeof fetch) {
+        await fetchImpl('https://barlmjebqylivgtqsury.supabase.co/auth/v1/user', { signal: AbortSignal.timeout(5000) });
+        return new Response('rate limited', { status: 429 });
+      }
+    `,
+  });
+  const missingQuotaDir = createTempRepo({
+    'worker/aiHandler.ts': `
+      const MAX_BODY_BYTES = 32 * 1024;
+      export async function handleAi(fetchImpl: typeof fetch) {
+        await fetchImpl('https://barlmjebqylivgtqsury.supabase.co/auth/v1/user', { signal: AbortSignal.timeout(5000) });
+        return new Response('unavailable', { status: 503 });
+      }
+    `,
+  });
+  const validDir = createTempRepo({
+    'worker/aiHandler.ts': `
+      const MAX_BODY_BYTES = 32 * 1024;
+      export async function handleAi(env: { AI?: unknown }, fetchImpl: typeof fetch) {
+        if (!env.AI) return new Response('unavailable', { status: 503 });
+        await fetchImpl('https://barlmjebqylivgtqsury.supabase.co/auth/v1/user', { signal: AbortSignal.timeout(5000) });
+        return new Response('quota exceeded 3021', { status: 429 });
+      }
+    `,
+  });
+  try {
+    const missing503 = auditEdgeAiHandlerLaw(createRepoSnapshot(missing503Dir));
+    assert.ok(missing503.some((i) => i.includes('503')));
+    const missingQuota = auditEdgeAiHandlerLaw(createRepoSnapshot(missingQuotaDir));
+    assert.ok(missingQuota.some((i) => i.includes('3021 / 429')));
+    const valid = auditEdgeAiHandlerLaw(createRepoSnapshot(validDir));
+    assert.deepEqual(valid, []);
+  } finally {
+    fs.rmSync(missing503Dir, { recursive: true, force: true });
+    fs.rmSync(missingQuotaDir, { recursive: true, force: true });
+    fs.rmSync(validDir, { recursive: true, force: true });
   }
 });

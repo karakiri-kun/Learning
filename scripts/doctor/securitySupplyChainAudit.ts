@@ -14,6 +14,7 @@ import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 export const ALLOWED_BACKEND_UPSTREAM_HOSTS: ReadonlySet<string> = new Set([
   'play.rust-lang.org',
   'api.chess.com',
+  'barlmjebqylivgtqsury.supabase.co',
   '127.0.0.1',
   'localhost',
 ]);

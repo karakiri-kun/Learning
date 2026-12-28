@@ -8,7 +8,7 @@ Rooted in `docs/APP_CONSTITUTION.md` (Articles VI & VII) and enforced by Doctor 
 
 Backend proxies in `worker/` and `server/` must never act as open HTTP relays.
 
-1. **Allowlisted Upstream Hosts**: Outbound `fetch()` calls in `worker/` and `server/` may only target explicitly allowlisted hosts (`play.rust-lang.org`, `api.chess.com`, or loopback `127.0.0.1` / `localhost` for local development) using hardcoded origin prefixes.
+1. **Allowlisted Upstream Hosts**: Outbound `fetch()` calls in `worker/` and `server/` may only target explicitly allowlisted hosts (`play.rust-lang.org`, `api.chess.com`, `barlmjebqylivgtqsury.supabase.co` strictly for `/auth/v1/user` JWT verification in the edge AI coach handler, or loopback `127.0.0.1` / `localhost` for local development) using hardcoded origin prefixes.
 2. **No Arbitrary User URLs**: Never pass raw user-supplied URLs or request objects directly into `fetch()`. Validate dynamic archive/resource URLs against a strict hardcoded `https://` origin prefix before fetching.
 3. **Parameter Validation**: Validate all user parameters (usernames, identifiers, bounds) with strict allowlist regexes and safe encoding (`encodeURIComponent`) before constructing upstream paths.
 4. **Enforcement**: Doctor Check `[4]` (`scripts/doctor/securitySupplyChainAudit.ts`).
@@ -43,7 +43,7 @@ Delivery layers must defend against clickjacking, MIME sniffing, script injectio
 
 1. **Zero-Wildcard CSP**: Production Content Security Policy is derived from `shared/externalIntegrations.ts`, contains zero wildcards (`*`), and stays strictly synced between `server/middleware/security.ts` and `public/_headers`. `script-src` permits `'wasm-unsafe-eval'` (never `'unsafe-eval'`) strictly for WebAssembly execution, and Hugging Face weight-delivery origins are explicitly allowlisted with zero wildcards.
 2. **Hardened Transport & Security Headers**: `public/_headers` enforces HSTS (`max-age=31536000; includeSubDomains`), `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy`.
-3. **Mutating Route Guards**: Mutating API routes (`/api/rust/execute`, `/api/rust/warm`, `/api/chess/import`) enforce same-origin and rate-limit guards in the runtime middleware.
+3. **Mutating Route Guards**: Mutating API routes (`/api/rust/execute`, `/api/rust/warm`, `/api/chess/import`, `/api/ai/coach`) enforce same-origin and rate-limit guards in the runtime middleware.
 4. **Service Worker Cache Integrity**: `public/sw.js` rejects `text/html` responses under `/assets/` to prevent cache poisoning during deployments.
 5. **Enforcement**: Doctor Check `[4]` and `[5]` (`scripts/doctor/securityAndBoundaryAudits.ts`) plus Doctor Check `[19]` (`scripts/doctor/platformRuntimeAudit.ts`).
 

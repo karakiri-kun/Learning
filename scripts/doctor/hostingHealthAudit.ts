@@ -266,6 +266,37 @@ function auditWorkerMemoryDisposal(snapshot: RepoSnapshot): string[] {
   return issues;
 }
 
+export function auditEdgeAiHandlerLaw(snapshot: RepoSnapshot): string[] {
+  const file = snapshot.getFile('worker/aiHandler.ts');
+  if (!file) return [];
+
+  const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+  const issues: string[] = [];
+
+  if (!/\bMAX_[A-Z0-9_]+\b|\bmax_tokens\b|\b32\s*\*\s*1024\b/.test(stripped)) {
+    issues.push(
+      'Edge AI handler law violation in worker/aiHandler.ts: must enforce explicit payload/message bounds (MAX_ constant, 32 KB limit, or max_tokens).'
+    );
+  }
+  if (/\bfetch\s*\(/.test(stripped) && !/\b(?:AbortSignal|AbortController)\b/.test(stripped)) {
+    issues.push(
+      'Edge AI handler law violation in worker/aiHandler.ts: outbound Supabase verification fetch() must bind an AbortSignal or AbortController timeout.'
+    );
+  }
+  if (!/\b(?:3021|429)\b/.test(stripped)) {
+    issues.push(
+      'Edge AI handler law violation in worker/aiHandler.ts: must handle Workers AI quota exhaustion (3021 / 429).'
+    );
+  }
+  if (!/\b503\b/.test(stripped)) {
+    issues.push(
+      'Edge AI handler law violation in worker/aiHandler.ts: must return 503 when env.AI binding is absent.'
+    );
+  }
+
+  return issues;
+}
+
 /**
  * Runs all Hosting, Deployment, Server Health, Network Connectivity & Worker Disposal checks for Doctor Check [19].
  */
@@ -280,6 +311,7 @@ export function auditHostingAndServerHealth(
   const healthIssues = auditHealthProbeContract(snap);
   const networkIssues = auditNetworkStatusLaw(snap);
   const workerIssues = auditWorkerMemoryDisposal(snap);
+  const edgeAiIssues = auditEdgeAiHandlerLaw(snap);
 
   return {
     issues: [
@@ -289,6 +321,7 @@ export function auditHostingAndServerHealth(
       ...healthIssues,
       ...networkIssues,
       ...workerIssues,
+      ...edgeAiIssues,
     ],
     checkedDistFiles: dist.checkedDistFiles,
     maxAssetBytes: dist.maxAssetBytes,
