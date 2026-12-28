@@ -6,7 +6,6 @@ import { useLanguage } from '../../hooks/useLanguage';
 import type { CourseCatalogEntry, CourseId } from '../../types/course';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
 import { getLocalizedCourseText } from '../../utils/i18n';
-import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import { Button } from '../ui/Button';
 import { OverlayShell } from '../ui/OverlayShell';
 
@@ -215,45 +214,6 @@ export const ManageCoursesModal = memo(function ManageCoursesModal({
                 </ul>
               </section>
             )}
-
-            <section
-              aria-labelledby="manage-courses-labs-heading"
-              data-testid="manage-courses-labs-section"
-              className="rounded-xl border border-subtle bg-surface-panel overflow-hidden"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-subtle px-3.5 py-2">
-                <h3
-                  id="manage-courses-labs-heading"
-                  className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted"
-                >
-                  {pick('Interactive Labs', 'Lab Interaktif')}
-                </h3>
-              </div>
-              <ul className="divide-y divide-subtle">
-                <li className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-ink-primary truncate">
-                      Chess Mastery Workbench
-                    </div>
-                    <div className="text-xs text-ink-muted truncate">
-                      Chess.com / Lichess sync · Analytics · Board
-                    </div>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    data-testid="manage-courses-open-chess"
-                    onClick={() => {
-                      onClose();
-                      openUtilityOverlay('chess-workbench');
-                    }}
-                  >
-                    <span>{pick('Open', 'Buka')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </Button>
-                </li>
-              </ul>
-            </section>
           </div>
         </OverlayShell>
       </div>

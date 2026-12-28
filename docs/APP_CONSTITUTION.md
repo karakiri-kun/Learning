@@ -51,6 +51,7 @@ Duplicate pedagogy surfaces fragment mental models and dilute mastery tracking.
 1. **Canonical Surfaces**: Each learning workflow has one canonical home (e.g., FSRS Review Queue & Surgical Drill for spaced retrieval; Course Study Stage for concept instruction and practice; Release Notes for version updates).
 2. **No Disconnected Trivia Modals**: Standalone MCQ trivia modals disconnected from course progression, enrollment, and verified mastery state are forbidden.
 3. **Single Root Utility Host**: Global utility overlays mount lazily through one shared bus and host rather than duplicating modal state across views.
+4. **Canonical Domain Objects**: Distinguish **Courses** (linear syllabus curricula with explicit enrollment), **Interactive Labs** (standalone oracle-backed practice instruments), **Workspace Utilities** (cross-cutting tools scoped to enrolled courses), and **User Management Surfaces** (state configuration/toggling only — never mixed with unrelated feature launchers).
 
 ---
 

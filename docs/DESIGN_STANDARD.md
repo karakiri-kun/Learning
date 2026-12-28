@@ -79,3 +79,11 @@ Every Tier 3 study stage (`src/components/math/MathTopicLessonStage.tsx`, `src/c
 2. **Focal Objective Prominence**: The active Objective card uses elevated contrast (`bg-surface-elevated`), a left course accent (`border-l-2` with `var(--course-accent)`), an explicit `Step X/N` micro-pill, and crisp `text-ink-primary` prompt typography — never recessed `inset` footnote styling.
 3. **Calm De-Boxing & Zero Redundant Prose**: Inside interactive labs, avoid nested decorative boxes, duplicate subtitles, and explanatory walls of text that compete with live manipulation.
 4. **Subtitle Copy Economy**: Tier-3 foundation chapter subtitles (`src/utils/math/foundationsEngine.ts`, `src/components/math/foundationLabRegistry.tsx`) MUST be a single crisp sentence (`<= 105` characters) so they scan cleanly without awkward multi-line stubs.
+
+---
+
+## 8. Domain Object & User Management Surface Law
+
+1. **Management Surface Purity**: `src/components/courses/ManageCoursesModal.tsx` (`Manage My Courses`) manages **Course enrollment ONLY** (`Add` / `Remove`); it MUST NEVER embed non-course Interactive Lab launchers or unrelated tools.
+2. **Interactive Labs Separation**: Standalone oracle-backed instruments (registered in `src/utils/labRegistry.ts`) live in their own opt-in Tier-1 Home section (`src/components/home/HomeInteractiveLabsSection.tsx`, collapsed by default unless pinned) and `Ctrl+K`, with consistent `Pin` / `Unpin` controls and uniform `border-subtle` / `hover:border-strong` cards.
+3. **User Management Boundaries**: User management activities partition cleanly into three non-overlapping homes: **Course Enrollment** (`ManageCoursesModal`), **Account & Cloud Sync** (Profile/Auth), and **Preferences, Local AI & Governance** (`CurriculumRulesModal` / `Settings`).
