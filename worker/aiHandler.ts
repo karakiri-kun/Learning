@@ -5,8 +5,8 @@ export const EDGE_AI_MODEL_ID = '@cf/google/gemma-4-26b-a4b-it';
 export const MAX_BODY_BYTES = 32_768;
 export const MAX_MESSAGES = 12;
 export const MAX_TOTAL_CHARS = 6_000;
-export const GUEST_MAX_TOKENS = 450;
-export const AUTH_MAX_TOKENS = 600;
+export const GUEST_MAX_TOKENS = 1_536;
+export const AUTH_MAX_TOKENS = 2_048;
 export const SUPABASE_AUTH_USER_URL = 'https://barlmjebqylivgtqsury.supabase.co/auth/v1/user';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_mR2KJCaKZADh5z_D-4UVFg_abbt_6_f';
 

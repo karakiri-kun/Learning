@@ -95,6 +95,21 @@ function seedValidPlatformRepo(dir: string): void {
   );
   writeFile(
     dir,
+    'worker/aiHandler.ts',
+    [
+      'export const MAX_BODY_BYTES = 32_768;',
+      'export const GUEST_MAX_TOKENS = 1_536;',
+      'export const AUTH_MAX_TOKENS = 2_048;',
+      'export function handle(env: { AI?: unknown }) { if (!env.AI) return 503; return 429; /* 3021 max_tokens */ }',
+    ].join('\n') + '\n'
+  );
+  writeFile(
+    dir,
+    'shared/openAiStream.ts',
+    "export async function readOpenAiSseStream(body: ReadableStream<Uint8Array>) { const reader = body.getReader(); try { return 'finish_reason'; } finally { reader.releaseLock(); } }\n"
+  );
+  writeFile(
+    dir,
     'worker/index.ts',
     [
       'export function route(pathname: string) {',

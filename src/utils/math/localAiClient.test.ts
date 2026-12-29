@@ -71,6 +71,20 @@ test('readOpenAiSseStream surfaces isThinking for reasoning, reasoning_content, 
   assert.equal(channelEvents[1].visibleAccumulated, 'Done.');
 });
 
+test('readOpenAiSseStream reports reasoning exhaustion on finish_reason=length and releases reader lock', async () => {
+  const stream = makeSseStream([
+    'data: {"choices":[{"delta":{"reasoning":"Long chain of thought..."},"finish_reason":null}]}\n\n',
+    'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n',
+  ]);
+  let summary: { finishReason: string | null; sawReasoning: boolean; visibleLength: number } | undefined;
+  const finalText = await readOpenAiSseStream(stream, () => {}, (meta) => {
+    summary = meta;
+  });
+  assert.equal(finalText, '');
+  assert.deepEqual(summary, { finishReason: 'length', sawReasoning: true, visibleLength: 0 });
+  assert.equal(stream.locked, false);
+});
+
 test('localLlmClient uses Gemma 4 E4B/E2B defaults, persists thinkingMode, sends token budgets, and parses JSON', async () => {
   assert.equal(DEFAULT_LOCAL_AI_CONFIG.model, 'gemma4:e4b');
   assert.equal(DEFAULT_LOCAL_AI_CONFIG.thinkingMode, 'auto');
