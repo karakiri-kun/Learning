@@ -11,6 +11,7 @@
  */
 import path from 'node:path';
 import { ALLOWED_REPO_DOCS, LIVE_API_ROUTES } from './docsStandardAudit.ts';
+import { auditAiStreamLaw } from './aiStreamAudit.ts';
 import { auditHostingAndServerHealth } from './hostingHealthAudit.ts';
 import { parseRegisteredDoctorCheckIds } from './productDesignAudit.ts';
 import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
@@ -477,14 +478,9 @@ export function runPlatformRuntimeAudit(
 
   return {
     issues: [
-      ...coverage.issues,
-      ...migrations.issues,
-      ...publicIssues,
-      ...routes.issues,
-      ...workerBoundary.issues,
-      ...storageRegistry.issues,
-      ...onDeviceAi,
-      ...hostingHealth.issues,
+      ...coverage.issues, ...migrations.issues, ...publicIssues,
+      ...routes.issues, ...workerBoundary.issues, ...storageRegistry.issues,
+      ...onDeviceAi, ...auditAiStreamLaw(snap), ...hostingHealth.issues,
     ],
     coveredDirCount: coverage.coveredDirCount,
     uncoveredDirCount: coverage.uncoveredDirCount,

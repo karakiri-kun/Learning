@@ -52,11 +52,11 @@ Client persistence remains local-first, auditable, and safe to evict selectively
 In-browser WebGPU AI inference must stay hardware-gated, isolated from the UI thread, honest about readiness, and cleanly evictable:
 
 1. **Hardware-Tiered Model Gating & Pre-Flight OOM Guard**: Every in-browser AI model tier (`e2b`, `e4b`) must declare measured shard-safe `minBufferMb`, `minStorageMb`, `requiresShaderF16`, and `maxContextTokens <= 4096` in `WEBGPU_MODEL_TIERS` (`src/utils/ai/webGpuLlmClient.ts`), and `src/utils/ai/webGpuWorkerClient.ts` must run a mandatory pre-flight `probeWebGpuCapability()` gate before loading weights or generating inside the worker.
-2. **Approved LLM Model Registry & Capability Floor**: Approved workbench models must be permissively licensed (`Apache-2.0`/`MIT`), support reasoning/thinking, and clear `MMLU-Pro >= 50%` (strictly **Gemma 4 E2B** & **Gemma 4 E4B** for on-device/local, plus `@cf/google/gemma-4-26b-a4b-it` — Apache-2.0, `82.6%` MMLU-Pro — as the optional Edge AI tier with Tiered 1A Guest `2 req/min` / `max_tokens <= 450` and 1B Verified Supabase user `10 req/min` / `max_tokens <= 600` rate limiting and graceful degradation when `env.AI` is absent or quota-exhausted); sub-1B models (`< 1B` params) are prohibited — fail closed on below-gate GPUs instead of downgrading or OOM-crashing.
+2. **Approved LLM Model Registry & Capability Floor**: Approved workbench models must be permissively licensed (`Apache-2.0`/`MIT`), support reasoning/thinking, and clear `MMLU-Pro >= 50%` (strictly **Gemma 4 E2B** & **Gemma 4 E4B** for on-device/local, plus `@cf/google/gemma-4-26b-a4b-it` — Apache-2.0, `82.6%` MMLU-Pro — as the optional Edge AI tier with Tiered 1A Guest `2 req/min` / `max_tokens <= 1,536` (`>= 1,536` floor for thinking models) and 1B Verified Supabase user `10 req/min` / `max_tokens <= 2,048` rate limiting and graceful degradation when `env.AI` is absent or quota-exhausted); sub-1B models (`< 1B` params) are prohibited — fail closed on below-gate GPUs instead of downgrading or OOM-crashing.
 3. **Mandatory Web Worker Isolation**: Heavy in-browser inference SDKs (`@huggingface/transformers`, `onnxruntime-web`) may only be imported inside dedicated Web Worker modules (`*.worker.ts`), never on the React main thread.
 4. **Zero-Stub Runtime Honesty**: Any browser-native AI mode exposed in settings must route through a wired runtime loader or fail closed with deterministic hardware/fallback feedback.
 5. **Explicit Weight Cache Sovereignty**: Multi-GB browser model weights live in an explicit named cache with a one-click clear helper (`clearWebGpuModelCache()`) that never touches learner progress or preferences.
-6. **Web-First Default & Single Router**: `DEFAULT_LOCAL_AI_CONFIG.mode = 'webgpu'`; feature modules must route inference through `streamLocalLlmChat()` in `src/utils/ai/localLlmClient.ts`, never importing `webGpuLlmClient` directly.
+6. **Web-First Default & Single Router**: `DEFAULT_LOCAL_AI_CONFIG.mode = 'auto'`; feature modules must route inference through `streamLocalLlmChat()` in `src/utils/ai/localLlmClient.ts`, never importing `webGpuLlmClient` directly.
 
 ---
 
@@ -90,3 +90,14 @@ Runtime memory, GPU buffers, browser storage, and background workers must stay s
 2. **Bounded Allocations & Context Ceilings**: Every unbounded stream or payload enforces an explicit hard cap — in-browser LLM context (`<= 4,096` tokens), API request bodies (`<= 100 KB`), external sync batches (`<= 50` games/sync), and static assets (`<= 10 MiB`).
 3. **Worker & Handle Disposal (Memory Leak Prevention)**: Every module in `src/` that instantiates `new Worker(` MUST pair it with an explicit `.terminate()` lifecycle (`dispose()` / `unload()`) so workers never leak memory across sessions (enforced by Doctor Check `[19]`).
 4. **Storage Quota Honesty**: Multi-GB browser caches check `navigator.storage.estimate()` upfront and expose a 1-click eviction path (`clearWebGpuModelCache()`).
+
+---
+
+## 9. Streaming & Reasoning-Channel Integrity Law
+
+All streaming LLM completions across Edge AI, Ollama, and WebGPU must preserve thinking-token headroom, reasoning-channel honesty, and clean stream lifecycle:
+
+1. **Single Canonical SSE Parser (`shared/openAiStream.ts`)**: All OpenAI/Workers-AI `text/event-stream` responses must be parsed via `readOpenAiSseStream()` in `shared/openAiStream.ts`; feature modules in `src/` must never implement ad-hoc `data:` SSE parsers.
+2. **Thinking-Safe Token Ceilings**: Thinking-enabled Edge AI models (`worker/aiHandler.ts`) must allocate `GUEST_MAX_TOKENS >= 1,536` and `AUTH_MAX_TOKENS >= 2,048` so reasoning chains do not starve visible output.
+3. **Reasoning-Channel & Truncation Honesty**: Stream parsers must strip `<|channel>thought...<channel|>` and `<think>...</think>`, surface `onThinking()` while reasoning streams, and distinguish `finish_reason: "length"` reasoning exhaustion from a truly empty response.
+4. **Clean Reader & Abort Lifecycle**: Stream consumers must bind `AbortSignal` / connect timeouts and release stream readers in `finally` (`releaseLock()`).

@@ -264,11 +264,18 @@ export async function streamLocalLlmChat(params: {
         } catch { /* ignore non-JSON error body */ }
         return { ok: false, error: errorMsg, fallbackToLocalOrOffline: true };
       }
+      let edgeSummary = { finishReason: null as string | null, sawReasoning: false };
       const finalText = await readOpenAiSseStream(res.body, ({ visibleAccumulated, isThinking }) => {
         if (isThinking && !visibleAccumulated) { onThinking?.(); return; }
         if (visibleAccumulated) onToken(visibleAccumulated);
-      });
-      return finalText ? { ok: true, text: finalText } : { ok: false, error: 'Cloud Edge AI returned an empty response.' };
+      }, (s) => { edgeSummary = s; });
+      if (finalText) return { ok: true, text: finalText };
+      return {
+        ok: false,
+        error: edgeSummary.sawReasoning && edgeSummary.finishReason === 'length'
+          ? 'Cloud Edge AI exhausted its token budget while reasoning before producing an answer. Try again or shorten the prompt.'
+          : 'Cloud Edge AI returned an empty response.',
+      };
     } catch (err) {
       edgeLinked.cleanup();
       if (edgeLinked.didTimeout()) return { ok: false, error: 'Cloud Edge AI request timed out. Try again or switch to Local Ollama / WebGPU.' };
@@ -316,11 +323,18 @@ export async function streamLocalLlmChat(params: {
       return { ok: false, error: `Local model returned HTTP ${res.status}` };
     }
 
+    let localSummary = { finishReason: null as string | null, sawReasoning: false };
     const finalText = await readOpenAiSseStream(res.body, ({ visibleAccumulated, isThinking }) => {
       if (isThinking && !visibleAccumulated) { onThinking?.(); return; }
       if (visibleAccumulated) onToken(visibleAccumulated);
-    });
-    return finalText ? { ok: true, text: finalText } : { ok: false, error: 'Local model returned an empty response.' };
+    }, (s) => { localSummary = s; });
+    if (finalText) return { ok: true, text: finalText };
+    return {
+      ok: false,
+      error: localSummary.sawReasoning && localSummary.finishReason === 'length'
+        ? 'Local model exhausted its token budget while reasoning before producing an answer. Try disabling Thinking Mode or shortening the prompt.'
+        : 'Local model returned an empty response.',
+    };
   } catch (err) {
     linked.cleanup();
     if (linked.didTimeout()) {

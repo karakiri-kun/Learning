@@ -14,6 +14,12 @@ export interface OpenAiSseDelta {
   readonly isThinking: boolean;
 }
 
+export interface OpenAiSseSummary {
+  readonly finishReason: string | null;
+  readonly sawReasoning: boolean;
+  readonly visibleLength: number;
+}
+
 const COMPLETE_THINK_RE = /<think>[\s\S]*?<\/think>|<\|channel>thought[\s\S]*?<channel\|>/gi;
 const OPEN_THINK_RE = /<think>|<\|channel>thought/i;
 
@@ -43,6 +49,7 @@ interface OpenAiStreamChoice {
     reasoning?: string;
     reasoning_content?: string;
   };
+  finish_reason?: string | null;
 }
 
 /**
@@ -51,61 +58,76 @@ interface OpenAiStreamChoice {
  */
 export async function readOpenAiSseStream(
   body: ReadableStream<Uint8Array>,
-  onDelta: (event: OpenAiSseDelta) => void
+  onDelta: (event: OpenAiSseDelta) => void,
+  onComplete?: (meta: OpenAiSseSummary) => void
 ): Promise<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
   let rawAccumulated = '';
+  let finishReason: string | null = null;
+  let sawReasoning = false;
 
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
 
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('data:')) continue;
-      const payload = trimmed.slice(5).trim();
-      if (!payload || payload === '[DONE]') continue;
-      try {
-        const parsed = JSON.parse(payload) as {
-          choices?: OpenAiStreamChoice[];
-          response?: string;
-        };
-        const choice = parsed.choices?.[0];
-        const contentDelta =
-          choice?.delta?.content ??
-          choice?.message?.content ??
-          (typeof parsed.response === 'string' ? parsed.response : '');
-        const reasoningDelta =
-          choice?.delta?.reasoning ??
-          choice?.delta?.reasoning_content ??
-          choice?.message?.reasoning ??
-          choice?.message?.reasoning_content ??
-          '';
-
-        if (contentDelta || reasoningDelta) {
-          if (contentDelta) {
-            rawAccumulated += contentDelta;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(payload) as {
+            choices?: OpenAiStreamChoice[];
+            response?: string;
+          };
+          const choice = parsed.choices?.[0];
+          if (typeof choice?.finish_reason === 'string' && choice.finish_reason.length > 0) {
+            finishReason = choice.finish_reason;
           }
-          const visibleAccumulated = stripThinkingTags(rawAccumulated);
-          const isThinking =
-            (Boolean(reasoningDelta) && !contentDelta) || hasUnclosedThinkingTag(rawAccumulated);
-          onDelta({
-            delta: contentDelta,
-            rawAccumulated,
-            visibleAccumulated,
-            isThinking,
-          });
+          const contentDelta =
+            choice?.delta?.content ??
+            choice?.message?.content ??
+            (typeof parsed.response === 'string' ? parsed.response : '');
+          const reasoningDelta =
+            choice?.delta?.reasoning ??
+            choice?.delta?.reasoning_content ??
+            choice?.message?.reasoning ??
+            choice?.message?.reasoning_content ??
+            '';
+
+          if (contentDelta || reasoningDelta) {
+            if (contentDelta) {
+              rawAccumulated += contentDelta;
+            }
+            const visibleAccumulated = stripThinkingTags(rawAccumulated);
+            const isThinking =
+              (Boolean(reasoningDelta) && !contentDelta) || hasUnclosedThinkingTag(rawAccumulated);
+            if (isThinking || Boolean(reasoningDelta)) {
+              sawReasoning = true;
+            }
+            onDelta({
+              delta: contentDelta,
+              rawAccumulated,
+              visibleAccumulated,
+              isThinking,
+            });
+          }
+        } catch {
+          // Ignore partial SSE JSON frames
         }
-      } catch {
-        // Ignore partial SSE JSON frames
       }
     }
+  } finally {
+    reader.releaseLock();
   }
 
-  return stripThinkingTags(rawAccumulated).trim();
+  const finalText = stripThinkingTags(rawAccumulated).trim();
+  onComplete?.({ finishReason, sawReasoning, visibleLength: finalText.length });
+  return finalText;
 }
