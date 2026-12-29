@@ -138,12 +138,17 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     }
   }
 
-  // Numeric Draft-Commit Semantics guard (§4.6)
+  // Universal Draft-Commit Semantics guard (§4.6)
   const goalConfig = snapshot.getFile(CHESS_GOAL_CONFIGURATOR_PATH);
   if (goalConfig) {
     if (!goalConfig.content.includes('inputMode="numeric"') || goalConfig.content.includes('type="number"')) {
       issues.push(
-        `Numeric Draft-Commit Semantics violation (§4.6): \`${CHESS_GOAL_CONFIGURATOR_PATH}\` must use \`inputMode="numeric"\` and never \`type="number"\`.`
+        `Universal Draft-Commit Semantics violation (§4.6): \`${CHESS_GOAL_CONFIGURATOR_PATH}\` must use \`inputMode="numeric"\` and never \`type="number"\`.`
+      );
+    }
+    if (/value\s*=\s*\{\s*goal\.customNote\s*\}/.test(goalConfig.content)) {
+      issues.push(
+        `Universal Draft-Commit Semantics violation (§4.6): \`${CHESS_GOAL_CONFIGURATOR_PATH}\` must bind Custom Focus Note to local draft state, never directly to \`value={goal.customNote}\`.`
       );
     }
   }

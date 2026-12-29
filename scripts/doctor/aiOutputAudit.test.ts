@@ -168,7 +168,27 @@ test('auditAiOutputPresentationLaw rejects type="number" in ChessGoalConfigurato
     );
     const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
     assert.ok(
-      issues.some((m) => m.includes('Numeric Draft-Commit Semantics violation') && m.includes('ChessGoalConfigurator.tsx')),
+      issues.some((m) => m.includes('Draft-Commit Semantics violation') && m.includes('ChessGoalConfigurator.tsx')),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw rejects direct value={goal.customNote} binding in ChessGoalConfigurator.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessGoalConfigurator.tsx',
+      'export const ChessGoalConfigurator = ({ goal }: { goal: { customNote: string } }) => <><input inputMode="numeric" /><input type="text" value={goal.customNote} /></>;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Universal Draft-Commit Semantics violation') &&
+          m.includes('goal.customNote')
+      ),
       issues.join('\n')
     );
   });

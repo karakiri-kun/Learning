@@ -5,6 +5,7 @@ import {
   CHESS_WEEKLY_HOUR_OPTIONS,
   formatChessGoalSummary,
   MAX_GOAL_NOTE_LENGTH,
+  resolveCustomNoteDraftCommit,
   resolveTargetRatingDraftCommit,
   type ChessGoalFocus,
   type ChessTrainingGoal,
@@ -27,10 +28,15 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
   const [ratingDraft, setRatingDraft] = useState<string>(() =>
     goal.targetRating === null ? '' : String(goal.targetRating)
   );
+  const [noteDraft, setNoteDraft] = useState<string>(goal.customNote);
 
   useEffect(() => {
     setRatingDraft(goal.targetRating === null ? '' : String(goal.targetRating));
   }, [goal.targetRating]);
+
+  useEffect(() => {
+    setNoteDraft(goal.customNote);
+  }, [goal.customNote]);
 
   const handleFocus = (focus: ChessGoalFocus) => {
     onChange({ ...goal, focus });
@@ -63,8 +69,32 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
     }
   };
 
-  const handleCustomNote = (customNote: string) => {
-    onChange({ ...goal, customNote: customNote.slice(0, MAX_GOAL_NOTE_LENGTH) });
+  const commitNoteDraft = () => {
+    const trimmed = resolveCustomNoteDraftCommit(noteDraft);
+    setNoteDraft(trimmed);
+    if (goal.customNote !== trimmed) {
+      onChange({ ...goal, customNote: trimmed });
+    }
+  };
+
+  const handleClearNote = () => {
+    setNoteDraft('');
+    if (goal.customNote !== '') {
+      onChange({ ...goal, customNote: '' });
+    }
+  };
+
+  const handleToggleExpanded = () => {
+    if (expanded) {
+      const { targetRating, normalizedDraft } = resolveTargetRatingDraftCommit(ratingDraft);
+      const trimmedNote = resolveCustomNoteDraftCommit(noteDraft);
+      setRatingDraft(normalizedDraft);
+      setNoteDraft(trimmedNote);
+      if (goal.targetRating !== targetRating || goal.customNote !== trimmedNote) {
+        onChange({ ...goal, targetRating, customNote: trimmedNote });
+      }
+    }
+    setExpanded((prev) => !prev);
   };
 
   return (
@@ -90,7 +120,7 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setExpanded((prev) => !prev)}
+          onClick={handleToggleExpanded}
           aria-expanded={expanded}
         >
           <span>{expanded ? 'Done' : 'Edit Goal'}</span>
@@ -201,15 +231,33 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
             >
               Custom Focus Note (optional)
             </label>
-            <input
-              id="chess-goal-custom-note"
-              type="text"
-              maxLength={MAX_GOAL_NOTE_LENGTH}
-              value={goal.customNote}
-              onChange={(e) => handleCustomNote(e.target.value)}
-              placeholder="e.g. Stop losing to Closed Sicilian"
-              className="w-full rounded-md border border-subtle bg-surface-base px-2.5 py-1 text-xs text-ink-primary placeholder:text-ink-muted/70"
-            />
+            <div className="relative">
+              <input
+                id="chess-goal-custom-note"
+                type="text"
+                maxLength={MAX_GOAL_NOTE_LENGTH}
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value.slice(0, MAX_GOAL_NOTE_LENGTH))}
+                onBlur={commitNoteDraft}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder="e.g. Stop losing to Closed Sicilian"
+                className="w-full rounded-md border border-subtle bg-surface-base pl-2.5 pr-7 py-1 text-xs text-ink-primary placeholder:text-ink-muted/70"
+              />
+              {noteDraft.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleClearNote}
+                  aria-label="Clear custom focus note"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
