@@ -1,5 +1,11 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
+import {
+  getChessGoalFocusLabel,
+  loadChessTrainingGoal,
+  saveChessTrainingGoal,
+  type ChessTrainingGoal,
+} from '../../utils/chess/chessGoals';
 import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
 import type {
   ChessAggregateStats,
@@ -14,6 +20,7 @@ import {
 } from '../../utils/urlRouter';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
+import { ChessGoalConfigurator } from './ChessGoalConfigurator';
 import { ChessMatchupComparePanel } from './ChessMatchupComparePanel';
 
 export interface ChessAnalyticsPanelProps {
@@ -46,10 +53,27 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
       'replace'
     );
   }, [view]);
+  const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
+  const handleGoalChange = useCallback((next: ChessTrainingGoal) => {
+    setGoal(saveChessTrainingGoal(next));
+  }, []);
   const getCoachMessages = useCallback(
-    () => buildProfileCoachingMessages(stats, puzzles),
-    [stats, puzzles]
+    () => buildProfileCoachingMessages(stats, puzzles, goal),
+    [stats, puzzles, goal]
   );
+  const dossierMeta = useMemo(() => {
+    const items = [
+      { label: 'Player', value: primaryPlayer ?? 'Active Player' },
+      { label: 'Goal', value: getChessGoalFocusLabel(goal.focus) },
+      { label: 'Weekly Budget', value: `${goal.weeklyHours}h/wk` },
+      { label: 'Games Analyzed', value: String(stats.totalGames) },
+      { label: 'Win Rate', value: `${stats.winRatePct}%` },
+    ];
+    if (goal.targetRating !== null) {
+      items.splice(2, 0, { label: 'Target Rating', value: String(goal.targetRating) });
+    }
+    return items;
+  }, [primaryPlayer, goal, stats.totalGames, stats.winRatePct]);
 
   const switcher = (
     <div
@@ -153,11 +177,16 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         </SurfaceCard>
       </div>
 
+      <ChessGoalConfigurator goal={goal} onChange={handleGoalChange} />
+
       <ChessCoachCard
-        title="Gemma Training Focus"
-        actionLabel="Build 3-Point Plan"
+        title="Gemma Training Dossier"
+        actionLabel="Build Training Dossier"
         getMessages={getCoachMessages}
-        resetKey={`${stats.totalGames}:${puzzles.length}`}
+        resetKey={`${stats.totalGames}:${puzzles.length}:${goal.focus}:${goal.targetRating ?? ''}:${goal.weeklyHours}:${goal.customNote}`}
+        presentation="modal"
+        downloadFileName="chess-training-dossier.md"
+        documentMeta={dossierMeta}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
