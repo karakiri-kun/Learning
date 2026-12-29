@@ -31,7 +31,7 @@ test('StructuredMarkdown renders headings, bullets, numbered lists, bold, and co
 
 test('StructuredMarkdown handles empty and partial streaming lines gracefully', () => {
   assert.equal(renderToStaticMarkup(<StructuredMarkdown content="" />), '');
-  assert.equal(renderToStaticMarkup(<StructuredMarkdown content="   \n  " />), '');
+  assert.equal(renderToStaticMarkup(<StructuredMarkdown content={'   \n  '} />), '');
   const partial = renderToStaticMarkup(<StructuredMarkdown content="### In Progress" />);
   assert.match(partial, /<h4[^>]*>.*In Progress.*<\/h4>/);
 });
