@@ -7,6 +7,7 @@ import {
   auditBackendSsrfAllowlist,
   auditClientViteSecretExposure,
   auditDangerouslySetInnerHtmlKatexOnly,
+  auditLeastPrivilegeGoogleOAuth,
   auditPermissiveDependencyLicenses,
   runSecuritySupplyChainGuards,
 } from './securitySupplyChainAudit.ts';
@@ -117,6 +118,28 @@ test('license guard flags GPL/AGPL production dependencies and accepts MIT', () 
       assert.equal(issues.some((m) => m.includes('gpl-pkg')), true);
       assert.equal(issues.some((m) => m.includes('agpl-pkg')), true);
       assert.equal(issues.some((m) => m.includes('mit-pkg')), false);
+    }
+  );
+});
+
+test('OAuth least-privilege guard flags includeCalendarScope: true and !== false defaults', () => {
+  withTempRepo(
+    {
+      'src/utils/storage/supabaseCloudAdapter.ts': `export const a = {
+        async signInWithGoogleAccount() {
+          return prepare({ includeCalendarScope: true });
+        },
+      };`,
+      'src/utils/storage/supabaseRestPrimitives.ts': `export function buildSupabaseGoogleOAuthUrl(params: { includeCalendarScope?: boolean }) {
+        if (params.includeCalendarScope !== false) { return 'scopes'; }
+        return '';
+      }`,
+    },
+    (root) => {
+      const issues = auditLeastPrivilegeGoogleOAuth(root);
+      assert.equal(issues.length, 2);
+      assert.equal(issues.some((m) => m.includes('supabaseCloudAdapter.ts')), true);
+      assert.equal(issues.some((m) => m.includes('supabaseRestPrimitives.ts')), true);
     }
   );
 });

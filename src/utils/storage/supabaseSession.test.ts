@@ -363,3 +363,59 @@ test('writeSupabaseSession stores providerToken in memory only and strips it fro
     assert.equal(localStorage.getItem(SUPABASE_SESSION_KEY), null);
   });
 });
+
+test('buildSupabaseGoogleOAuthUrl defaults to least-privilege identity scopes', async () => {
+  const { SUPABASE_GOOGLE_CALENDAR_SCOPE, buildSupabaseGoogleOAuthUrl } = await import(
+    './supabaseRestPrimitives.ts'
+  );
+
+  const defaultUrl = new URL(
+    buildSupabaseGoogleOAuthUrl({
+      supabaseUrl: 'https://demo.supabase.co',
+      redirectTo: 'http://localhost:3000/',
+    })
+  );
+  assert.equal(defaultUrl.searchParams.get('scopes'), null);
+
+  const calUrl = new URL(
+    buildSupabaseGoogleOAuthUrl({
+      supabaseUrl: 'https://demo.supabase.co',
+      redirectTo: 'http://localhost:3000/',
+      includeCalendarScope: true,
+    })
+  );
+  assert.equal(calUrl.searchParams.get('scopes'), SUPABASE_GOOGLE_CALENDAR_SCOPE);
+});
+
+test('consumeSupabaseOAuthError returns readable message and strips error params', async () => {
+  await withMockLocalStorage(async () => {
+    const { consumeSupabaseOAuthError } = await import('./supabaseRestPrimitives.ts');
+
+    const win = globalThis.window as unknown as {
+      location: { search: string; hash: string; pathname: string };
+      history: { replaceState: (_s: unknown, _t: string, url: string) => void };
+    };
+    const replacedUrls: string[] = [];
+    win.location.pathname = '/workbench';
+    win.history.replaceState = (_s, _t, url) => {
+      replacedUrls.push(url);
+    };
+
+    win.location.search =
+      '?error=access_denied&error_code=403&error_description=User+denied+access&course=rust';
+    win.location.hash = '';
+    const msg = consumeSupabaseOAuthError();
+    assert.equal(msg, 'Google sign-in was cancelled or denied.');
+    assert.equal(replacedUrls[0], '/workbench?course=rust');
+
+    win.location.search = '';
+    win.location.hash = '#error=server_error&error_description=Temporary+outage';
+    const hashMsg = consumeSupabaseOAuthError();
+    assert.equal(hashMsg, 'Temporary outage');
+    assert.equal(replacedUrls[1], '/workbench');
+
+    win.location.search = '?course=rust';
+    win.location.hash = '';
+    assert.equal(consumeSupabaseOAuthError(), null);
+  });
+});

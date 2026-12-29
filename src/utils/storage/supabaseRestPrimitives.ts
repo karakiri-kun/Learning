@@ -69,8 +69,8 @@ export async function computePkceChallengeS256(verifier: string): Promise<string
 }
 
 /**
- * Builds the Supabase GoTrue Google OAuth authorize URL requesting the
- * `calendar.events` scope so `googleCalendarClient` receives a `provider_token`.
+ * Builds the Supabase GoTrue Google OAuth authorize URL. Defaults to standard
+ * non-sensitive identity scopes (`includeCalendarScope: false`).
  */
 export function buildSupabaseGoogleOAuthUrl(params: {
   readonly supabaseUrl: string;
@@ -83,7 +83,7 @@ export function buildSupabaseGoogleOAuthUrl(params: {
     provider: 'google',
     redirect_to: params.redirectTo,
   });
-  if (params.includeCalendarScope !== false) {
+  if (params.includeCalendarScope === true) {
     q.set('scopes', SUPABASE_GOOGLE_CALENDAR_SCOPE);
   }
   if (params.codeChallenge) {
@@ -264,6 +264,45 @@ function stripOAuthCodeFromUrl(): void {
   const nextUrl =
     window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + window.location.hash;
   window.history.replaceState(null, '', nextUrl);
+}
+
+/**
+ * Reads OAuth callback error params (`?error=`, `?error_description=`, or `#error=`),
+ * strips `error`, `error_code`, and `error_description` from the URL, and returns a
+ * clean human-readable message for display.
+ */
+export function consumeSupabaseOAuthError(): string | null {
+  if (typeof window === 'undefined') return null;
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashRaw = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  const hashParams = new URLSearchParams(hashRaw);
+
+  const error = searchParams.get('error') ?? hashParams.get('error');
+  const description =
+    searchParams.get('error_description') ?? hashParams.get('error_description');
+  if (!error && !description) return null;
+
+  for (const key of ['error', 'error_code', 'error_description']) {
+    searchParams.delete(key);
+    hashParams.delete(key);
+  }
+  const nextSearch = searchParams.toString();
+  const nextHash = hashParams.toString();
+  window.history.replaceState(
+    null,
+    '',
+    window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + (nextHash ? `#${nextHash}` : '')
+  );
+
+  if (error === 'access_denied') {
+    return 'Google sign-in was cancelled or denied.';
+  }
+  if (description) {
+    return description.replace(/\+/g, ' ').trim();
+  }
+  return `Google sign-in failed (${error}).`;
 }
 
 /**

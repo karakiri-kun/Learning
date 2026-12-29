@@ -55,7 +55,7 @@ Cloud persistence and authentication must enforce least-privilege access at the 
 
 1. **Mandatory RLS & Explicit Grants**: Every `public` table in `supabase/migrations/` enables Row Level Security (`enable row level security`) paired with explicit table-level `grant` statements for `anon`/`authenticated`.
 2. **Locked `SECURITY DEFINER` Search Paths**: Every `SECURITY DEFINER` function locks `set search_path = ''` to prevent search-path hijacking.
-3. **OAuth 2.0 PKCE & Zero Public Email PII**: Client authentication uses PKCE; publicly readable tables never store personal email PII (use opaque user IDs instead).
+3. **OAuth 2.0 PKCE, Least-Privilege Scopes & Zero Public Email PII**: Client authentication uses PKCE; default Google Sign-In (`src/utils/storage/supabaseCloudAdapter.ts`) must request only standard non-sensitive identity scopes (`includeCalendarScope: false` / never requesting `calendar.events` at initial login) and must surface OAuth callback `?error=` failures cleanly. Publicly readable tables never store personal email PII (use opaque user IDs instead).
 4. **Enforcement**: Doctor Check `[19]` (`scripts/doctor/platformRuntimeAudit.ts`) and `src/utils/storage/supabaseRlsMigrations.test.ts`.
 
 ---
