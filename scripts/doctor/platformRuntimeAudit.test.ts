@@ -99,9 +99,9 @@ function seedValidPlatformRepo(dir: string): void {
     [
       'export const MAX_BODY_BYTES = 32_768;',
       'export const MAX_TOTAL_CHARS = 6_000;',
-      'export const GUEST_MAX_TOKENS = 1_536;',
-      'export const AUTH_MAX_TOKENS = 2_048;',
-      'export function handle(env: { AI?: unknown }) { if (!env.AI) return 503; return 429; /* 3021 max_tokens */ }',
+      'export const GUEST_MAX_TOKENS = 600;',
+      'export const AUTH_MAX_TOKENS = 900;',
+      'export function handle(env: { AI?: unknown }) { if (!env.AI) return 503; if (env.AI === "quota") return 429; return { chat_template_kwargs: { enable_thinking: false } }; /* 3021 max_tokens */ }',
     ].join('\n') + '\n'
   );
   writeFile(

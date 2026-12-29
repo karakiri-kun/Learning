@@ -32,8 +32,9 @@ function makeSnapshot(files: Record<string, string>): RepoSnapshot {
 const VALID_FILES: Record<string, string> = {
   'worker/aiHandler.ts': `
     export const MAX_TOTAL_CHARS = 6_000;
-    export const GUEST_MAX_TOKENS = 1_536;
-    export const AUTH_MAX_TOKENS = 2_048;
+    export const GUEST_MAX_TOKENS = 600;
+    export const AUTH_MAX_TOKENS = 900;
+    export const opts = { chat_template_kwargs: { enable_thinking: false } };
   `,
   'shared/openAiStream.ts': `
     export async function readOpenAiSseStream(body: ReadableStream<Uint8Array>) {
@@ -57,34 +58,61 @@ test('auditAiStreamLaw passes when token budgets, releaseLock, finish_reason, an
   assert.deepEqual(issues, []);
 });
 
-test('auditAiStreamLaw negative proof: catches GUEST_MAX_TOKENS = 450 and low AUTH_MAX_TOKENS', () => {
+test('auditAiStreamLaw negative proof: catches missing enable_thinking: false in worker/aiHandler.ts', () => {
   const issues = auditAiStreamLaw(
     makeSnapshot({
       ...VALID_FILES,
       'worker/aiHandler.ts': `
         export const MAX_TOTAL_CHARS = 6_000;
-        export const GUEST_MAX_TOKENS = 450;
-        export const AUTH_MAX_TOKENS = 600;
+        export const GUEST_MAX_TOKENS = 600;
+        export const AUTH_MAX_TOKENS = 900;
       `,
     })
   );
-  assert.ok(issues.some((i) => i.includes('GUEST_MAX_TOKENS must be between 1536 and 2048')));
-  assert.ok(issues.some((i) => i.includes('AUTH_MAX_TOKENS must be between 2048 and 3072')));
+  assert.ok(issues.some((i) => i.includes('enable_thinking: false')));
 });
 
-test('auditAiStreamLaw negative proof: catches excessive output caps and input prompt budget', () => {
+test('auditAiStreamLaw negative proof: catches GUEST_MAX_TOKENS = 200 (too low) and 1_500 (too high)', () => {
+  const lowIssues = auditAiStreamLaw(
+    makeSnapshot({
+      ...VALID_FILES,
+      'worker/aiHandler.ts': `
+        export const MAX_TOTAL_CHARS = 6_000;
+        export const GUEST_MAX_TOKENS = 200;
+        export const AUTH_MAX_TOKENS = 900;
+        export const opts = { chat_template_kwargs: { enable_thinking: false } };
+      `,
+    })
+  );
+  assert.ok(lowIssues.some((i) => i.includes('GUEST_MAX_TOKENS must be between 450 and 800')));
+
+  const highIssues = auditAiStreamLaw(
+    makeSnapshot({
+      ...VALID_FILES,
+      'worker/aiHandler.ts': `
+        export const MAX_TOTAL_CHARS = 6_000;
+        export const GUEST_MAX_TOKENS = 1_500;
+        export const AUTH_MAX_TOKENS = 900;
+        export const opts = { chat_template_kwargs: { enable_thinking: false } };
+      `,
+    })
+  );
+  assert.ok(highIssues.some((i) => i.includes('GUEST_MAX_TOKENS must be between 450 and 800')));
+});
+
+test('auditAiStreamLaw negative proof: catches AUTH_MAX_TOKENS = 2_048 and excessive MAX_TOTAL_CHARS', () => {
   const issues = auditAiStreamLaw(
     makeSnapshot({
       ...VALID_FILES,
       'worker/aiHandler.ts': `
         export const MAX_TOTAL_CHARS = 50_000;
-        export const GUEST_MAX_TOKENS = 16_384;
-        export const AUTH_MAX_TOKENS = 8_192;
+        export const GUEST_MAX_TOKENS = 600;
+        export const AUTH_MAX_TOKENS = 2_048;
+        export const opts = { chat_template_kwargs: { enable_thinking: false } };
       `,
     })
   );
-  assert.ok(issues.some((i) => i.includes('GUEST_MAX_TOKENS must be between 1536 and 2048')));
-  assert.ok(issues.some((i) => i.includes('AUTH_MAX_TOKENS must be between 2048 and 3072')));
+  assert.ok(issues.some((i) => i.includes('AUTH_MAX_TOKENS must be between 600 and 1024')));
   assert.ok(issues.some((i) => i.includes('MAX_TOTAL_CHARS must be > 0 and <= 8000')));
 });
 
