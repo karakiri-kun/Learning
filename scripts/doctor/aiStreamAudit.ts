@@ -1,27 +1,29 @@
 /**
- * Streaming, Reasoning-Channel & AI Token Budget Audit (`scripts/doctor/aiStreamAudit.ts`).
+ * Streaming, Reasoning-Channel & AI Token Efficiency Audit (`scripts/doctor/aiStreamAudit.ts`).
  *
  * Enforces `docs/PLATFORM_RUNTIME_STANDARD.md` §9 under Doctor Check [19]:
- *  1. `worker/aiHandler.ts` enforces dual-rail output token bands (`1536 <= GUEST_MAX_TOKENS <= 2048`, `2048 <= AUTH_MAX_TOKENS <= 3072`).
- *  2. `worker/aiHandler.ts` declares an input prompt budget (`0 < MAX_TOTAL_CHARS <= 8000`).
- *  3. `shared/openAiStream.ts` exports `readOpenAiSseStream`, calls `releaseLock()`, and inspects `finish_reason`.
- *  4. No non-test file under `src/` implements an ad-hoc `data:` SSE frame parser.
- *  5. No non-test file under `src/` outside `src/utils/ai/` hardcodes `max_tokens`.
+ *  1. `worker/aiHandler.ts` explicitly sets `enable_thinking: false` inside `chat_template_kwargs`.
+ *  2. `worker/aiHandler.ts` enforces efficiency-calibrated dual-rail output token bands (`450 <= GUEST_MAX_TOKENS <= 800`, `600 <= AUTH_MAX_TOKENS <= 1024`).
+ *  3. `worker/aiHandler.ts` declares an input prompt budget (`0 < MAX_TOTAL_CHARS <= 8000`).
+ *  4. `shared/openAiStream.ts` exports `readOpenAiSseStream`, calls `releaseLock()`, and inspects `finish_reason`.
+ *  5. No non-test file under `src/` implements an ad-hoc `data:` SSE frame parser.
+ *  6. No non-test file under `src/` outside `src/utils/ai/` hardcodes `max_tokens`.
  */
 import type { RepoSnapshot } from './repoSnapshot.ts';
 
 const WORKER_AI_HANDLER_PATH = 'worker/aiHandler.ts';
 const SHARED_SSE_PARSER_PATH = 'shared/openAiStream.ts';
 
-const MIN_GUEST_MAX_TOKENS = 1536;
-const MAX_GUEST_MAX_TOKENS = 2048;
-const MIN_AUTH_MAX_TOKENS = 2048;
-const MAX_AUTH_MAX_TOKENS = 3072;
+const MIN_GUEST_MAX_TOKENS = 450;
+const MAX_GUEST_MAX_TOKENS = 800;
+const MIN_AUTH_MAX_TOKENS = 600;
+const MAX_AUTH_MAX_TOKENS = 1024;
 const MAX_INPUT_TOTAL_CHARS = 8000;
 
 const GUEST_TOKENS_RE = /\bGUEST_MAX_TOKENS\s*=\s*([0-9_]+)\b/;
 const AUTH_TOKENS_RE = /\bAUTH_MAX_TOKENS\s*=\s*([0-9_]+)\b/;
 const MAX_TOTAL_CHARS_RE = /\bMAX_TOTAL_CHARS\s*=\s*([0-9_]+)\b/;
+const ENABLE_THINKING_FALSE_RE = /chat_template_kwargs\s*:\s*\{[^}]*\benable_thinking\s*:\s*false\b/;
 const MAX_TOKENS_FIELD_RE = /\bmax_tokens\b/;
 const ADHOC_SSE_PARSER_RE = /\.startsWith\(\s*['"]data:['"]\s*\)|===\s*['"]\[DONE\]['"]/;
 
@@ -36,6 +38,13 @@ export function auditAiStreamLaw(snapshot: RepoSnapshot): string[] {
   if (!handlerFile) {
     issues.push(`Missing required Edge AI handler "${WORKER_AI_HANDLER_PATH}".`);
   } else {
+    const strippedHandler = snapshot.getStrippedContent(WORKER_AI_HANDLER_PATH) ?? handlerFile.content;
+    if (!ENABLE_THINKING_FALSE_RE.test(strippedHandler)) {
+      issues.push(
+        `Edge AI Token Efficiency Law violation in ${WORKER_AI_HANDLER_PATH}: must explicitly set enable_thinking: false inside chat_template_kwargs.`
+      );
+    }
+
     const guestMatch = handlerFile.content.match(GUEST_TOKENS_RE);
     const guestTokens = guestMatch ? parseNumericLiteral(guestMatch[1]) : NaN;
     if (!Number.isFinite(guestTokens) || guestTokens < MIN_GUEST_MAX_TOKENS || guestTokens > MAX_GUEST_MAX_TOKENS) {

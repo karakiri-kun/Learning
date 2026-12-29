@@ -104,9 +104,16 @@ test('POST /api/ai/coach streams SSE response for Guest requests and enforces 2/
   assert.equal(res1.headers.get('Content-Type'), 'text/event-stream; charset=utf-8');
   assert.equal(await res1.text(), 'data: {"response":"Hello"}\n\ndata: [DONE]\n\n');
   assert.equal(seenCalls[0].model, EDGE_AI_MODEL_ID);
-  assert.ok(GUEST_MAX_TOKENS >= 1536, 'GUEST_MAX_TOKENS must stay >= 1536 for thinking-enabled Gemma 4');
-  assert.ok(AUTH_MAX_TOKENS >= 2048, 'AUTH_MAX_TOKENS must stay >= 2048 for thinking-enabled Gemma 4');
+  assert.ok(
+    GUEST_MAX_TOKENS >= 450 && GUEST_MAX_TOKENS <= 800,
+    'GUEST_MAX_TOKENS must stay in [450, 800] under Edge AI Token Efficiency Law'
+  );
+  assert.ok(
+    AUTH_MAX_TOKENS >= 600 && AUTH_MAX_TOKENS <= 1024,
+    'AUTH_MAX_TOKENS must stay in [600, 1024] under Edge AI Token Efficiency Law'
+  );
   assert.equal(seenCalls[0].input.max_tokens, GUEST_MAX_TOKENS);
+  assert.deepEqual(seenCalls[0].input.chat_template_kwargs, { enable_thinking: false });
 
   const res2 = await handler.fetch(
     makeAiRequest(
