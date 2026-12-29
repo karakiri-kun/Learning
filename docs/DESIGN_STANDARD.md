@@ -47,18 +47,20 @@ Controls must communicate their true state and affordance without hiding essenti
 1. **Visible Management Controls**: Destructive or lifecycle controls such as `Remove` / unenroll remain visibly discoverable at rest (`>= opacity-60`, transitioning to `opacity-100` on hover/focus) — never hidden at `opacity-0`.
 2. **Primary-CTA Restraint**: Show `<= 1` visible `.tactile-primary` CTA above the fold per view, and stay within `<= 2` `tactile-primary` usages per component file (`MAX_TACTILE_PRIMARY_PER_COMPONENT` in `scripts/doctor/productDesignAudit.ts`).
 3. **Zero Fake Affordances**: Never place `cursor-pointer` on a non-interactive `<div>` or `<span>` lacking `onClick` or an interactive `role=`.
-4. **Reliable Overlay Dismissal**: Every popover, dropdown menu, and modal must dismiss cleanly on both `Escape` and click-outside.
+4. **Reliable Overlay Dismissal & Canonical Modal Shells**: Every popover, dropdown menu, and modal must dismiss cleanly on both `Escape` and click-outside. All new modals and dialogs in `src/components/` MUST compose `ModalDialog` (`src/components/ui/ModalDialog.tsx`) or `OverlayShell` (`src/components/ui/OverlayShell.tsx`) rather than hand-rolling `fixed inset-0` backdrop overlays (enforced by Doctor Check `[18]` via a zero-new-raw-modal ratchet).
 5. **Copy-to-State Coherence**: Copy must describe live state without dangling meta-references or brittle directional layout words.
 6. **Input Lifecycle Semantics**: Distinguish **Action Inputs** (import, join, paste, prompt — ephemeral command inputs that MUST submit on `Enter`, clear cleanly on successful action, and expose an inline clear control when non-empty) from **Preference Inputs** (Settings / configuration — persistent fields that retain their saved value and show explicit saved feedback).
 7. **Feedback Lifecycle (Waiting → Success → Error)**:
    - **In-Flight / Waiting (`> 300ms`)**: Async actions (WebGPU model load/inference, network sync, analysis) MUST immediately display visible progress (spinner + live stage label, progress bar when `%` is known, and a Stop/Cancel control) — never an empty silent card.
    - **Transient Success / Info**: Auto-dismiss (`3–6s`) + inline `×` via `StatusNotice` (*Imported, Saved, Cleared, Copied*).
    - **Actionable Error**: Human-readable (no raw `Failed to fetch`), persists until resolved or manually dismissed via an inline `×` button — never vanishes unread, never permanently stuck.
-8. **Structured Markdown, Goal Alignment & AI Document Presentation (`§4.8`)**:
-   - AI response surfaces (e.g. `src/components/chess/ChessCoachCard.tsx`) MUST render streamed Markdown through the canonical XSS-safe React renderer (`src/components/ui/StructuredMarkdown.tsx` built on `src/components/InlineFormattedText.tsx`, zero `dangerouslySetInnerHTML`) — never raw `whitespace-pre-wrap` plain text that leaks `* **...**` or `###` syntax.
-   - Coaching/scouting prompts must request explicit structured sections (`###` headings + grounded bullets) rather than unstructured prose blobs.
-   - **Document Modal Presentation**: Long-form multi-section AI reports (`ChessAnalyticsPanel.tsx`, `ChessMatchupComparePanel.tsx`) MUST render inside a structured `ModalDialog` (`presentation="modal"`) with a metadata header and document actions (`Copy`, `Download .md`, `Print`), keeping the inline dashboard card compact.
-   - **Goal-Aligned Training Plans**: Chess training dossiers MUST align recommendations to both verified telemetry and an explicit persisted `ChessTrainingGoal` (`src/utils/chess/chessGoals.ts`).
+8. **Structured Markdown, Presentation Taxonomy, Documents & User Goals (`§4.8`)**:
+   - **Structured Markdown**: AI response surfaces (e.g. `src/components/chess/ChessCoachCard.tsx`) MUST render streamed Markdown through the canonical XSS-safe React renderer (`src/components/ui/StructuredMarkdown.tsx` built on `src/components/InlineFormattedText.tsx`, zero `dangerouslySetInnerHTML`) — never raw `whitespace-pre-wrap` plain text that leaks `* **...**` or `###` syntax. Coaching/scouting prompts must request explicit structured sections (`###` headings + grounded bullets) rather than unstructured prose blobs.
+   - **3-Mode Presentation Taxonomy**:
+     - *Inline* — short single-paragraph contextual feedback (e.g. move explanation on Board & Replay).
+     - *Document Modal* — long-form multi-section generated artifacts (e.g. Training Dossiers, Scouting Reports in `ChessAnalyticsPanel.tsx` / `ChessMatchupComparePanel.tsx`) MUST render inside `ModalDialog` (`presentation="modal"`) with a structured metadata header and document actions (`Copy`, `Download .md`, `Print`), keeping the inline dashboard card compact.
+     - *Full-Viewport Routed Page* — interactive spatial tools and labs (`/labs/<slug>`).
+   - **User Goals as First-Class Domain Objects**: Every persisted learner goal (e.g. `PlannerState`, `ChessTrainingGoal` in `src/utils/chess/chessGoals.ts`) must be explicitly typed, bounds-validated, registered as `preference` in `src/utils/storageRegistry.ts`, and consumed by that domain's AI coaching/planning prompts.
 
 ---
 
