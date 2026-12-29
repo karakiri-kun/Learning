@@ -6,6 +6,7 @@ import {
   DEFAULT_CHESS_TRAINING_GOAL,
   formatChessGoalSummary,
   loadChessTrainingGoal,
+  resolveCustomNoteDraftCommit,
   resolveTargetRatingDraftCommit,
   sanitizeChessTrainingGoal,
   saveChessTrainingGoal,
@@ -140,4 +141,13 @@ test('resolveTargetRatingDraftCommit clamps on commit and leaves empty drafts nu
       normalizedDraft: '400',
     });
   }
+});
+
+test('resolveCustomNoteDraftCommit preserves internal spaces and trims edges only on commit', () => {
+  assert.equal(
+    resolveCustomNoteDraftCommit('  Stop losing to Closed Sicilian  '),
+    'Stop losing to Closed Sicilian'
+  );
+  assert.equal(resolveCustomNoteDraftCommit('   '), '');
+  assert.equal(resolveCustomNoteDraftCommit('a'.repeat(150)).length, 120);
 });

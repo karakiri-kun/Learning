@@ -72,6 +72,10 @@ export function resolveTargetRatingDraftCommit(draft: string): {
   return { targetRating: clamped, normalizedDraft: String(clamped) };
 }
 
+export function resolveCustomNoteDraftCommit(draft: string): string {
+  return draft.trim().slice(0, MAX_GOAL_NOTE_LENGTH);
+}
+
 export function sanitizeChessTrainingGoal(raw: unknown): ChessTrainingGoal {
   if (!raw || typeof raw !== 'object') {
     return DEFAULT_CHESS_TRAINING_GOAL;
