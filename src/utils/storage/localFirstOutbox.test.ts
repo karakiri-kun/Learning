@@ -20,7 +20,7 @@ import {
   resetLocalFirstOutboxForTest,
 } from './localFirstOutboxDb.ts';
 
-test('Supabase OAuth URL requests calendar.events scope and delta builders emit normalized Postgres rows', () => {
+test('Supabase OAuth URL uses least-privilege scopes by default and delta builders emit normalized Postgres rows', () => {
   assert.equal(resolveSupabaseEnvConfig({ url: '', anonKey: '' }), null);
   const cfg = resolveSupabaseEnvConfig({ url: 'https://demo.supabase.co/', anonKey: 'anon-123' });
   assert.deepEqual(cfg, { url: 'https://demo.supabase.co', anonKey: 'anon-123' });
@@ -30,7 +30,14 @@ test('Supabase OAuth URL requests calendar.events scope and delta builders emit 
     redirectTo: 'https://gen-lang-client-0356877739.web.app/',
   });
   assert.ok(oauthUrl.includes('provider=google'));
-  assert.ok(oauthUrl.includes(encodeURIComponent(SUPABASE_GOOGLE_CALENDAR_SCOPE)));
+  assert.equal(oauthUrl.includes(encodeURIComponent(SUPABASE_GOOGLE_CALENDAR_SCOPE)), false);
+
+  const calendarOauthUrl = buildSupabaseGoogleOAuthUrl({
+    supabaseUrl: 'https://demo.supabase.co/',
+    redirectTo: 'https://gen-lang-client-0356877739.web.app/',
+    includeCalendarScope: true,
+  });
+  assert.ok(calendarOauthUrl.includes(encodeURIComponent(SUPABASE_GOOGLE_CALENDAR_SCOPE)));
 
   const fsrsRows = buildFsrsCardRows('uid-1', {
     'microprocessor:mp-m3-p1': { s: 4.5, d: 5.2, due: 2000, last: 1000, r: 2, l: 0, st: 2 },
