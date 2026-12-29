@@ -7,7 +7,40 @@ import type { RepoSnapshot } from './repoSnapshot.ts';
 const STRUCTURED_MARKDOWN_PATH = 'src/components/ui/StructuredMarkdown.tsx';
 const CHESS_COACH_CARD_PATH = 'src/components/chess/ChessCoachCard.tsx';
 const CHESS_ANALYTICS_PANEL_PATH = 'src/components/chess/ChessAnalyticsPanel.tsx';
+const STORAGE_REGISTRY_PATH = 'src/utils/storageRegistry.ts';
+const CHESS_TRAINING_GOAL_KEY = 'rbw_chess_training_goal_v1';
 const RAW_TEXT_DUMP_RE = /whitespace-pre-wrap[^>]*>[\s\S]{0,80}\{\s*text\s*\}/;
+const RAW_MODAL_OVERLAY_RE = /\bfixed\s+inset-0\b/;
+
+const CANONICAL_MODAL_PRIMITIVES = new Set([
+  'src/components/ui/ModalDialog.tsx',
+  'src/components/ui/OverlayShell.tsx',
+]);
+
+// Ratchet: existing legacy raw `fixed inset-0` overlay components. Do NOT add new entries;
+// new modals/dialogs MUST compose `ModalDialog` or `OverlayShell`.
+const LEGACY_RAW_MODAL_OVERLAY_FILES = new Set([
+  'src/components/audio/FocusAudioDock.tsx',
+  'src/components/courses/ManageCoursesModal.tsx',
+  'src/components/CurriculumRulesModal.tsx',
+  'src/components/diagnostics/MasteryObservatoryModal.tsx',
+  'src/components/german/GermanCustomReaderModal.tsx',
+  'src/components/governance/GovernanceConsoleModal.tsx',
+  'src/components/math/AdaptivePlacementModal.tsx',
+  'src/components/math/FormulaSheetModal.tsx',
+  'src/components/math/UniversalTimedExamModal.tsx',
+  'src/components/navigation/CommandPaletteModal.tsx',
+  'src/components/navigation/KeyboardShortcutsModal.tsx',
+  'src/components/navigation/KnowledgeGraphModal.tsx',
+  'src/components/planner/AppPlannerDrawer.tsx',
+  'src/components/planner/GoogleCalendarSyncCard.tsx',
+  'src/components/planner/StrictLockInModal.tsx',
+  'src/components/retention/AudioFsrsReviewModal.tsx',
+  'src/components/retention/DailyWarmupModal.tsx',
+  'src/components/retention/ReviewQueueDrawer.tsx',
+  'src/components/retention/SurgicalDrillModal.tsx',
+  'src/components/social/StudyGroupsModal.tsx',
+]);
 
 export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
@@ -53,6 +86,34 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
   if (analyticsPanel && !analyticsPanel.content.includes('presentation="modal"')) {
     issues.push(
       `AI Output Presentation Law violation (§4.8): \`${CHESS_ANALYTICS_PANEL_PATH}\` must pass \`presentation="modal"\` to \`ChessCoachCard\`.`
+    );
+  }
+
+  // Zero-new-raw-modal ratchet (§4.4 Canonical Modal Shells)
+  const componentFiles = snapshot.getFiles({
+    dir: 'src/components',
+    exts: ['.tsx'],
+    includeTests: false,
+  });
+  for (const file of componentFiles) {
+    if (
+      CANONICAL_MODAL_PRIMITIVES.has(file.relPath) ||
+      LEGACY_RAW_MODAL_OVERLAY_FILES.has(file.relPath)
+    ) {
+      continue;
+    }
+    if (RAW_MODAL_OVERLAY_RE.test(file.content)) {
+      issues.push(
+        `Canonical Modal Shell violation (§4.4): \`${file.relPath}\` must compose \`ModalDialog\` or \`OverlayShell\` instead of hand-rolling \`fixed inset-0\`.`
+      );
+    }
+  }
+
+  // User Goal persistence check (§4.8)
+  const storageRegistry = snapshot.getFile(STORAGE_REGISTRY_PATH);
+  if (storageRegistry && !storageRegistry.content.includes(CHESS_TRAINING_GOAL_KEY)) {
+    issues.push(
+      `User Goal Persistence violation (§4.8): \`${STORAGE_REGISTRY_PATH}\` must register \`${CHESS_TRAINING_GOAL_KEY}\`.`
     );
   }
 

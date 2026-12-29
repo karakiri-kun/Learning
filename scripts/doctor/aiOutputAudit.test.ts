@@ -117,3 +117,23 @@ test('auditAiOutputPresentationLaw catches missing ModalDialog in ChessCoachCard
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects new hand-rolled fixed inset-0 raw modal overlays', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/RawPopupModal.tsx',
+      'export const RawPopupModal = () => <div className="fixed inset-0 z-50 bg-black/70">Popup</div>;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Canonical Modal Shell violation') &&
+          m.includes('src/components/chess/RawPopupModal.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
