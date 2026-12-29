@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { auditAiOutputPresentationLaw } from './aiOutputAudit.ts';
+import { createRepoSnapshot } from './repoSnapshot.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+function withTempRepo(setup: (dir: string) => void): void {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-ai-output-audit-'));
+  try {
+    setup(tmpDir);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function writeFile(root: string, relPath: string, content: string): void {
+  const fullPath = path.join(root, relPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, 'utf8');
+}
+
+function seedValidAiOutputFiles(dir: string): void {
+  writeFile(
+    dir,
+    'src/components/ui/StructuredMarkdown.tsx',
+    "import { InlineFormattedText } from '../InlineFormattedText';\nexport const StructuredMarkdown = ({ content }: { content: string }) => <div><InlineFormattedText text={content} /></div>;\n"
+  );
+  writeFile(
+    dir,
+    'src/components/chess/ChessCoachCard.tsx',
+    "import { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text }: { text: string }) => <StructuredMarkdown content={text} />;\n"
+  );
+}
+
+test('auditAiOutputPresentationLaw passes on the live repository', () => {
+  const issues = auditAiOutputPresentationLaw(createRepoSnapshot(REPO_ROOT));
+  assert.deepEqual(issues, [], issues.join('\n'));
+});
+
+test('auditAiOutputPresentationLaw catches missing StructuredMarkdown.tsx', () => {
+  withTempRepo((dir) => {
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('missing canonical renderer') && m.includes('StructuredMarkdown.tsx')),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw catches dangerouslySetInnerHTML in StructuredMarkdown.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/ui/StructuredMarkdown.tsx',
+      "import { InlineFormattedText } from '../InlineFormattedText';\nexport const StructuredMarkdown = ({ content }: { content: string }) => <div dangerouslySetInnerHTML={{ __html: content }} />;\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('dangerouslySetInnerHTML')),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw catches raw whitespace-pre-wrap text dump in ChessCoachCard.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessCoachCard.tsx',
+      'export const ChessCoachCard = ({ text }: { text: string }) => <div className="text-sm whitespace-pre-wrap">{text}</div>;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('must render AI output via `StructuredMarkdown`')),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some((m) => m.includes('whitespace-pre-wrap')),
+      issues.join('\n')
+    );
+  });
+});

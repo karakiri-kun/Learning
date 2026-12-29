@@ -87,6 +87,11 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
       `# ${doc}\n\nRooted in \`docs/APP_CONSTITUTION.md\` (Article I) and enforced by Doctor Check \`[18]\`.\n\nTier 1, Tier 2, Tier 3.\n${doc === 'docs/DESIGN_STANDARD.md' ? 'data-interaction-surface="direct-manipulation"\n## 8. Domain Object & User Management Surface Law\n' : ''}`
     );
   }
+  writeFile(
+    dir,
+    'src/components/ui/StructuredMarkdown.tsx',
+    "import { InlineFormattedText } from '../InlineFormattedText';\nexport const StructuredMarkdown = ({ content }: { content: string }) => <div><InlineFormattedText text={content} /></div>;\n"
+  );
 }
 
 test('runProductDesignAudit passes on the live repository with zero violations', () => {

@@ -71,11 +71,23 @@ export function buildProfileCoachingMessages(
   stats: ChessAggregateStats,
   topBlunders: readonly ChessBlunderPuzzle[]
 ): LocalChatMessage[] {
-  const openingsSummary = stats.topOpenings
-    .slice(0, 3)
+  const topOpenings = stats.topOpenings.slice(0, 5);
+  const openingsSummary = topOpenings
     .map(
       (o) =>
         `${o.eco} ${o.openingName} (${o.color}): ${o.games}g, ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`
+    )
+    .join('; ');
+
+  const leakyOpenings = stats.topOpenings
+    .filter((o) => o.games >= 2)
+    .slice()
+    .sort((a, b) => a.winRatePct - b.winRatePct || b.games - a.games)
+    .slice(0, 3);
+  const leakySummary = leakyOpenings
+    .map(
+      (o) =>
+        `${o.eco} ${o.openingName} (${o.color}): ${o.games}g, ${o.winRatePct}% win (${o.losses}L)`
     )
     .join('; ');
 
@@ -88,23 +100,32 @@ export function buildProfileCoachingMessages(
     .join('\n');
 
   const systemPrompt = [
-    'You are a pragmatic chess coach creating a personalized training focus from verified game history.',
+    'You are a pragmatic chess coach creating a personalized coaching dossier from verified game history.',
     'Rules:',
-    '- Output exactly 3 crisp bullet points grounded ONLY in the stats provided.',
-    '- Prioritize the highest-leverage weakness (opening leaks, clock pressure, or recurring blunders).',
-    '- Do not invent statistics or games not listed in the prompt.',
+    '- Strictly ground every claim in the provided stats. Do not invent statistics, ratings, or games not listed.',
+    '- Keep the entire dossier concise so it finishes cleanly inside 600–900 tokens.',
+    '- Output exactly these 4 Markdown sections:',
+    '### Executive Diagnosis',
+    '2 sharp sentences on the player profile and #1 rating leak.',
+    '### 3 Priority Training Drills',
+    '3 numbered items (`1. `, `2. `, `3. `), each with a **bold drill name**, why it matters from their stats, and a concrete weekly rep/target.',
+    '### Opening & Repertoire Plan',
+    '2 concise bullets covering White/Black ECO adjustments grounded in their actual lines.',
+    '### In-Game Checklist',
+    '2–3 concrete habits to apply during games this week.',
   ].join('\n');
 
   const userLines = [
     `Record: ${stats.totalGames} games | ${stats.wins}W / ${stats.draws}D / ${stats.losses}L (${stats.winRatePct}% win rate).`,
     `Color split: White ${stats.white.winRatePct}% (${stats.white.games}g), Black ${stats.black.winRatePct}% (${stats.black.games}g).`,
-    `Top openings: ${openingsSummary || 'none yet'}.`,
+    `Top openings (volume): ${openingsSummary || 'none yet'}.`,
+    `Leakiest openings (>=2 games, lowest win%): ${leakySummary || 'none yet'}.`,
     `Terminations: checkmate=${stats.terminations.checkmate}, resignation=${stats.terminations.resignation}, timeout=${stats.terminations.timeout}.`,
     `Clock pressure: ${stats.clockStats.lowClockGames} low-clock (<30s) games, ${stats.clockStats.timeoutLossRatePct}% timeout loss rate.`,
     blunderSummary
       ? `Recurring blunder examples:\n${blunderSummary}`
       : 'Recurring blunder examples: none analyzed yet.',
-    'Give me a 3-bullet training plan for this week.',
+    'Write my structured 4-section coaching dossier for this week.',
   ];
 
   return [
