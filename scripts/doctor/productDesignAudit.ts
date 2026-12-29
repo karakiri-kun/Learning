@@ -8,6 +8,7 @@
  *  5. Three-Tier Law Contract & Tier-3 Signal-First Reading Order Guard.
  */
 import { createRepoSnapshot, type RepoSnapshot, type SnapshotFile } from './repoSnapshot.ts';
+import { auditAiOutputPresentationLaw } from './aiOutputAudit.ts';
 import { auditDomainObjectAndManagementPurity } from './domainObjectAudit.ts';
 
 export const MAX_TACTILE_PRIMARY_PER_COMPONENT = 2;
@@ -456,6 +457,7 @@ export function runProductDesignAudit(
   const bindingResult = auditAgentsStandardBindings(snap);
   const constitutionResult = auditAppConstitution(snap);
   const threeTierIssues = auditThreeTierContract(snap);
+  const aiOutputIssues = auditAiOutputPresentationLaw(snap);
 
   return {
     issues: [
@@ -464,6 +466,7 @@ export function runProductDesignAudit(
       ...bindingResult.issues,
       ...constitutionResult.issues,
       ...threeTierIssues,
+      ...aiOutputIssues,
     ],
     copyLeakCount: copyResult.copyLeakCount,
     fakeAffordanceCount: uiResult.fakeAffordanceCount,

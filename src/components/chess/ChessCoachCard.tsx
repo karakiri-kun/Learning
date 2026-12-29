@@ -1,4 +1,4 @@
-import { Loader2, Sparkles, Square as StopIcon } from 'lucide-react';
+import { Check, Copy, Loader2, Sparkles, Square as StopIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   LOCAL_AI_CONFIG_CHANGED_EVENT,
@@ -14,6 +14,7 @@ import {
 import { streamChessCoachResponse } from '../../utils/chess/chessCoachClient';
 import { Button } from '../ui/Button';
 import { StatusNotice } from '../ui/StatusNotice';
+import { StructuredMarkdown } from '../ui/StructuredMarkdown';
 import { SurfaceCard } from '../ui/SurfaceCard';
 
 export interface ChessCoachCardProps {
@@ -40,15 +41,22 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   const [isStreaming, setIsStreaming] = useState(false);
   const [liveStatus, setLiveStatus] = useState<{ message: string; progress?: number } | null>(null);
   const [modelLabel, setModelLabel] = useState(() => getActiveModelLabel());
+  const [copied, setCopied] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
     setIsStreaming(false);
     setLiveStatus(null);
     setText('');
     setError(null);
+    setCopied(false);
     setModelLabel(getActiveModelLabel());
   }, [resetKey]);
 
@@ -86,8 +94,27 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     return () => {
       abortRef.current?.abort();
       abortRef.current = null;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
     };
   }, []);
+
+  const handleCopy = useCallback(async () => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 2000);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts; fail quietly.
+    }
+  }, [text]);
 
   const handleStop = useCallback(() => {
     abortRef.current?.abort();
@@ -152,17 +179,29 @@ export const ChessCoachCard = memo(function ChessCoachCard({
             {modelLabel}
           </span>
         </div>
-        {isStreaming ? (
-          <Button variant="ghost" size="sm" onClick={handleStop}>
-            <StopIcon className="w-3 h-3" aria-hidden="true" />
-            <span>Stop</span>
-          </Button>
-        ) : (
-          <Button variant="secondary" size="sm" onClick={handleAskCoach}>
-            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{actionLabel}</span>
-          </Button>
-        )}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {text && !isStreaming && (
+            <Button variant="ghost" size="sm" onClick={handleCopy}>
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </Button>
+          )}
+          {isStreaming ? (
+            <Button variant="ghost" size="sm" onClick={handleStop}>
+              <StopIcon className="w-3 h-3" aria-hidden="true" />
+              <span>Stop</span>
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={handleAskCoach}>
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{actionLabel}</span>
+            </Button>
+          )}
+        </div>
       </div>
 
       {isStreaming && !text && (
@@ -191,11 +230,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
         </div>
       )}
 
-      {text && (
-        <div className="text-sm leading-relaxed text-ink-secondary whitespace-pre-wrap">
-          {text}
-        </div>
-      )}
+      {text && <StructuredMarkdown content={text} />}
 
       {error && (
         <div className="space-y-2">

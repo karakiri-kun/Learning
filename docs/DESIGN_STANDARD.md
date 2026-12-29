@@ -54,6 +54,9 @@ Controls must communicate their true state and affordance without hiding essenti
    - **In-Flight / Waiting (`> 300ms`)**: Async actions (WebGPU model load/inference, network sync, analysis) MUST immediately display visible progress (spinner + live stage label, progress bar when `%` is known, and a Stop/Cancel control) — never an empty silent card.
    - **Transient Success / Info**: Auto-dismiss (`3–6s`) + inline `×` via `StatusNotice` (*Imported, Saved, Cleared, Copied*).
    - **Actionable Error**: Human-readable (no raw `Failed to fetch`), persists until resolved or manually dismissed via an inline `×` button — never vanishes unread, never permanently stuck.
+8. **Structured Markdown & AI Output Presentation (`§4.8`)**:
+   - AI response surfaces (e.g. `src/components/chess/ChessCoachCard.tsx`) MUST render streamed Markdown through the canonical XSS-safe React renderer (`src/components/ui/StructuredMarkdown.tsx` built on `src/components/InlineFormattedText.tsx`, zero `dangerouslySetInnerHTML`) — never raw `whitespace-pre-wrap` plain text that leaks `* **...**` or `###` syntax.
+   - Coaching/scouting prompts must request explicit structured sections (`###` headings + grounded bullets) rather than unstructured prose blobs.
 
 ---
 
