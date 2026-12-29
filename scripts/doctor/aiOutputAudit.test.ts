@@ -193,3 +193,23 @@ test('auditAiOutputPresentationLaw rejects direct value={goal.customNote} bindin
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects single-line <input> for chess-goal-custom-note', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessGoalConfigurator.tsx',
+      'export const ChessGoalConfigurator = () => <><input inputMode="numeric" /><input id="chess-goal-custom-note" type="text" /></>;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Multiline Control Geometry violation') &&
+          m.includes('chess-goal-custom-note')
+      ),
+      issues.join('\n')
+    );
+  });
+});

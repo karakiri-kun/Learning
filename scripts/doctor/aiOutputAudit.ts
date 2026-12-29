@@ -151,6 +151,14 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
         `Universal Draft-Commit Semantics violation (§4.6): \`${CHESS_GOAL_CONFIGURATOR_PATH}\` must bind Custom Focus Note to local draft state, never directly to \`value={goal.customNote}\`.`
       );
     }
+    if (
+      /<input[^>]*id="chess-goal-custom-note"/.test(goalConfig.content) ||
+      !/<textarea[\s\S]*?id="chess-goal-custom-note"/.test(goalConfig.content)
+    ) {
+      issues.push(
+        `Multiline Control Geometry violation (§4.6): \`${CHESS_GOAL_CONFIGURATOR_PATH}\` must use a multiline \`<textarea>\` for \`chess-goal-custom-note\`, not a single-line \`<input>\`.`
+      );
+    }
   }
 
   // User Goal persistence check (§4.8)
