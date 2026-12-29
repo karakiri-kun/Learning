@@ -80,13 +80,41 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
         `AI Output Presentation Law violation (§4.8): \`${CHESS_COACH_CARD_PATH}\` must import \`ModalDialog\` to support modal document presentation.`
       );
     }
+    if (
+      !coachCard.content.includes('emphasis') ||
+      !/variant=\{[^}]*primary[^}]*\}/.test(coachCard.content)
+    ) {
+      issues.push(
+        `Salient Cue Discipline violation (§4.9): \`${CHESS_COACH_CARD_PATH}\` must support \`emphasis="focal"\` with a \`primary\` CTA variant.`
+      );
+    }
+    if (!coachCard.content.includes('embeddedControls')) {
+      issues.push(
+        `Space-Capacity Law violation (§5.4): \`${CHESS_COACH_CARD_PATH}\` must support \`embeddedControls\` for co-located band composition.`
+      );
+    }
   }
 
   const analyticsPanel = snapshot.getFile(CHESS_ANALYTICS_PANEL_PATH);
-  if (analyticsPanel && !analyticsPanel.content.includes('presentation="modal"')) {
-    issues.push(
-      `AI Output Presentation Law violation (§4.8): \`${CHESS_ANALYTICS_PANEL_PATH}\` must pass \`presentation="modal"\` to \`ChessCoachCard\`.`
-    );
+  if (analyticsPanel) {
+    if (!analyticsPanel.content.includes('presentation="modal"')) {
+      issues.push(
+        `AI Output Presentation Law violation (§4.8): \`${CHESS_ANALYTICS_PANEL_PATH}\` must pass \`presentation="modal"\` to \`ChessCoachCard\`.`
+      );
+    }
+    if (!analyticsPanel.content.includes('emphasis="focal"')) {
+      issues.push(
+        `Salient Cue Discipline violation (§4.9): \`${CHESS_ANALYTICS_PANEL_PATH}\` must pass \`emphasis="focal"\` to \`ChessCoachCard\`.`
+      );
+    }
+    if (
+      analyticsPanel.content.includes('<ChessGoalConfigurator') &&
+      !analyticsPanel.content.includes('embeddedControls={<ChessGoalConfigurator embedded')
+    ) {
+      issues.push(
+        `Space-Capacity Law violation (§5.4): \`${CHESS_ANALYTICS_PANEL_PATH}\` must co-locate \`<ChessGoalConfigurator embedded ... />\` inside \`ChessCoachCard\` via \`embeddedControls\` rather than stacking a standalone card.`
+      );
+    }
   }
 
   // Zero-new-raw-modal ratchet (§4.4 Canonical Modal Shells)

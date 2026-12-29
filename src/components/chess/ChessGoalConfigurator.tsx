@@ -16,11 +16,13 @@ import { Button } from '../ui/Button';
 export interface ChessGoalConfiguratorProps {
   goal: ChessTrainingGoal;
   onChange: (next: ChessTrainingGoal) => void;
+  embedded?: boolean;
 }
 
 export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
   goal,
   onChange,
+  embedded = false,
 }: ChessGoalConfiguratorProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -47,7 +49,13 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
   };
 
   return (
-    <div className="rounded-xl border border-subtle bg-surface-panel px-3.5 py-2.5 space-y-2.5">
+    <div
+      className={
+        embedded
+          ? 'space-y-2'
+          : 'rounded-xl border border-subtle bg-surface-panel px-3.5 py-2.5 space-y-2.5'
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <Target className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />

@@ -10,7 +10,7 @@ import {
   Square as StopIcon,
   X,
 } from 'lucide-react';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   LOCAL_AI_CONFIG_CHANGED_EVENT,
   formatLocalAiModelLabel,
@@ -40,6 +40,8 @@ export interface ChessCoachCardProps {
   resetKey?: string | number;
   compact?: boolean;
   presentation?: 'inline' | 'modal';
+  emphasis?: 'default' | 'focal';
+  embeddedControls?: ReactNode;
   documentMeta?: ReadonlyArray<DossierMetaEntry>;
   downloadFileName?: string;
 }
@@ -55,6 +57,8 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   resetKey,
   compact = false,
   presentation = 'inline',
+  emphasis = 'default',
+  embeddedControls,
   documentMeta = [],
   downloadFileName = 'chess-dossier.md',
 }: ChessCoachCardProps) {
@@ -273,7 +277,11 @@ export const ChessCoachCard = memo(function ChessCoachCard({
 
   return (
     <>
-      <SurfaceCard className={compact ? 'p-3 space-y-2' : 'p-4 space-y-2.5'}>
+      <SurfaceCard
+        className={`${compact ? 'p-3 space-y-2' : 'p-3.5 space-y-2.5'} ${
+          emphasis === 'focal' ? 'bg-surface-elevated border-strong' : ''
+        }`.trim()}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="text-xs font-semibold text-ink-primary truncate">{title}</h3>
@@ -316,7 +324,11 @@ export const ChessCoachCard = memo(function ChessCoachCard({
                     <span>Stop</span>
                   </Button>
                 ) : (
-                  <Button variant="secondary" size="sm" onClick={handleAskCoach}>
+                  <Button
+                    variant={emphasis === 'focal' ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={handleAskCoach}
+                  >
                     <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{actionLabel}</span>
                   </Button>
@@ -325,6 +337,10 @@ export const ChessCoachCard = memo(function ChessCoachCard({
             )}
           </div>
         </div>
+
+        {embeddedControls && (
+          <div className="border-t border-subtle pt-2.5">{embeddedControls}</div>
+        )}
 
         {!isModalMode && statusBlock}
         {!isModalMode && text && <StructuredMarkdown content={text} />}

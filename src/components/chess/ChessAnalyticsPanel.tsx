@@ -138,16 +138,16 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {switcher}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <SurfaceCard className="p-3.5">
+        <SurfaceCard className="p-3">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Games</div>
           <div className="text-xl font-semibold tabular-nums text-ink-primary mt-0.5">
             {stats.totalGames}
           </div>
         </SurfaceCard>
-        <SurfaceCard className="p-3.5">
+        <SurfaceCard className="p-3">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Win Rate</div>
           <div
             className={`text-xl font-semibold tabular-nums mt-0.5 ${resolveMetricToneClass(
@@ -158,13 +158,13 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
             {stats.winRatePct}%
           </div>
         </SurfaceCard>
-        <SurfaceCard className="p-3.5">
+        <SurfaceCard className="p-3">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">W / D / L</div>
           <div className="text-lg font-semibold tabular-nums text-ink-primary mt-0.5">
             {stats.wins} / {stats.draws} / {stats.losses}
           </div>
         </SurfaceCard>
-        <SurfaceCard className="p-3.5">
+        <SurfaceCard className="p-3">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Timeout Loss</div>
           <div
             className={`text-xl font-semibold tabular-nums mt-0.5 ${resolveMetricToneClass(
@@ -177,20 +177,20 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         </SurfaceCard>
       </div>
 
-      <ChessGoalConfigurator goal={goal} onChange={handleGoalChange} />
-
       <ChessCoachCard
         title="Gemma Training Dossier"
         actionLabel="Build Training Dossier"
         getMessages={getCoachMessages}
         resetKey={`${stats.totalGames}:${puzzles.length}:${goal.focus}:${goal.targetRating ?? ''}:${goal.weeklyHours}:${goal.customNote}`}
         presentation="modal"
+        emphasis="focal"
+        embeddedControls={<ChessGoalConfigurator embedded goal={goal} onChange={handleGoalChange} />}
         downloadFileName="chess-training-dossier.md"
         documentMeta={dossierMeta}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <SurfaceCard className="p-4 space-y-2">
+        <SurfaceCard className="p-3 space-y-1.5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             White vs. Black Split
           </h3>
@@ -210,7 +210,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
           </div>
         </SurfaceCard>
 
-        <SurfaceCard className="p-4 space-y-2">
+        <SurfaceCard className="p-3 space-y-1.5">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Termination &amp; Clock Pressure
           </h3>
