@@ -95,9 +95,9 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
   writeFile(
     dir,
     'src/components/chess/ChessCoachCard.tsx',
-    "import { ModalDialog } from '../ui/ModalDialog';\nimport { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text }: { text: string }) => <ModalDialog isOpen ariaLabel=\"D\" onClose={() => {}}><StructuredMarkdown content={text} /></ModalDialog>;\n"
+    "import { ModalDialog } from '../ui/ModalDialog';\nimport { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text, emphasis, embeddedControls }: { text: string; emphasis?: string; embeddedControls?: unknown }) => <ModalDialog isOpen ariaLabel=\"D\" onClose={() => {}}><button variant={emphasis === 'focal' ? 'primary' : 'secondary'} />{embeddedControls}<StructuredMarkdown content={text} /></ModalDialog>;\n"
   );
-  writeFile(dir, 'src/components/chess/ChessAnalyticsPanel.tsx', 'export const ChessAnalyticsPanel = () => <ChessCoachCard presentation="modal" />;\n');
+  writeFile(dir, 'src/components/chess/ChessAnalyticsPanel.tsx', 'export const ChessAnalyticsPanel = () => <ChessCoachCard presentation="modal" emphasis="focal" embeddedControls={<ChessGoalConfigurator embedded />} />;\n');
 }
 
 test('runProductDesignAudit passes on the live repository with zero violations', () => {

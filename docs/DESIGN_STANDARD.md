@@ -61,6 +61,7 @@ Controls must communicate their true state and affordance without hiding essenti
      - *Document Modal* — long-form multi-section generated artifacts (e.g. Training Dossiers, Scouting Reports in `ChessAnalyticsPanel.tsx` / `ChessMatchupComparePanel.tsx`) MUST render inside `ModalDialog` (`presentation="modal"`) with a structured metadata header and document actions (`Copy`, `Download .md`, `Print`), keeping the inline dashboard card compact.
      - *Full-Viewport Routed Page* — interactive spatial tools and labs (`/labs/<slug>`).
    - **User Goals as First-Class Domain Objects**: Every persisted learner goal (e.g. `PlannerState`, `ChessTrainingGoal` in `src/utils/chess/chessGoals.ts`) must be explicitly typed, bounds-validated, registered as `preference` in `src/utils/storageRegistry.ts`, and consumed by that domain's AI coaching/planning prompts.
+9. **Salient Cue Discipline (`§4.9`)**: Every workbench view must establish clear visual hierarchy with **at most 1 salient focal CTA** (`variant="primary"` on an elevated focal surface `emphasis="focal"`) and visually subordinate secondary/utility controls — never stacking multiple identical-weight neutral full-width strips competing equally.
 
 ---
 

@@ -33,12 +33,12 @@ function seedValidAiOutputFiles(dir: string): void {
   writeFile(
     dir,
     'src/components/chess/ChessCoachCard.tsx',
-    "import { ModalDialog } from '../ui/ModalDialog';\nimport { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text }: { text: string }) => <ModalDialog isOpen ariaLabel=\"D\" onClose={() => {}}><StructuredMarkdown content={text} /></ModalDialog>;\n"
+    "import { ModalDialog } from '../ui/ModalDialog';\nimport { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text, emphasis, embeddedControls }: { text: string; emphasis?: string; embeddedControls?: unknown }) => <ModalDialog isOpen ariaLabel=\"D\" onClose={() => {}}><button variant={emphasis === 'focal' ? 'primary' : 'secondary'} />{embeddedControls}<StructuredMarkdown content={text} /></ModalDialog>;\n"
   );
   writeFile(
     dir,
     'src/components/chess/ChessAnalyticsPanel.tsx',
-    'export const ChessAnalyticsPanel = () => <ChessCoachCard presentation="modal" />;\n'
+    'export const ChessAnalyticsPanel = () => <ChessCoachCard presentation="modal" emphasis="focal" embeddedControls={<ChessGoalConfigurator embedded />} />;\n'
   );
 }
 
@@ -133,6 +133,26 @@ test('auditAiOutputPresentationLaw rejects new hand-rolled fixed inset-0 raw mod
           m.includes('Canonical Modal Shell violation') &&
           m.includes('src/components/chess/RawPopupModal.tsx')
       ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw catches standalone un-embedded ChessGoalConfigurator and missing emphasis="focal"', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessAnalyticsPanel.tsx',
+      'export const ChessAnalyticsPanel = () => <><ChessGoalConfigurator /><ChessCoachCard presentation="modal" /></>;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('Salient Cue Discipline violation') && m.includes('emphasis="focal"')),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some((m) => m.includes('Space-Capacity Law violation') && m.includes('embeddedControls')),
       issues.join('\n')
     );
   });
