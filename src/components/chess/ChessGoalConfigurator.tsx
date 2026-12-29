@@ -1,12 +1,11 @@
-import { ChevronDown, ChevronUp, Target } from 'lucide-react';
-import { memo, useState } from 'react';
+import { ChevronDown, ChevronUp, Target, X } from 'lucide-react';
+import { memo, useEffect, useState } from 'react';
 import {
   CHESS_GOAL_FOCUS_OPTIONS,
   CHESS_WEEKLY_HOUR_OPTIONS,
   formatChessGoalSummary,
   MAX_GOAL_NOTE_LENGTH,
-  MAX_TARGET_RATING,
-  MIN_TARGET_RATING,
+  resolveTargetRatingDraftCommit,
   type ChessGoalFocus,
   type ChessTrainingGoal,
   type ChessWeeklyHours,
@@ -25,6 +24,13 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
   embedded = false,
 }: ChessGoalConfiguratorProps) {
   const [expanded, setExpanded] = useState(false);
+  const [ratingDraft, setRatingDraft] = useState<string>(() =>
+    goal.targetRating === null ? '' : String(goal.targetRating)
+  );
+
+  useEffect(() => {
+    setRatingDraft(goal.targetRating === null ? '' : String(goal.targetRating));
+  }, [goal.targetRating]);
 
   const handleFocus = (focus: ChessGoalFocus) => {
     onChange({ ...goal, focus });
@@ -34,14 +40,27 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
     onChange({ ...goal, weeklyHours });
   };
 
-  const handleTargetRating = (raw: string) => {
-    if (!raw.trim()) {
+  const handleTargetRatingChange = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 4);
+    setRatingDraft(digits);
+    if (digits === '') {
       onChange({ ...goal, targetRating: null });
-      return;
     }
-    const parsed = Number(raw);
-    if (!Number.isFinite(parsed)) return;
-    onChange({ ...goal, targetRating: parsed });
+  };
+
+  const commitRatingDraft = () => {
+    const { targetRating, normalizedDraft } = resolveTargetRatingDraftCommit(ratingDraft);
+    setRatingDraft(normalizedDraft);
+    if (goal.targetRating !== targetRating) {
+      onChange({ ...goal, targetRating });
+    }
+  };
+
+  const handleClearRating = () => {
+    setRatingDraft('');
+    if (goal.targetRating !== null) {
+      onChange({ ...goal, targetRating: null });
+    }
   };
 
   const handleCustomNote = (customNote: string) => {
@@ -143,16 +162,35 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
               >
                 Target Rating (optional)
               </label>
-              <input
-                id="chess-goal-target-rating"
-                type="number"
-                min={MIN_TARGET_RATING}
-                max={MAX_TARGET_RATING}
-                value={goal.targetRating ?? ''}
-                onChange={(e) => handleTargetRating(e.target.value)}
-                placeholder="e.g. 1200"
-                className="w-full rounded-md border border-subtle bg-surface-base px-2.5 py-1 text-xs text-ink-primary placeholder:text-ink-muted/70"
-              />
+              <div className="relative">
+                <input
+                  id="chess-goal-target-rating"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={4}
+                  value={ratingDraft}
+                  onChange={(e) => handleTargetRatingChange(e.target.value)}
+                  onBlur={commitRatingDraft}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  placeholder="e.g. 1200"
+                  className="w-full rounded-md border border-subtle bg-surface-base pl-2.5 pr-7 py-1 text-xs text-ink-primary placeholder:text-ink-muted/70"
+                />
+                {ratingDraft.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearRating}
+                    aria-label="Clear target rating"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
+                  >
+                    <X className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
