@@ -93,11 +93,13 @@ Runtime memory, GPU buffers, browser storage, and background workers must stay s
 
 ---
 
-## 9. Streaming & Reasoning-Channel Integrity Law
+## 9. Streaming, Reasoning-Channel & AI Token Budget Law
 
-All streaming LLM completions across Edge AI, Ollama, and WebGPU must preserve thinking-token headroom, reasoning-channel honesty, and clean stream lifecycle:
+All streaming LLM completions across Edge AI, Ollama, and WebGPU must treat **AI Tokens** as a first-class bounded resource, preserve thinking-token headroom, reasoning-channel honesty, and clean stream lifecycle:
 
 1. **Single Canonical SSE Parser (`shared/openAiStream.ts`)**: All OpenAI/Workers-AI `text/event-stream` responses must be parsed via `readOpenAiSseStream()` in `shared/openAiStream.ts`; feature modules in `src/` must never implement ad-hoc `data:` SSE parsers.
-2. **Thinking-Safe Token Ceilings**: Thinking-enabled Edge AI models (`worker/aiHandler.ts`) must allocate `GUEST_MAX_TOKENS >= 1,536` and `AUTH_MAX_TOKENS >= 2,048` so reasoning chains do not starve visible output.
-3. **Reasoning-Channel & Truncation Honesty**: Stream parsers must strip `<|channel>thought...<channel|>` and `<think>...</think>`, surface `onThinking()` while reasoning streams, and distinguish `finish_reason: "length"` reasoning exhaustion from a truly empty response.
-4. **Clean Reader & Abort Lifecycle**: Stream consumers must bind `AbortSignal` / connect timeouts and release stream readers in `finally` (`releaseLock()`).
+2. **Dual-Rail Output Token Band**: Thinking-enabled Edge AI endpoints (`worker/aiHandler.ts`) must enforce both a thinking-safe floor and a Neuron-safe ceiling (`1,536 <= GUEST_MAX_TOKENS <= 2,048` and `2,048 <= AUTH_MAX_TOKENS <= 3,072`) so reasoning chains never starve visible output and free-tier Neurons cannot be drained by runaway caps.
+3. **Mandatory Input Prompt Budget**: Edge (`worker/aiHandler.ts` `MAX_TOTAL_CHARS <= 8,000`) and on-device WebGPU (`WEBGPU_MAX_CONTEXT_TOKENS <= 4,096`) must declare explicit input ceilings so prompts never overflow context windows or inflate token costs.
+4. **Centralized Token Ownership**: Non-test feature modules under `src/` outside `src/utils/ai/` must never hardcode `max_tokens` — token budgets are owned exclusively by the AI transport layer.
+5. **Reasoning-Channel & Truncation Honesty**: Stream parsers must strip `<|channel>thought...<channel|>` and `<think>...</think>`, surface `onThinking()` while reasoning streams, and distinguish `finish_reason: "length"` reasoning exhaustion from a truly empty response.
+6. **Clean Reader & Abort Lifecycle**: Stream consumers must bind `AbortSignal` / connect timeouts and release stream readers in `finally` (`releaseLock()`).

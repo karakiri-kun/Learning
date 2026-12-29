@@ -31,6 +31,7 @@ function makeSnapshot(files: Record<string, string>): RepoSnapshot {
 
 const VALID_FILES: Record<string, string> = {
   'worker/aiHandler.ts': `
+    export const MAX_TOTAL_CHARS = 6_000;
     export const GUEST_MAX_TOKENS = 1_536;
     export const AUTH_MAX_TOKENS = 2_048;
   `,
@@ -61,13 +62,43 @@ test('auditAiStreamLaw negative proof: catches GUEST_MAX_TOKENS = 450 and low AU
     makeSnapshot({
       ...VALID_FILES,
       'worker/aiHandler.ts': `
+        export const MAX_TOTAL_CHARS = 6_000;
         export const GUEST_MAX_TOKENS = 450;
         export const AUTH_MAX_TOKENS = 600;
       `,
     })
   );
-  assert.ok(issues.some((i) => i.includes('GUEST_MAX_TOKENS must be >= 1536')));
-  assert.ok(issues.some((i) => i.includes('AUTH_MAX_TOKENS must be >= 2048')));
+  assert.ok(issues.some((i) => i.includes('GUEST_MAX_TOKENS must be between 1536 and 2048')));
+  assert.ok(issues.some((i) => i.includes('AUTH_MAX_TOKENS must be between 2048 and 3072')));
+});
+
+test('auditAiStreamLaw negative proof: catches excessive output caps and input prompt budget', () => {
+  const issues = auditAiStreamLaw(
+    makeSnapshot({
+      ...VALID_FILES,
+      'worker/aiHandler.ts': `
+        export const MAX_TOTAL_CHARS = 50_000;
+        export const GUEST_MAX_TOKENS = 16_384;
+        export const AUTH_MAX_TOKENS = 8_192;
+      `,
+    })
+  );
+  assert.ok(issues.some((i) => i.includes('GUEST_MAX_TOKENS must be between 1536 and 2048')));
+  assert.ok(issues.some((i) => i.includes('AUTH_MAX_TOKENS must be between 2048 and 3072')));
+  assert.ok(issues.some((i) => i.includes('MAX_TOTAL_CHARS must be > 0 and <= 8000')));
+});
+
+test('auditAiStreamLaw negative proof: catches hardcoded max_tokens outside src/utils/ai/', () => {
+  const issues = auditAiStreamLaw(
+    makeSnapshot({
+      ...VALID_FILES,
+      'src/components/chess/BadCoach.tsx': `
+        export const cfg = { max_tokens: 4000 };
+      `,
+    })
+  );
+  assert.ok(issues.some((i) => i.includes('src/components/chess/BadCoach.tsx')));
+  assert.ok(issues.some((i) => i.includes('AI Token Budget Law violation')));
 });
 
 test('auditAiStreamLaw negative proof: catches missing releaseLock() and missing finish_reason', () => {
