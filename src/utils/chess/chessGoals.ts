@@ -54,7 +54,7 @@ const VALID_HOURS = new Set<number>(CHESS_WEEKLY_HOUR_OPTIONS);
 
 export const MIN_TARGET_RATING = 400;
 export const MAX_TARGET_RATING = 3000;
-export const MAX_GOAL_NOTE_LENGTH = 120;
+export const MAX_GOAL_NOTE_LENGTH = 300;
 
 export function resolveTargetRatingDraftCommit(draft: string): {
   targetRating: number | null;

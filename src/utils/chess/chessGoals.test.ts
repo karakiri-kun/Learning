@@ -47,12 +47,12 @@ test('sanitizeChessTrainingGoal clamps targetRating and trims customNote', () =>
     focus: 'invalid-focus',
     targetRating: 4500.7,
     weeklyHours: 99,
-    customNote: 'a'.repeat(200),
+    customNote: 'a'.repeat(350),
   });
   assert.equal(high.focus, DEFAULT_CHESS_TRAINING_GOAL.focus);
   assert.equal(high.targetRating, 3000);
   assert.equal(high.weeklyHours, DEFAULT_CHESS_TRAINING_GOAL.weeklyHours);
-  assert.equal(high.customNote.length, 120);
+  assert.equal(high.customNote.length, 300);
 });
 
 test('saveChessTrainingGoal and loadChessTrainingGoal round-trip through localStorage', () => {
@@ -149,5 +149,5 @@ test('resolveCustomNoteDraftCommit preserves internal spaces and trims edges onl
     'Stop losing to Closed Sicilian'
   );
   assert.equal(resolveCustomNoteDraftCommit('   '), '');
-  assert.equal(resolveCustomNoteDraftCommit('a'.repeat(150)).length, 120);
+  assert.equal(resolveCustomNoteDraftCommit('a'.repeat(350)).length, 300);
 });

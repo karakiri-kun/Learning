@@ -225,35 +225,30 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
           </div>
 
           <div className="space-y-1">
-            <label
-              htmlFor="chess-goal-custom-note"
-              className="block text-[11px] font-medium uppercase tracking-wider text-ink-muted"
-            >
-              Custom Focus Note (optional)
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="chess-goal-custom-note" className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                Custom Focus Note (optional)
+              </label>
+              <span className="text-[11px] font-mono tabular-nums text-ink-muted">
+                {noteDraft.length}/{MAX_GOAL_NOTE_LENGTH}
+              </span>
+            </div>
             <div className="relative">
-              <input
+              <textarea
                 id="chess-goal-custom-note"
-                type="text"
+                rows={3}
                 maxLength={MAX_GOAL_NOTE_LENGTH}
                 value={noteDraft}
                 onChange={(e) => setNoteDraft(e.target.value.slice(0, MAX_GOAL_NOTE_LENGTH))}
                 onBlur={commitNoteDraft}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.currentTarget.blur();
-                  }
+                  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') e.currentTarget.blur();
                 }}
                 placeholder="e.g. Stop losing to Closed Sicilian"
-                className="w-full rounded-md border border-subtle bg-surface-base pl-2.5 pr-7 py-1 text-xs text-ink-primary placeholder:text-ink-muted/70"
+                className="w-full rounded-md border border-subtle bg-surface-base pl-2.5 pr-7 py-1.5 text-xs leading-relaxed text-ink-primary placeholder:text-ink-muted/70 resize-y"
               />
               {noteDraft.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearNote}
-                  aria-label="Clear custom focus note"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
-                >
+                <button type="button" onClick={handleClearNote} aria-label="Clear custom focus note" className="absolute right-2 top-2 p-0.5 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer">
                   <X className="w-3 h-3" aria-hidden="true" />
                 </button>
               )}
