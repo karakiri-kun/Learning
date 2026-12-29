@@ -11,6 +11,7 @@ import {
   type LocalChatMessage,
 } from '../ai/localLlmClient.ts';
 import { extractChessPositionFacts } from './chessPositionFacts.ts';
+import { getChessGoalFocusLabel, type ChessTrainingGoal } from './chessGoals.ts';
 import type {
   ChessAggregateStats,
   ChessBlunderPuzzle,
@@ -69,7 +70,8 @@ export function buildMoveCoachingMessages(input: MoveCoachInput): LocalChatMessa
 
 export function buildProfileCoachingMessages(
   stats: ChessAggregateStats,
-  topBlunders: readonly ChessBlunderPuzzle[]
+  topBlunders: readonly ChessBlunderPuzzle[],
+  goal?: ChessTrainingGoal
 ): LocalChatMessage[] {
   const topOpenings = stats.topOpenings.slice(0, 5);
   const openingsSummary = topOpenings
@@ -102,7 +104,8 @@ export function buildProfileCoachingMessages(
   const systemPrompt = [
     'You are a pragmatic chess coach creating a personalized coaching dossier from verified game history.',
     'Rules:',
-    '- Strictly ground every claim in the provided stats. Do not invent statistics, ratings, or games not listed.',
+    '- Strictly ground every claim in the provided stats and player goal. Do not invent statistics, ratings, or games not listed.',
+    '- Calibrate all 3 priority drills and weekly time allocation directly to the player goal and weekly study budget.',
     '- Keep the entire dossier concise so it finishes cleanly inside 600–900 tokens.',
     '- Output exactly these 4 Markdown sections:',
     '### Executive Diagnosis',
@@ -115,7 +118,18 @@ export function buildProfileCoachingMessages(
     '2–3 concrete habits to apply during games this week.',
   ].join('\n');
 
+  const goalLines: string[] = [];
+  if (goal) {
+    goalLines.push(
+      `Player Goal: Focus=${getChessGoalFocusLabel(goal.focus)}${goal.targetRating !== null ? ` | Target Rating=${goal.targetRating}` : ''} | Weekly Study Budget=${goal.weeklyHours}h/wk.`
+    );
+    if (goal.customNote) {
+      goalLines.push(`Custom Focus Note: ${goal.customNote}`);
+    }
+  }
+
   const userLines = [
+    ...goalLines,
     `Record: ${stats.totalGames} games | ${stats.wins}W / ${stats.draws}D / ${stats.losses}L (${stats.winRatePct}% win rate).`,
     `Color split: White ${stats.white.winRatePct}% (${stats.white.games}g), Black ${stats.black.winRatePct}% (${stats.black.games}g).`,
     `Top openings (volume): ${openingsSummary || 'none yet'}.`,

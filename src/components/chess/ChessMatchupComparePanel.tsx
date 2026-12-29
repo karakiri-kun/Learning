@@ -151,40 +151,9 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
         profileA.hasRatings && profileB.hasRatings ? 'higher-is-better' : 'neutral'
       ),
     },
-    {
-      label: 'Games',
-      valA: String(profileA.stats.totalGames),
-      valB: String(profileB.stats.totalGames),
-      ...resolveComparativeTone(
-        profileA.stats.totalGames,
-        profileB.stats.totalGames,
-        'neutral'
-      ),
-    },
-    {
-      label: 'Win Rate',
-      valA: zeroA ? '—' : `${profileA.stats.winRatePct}%`,
-      valB: zeroB ? '—' : `${profileB.stats.winRatePct}%`,
-      ...rowTones(
-        !zeroA,
-        !zeroB,
-        profileA.stats.winRatePct,
-        profileB.stats.winRatePct,
-        'higher-is-better'
-      ),
-    },
-    {
-      label: 'White Win %',
-      valA: hasWhiteA ? `${profileA.stats.white.winRatePct}%` : '—',
-      valB: hasWhiteB ? `${profileB.stats.white.winRatePct}%` : '—',
-      ...rowTones(
-        hasWhiteA,
-        hasWhiteB,
-        profileA.stats.white.winRatePct,
-        profileB.stats.white.winRatePct,
-        'higher-is-better'
-      ),
-    },
+    { label: 'Games', valA: String(profileA.stats.totalGames), valB: String(profileB.stats.totalGames), ...resolveComparativeTone(profileA.stats.totalGames, profileB.stats.totalGames, 'neutral') },
+    { label: 'Win Rate', valA: zeroA ? '—' : `${profileA.stats.winRatePct}%`, valB: zeroB ? '—' : `${profileB.stats.winRatePct}%`, ...rowTones(!zeroA, !zeroB, profileA.stats.winRatePct, profileB.stats.winRatePct, 'higher-is-better') },
+    { label: 'White Win %', valA: hasWhiteA ? `${profileA.stats.white.winRatePct}%` : '—', valB: hasWhiteB ? `${profileB.stats.white.winRatePct}%` : '—', ...rowTones(hasWhiteA, hasWhiteB, profileA.stats.white.winRatePct, profileB.stats.white.winRatePct, 'higher-is-better') },
     {
       label: 'Black Win %',
       valA: hasBlackA ? `${profileA.stats.black.winRatePct}%` : '—',
@@ -427,6 +396,13 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
           title="Gemma Scouting Report"
           actionLabel="Build Match Plan"
           getMessages={getCoachMessages}
+          presentation="modal"
+          downloadFileName="chess-matchup-scouting-report.md"
+          documentMeta={[
+            { label: 'Matchup', value: `${playerA} vs ${playerB}` },
+            { label: 'Time Control', value: stratumLabel },
+            { label: 'Predicted Edge', value: `${playerA} ${symmetric.winA}% / ${playerB} ${symmetric.winB}%` },
+          ]}
           resetKey={`${playerA}:${playerB}:${effectiveTimeClass ?? 'all'}:${profileA.stats.totalGames}:${profileB.stats.totalGames}`}
         />
       )}

@@ -92,6 +92,12 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     'src/components/ui/StructuredMarkdown.tsx',
     "import { InlineFormattedText } from '../InlineFormattedText';\nexport const StructuredMarkdown = ({ content }: { content: string }) => <div><InlineFormattedText text={content} /></div>;\n"
   );
+  writeFile(
+    dir,
+    'src/components/chess/ChessCoachCard.tsx',
+    "import { ModalDialog } from '../ui/ModalDialog';\nimport { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text }: { text: string }) => <ModalDialog isOpen ariaLabel=\"D\" onClose={() => {}}><StructuredMarkdown content={text} /></ModalDialog>;\n"
+  );
+  writeFile(dir, 'src/components/chess/ChessAnalyticsPanel.tsx', 'export const ChessAnalyticsPanel = () => <ChessCoachCard presentation="modal" />;\n');
 }
 
 test('runProductDesignAudit passes on the live repository with zero violations', () => {

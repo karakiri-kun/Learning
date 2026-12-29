@@ -33,7 +33,12 @@ function seedValidAiOutputFiles(dir: string): void {
   writeFile(
     dir,
     'src/components/chess/ChessCoachCard.tsx',
-    "import { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text }: { text: string }) => <StructuredMarkdown content={text} />;\n"
+    "import { ModalDialog } from '../ui/ModalDialog';\nimport { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text }: { text: string }) => <ModalDialog isOpen ariaLabel=\"D\" onClose={() => {}}><StructuredMarkdown content={text} /></ModalDialog>;\n"
+  );
+  writeFile(
+    dir,
+    'src/components/chess/ChessAnalyticsPanel.tsx',
+    'export const ChessAnalyticsPanel = () => <ChessCoachCard presentation="modal" />;\n'
   );
 }
 
@@ -83,6 +88,31 @@ test('auditAiOutputPresentationLaw catches raw whitespace-pre-wrap text dump in 
     );
     assert.ok(
       issues.some((m) => m.includes('whitespace-pre-wrap')),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw catches missing ModalDialog in ChessCoachCard.tsx and missing presentation="modal" in ChessAnalyticsPanel.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessCoachCard.tsx',
+      "import { StructuredMarkdown } from '../ui/StructuredMarkdown';\nexport const ChessCoachCard = ({ text }: { text: string }) => <StructuredMarkdown content={text} />;\n"
+    );
+    writeFile(
+      dir,
+      'src/components/chess/ChessAnalyticsPanel.tsx',
+      'export const ChessAnalyticsPanel = () => <ChessCoachCard />;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('ModalDialog')),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some((m) => m.includes('presentation="modal"')),
       issues.join('\n')
     );
   });
