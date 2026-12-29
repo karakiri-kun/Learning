@@ -7,6 +7,7 @@ import type { RepoSnapshot } from './repoSnapshot.ts';
 const STRUCTURED_MARKDOWN_PATH = 'src/components/ui/StructuredMarkdown.tsx';
 const CHESS_COACH_CARD_PATH = 'src/components/chess/ChessCoachCard.tsx';
 const CHESS_ANALYTICS_PANEL_PATH = 'src/components/chess/ChessAnalyticsPanel.tsx';
+const CHESS_GOAL_CONFIGURATOR_PATH = 'src/components/chess/ChessGoalConfigurator.tsx';
 const STORAGE_REGISTRY_PATH = 'src/utils/storageRegistry.ts';
 const CHESS_TRAINING_GOAL_KEY = 'rbw_chess_training_goal_v1';
 const RAW_TEXT_DUMP_RE = /whitespace-pre-wrap[^>]*>[\s\S]{0,80}\{\s*text\s*\}/;
@@ -133,6 +134,16 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     if (RAW_MODAL_OVERLAY_RE.test(file.content)) {
       issues.push(
         `Canonical Modal Shell violation (§4.4): \`${file.relPath}\` must compose \`ModalDialog\` or \`OverlayShell\` instead of hand-rolling \`fixed inset-0\`.`
+      );
+    }
+  }
+
+  // Numeric Draft-Commit Semantics guard (§4.6)
+  const goalConfig = snapshot.getFile(CHESS_GOAL_CONFIGURATOR_PATH);
+  if (goalConfig) {
+    if (!goalConfig.content.includes('inputMode="numeric"') || goalConfig.content.includes('type="number"')) {
+      issues.push(
+        `Numeric Draft-Commit Semantics violation (§4.6): \`${CHESS_GOAL_CONFIGURATOR_PATH}\` must use \`inputMode="numeric"\` and never \`type="number"\`.`
       );
     }
   }

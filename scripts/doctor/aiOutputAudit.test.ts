@@ -157,3 +157,19 @@ test('auditAiOutputPresentationLaw catches standalone un-embedded ChessGoalConfi
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects type="number" in ChessGoalConfigurator.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessGoalConfigurator.tsx',
+      'export const ChessGoalConfigurator = () => <input type="number" />;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('Numeric Draft-Commit Semantics violation') && m.includes('ChessGoalConfigurator.tsx')),
+      issues.join('\n')
+    );
+  });
+});

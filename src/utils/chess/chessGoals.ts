@@ -56,6 +56,22 @@ export const MIN_TARGET_RATING = 400;
 export const MAX_TARGET_RATING = 3000;
 export const MAX_GOAL_NOTE_LENGTH = 120;
 
+export function resolveTargetRatingDraftCommit(draft: string): {
+  targetRating: number | null;
+  normalizedDraft: string;
+} {
+  const trimmed = draft.trim();
+  if (trimmed === '') {
+    return { targetRating: null, normalizedDraft: '' };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed)) {
+    return { targetRating: null, normalizedDraft: '' };
+  }
+  const clamped = Math.min(MAX_TARGET_RATING, Math.max(MIN_TARGET_RATING, Math.round(parsed)));
+  return { targetRating: clamped, normalizedDraft: String(clamped) };
+}
+
 export function sanitizeChessTrainingGoal(raw: unknown): ChessTrainingGoal {
   if (!raw || typeof raw !== 'object') {
     return DEFAULT_CHESS_TRAINING_GOAL;

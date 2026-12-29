@@ -6,6 +6,7 @@ import {
   DEFAULT_CHESS_TRAINING_GOAL,
   formatChessGoalSummary,
   loadChessTrainingGoal,
+  resolveTargetRatingDraftCommit,
   sanitizeChessTrainingGoal,
   saveChessTrainingGoal,
 } from './chessGoals.ts';
@@ -109,4 +110,34 @@ test('buildChessDossierMarkdown produces structured markdown with metadata', () 
   assert.match(md, /- \*\*Goal:\*\* Climb Rating · 5h\/wk/);
   assert.match(md, /- \*\*Games:\*\* 42/);
   assert.match(md, /### Executive Diagnosis\nSolid tactics\./);
+});
+
+test('resolveTargetRatingDraftCommit clamps on commit and leaves empty drafts null', () => {
+  assert.deepEqual(resolveTargetRatingDraftCommit('1500'), {
+    targetRating: 1500,
+    normalizedDraft: '1500',
+  });
+  assert.deepEqual(resolveTargetRatingDraftCommit('200'), {
+    targetRating: 400,
+    normalizedDraft: '400',
+  });
+  assert.deepEqual(resolveTargetRatingDraftCommit('9999'), {
+    targetRating: 3000,
+    normalizedDraft: '3000',
+  });
+  assert.deepEqual(resolveTargetRatingDraftCommit(''), {
+    targetRating: null,
+    normalizedDraft: '',
+  });
+  assert.deepEqual(resolveTargetRatingDraftCommit('   '), {
+    targetRating: null,
+    normalizedDraft: '',
+  });
+  // Intermediate typing drafts clamp only when committed, never mutating external state
+  for (const draft of ['1', '15', '150']) {
+    assert.deepEqual(resolveTargetRatingDraftCommit(draft), {
+      targetRating: 400,
+      normalizedDraft: '400',
+    });
+  }
 });
