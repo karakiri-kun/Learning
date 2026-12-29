@@ -216,7 +216,38 @@ export function auditPermissiveDependencyLicenses(
 }
 
 /**
- * Runs all 4 Security & Supply-Chain guards for Doctor Check [4].
+ * 5. Least-Privilege Google OAuth Scope Guard (`supabaseCloudAdapter.ts` & `supabaseRestPrimitives.ts`).
+ * Enforces Law 5 §3: default Google Sign-In must not request sensitive `calendar.events` scope.
+ */
+export function auditLeastPrivilegeGoogleOAuth(
+  repoRoot: string,
+  snapshot?: RepoSnapshot
+): string[] {
+  const snap = snapshot ?? createRepoSnapshot(repoRoot);
+  const issues: string[] = [];
+
+  const adapter = snap.getStrippedContent('src/utils/storage/supabaseCloudAdapter.ts');
+  if (adapter && /signInWithGoogleAccount[\s\S]*?includeCalendarScope\s*:\s*true/.test(adapter)) {
+    issues.push(
+      'OAuth least-privilege guard: src/utils/storage/supabaseCloudAdapter.ts passes includeCalendarScope: true in signInWithGoogleAccount().'
+    );
+  }
+
+  const primitives = snap.getStrippedContent('src/utils/storage/supabaseRestPrimitives.ts');
+  if (
+    primitives &&
+    /buildSupabaseGoogleOAuthUrl[\s\S]*?includeCalendarScope\s*!==\s*false/.test(primitives)
+  ) {
+    issues.push(
+      'OAuth least-privilege guard: src/utils/storage/supabaseRestPrimitives.ts defaults includeCalendarScope to true (!== false) in buildSupabaseGoogleOAuthUrl().'
+    );
+  }
+
+  return issues;
+}
+
+/**
+ * Runs all Security & Supply-Chain guards for Doctor Check [4].
  */
 export function runSecuritySupplyChainGuards(
   repoRoot: string,
@@ -228,5 +259,6 @@ export function runSecuritySupplyChainGuards(
     ...auditClientViteSecretExposure(repoRoot, snap),
     ...auditDangerouslySetInnerHtmlKatexOnly(repoRoot, snap),
     ...auditPermissiveDependencyLicenses(repoRoot, snap),
+    ...auditLeastPrivilegeGoogleOAuth(repoRoot, snap),
   ];
 }

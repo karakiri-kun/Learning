@@ -187,7 +187,7 @@ export const supabaseCloudAdapter: CloudPersistenceAdapter = {
     const authUrl = await prepareSupabaseGoogleOAuthPkceUrl({
       supabaseUrl: cfg.url,
       redirectTo: window.location.origin + window.location.pathname,
-      includeCalendarScope: true,
+      includeCalendarScope: false,
     });
     window.location.assign(authUrl);
     return new Promise<CloudUserInfo>(() => {});

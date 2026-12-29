@@ -283,6 +283,9 @@ export function useCloudSync(params: UseCloudSyncParams) {
   ]);
 
   useEffect(() => {
+    if (/[?#&](?:error|error_description)=/.test(window.location.search + window.location.hash)) {
+      void import('../utils/storage/supabaseRestPrimitives').then((m) => { const e = m.consumeSupabaseOAuthError(); if (e) setAuthError(e); });
+    }
     let shouldReconnect = false;
     try {
       shouldReconnect =
