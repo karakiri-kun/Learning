@@ -84,6 +84,10 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   const [generatedAt, setGeneratedAt] = useState<Date | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const initialTextRef = useRef(initialText);
+  const initialModelLabelRef = useRef(initialModelLabel);
+  initialTextRef.current = initialText;
+  initialModelLabelRef.current = initialModelLabel;
   const isModalMode = presentation === 'modal';
 
   useEffect(() => {
@@ -96,12 +100,12 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     setIsStreaming(false);
     setIsModalOpen(false);
     setLiveStatus(null);
-    setText(initialText);
+    setText(initialTextRef.current);
     setError(null);
     setCopied(false);
     setGeneratedAt(null);
-    setModelLabel(initialModelLabel || getActiveModelLabel());
-  }, [resetKey, initialText, initialModelLabel]);
+    setModelLabel(initialModelLabelRef.current || getActiveModelLabel());
+  }, [resetKey]);
 
   useEffect(() => {
     if (!isStreaming) return;
@@ -437,7 +441,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
             {statusBlock}
             {text && <StructuredMarkdown content={text} />}
-            {modalFooterSlot}
+            {!isStreaming && Boolean(text) && modalFooterSlot}
             {errorBlock}
           </div>
         </ModalDialog>

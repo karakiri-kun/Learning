@@ -83,8 +83,13 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   }, [playerKey]);
   const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
   const practiceTargets = useMemo(
-    () => extractPracticeTargetsFromStats(stats, getChessGoalFocusLabel(goal.focus)),
-    [stats, goal.focus]
+    () =>
+      extractPracticeTargetsFromStats(
+        stats,
+        getChessGoalFocusLabel(goal.focus),
+        activeDossier?.markdown
+      ),
+    [stats, goal.focus, activeDossier?.markdown]
   );
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => {
     setGoal(saveChessTrainingGoal(next));
@@ -355,10 +360,10 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
               </ul>
               </div>
               )}
-              {onPracticeOpening && practiceTargets.length > 0 && (
+              {activeDossier && onPracticeOpening && practiceTargets.length > 0 && (
                 <div className="space-y-2 border-t border-subtle pt-2.5">
                   <div className="text-xs font-semibold text-ink-primary">
-                    Practice Leaky Openings on Board
+                    Practice Dossier-Flagged Openings on Board
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {practiceTargets.map((target) => {
