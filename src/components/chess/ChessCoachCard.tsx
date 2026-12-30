@@ -44,6 +44,12 @@ export interface ChessCoachCardProps {
   embeddedControls?: ReactNode;
   documentMeta?: ReadonlyArray<DossierMetaEntry>;
   downloadFileName?: string;
+  initialText?: string;
+  initialModelLabel?: string;
+  onComplete?: (result: { text: string; modelLabel: string }) => void;
+  modalExtraHeaderActions?: ReactNode;
+  modalFooterSlot?: ReactNode;
+  readySummaryLabel?: string;
 }
 
 function getActiveModelLabel(): string {
@@ -61,13 +67,19 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   embeddedControls,
   documentMeta = [],
   downloadFileName = 'chess-dossier.md',
+  initialText = '',
+  initialModelLabel,
+  onComplete,
+  modalExtraHeaderActions,
+  modalFooterSlot,
+  readySummaryLabel,
 }: ChessCoachCardProps) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [error, setError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [liveStatus, setLiveStatus] = useState<{ message: string; progress?: number } | null>(null);
-  const [modelLabel, setModelLabel] = useState(() => getActiveModelLabel());
+  const [modelLabel, setModelLabel] = useState(() => initialModelLabel || getActiveModelLabel());
   const [copied, setCopied] = useState(false);
   const [generatedAt, setGeneratedAt] = useState<Date | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -84,12 +96,12 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     setIsStreaming(false);
     setIsModalOpen(false);
     setLiveStatus(null);
-    setText('');
+    setText(initialText);
     setError(null);
     setCopied(false);
     setGeneratedAt(null);
-    setModelLabel(getActiveModelLabel());
-  }, [resetKey]);
+    setModelLabel(initialModelLabel || getActiveModelLabel());
+  }, [resetKey, initialText, initialModelLabel]);
 
   useEffect(() => {
     if (!isStreaming) return;
@@ -215,6 +227,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
         setError(res.error);
       } else {
         setText(res.text);
+        onComplete?.({ text: res.text, modelLabel: res.modelLabel });
       }
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
@@ -227,7 +240,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
         setLiveStatus(null);
       }
     }
-  }, [getMessages, isModalMode]);
+  }, [getMessages, isModalMode, onComplete]);
 
   const statusBlock = isStreaming && !text && (
     <div className="space-y-1.5" role="status" aria-live="polite">
@@ -292,7 +305,9 @@ export const ChessCoachCard = memo(function ChessCoachCard({
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {isModalMode && text && !isStreaming ? (
               <>
-                <span className="text-[11px] text-tone-ok font-medium mr-1">Dossier ready</span>
+                <span className="text-[11px] text-tone-ok font-medium mr-1">
+                  {readySummaryLabel ?? 'Dossier ready'}
+                </span>
                 <Button variant="secondary" size="sm" onClick={() => setIsModalOpen(true)}>
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Open Dossier</span>
@@ -380,6 +395,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Print</span>
                   </Button>
+                  {modalExtraHeaderActions}
                 </>
               )}
               {isStreaming && (
@@ -421,6 +437,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
             {statusBlock}
             {text && <StructuredMarkdown content={text} />}
+            {modalFooterSlot}
             {errorBlock}
           </div>
         </ModalDialog>

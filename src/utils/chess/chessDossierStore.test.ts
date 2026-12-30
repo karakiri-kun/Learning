@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  CHESS_DOSSIER_STORE_KEY,
+  listChessDossiers,
+  loadLatestChessDossier,
+  parseDossierDrills,
+  saveChessDossier,
+  toggleChessDossierDrill,
+  type ChessDossierRecord,
+} from './chessDossierStore.ts';
+
+function installMemoryLocalStorage() {
+  const data = new Map<string, string>();
+  const mockStorage: Storage = {
+    get length() {
+      return data.size;
+    },
+    clear() {
+      data.clear();
+    },
+    getItem(key: string) {
+      return data.get(key) ?? null;
+    },
+    key(index: number) {
+      return Array.from(data.keys())[index] ?? null;
+    },
+    removeItem(key: string) {
+      data.delete(key);
+    },
+    setItem(key: string, value: string) {
+      data.set(key, value);
+    },
+  };
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: mockStorage,
+    configurable: true,
+    writable: true,
+  });
+  return mockStorage;
+}
+
+function makeRecord(id: string, playerKey: string, createdAtIso: string): ChessDossierRecord {
+  return {
+    id,
+    playerKey,
+    createdAtIso,
+    modelLabel: 'gemma4:e4b',
+    goalSummary: 'Tactics & Calculation',
+    targetRating: 1600,
+    weeklyHours: 4,
+    snapshot: { totalGames: 20, winRatePct: 50, whiteWinRatePct: 55, blackWinRatePct: 45 },
+    markdown: [
+      '### Executive Diagnosis',
+      'Sharp diagnosis.',
+      '### 3 Priority Training Drills',
+      '1. **Endgame Rook Activity**: Practice 15 rook endgames.',
+      '2. **Blunder Check Routine**: Scan checks and captures before moving.',
+      '3. **Sicilian Counterplay**: Review 10 key lines.',
+    ].join('\n'),
+    drills: [
+      { id: 'drill-1', title: 'Endgame Rook Activity', detail: 'Practice 15 rook endgames.', completed: false },
+      { id: 'drill-2', title: 'Blunder Check Routine', detail: 'Scan checks and captures.', completed: false },
+    ],
+  };
+}
+
+test('parseDossierDrills extracts up to 3 bold and plain drills under priority section', () => {
+  const md = [
+    '### Executive Diagnosis',
+    '1. Not a drill.',
+    '### 3 Priority Training Drills',
+    '1. **Opening Check**: Review 10 Sicilian lines.',
+    '2. **Tactics Sprint** - 20 puzzles daily.',
+    '3. Endgame Conversion Basics',
+    '4. **Extra Item**: Should be ignored.',
+    '### In-Game Checklist',
+    '1. **Check clocks**: Never flag.',
+  ].join('\n');
+
+  const drills = parseDossierDrills(md);
+  assert.equal(drills.length, 3);
+  assert.deepEqual(drills[0], {
+    id: 'drill-1',
+    title: 'Opening Check',
+    detail: 'Review 10 Sicilian lines.',
+    completed: false,
+  });
+  assert.equal(drills[1].title, 'Tactics Sprint');
+  assert.equal(drills[1].detail, '20 puzzles daily.');
+  assert.equal(drills[2].title, 'Endgame Conversion Basics');
+  assert.equal(drills[2].detail, '');
+});
+
+test('saveChessDossier persists round-trip and caps history at 5 per player', () => {
+  const storage = installMemoryLocalStorage();
+  assert.equal(CHESS_DOSSIER_STORE_KEY, 'rbw_chess_dossiers_v1');
+
+  for (let i = 1; i <= 7; i += 1) {
+    saveChessDossier(makeRecord(`d-${i}`, 'Magnus', `2026-12-0${i}T10:00:00.000Z`));
+  }
+
+  const list = listChessDossiers('magnus');
+  assert.equal(list.length, 5);
+  assert.equal(list[0].id, 'd-7');
+  assert.equal(list[4].id, 'd-3');
+  assert.equal(loadLatestChessDossier('MAGNUS')?.id, 'd-7');
+  assert.ok(storage.getItem(CHESS_DOSSIER_STORE_KEY));
+});
+
+test('toggleChessDossierDrill toggles completion and persists state', () => {
+  installMemoryLocalStorage();
+  saveChessDossier(makeRecord('d-1', 'hikaru', '2026-12-01T10:00:00.000Z'));
+
+  const afterOn = toggleChessDossierDrill('hikaru', 'd-1', 'drill-1');
+  assert.equal(afterOn?.drills[0].completed, true);
+  assert.equal(loadLatestChessDossier('hikaru')?.drills[0].completed, true);
+
+  const afterOff = toggleChessDossierDrill('hikaru', 'd-1', 'drill-1');
+  assert.equal(afterOff?.drills[0].completed, false);
+});
