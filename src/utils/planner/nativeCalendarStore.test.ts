@@ -8,8 +8,10 @@ import {
   deleteNativeCalendarEvent,
   hasNativeCalendarSource,
   loadNativeCalendarEvents,
+  pruneRemainingEventsBySource,
   replaceNativeCalendarEventsBySource,
   saveNativeCalendarEvents,
+  summarizeNativeCalendarProgress,
   toggleNativeCalendarEvent,
 } from './nativeCalendarStore.ts';
 
@@ -169,5 +171,95 @@ describe('nativeCalendarStore', () => {
     }));
     const saved = saveNativeCalendarEvents(many);
     assert.equal(saved.length, 200);
+  });
+
+  it('summarizes completed and scheduled minutes with optional sourcePrefix', () => {
+    const events = [
+      {
+        id: 'c1',
+        dateKey: '2026-12-01',
+        startTime: '19:00',
+        durationMinutes: 45,
+        title: 'Drill 1',
+        detail: '',
+        category: 'chess' as const,
+        completed: true,
+        sourceId: 'chess-dossier:alice:d1',
+      },
+      {
+        id: 'c2',
+        dateKey: '2026-12-03',
+        startTime: '19:00',
+        durationMinutes: 60,
+        title: 'Drill 2',
+        detail: '',
+        category: 'chess' as const,
+        completed: false,
+        sourceId: 'chess-dossier:alice:d1',
+      },
+      {
+        id: 'm1',
+        dateKey: '2026-12-02',
+        startTime: '10:00',
+        durationMinutes: 30,
+        title: 'Other Study',
+        detail: '',
+        category: 'study' as const,
+        completed: true,
+      },
+    ];
+    const filtered = summarizeNativeCalendarProgress(events, 'chess-dossier:alice');
+    assert.deepEqual(filtered, {
+      totalEvents: 2,
+      completedEvents: 1,
+      scheduledMinutes: 105,
+      completedMinutes: 45,
+      remainingEvents: 1,
+    });
+    const all = summarizeNativeCalendarProgress(events);
+    assert.equal(all.totalEvents, 3);
+    assert.equal(all.completedMinutes, 75);
+  });
+
+  it('prunes uncompleted future events by sourcePrefix while keeping completed history', () => {
+    saveNativeCalendarEvents([
+      {
+        id: 'c1',
+        dateKey: '2026-12-01',
+        startTime: '19:00',
+        durationMinutes: 45,
+        title: 'Done Drill',
+        detail: '',
+        category: 'chess',
+        completed: true,
+        sourceId: 'chess-dossier:alice:d1',
+      },
+      {
+        id: 'c2',
+        dateKey: '2026-12-03',
+        startTime: '19:00',
+        durationMinutes: 60,
+        title: 'Stale Drill',
+        detail: '',
+        category: 'chess',
+        completed: false,
+        sourceId: 'chess-dossier:alice:d1',
+      },
+      {
+        id: 'm1',
+        dateKey: '2026-12-04',
+        startTime: '10:00',
+        durationMinutes: 30,
+        title: 'Manual Event',
+        detail: '',
+        category: 'custom',
+        completed: false,
+      },
+    ]);
+    const remaining = pruneRemainingEventsBySource('chess-dossier:alice');
+    assert.deepEqual(
+      remaining.map((e) => e.id),
+      ['c1', 'm1']
+    );
   });
 });

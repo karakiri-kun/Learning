@@ -1,4 +1,4 @@
-import { ArrowRight, CheckSquare, Square } from 'lucide-react';
+import { ArrowRight, CheckSquare, Square, Trash2 } from 'lucide-react';
 import type { ChessDossierRecord } from '../../utils/chess/chessDossierStore';
 import {
   resolveDrillPracticeAction,
@@ -12,6 +12,20 @@ export interface ChessDossierModalFooterProps {
   primaryPlayer: string | null;
   completedDrillCount: number;
   practiceTargets: readonly ChessOpeningPracticeTarget[];
+  freshness?: {
+    readonly isStale: boolean;
+    readonly reason: 'early-completion' | 'new-games' | null;
+    readonly gamesSinceDossier: number;
+    readonly label: string | null;
+  } | null;
+  calendarSummary?: {
+    readonly totalEvents: number;
+    readonly completedEvents: number;
+    readonly scheduledMinutes: number;
+    readonly completedMinutes: number;
+    readonly remainingEvents: number;
+  } | null;
+  onClearRemainingCalendar?: () => void;
   onToggleDrill: (drillId: string) => void;
   onPracticeOpening?: (target: ChessOpeningPracticeTarget) => void;
   onOpenPuzzles?: () => void;
@@ -21,6 +35,9 @@ export function ChessDossierModalFooter({
   activeDossier,
   completedDrillCount,
   practiceTargets,
+  freshness,
+  calendarSummary,
+  onClearRemainingCalendar,
   onToggleDrill,
   onPracticeOpening,
   onOpenPuzzles,
@@ -31,12 +48,35 @@ export function ChessDossierModalFooter({
 
   return (
     <div className="border-t border-subtle pt-3 space-y-2">
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-ink-primary">Weekly Drill Tracker</span>
-        <span className="font-mono text-[11px] text-ink-muted">
-          {completedDrillCount}/{activeDossier.drills.length} done
-        </span>
+        <div className="flex items-center gap-2 font-mono text-[11px] text-ink-muted">
+          {calendarSummary && calendarSummary.totalEvents > 0 && (
+            <span className="rounded bg-surface-panel px-1.5 py-0.5 text-ink-secondary">
+              Spent: {calendarSummary.completedMinutes}m / {calendarSummary.scheduledMinutes}m scheduled
+            </span>
+          )}
+          <span>
+            {completedDrillCount}/{activeDossier.drills.length} done
+          </span>
+        </div>
       </div>
+      {freshness?.isStale && freshness.label && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-subtle bg-surface-elevated px-2.5 py-2 text-xs text-ink-secondary">
+          <span>{freshness.label}</span>
+          {calendarSummary && calendarSummary.remainingEvents > 0 && onClearRemainingCalendar && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 self-end sm:self-center"
+              onClick={onClearRemainingCalendar}
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Clear Remaining Calendar</span>
+            </Button>
+          )}
+        </div>
+      )}
       <ul className="space-y-1.5">
         {activeDossier.drills.map((drill) => {
           const action = resolveDrillPracticeAction(drill, practiceTargets);
