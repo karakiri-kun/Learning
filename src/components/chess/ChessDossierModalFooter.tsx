@@ -53,6 +53,11 @@ export function ChessDossierModalFooter({
     activeDossier.drills
   );
   const estimatedHours = (calibration.totalEstimatedMinutes / 60).toFixed(1);
+  const remainingMinutes = Math.max(
+    0,
+    calibration.budgetMinutes - calibration.totalEstimatedMinutes
+  );
+  const remainingHours = (remainingMinutes / 60).toFixed(1);
 
   return (
     <div className="border-t border-subtle pt-3 space-y-2">
@@ -71,9 +76,12 @@ export function ChessDossierModalFooter({
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-ink-muted">
         <span className="rounded bg-surface-panel px-1.5 py-0.5 text-ink-secondary">
-          {calibration.totalEstimatedMinutes > 0
-            ? `Estimated load: ~${estimatedHours}h/wk of ${activeDossier.weeklyHours}h ceiling`
-            : `Budget ceiling: ${activeDossier.weeklyHours}h/wk (uncalibrated)`}
+          {calibration.totalEstimatedMinutes > 0 &&
+          calibration.totalEstimatedMinutes < calibration.budgetMinutes
+            ? `~${estimatedHours}h/wk drills + ${remainingHours}h/wk play/rest (${activeDossier.weeklyHours}h/wk ceiling)`
+            : calibration.totalEstimatedMinutes > 0
+              ? `Estimated load: ~${estimatedHours}h/wk of ${activeDossier.weeklyHours}h ceiling`
+              : `Budget ceiling: ${activeDossier.weeklyHours}h/wk (uncalibrated)`}
         </span>
         <span className="rounded bg-surface-panel px-1.5 py-0.5 text-ink-secondary">
           Grounding check: {quality.structureScorePct}%
