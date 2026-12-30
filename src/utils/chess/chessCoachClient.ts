@@ -104,7 +104,12 @@ export function buildProfileCoachingMessages(
     const sharePct =
       stats.totalGames > 0 ? Math.round((o.games / stats.totalGames) * 100) : 0;
     const sampleCue = o.games < 5 ? ', small sample' : '';
-    return `${o.eco} ${o.openingName}: ${o.games}g (${sharePct}% of games${sampleCue}), ${o.winRatePct}% win (${o.losses}L)`;
+    const base = `${o.eco} ${o.openingName}: ${o.games}g (${sharePct}% of games${sampleCue}), ${o.winRatePct}% win (${o.losses}L)`;
+    const lineFacts = o.sampleLineSans
+      ? extractOpeningLineFacts(o.sampleLineSans)
+      : null;
+    if (!lineFacts) return base;
+    return `${base} | Verified line: ${lineFacts.moveLine}`;
   };
 
   const topWhite = stats.topOpenings.filter((o) => o.color === 'white').slice(0, 4);
@@ -134,6 +139,8 @@ export function buildProfileCoachingMessages(
     'Rules:',
     '- Strictly ground every claim in the provided stats and player goal. Do not invent statistics, ratings, or games not listed.',
     '- PERSPECTIVE LOCK (CRITICAL): Never invert White and Black. For any opening under "PLAYING AS BLACK" or "LEAKIEST AS BLACK", the player IS Black — recommend Black moves, setups, and counterplay against White (NEVER tell a Black player to play White pawn breaks or stop Black). For any opening under "PLAYING AS WHITE" or "LEAKIEST AS WHITE", the player IS White — recommend White plans against Black.',
+    '- OPENING AGENCY (CRITICAL): A player only chooses their own moves, never the opponent\'s gambit or defense. When playing White against an opponent\'s gambit/response (e.g. Englund Gambit 1. d4 e5 or QGA 2...dxc4), Black initiated it — NEVER tell White to "play" or "keep" Black\'s gambit as a weapon; frame it as how White scores when facing it.',
+    '- ZERO ARITHMETIC (CRITICAL): NEVER compute percentages, ratios, or fractions yourself — copy every pre-computed percentage (e.g. 47/54 = 87%) verbatim. Never describe 87% as "nearly half" or confuse a denominator with a percentage.',
     '- ORACLE GROUNDING (CRITICAL): Only cite opening moves, move numbers, and pawn structures that appear verbatim in the "Verified line:" and pawn facts below (or in verified blunder PVs). Cite MOVE-LEVEL GAME TELEMETRY and PGN-VERIFIED TACTICAL BLUNDERS when diagnosing why games are lost rather than guessing from outcome counts. NEVER invent alternative opening moves (e.g., never cite 2.c3 when the verified line is 2.Nc3) and NEVER tell the player to maintain a pawn that the verified facts list as captured.',
     '- PROPORTIONAL BUDGET (CRITICAL): The Weekly Study Budget is a MAXIMUM CEILING (<= budget), NOT a quota to fill. Allocate weekly study hours proportionally to sample size and loss volume. If the player\'s real leaks only warrant fewer hours, allocate only what is justified and leave remaining hours for free play/rest instead of padding small-sample openings. NEVER allocate more than 15–20% of the weekly study budget to any opening marked "small sample" (n < 5 games or < 10% of total games); put the bulk of weekly hours into high-frequency patterns, recurring blunders, and overall tactical/endgame habits.',
     '- Calibrate all 3 priority drills and weekly time allocation directly to the player goal and weekly study budget.',
@@ -146,7 +153,7 @@ export function buildProfileCoachingMessages(
     '### Opening & Repertoire Plan',
     '2 concise bullets covering White/Black ECO adjustments grounded in their actual lines.',
     '### In-Game Checklist',
-    '2–3 concrete habits to apply during games this week.',
+    '2–3 concrete PRE-MOVE habits to run BEFORE releasing a piece (never tell the player to check for hanging pieces "post-move" or after moving).',
   ].join('\n');
 
   const goalLines: string[] = [];
@@ -180,12 +187,21 @@ export function buildProfileCoachingMessages(
 
   const telemetryLines: string[] = [];
   if (moveTelemetry && moveTelemetry.gamesScanned > 0) {
+    const pctOf = (part: number, total: number): number =>
+      total > 0 ? Math.round((part / total) * 100) : 0;
+    const bc = moveTelemetry.blunderCounts;
+    const hangingPct = pctOf(bc.hangingPieces, bc.total);
+    const matePct = pctOf(bc.mateInOne, bc.total);
+    const openBlunderPct = pctOf(bc.opening, bc.total);
+    const midBlunderPct = pctOf(bc.middlegame, bc.total);
+    const endBlunderPct = pctOf(bc.endgame, bc.total);
+    const lowClockBlunderPct = pctOf(bc.lowClock, bc.total);
     const avgCastleLabel =
       moveTelemetry.castling.avgCastleMove !== null
         ? String(moveTelemetry.castling.avgCastleMove)
         : 'n/a';
     telemetryLines.push(
-      `MOVE-LEVEL GAME TELEMETRY (chess.js full-game scan of ${moveTelemetry.gamesScanned} games): Loss phases: opening(<=15)=${moveTelemetry.lossPhases.opening}, middlegame(16-35)=${moveTelemetry.lossPhases.middlegame}, endgame(36+)=${moveTelemetry.lossPhases.endgame} | Avg moves: losses=${moveTelemetry.avgLossMoves}, wins=${moveTelemetry.avgWinMoves} | Castling: castled ${moveTelemetry.castling.castledWinRatePct}% win (${moveTelemetry.castling.castledGames}g, avg move ${avgCastleLabel}) vs uncastled ${moveTelemetry.castling.uncastledWinRatePct}% win (${moveTelemetry.castling.uncastledGames}g, ${moveTelemetry.castling.uncastledLosses} losses) | 1-move tactical blunders detected: ${moveTelemetry.blunderCounts.total} (${moveTelemetry.blunderCounts.hangingPieces} hanging pieces, ${moveTelemetry.blunderCounts.mateInOne} allowed mate-in-1; by phase O:${moveTelemetry.blunderCounts.opening}/M:${moveTelemetry.blunderCounts.middlegame}/E:${moveTelemetry.blunderCounts.endgame}; low-clock(<30s): ${moveTelemetry.blunderCounts.lowClock}).`
+      `MOVE-LEVEL GAME TELEMETRY (chess.js full-game scan of ${moveTelemetry.gamesScanned} games): Loss phases: opening(<=15)=${moveTelemetry.lossPhases.opening}, middlegame(16-35)=${moveTelemetry.lossPhases.middlegame}, endgame(36+)=${moveTelemetry.lossPhases.endgame} | Avg moves: losses=${moveTelemetry.avgLossMoves}, wins=${moveTelemetry.avgWinMoves} | Castling: castled ${moveTelemetry.castling.castledWinRatePct}% win (${moveTelemetry.castling.castledGames}g, avg move ${avgCastleLabel}) vs uncastled ${moveTelemetry.castling.uncastledWinRatePct}% win (${moveTelemetry.castling.uncastledGames}g, ${moveTelemetry.castling.uncastledLosses} losses) | 1-move tactical blunders detected: ${bc.total} (hanging pieces: ${bc.hangingPieces}/${bc.total} = ${hangingPct}%, allowed mate-in-1: ${bc.mateInOne}/${bc.total} = ${matePct}%; by phase: opening ${bc.opening}/${bc.total} = ${openBlunderPct}%, middlegame ${bc.middlegame}/${bc.total} = ${midBlunderPct}%, endgame ${bc.endgame}/${bc.total} = ${endBlunderPct}%; low-clock(<30s): ${bc.lowClock}/${bc.total} = ${lowClockBlunderPct}%)`
     );
     if (moveTelemetry.topBlunders.length > 0) {
       const formatted = moveTelemetry.topBlunders
