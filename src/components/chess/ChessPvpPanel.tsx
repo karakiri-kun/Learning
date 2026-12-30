@@ -185,7 +185,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
       try {
         const move = nextGame.move({ from: from as Square, to: to as Square, promotion: 'q' });
         if (!move) return false;
-        playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: Boolean(move.captured) }));
+        playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: move.captured }));
         let status: ChessMatchRow['status'] = 'active';
         let result: ChessMatchResult | null = null;
         let termination: string | null = null;
