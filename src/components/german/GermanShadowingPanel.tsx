@@ -8,6 +8,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
+import { StructuredMarkdown } from '../ui/StructuredMarkdown';
 import {
   buildShadowingGemmaPrompt,
   detectGermanPronunciationTraps,
@@ -451,9 +452,9 @@ export const GermanShadowingPanel = memo(function GermanShadowingPanel({
         {aiFeedback && (
           <div
             data-testid="shadow-gemma-feedback"
-            className="rounded-lg border border-subtle bg-surface-elevated p-2.5 text-xs text-ink-secondary whitespace-pre-wrap leading-relaxed"
+            className="rounded-lg border border-subtle bg-surface-elevated p-2.5 text-xs text-ink-secondary leading-relaxed"
           >
-            {aiFeedback}
+            <StructuredMarkdown content={aiFeedback} />
           </div>
         )}
         {aiError && (

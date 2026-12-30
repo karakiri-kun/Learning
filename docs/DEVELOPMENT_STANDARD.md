@@ -59,3 +59,7 @@ Enforced by `scripts/doctor/rustcTruthOracle.ts` and `src/utils/math/ieee754Hard
 1. **No Mundane Oversight Excuse**: Every user-facing defect exposes either a **Legal Gap** or an **Enforcement Gap** — never patch symptoms blindly.
 2. **Legal Gap** (`(a)` Constitutional or `(b)` Standard gap): A defect that is legal under current Standards MUST be closed by amending the governing `docs/*_STANDARD.md` (or `docs/APP_CONSTITUTION.md`) in the same PR.
 3. **Enforcement Gap** (`(c)`): A defect that violated an existing Standard yet passed CI MUST be closed by adding a Doctor Check or negative-proof test alongside the fix.
+4. **General Law → Repo-Wide Enforcement**:
+   - Laws in `docs/*_STANDARD.md` must be stated as general, domain-agnostic principles (concrete surfaces cited only as examples).
+   - Doctor Checks (`scripts/doctor/`) must enforce Laws **repo-wide** across `src/`, `worker/`, `server/`, and `supabase/` by pattern/role (with explicit legacy ratchets where needed) — never hardcoding single-feature filenames or literal English heading strings when a Law is general.
+   - Domain-specific behavioral assertions (e.g. specific chess opening rules or course prompt contracts) belong in domain `*.test.ts` unit tests.
