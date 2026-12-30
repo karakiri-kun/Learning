@@ -35,3 +35,14 @@ test('StructuredMarkdown handles empty and partial streaming lines gracefully', 
   const partial = renderToStaticMarkup(<StructuredMarkdown content="### In Progress" />);
   assert.match(partial, /<h4[^>]*>.*In Progress.*<\/h4>/);
 });
+
+test('StructuredMarkdown renders single-asterisk italics while preserving bold and spaced multiplication', () => {
+  const sample = '**Bold** and *Tip: Prioritize rapid castling.* with 2 * 3 = 6.';
+  const html = renderToStaticMarkup(<StructuredMarkdown content={sample} />);
+
+  assert.match(html, /<strong[^>]*>Bold<\/strong>/);
+  assert.match(html, /<em[^>]*>Tip: Prioritize rapid castling\.<\/em>/);
+  assert.match(html, /2 \* 3 = 6/);
+  assert.doesNotMatch(html, /\*Tip:/);
+  assert.doesNotMatch(html, /castling\.\*/);
+});

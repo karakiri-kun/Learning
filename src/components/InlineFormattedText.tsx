@@ -7,11 +7,13 @@ interface InlineFormattedTextProps {
 
 /**
  * Lightweight, XSS-safe inline text formatter (zero dangerouslySetInnerHTML).
- * Renders inline `code` spans as crisp dark monospace <code> elements and **bold** as <strong>.
+ * Renders inline `code` spans as crisp dark monospace <code> elements, **bold** as <strong>,
+ * and single-asterisk *italic* as <em>.
  */
 function parseInlineTokens(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const tokenRe = /`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
+  const tokenRe =
+    /`([^`\n]+)`|\*\*([^*\n]+)\*\*|(?<!\*)\*([^\s*\n](?:[^*\n]*?[^\s*\n])?)\*(?!\*)/g;
   let lastIdx = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -35,6 +37,12 @@ function parseInlineTokens(text: string): ReactNode[] {
         <strong key={key++} className="font-semibold text-ink-primary">
           {match[2]}
         </strong>
+      );
+    } else if (match[3] !== undefined) {
+      nodes.push(
+        <em key={key++} className="italic text-ink-secondary">
+          {match[3]}
+        </em>
       );
     }
 

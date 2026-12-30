@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { buildDeterministicDossierPlan } from './chessDossierCompiler.ts';
 import {
   buildOpeningPracticeCoachMessages,
   extractPracticeTargetsFromStats,
@@ -277,4 +278,42 @@ test('resolveDrillPracticeAction maps exact opening drills, tactical drills, and
     candidates
   );
   assert.equal(unrelatedAction, null);
+
+  const kingSafetyWithTargets = resolveDrillPracticeAction(
+    { title: 'King Safety & Early Castling', detail: 'Castle before move 10' },
+    candidates
+  );
+  assert.equal(kingSafetyWithTargets?.kind, 'opening');
+  assert.equal(kingSafetyWithTargets?.target.eco, 'A40');
+
+  const kingSafetyNoTargets = resolveDrillPracticeAction(
+    { title: 'King Safety & Early Castling', detail: 'Castle before move 10' },
+    []
+  );
+  assert.deepEqual(kingSafetyNoTargets, { kind: 'puzzles' });
+
+  const clockAction = resolveDrillPracticeAction(
+    { title: 'Clock & Time-Management Discipline', detail: 'Avoid <30s scrambles' },
+    candidates
+  );
+  assert.deepEqual(clockAction, { kind: 'puzzles' });
+
+  const conversionAction = resolveDrillPracticeAction(
+    { title: 'Middlegame Conversion', detail: 'Convert winning positions cleanly' },
+    candidates
+  );
+  assert.deepEqual(conversionAction, { kind: 'puzzles' });
+});
+
+test('every drill from buildDeterministicDossierPlan resolves to a non-null interactive action', () => {
+  const candidates = extractPracticeTargetsFromStats(BASE_STATS, 'Fix opening leaks');
+  const plan = buildDeterministicDossierPlan({ stats: BASE_STATS });
+  assert.ok(plan.drills.length >= 3);
+  for (const drill of plan.drills) {
+    const action = resolveDrillPracticeAction(
+      { title: drill.title, detail: drill.rationale },
+      candidates
+    );
+    assert.notEqual(action, null, `Expected non-null action for drill "${drill.title}"`);
+  }
 });

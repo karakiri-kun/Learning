@@ -20,6 +20,12 @@ export type ChessDrillAction =
 const TACTICAL_DRILL_RE =
   /\b(tactic|tactical|puzzle|blunder|pattern|checkmate|mate|calculation|endgame)\b/i;
 
+const BOARD_HABIT_DRILL_RE =
+  /\b(?:castl(?:e|ing)|king\s+safety|development|opening|repertoire|center|structure)\b/i;
+
+const COACHING_PUZZLE_FALLBACK_RE =
+  /\b(?:middlegame|endgame|conversion|clock|time-management|safety|discipline)\b/i;
+
 export interface ChessOpeningPracticeTarget {
   readonly eco: string;
   readonly openingName: string;
@@ -145,7 +151,13 @@ export function resolveDrillPracticeAction(
   if (exact.length > 0) return { kind: 'opening', target: exact[0] };
   const word = candidateTargets.filter((t) => matchesDossierWord(t, expanded));
   if (word.length > 0) return { kind: 'opening', target: word[0] };
-  return TACTICAL_DRILL_RE.test(combined) ? { kind: 'puzzles' } : null;
+  if (BOARD_HABIT_DRILL_RE.test(combined) && candidateTargets.length > 0) {
+    return { kind: 'opening', target: candidateTargets[0] };
+  }
+  if (TACTICAL_DRILL_RE.test(combined) || COACHING_PUZZLE_FALLBACK_RE.test(combined)) {
+    return { kind: 'puzzles' };
+  }
+  return null;
 }
 
 export function extractAllOpeningPracticeTargets(
