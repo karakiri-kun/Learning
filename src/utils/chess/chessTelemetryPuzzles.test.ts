@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extractTelemetryBlunderPuzzles } from './chessTelemetryPuzzles.ts';
+import {
+  extractTelemetryBlunderPuzzles,
+  resolveNextPuzzleId,
+  resolvePinnedActivePuzzleId,
+} from './chessTelemetryPuzzles.ts';
 import type { ChessGameRecord } from './chessTypes.ts';
 import type { UciEngineClient, UciEvalResult } from './uciEngineClient.ts';
 
@@ -91,6 +95,24 @@ test('extractTelemetryBlunderPuzzles deduplicates against existingPuzzleIds', as
   assert.equal(puzzles.length, 0);
 });
 
+test('resolvePinnedActivePuzzleId stays locked after FSRS re-sorting', () => {
+  const initialQueue = [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }];
+  assert.equal(resolvePinnedActivePuzzleId(initialQueue, null), 'p1');
+
+  const reorderedAfterFsrs = [{ id: 'p2' }, { id: 'p3' }, { id: 'p1' }];
+  assert.equal(resolvePinnedActivePuzzleId(reorderedAfterFsrs, 'p1'), 'p1');
+  assert.equal(resolvePinnedActivePuzzleId(reorderedAfterFsrs, 'removed'), 'p2');
+  assert.equal(resolvePinnedActivePuzzleId([], 'p1'), null);
+});
+
+test('resolveNextPuzzleId advances cleanly and wraps around', () => {
+  const queue = [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }];
+  assert.equal(resolveNextPuzzleId(queue, 'p1'), 'p2');
+  assert.equal(resolveNextPuzzleId(queue, 'p3'), 'p1');
+  assert.equal(resolveNextPuzzleId(queue, null), 'p1');
+  assert.equal(resolveNextPuzzleId([], 'p1'), null);
+});
+
 test('extractTelemetryBlunderPuzzles skips positions where Lozza bestMoveSan matches playedMoveSan', async () => {
   const game = makeGame({
     id: 'g-same-move',
@@ -111,4 +133,22 @@ test('extractTelemetryBlunderPuzzles skips positions where Lozza bestMoveSan mat
   });
 
   assert.equal(puzzles.length, 0);
+});
+
+test('resolvePinnedActivePuzzleId stays locked after FSRS re-sorting', () => {
+  const initialQueue = [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }];
+  assert.equal(resolvePinnedActivePuzzleId(initialQueue, null), 'p1');
+
+  const reorderedAfterFsrs = [{ id: 'p2' }, { id: 'p3' }, { id: 'p1' }];
+  assert.equal(resolvePinnedActivePuzzleId(reorderedAfterFsrs, 'p1'), 'p1');
+  assert.equal(resolvePinnedActivePuzzleId(reorderedAfterFsrs, 'removed'), 'p2');
+  assert.equal(resolvePinnedActivePuzzleId([], 'p1'), null);
+});
+
+test('resolveNextPuzzleId advances cleanly and wraps around', () => {
+  const queue = [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }];
+  assert.equal(resolveNextPuzzleId(queue, 'p1'), 'p2');
+  assert.equal(resolveNextPuzzleId(queue, 'p3'), 'p1');
+  assert.equal(resolveNextPuzzleId(queue, null), 'p1');
+  assert.equal(resolveNextPuzzleId([], 'p1'), null);
 });

@@ -1,8 +1,23 @@
 import { Chess, type Square } from 'chess.js';
-import { CheckCircle2, Lightbulb, Loader2, RotateCcw, Search, SkipForward } from 'lucide-react';
+import {
+  CheckCircle2,
+  Lightbulb,
+  Loader2,
+  RotateCcw,
+  Search,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FsrsRating } from '../../types/fsrs';
-import { extractTelemetryBlunderPuzzles } from '../../utils/chess/chessTelemetryPuzzles';
+import { isAudioMuted, subscribeAudioMute, toggleAudioMuted } from '../../utils/audioChime';
+import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
+import {
+  extractTelemetryBlunderPuzzles,
+  resolveNextPuzzleId,
+  resolvePinnedActivePuzzleId,
+} from '../../utils/chess/chessTelemetryPuzzles';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { formatEvalLabel, type UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { formatFsrsStatusLabel, scheduleFsrsCard } from '../../utils/fsrs/fsrsEngine';
@@ -31,6 +46,8 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
 }: ChessBlunderPuzzlesPanelProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [displayFen, setDisplayFen] = useState<string | null>(null);
+  const [audioMuted, setAudioMuted] = useState<boolean>(() => isAudioMuted());
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [solveState, setSolveState] = useState<SolveState>('playing');
   const [hintUsed, setHintUsed] = useState(false);
@@ -83,6 +100,16 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     [puzzles]
   );
 
+  useEffect(() => subscribeAudioMute(() => setAudioMuted(isAudioMuted())), []);
+
+  useEffect(() => {
+    if (sortedPuzzles.length === 0) return;
+    const resolved = resolvePinnedActivePuzzleId(sortedPuzzles, activeId);
+    if (resolved !== activeId) {
+      setActiveId(resolved);
+    }
+  }, [sortedPuzzles, activeId]);
+
   const dueCount = useMemo(
     () => sortedPuzzles.filter((p) => p.fsrs.due <= nowMs).length,
     [sortedPuzzles, nowMs]
@@ -99,6 +126,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
 
   const resetPuzzleUi = useCallback((nextId: string | null) => {
     setActiveId(nextId);
+    setDisplayFen(null);
     setSelectedSquare(null);
     setSolveState('playing');
     setHintUsed(false);
@@ -143,20 +171,30 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           engine.isCheckmate();
         setSelectedSquare(null);
         setLastMove({ from: move.from, to: move.to });
+        setActiveId(activePuzzle.id);
 
         if (isCorrect) {
           const rating: FsrsRating = failedOnce ? 1 : hintUsed ? 2 : 3;
+          setDisplayFen(engine.fen());
           setSolveState('solved');
           setFeedback(
             `Best move found: ${activePuzzle.bestMoveSan}! (${failedOnce ? 'Retry scheduled' : hintUsed ? 'Hard · hint used' : 'Good · scheduled with FSRS-6'})`
           );
+          if (engine.isCheckmate()) {
+            playChessMoveSound('complete');
+          } else {
+            playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: move.captured }));
+            playChessMoveSound('complete');
+          }
           await gradeAndSave(activePuzzle, rating);
         } else {
+          setDisplayFen(null);
           setSolveState('wrong');
           setFailedOnce(true);
           setFeedback(
             `Not quite — ${move.san} misses the tactic. Try again or show hint.`
           );
+          playChessMoveSound('offline');
           await gradeAndSave(activePuzzle, 1);
         }
         return true;
@@ -190,10 +228,10 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   );
 
   const handleNext = useCallback(() => {
-    if (sortedPuzzles.length === 0 || !activePuzzle) return;
-    const idx = sortedPuzzles.findIndex((p) => p.id === activePuzzle.id);
-    const next = sortedPuzzles[(idx + 1) % sortedPuzzles.length];
-    resetPuzzleUi(next.id);
+    const nextId = resolveNextPuzzleId(sortedPuzzles, activePuzzle?.id ?? null);
+    if (nextId) {
+      resetPuzzleUi(nextId);
+    }
   }, [sortedPuzzles, activePuzzle, resetPuzzleUi]);
 
   const arrows: ChessBoardArrow[] = useMemo(() => {
@@ -254,7 +292,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
       <div className="space-y-3">
         <ChessBoardSvg
-          fen={activePuzzle.fen}
+          fen={displayFen ?? activePuzzle.fen}
           flipped={activePuzzle.sideToMove === 'b'}
           lastMove={lastMove}
           selectedSquare={selectedSquare}
@@ -281,6 +319,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
             variant="ghost"
             size="sm"
             onClick={() => {
+              setDisplayFen(null);
               setSolveState('playing');
               setSelectedSquare(null);
               setLastMove(null);
@@ -290,9 +329,26 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Retry</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleNext}>
+          <Button
+            variant={solveState === 'solved' ? 'primary' : 'ghost'}
+            size="sm"
+            onClick={handleNext}
+          >
             <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Next Puzzle</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={audioMuted ? 'Unmute move sounds' : 'Mute move sounds'}
+            title={audioMuted ? 'Unmute move sounds' : 'Mute move sounds'}
+            onClick={() => setAudioMuted(toggleAudioMuted())}
+          >
+            {audioMuted ? (
+              <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
           </Button>
         </div>
       </div>
