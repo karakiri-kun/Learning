@@ -6,6 +6,7 @@ import {
   addNativeCalendarEvent,
   buildNativeEventsFromChessDrills,
   deleteNativeCalendarEvent,
+  hasNativeCalendarSource,
   loadNativeCalendarEvents,
   replaceNativeCalendarEventsBySource,
   saveNativeCalendarEvents,
@@ -99,6 +100,34 @@ describe('nativeCalendarStore', () => {
     assert.ok(replaced.some((e) => e.title === 'Manual Event'));
     assert.ok(replaced.some((e) => e.title.includes('Openings')));
     assert.ok(!replaced.some((e) => e.title.includes('Endgame')));
+  });
+
+  it('tracks source presence with hasNativeCalendarSource and replaces prefixed dossier sources', () => {
+    const sourceId = 'chess-dossier:hikaru:dossier-1';
+    assert.equal(hasNativeCalendarSource(sourceId), false);
+    const events = buildNativeEventsFromChessDrills({
+      player: 'Hikaru',
+      playerKey: 'hikaru',
+      dossierId: 'dossier-1',
+      weeklyHours: 3,
+      startDate: new Date(2026, 11, 29),
+      drills: [{ id: 'd1', title: 'Endgame', detail: 'Lucena position', completed: false }],
+    });
+    replaceNativeCalendarEventsBySource('chess-dossier:hikaru', events);
+    assert.equal(hasNativeCalendarSource(sourceId), true);
+    assert.equal(hasNativeCalendarSource('chess-dossier:hikaru:dossier-2'), false);
+
+    const nextEvents = buildNativeEventsFromChessDrills({
+      player: 'Hikaru',
+      playerKey: 'hikaru',
+      dossierId: 'dossier-2',
+      weeklyHours: 3,
+      startDate: new Date(2026, 11, 29),
+      drills: [{ id: 'd2', title: 'Tactics', detail: 'Pin motifs', completed: false }],
+    });
+    replaceNativeCalendarEventsBySource('chess-dossier:hikaru', nextEvents);
+    assert.equal(hasNativeCalendarSource(sourceId), false);
+    assert.equal(hasNativeCalendarSource('chess-dossier:hikaru:dossier-2'), true);
   });
 
   it('builds chess drill events on days +1, +3, +5 at 19:00', () => {

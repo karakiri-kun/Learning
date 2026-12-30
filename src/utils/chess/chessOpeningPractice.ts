@@ -50,24 +50,38 @@ function formatCpEval(evalCp: number | null | undefined): string {
 }
 
 const GENERIC_OPENING_WORDS = new Set([
-  'defense',
-  'defence',
-  'game',
-  'opening',
   'gambit',
   'variation',
+  'defense',
+  'defence',
+  'opening',
   'attack',
   'system',
-  'declined',
-  'accepted',
-  'modern',
-  'main',
   'line',
+  'accepted',
+  'declined',
+  'classical',
+  'modern',
+  'traditional',
+  'central',
+  'main',
   'closed',
   'open',
+  'white',
+  'black',
+  'game',
   'with',
   'from',
 ]);
+
+function expandChessAbbreviations(markdown: string): string {
+  return markdown
+    .toLowerCase()
+    .replace(/\bqga\b/g, "queen's gambit accepted")
+    .replace(/\bqgd\b/g, "queen's gambit declined")
+    .replace(/\bkid\b/g, "king's indian defense")
+    .replace(/\bqid\b/g, "queen's indian defense");
+}
 
 function matchesDossierExact(
   target: ChessOpeningPracticeTarget,
@@ -106,7 +120,7 @@ export function filterPracticeTargetsByDossier(
 ): ChessOpeningPracticeTarget[] {
   const trimmed = dossierMarkdown.trim();
   if (!trimmed) return [...targets];
-  const lowerMarkdown = trimmed.toLowerCase();
+  const lowerMarkdown = expandChessAbbreviations(trimmed);
   const exactMatched = targets.filter((target) => matchesDossierExact(target, lowerMarkdown));
   if (exactMatched.length > 0) return exactMatched;
   const wordMatched = targets.filter((target) => matchesDossierWord(target, lowerMarkdown));

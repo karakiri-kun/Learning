@@ -51,3 +51,11 @@ Enforced by `scripts/doctor/rustcTruthOracle.ts` and `src/utils/math/ieee754Hard
 2. **Zero Console Errors**: Fix underlying runtime errors in E2E runs; never silence real errors. On Windows, `E2E_PLAYWRIGHT_BROWSER=chrome` may be used locally.
 3. **Hidden Meta-Governance Chrome**: Normal learners see zero governance chrome unless a maintenance banner or update notice is active. Maintainers access it via the Account menu, `Ctrl+Shift+G`, or `?governance=1`.
 4. **Core Protection**: Never weaken core Rust protection in `src/utils/governance/governancePolicy.ts`.
+
+---
+
+## 6. Legal Gaps & Enforcement Gaps (Zero-Mundane-Gap Law)
+
+1. **No Mundane Oversight Excuse**: Every user-facing defect exposes either a **Legal Gap** or an **Enforcement Gap** — never patch symptoms blindly.
+2. **Legal Gap** (`(a)` Constitutional or `(b)` Standard gap): A defect that is legal under current Standards MUST be closed by amending the governing `docs/*_STANDARD.md` (or `docs/APP_CONSTITUTION.md`) in the same PR.
+3. **Enforcement Gap** (`(c)`): A defect that violated an existing Standard yet passed CI MUST be closed by adding a Doctor Check or negative-proof test alongside the fix.

@@ -127,6 +127,61 @@ test('extractPracticeTargetsFromStats filters to openings cited in dossierMarkdo
   assert.equal(matched[0]?.eco, 'B23');
 });
 
+test('extractPracticeTargetsFromStats expands QGA abbreviation and avoids generic gambit false matches', () => {
+  const dossierStats: ChessAggregateStats = {
+    ...BASE_STATS,
+    topOpenings: [
+      {
+        key: 'D20-white',
+        eco: 'D20',
+        openingName: "Queen's Gambit Accepted",
+        color: 'white',
+        games: 8,
+        wins: 2,
+        draws: 1,
+        losses: 5,
+        winRatePct: 25,
+        sampleLineSans: ['d4', 'd5', 'c4', 'dxc4'],
+      },
+      {
+        key: 'B23-white',
+        eco: 'B23',
+        openingName: 'Closed Sicilian',
+        color: 'white',
+        games: 7,
+        wins: 2,
+        draws: 0,
+        losses: 5,
+        winRatePct: 29,
+        sampleLineSans: ['e4', 'c5', 'Nc3', 'Nc6'],
+      },
+      {
+        key: 'A40-white',
+        eco: 'A40',
+        openingName: 'Englund Gambit',
+        color: 'white',
+        games: 6,
+        wins: 1,
+        draws: 0,
+        losses: 5,
+        winRatePct: 17,
+        sampleLineSans: ['d4', 'e5', 'dxe5', 'Nc6'],
+      },
+    ],
+  };
+  const dossierMarkdown =
+    'Prioritize repairing the QGA Central Variation and the Closed Sicilian this week.';
+  const matched = extractPracticeTargetsFromStats(
+    dossierStats,
+    'Fix opening leaks',
+    dossierMarkdown
+  );
+  assert.deepEqual(
+    matched.map((t) => t.eco).sort(),
+    ['B23', 'D20']
+  );
+});
+
 test('buildOpeningPracticeCoachMessages grounds prompts and bounds chat history to 6 messages', () => {
   const target: ChessOpeningPracticeTarget = {
     eco: 'B20',
