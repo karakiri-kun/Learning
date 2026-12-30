@@ -12,10 +12,9 @@
 Before fixing any bug, visual defect, runtime failure, or UX flaw, explicitly classify it as:
 - **(a) Constitutional gap** — missing or ambiguous principle in `docs/APP_CONSTITUTION.md`
 - **(b) Standard / Law gap** — missing or ambiguous rule in a `docs/*_STANDARD.md`
-- **(c) Enforcement gap** — rule exists but lacks an automated Doctor Check or test
-- **(d) Mundane implementation oversight** — Law and Enforcement are sound; straightforward coding/integration mistake
+- **(c) Enforcement gap** — rule exists in Law but lacked an automated Doctor Check or negative-proof test
 
-Fix the root layer first — never patch symptoms blindly.
+Under the Zero-Mundane-Gap Hypothesis, every user-facing defect exposes either a Legal Gap `(a)/(b)` or an Enforcement Gap `(c)`. Fix the root layer first — never patch symptoms blindly.
 
 ## 2. Operating Discipline
 

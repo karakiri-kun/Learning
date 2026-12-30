@@ -289,3 +289,43 @@ test('auditAiOutputPresentationLaw rejects chessCoachClient.ts missing small sam
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects buildGoogleCalendarEventUrl in ChessDossierModalFooter.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessDossierModalFooter.tsx',
+      'export const ChessDossierModalFooter = () => <a href={buildGoogleCalendarEventUrl({})}>Google Cal</a>;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('One Action, One Control violation') &&
+          m.includes('ChessDossierModalFooter.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw rejects setTimeout calendar boolean in ChessAnalyticsPanel.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessAnalyticsPanel.tsx',
+      'export const ChessAnalyticsPanel = () => { const add = () => { setAddedToAppCalendar(true); setTimeout(() => setAddedToAppCalendar(false), 2500); }; return <ChessCoachCard presentation="modal" emphasis="focal" embeddedControls={<ChessGoalConfigurator embedded />} />; };\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Persisted-State Idempotency violation') &&
+          m.includes('ChessAnalyticsPanel.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});

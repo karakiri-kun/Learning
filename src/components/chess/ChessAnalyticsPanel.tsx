@@ -1,8 +1,11 @@
 import { Calendar, CalendarPlus, Check } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { exportChessDrillsToIcs } from '../../utils/chess/chessCalendarIcs';
 import {
+  NATIVE_CALENDAR_CHANGED_EVENT,
+  NATIVE_CALENDAR_STORAGE_KEY,
   buildNativeEventsFromChessDrills,
+  hasNativeCalendarSource,
   replaceNativeCalendarEventsBySource,
 } from '../../utils/planner/nativeCalendarStore';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
@@ -148,33 +151,43 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }, [activeDossier, primaryPlayer]);
-  const [addedToCalendar, setAddedToCalendar] = useState(false);
-  const addedTimerRef = useRef<number | null>(null);
+  const dossierCalendarSourceId = activeDossier
+    ? `chess-dossier:${playerKey}:${activeDossier.id}`
+    : null;
+  const [isInAppCalendar, setIsInAppCalendar] = useState<boolean>(() =>
+    dossierCalendarSourceId ? hasNativeCalendarSource(dossierCalendarSourceId) : false
+  );
   useEffect(() => {
-    return () => {
-      if (addedTimerRef.current !== null) {
-        window.clearTimeout(addedTimerRef.current);
+    const sync = () => {
+      setIsInAppCalendar(
+        dossierCalendarSourceId ? hasNativeCalendarSource(dossierCalendarSourceId) : false
+      );
+    };
+    sync();
+    if (typeof window === 'undefined') return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === NATIVE_CALENDAR_STORAGE_KEY || event.key === null) {
+        sync();
       }
     };
-  }, []);
+    window.addEventListener(NATIVE_CALENDAR_CHANGED_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(NATIVE_CALENDAR_CHANGED_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [dossierCalendarSourceId]);
   const handleAddToAppCalendar = useCallback(() => {
-    if (!activeDossier || activeDossier.drills.length === 0) return;
+    if (!activeDossier || activeDossier.drills.length === 0 || isInAppCalendar) return;
     const events = buildNativeEventsFromChessDrills({
       player: primaryPlayer ?? 'Player',
       playerKey,
+      dossierId: activeDossier.id,
       weeklyHours: activeDossier.weeklyHours,
       drills: activeDossier.drills,
     });
     replaceNativeCalendarEventsBySource(`chess-dossier:${playerKey}`, events);
-    setAddedToCalendar(true);
-    if (addedTimerRef.current !== null) {
-      window.clearTimeout(addedTimerRef.current);
-    }
-    addedTimerRef.current = window.setTimeout(() => {
-      setAddedToCalendar(false);
-      addedTimerRef.current = null;
-    }, 2500);
-  }, [activeDossier, primaryPlayer, playerKey]);
+  }, [activeDossier, primaryPlayer, playerKey, isInAppCalendar]);
   const completedDrillCount = activeDossier
     ? activeDossier.drills.filter((d) => d.completed).length
     : 0;
@@ -316,11 +329,16 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         modalExtraHeaderActions={
           activeDossier && activeDossier.drills.length > 0 ? (
             <div className="flex items-center gap-1.5">
-              <Button variant="ghost" size="sm" onClick={handleAddToAppCalendar}>
-                {addedToCalendar ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleAddToAppCalendar}
+                disabled={isInAppCalendar}
+              >
+                {isInAppCalendar ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
-                    <span>Added to Calendar</span>
+                    <span>In App Calendar</span>
                   </>
                 ) : (
                   <>
@@ -331,7 +349,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
               </Button>
               <Button variant="ghost" size="sm" onClick={handleDownloadIcs}>
                 <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Calendar (.ics)</span>
+                <span>Export .ics</span>
               </Button>
             </div>
           ) : undefined

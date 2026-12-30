@@ -8,6 +8,7 @@ const STRUCTURED_MARKDOWN_PATH = 'src/components/ui/StructuredMarkdown.tsx';
 const CHESS_COACH_CLIENT_PATH = 'src/utils/chess/chessCoachClient.ts';
 const CHESS_COACH_CARD_PATH = 'src/components/chess/ChessCoachCard.tsx';
 const CHESS_ANALYTICS_PANEL_PATH = 'src/components/chess/ChessAnalyticsPanel.tsx';
+const CHESS_DOSSIER_MODAL_FOOTER_PATH = 'src/components/chess/ChessDossierModalFooter.tsx';
 const CHESS_GOAL_CONFIGURATOR_PATH = 'src/components/chess/ChessGoalConfigurator.tsx';
 const STORAGE_REGISTRY_PATH = 'src/utils/storageRegistry.ts';
 const CHESS_TRAINING_GOAL_KEY = 'rbw_chess_training_goal_v1';
@@ -125,6 +126,21 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
         `Space-Capacity Law violation (§5.4): \`${CHESS_ANALYTICS_PANEL_PATH}\` must co-locate \`<ChessGoalConfigurator embedded ... />\` inside \`ChessCoachCard\` via \`embeddedControls\` rather than stacking a standalone card.`
       );
     }
+    if (
+      /setAddedTo(?:App)?Calendar/.test(analyticsPanel.content) &&
+      analyticsPanel.content.includes('setTimeout')
+    ) {
+      issues.push(
+        `Persisted-State Idempotency violation (§4.5): \`${CHESS_ANALYTICS_PANEL_PATH}\` must derive calendar state from the persisted store, never a temporary \`setTimeout\` boolean.`
+      );
+    }
+  }
+
+  const dossierFooter = snapshot.getFile(CHESS_DOSSIER_MODAL_FOOTER_PATH);
+  if (dossierFooter && dossierFooter.content.includes('buildGoogleCalendarEventUrl')) {
+    issues.push(
+      `One Action, One Control violation (§5.4): \`${CHESS_DOSSIER_MODAL_FOOTER_PATH}\` must not render repetitive \`buildGoogleCalendarEventUrl\` external links on every drill row.`
+    );
   }
 
   // Zero-new-raw-modal ratchet (§4.4 Canonical Modal Shells)

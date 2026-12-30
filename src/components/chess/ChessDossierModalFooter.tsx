@@ -1,9 +1,4 @@
-import { CheckSquare, ExternalLink, Square } from 'lucide-react';
-import {
-  buildGoogleCalendarEventUrl,
-  computeDrillSessionMinutes,
-  getDrillStartDate,
-} from '../../utils/chess/chessCalendarIcs';
+import { CheckSquare, Square } from 'lucide-react';
 import type { ChessDossierRecord } from '../../utils/chess/chessDossierStore';
 import type { ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningPractice';
 import { InlineFormattedText } from '../InlineFormattedText';
@@ -20,7 +15,6 @@ export interface ChessDossierModalFooterProps {
 
 export function ChessDossierModalFooter({
   activeDossier,
-  primaryPlayer,
   completedDrillCount,
   practiceTargets,
   onToggleDrill,
@@ -44,59 +38,38 @@ export function ChessDossierModalFooter({
             </span>
           </div>
           <ul className="space-y-1.5">
-            {activeDossier.drills.map((drill, idx) => {
-              const durationMinutes = computeDrillSessionMinutes(
-                activeDossier.weeklyHours,
-                activeDossier.drills.length
-              );
-              const gcalUrl = buildGoogleCalendarEventUrl({
-                title: `Chess Drill (${primaryPlayer ?? 'Player'}): ${drill.title}`,
-                details: drill.detail || drill.title,
-                startDate: getDrillStartDate(idx),
-                durationMinutes,
-              });
-              return (
-                <li
-                  key={drill.id}
-                  className="flex items-start justify-between gap-2 rounded-md border border-subtle bg-surface-base/40 px-2.5 py-2 text-xs"
+            {activeDossier.drills.map((drill) => (
+              <li
+                key={drill.id}
+                className="flex items-start gap-2 rounded-md border border-subtle bg-surface-base/40 px-2.5 py-2 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleDrill(drill.id)}
+                  className="flex items-start gap-2 text-left min-w-0 cursor-pointer"
                 >
-                  <button
-                    type="button"
-                    onClick={() => onToggleDrill(drill.id)}
-                    className="flex items-start gap-2 text-left min-w-0 cursor-pointer"
-                  >
-                    {drill.completed ? (
-                      <CheckSquare className="w-4 h-4 text-tone-ok shrink-0 mt-0.5" aria-hidden="true" />
-                    ) : (
-                      <Square className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" aria-hidden="true" />
-                    )}
-                    <span className="min-w-0">
-                      <span
-                        className={`font-semibold block ${
-                          drill.completed ? 'line-through text-ink-muted' : 'text-ink-primary'
-                        }`}
-                      >
-                        <InlineFormattedText text={drill.title} />
-                      </span>
-                      {drill.detail && (
-                        <span className="text-[11px] text-ink-secondary leading-relaxed block">
-                          <InlineFormattedText text={drill.detail} />
-                        </span>
-                      )}
+                  {drill.completed ? (
+                    <CheckSquare className="w-4 h-4 text-tone-ok shrink-0 mt-0.5" aria-hidden="true" />
+                  ) : (
+                    <Square className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" aria-hidden="true" />
+                  )}
+                  <span className="min-w-0">
+                    <span
+                      className={`font-semibold block ${
+                        drill.completed ? 'line-through text-ink-muted' : 'text-ink-primary'
+                      }`}
+                    >
+                      <InlineFormattedText text={drill.title} />
                     </span>
-                  </button>
-                  <a
-                    href={gcalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 shrink-0 text-[11px] text-ink-secondary hover:text-ink-primary underline-offset-2 hover:underline"
-                  >
-                    <span>Google Cal</span>
-                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                  </a>
-                </li>
-              );
-            })}
+                    {drill.detail && (
+                      <span className="text-[11px] text-ink-secondary leading-relaxed block">
+                        <InlineFormattedText text={drill.detail} />
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
       )}

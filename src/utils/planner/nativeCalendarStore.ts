@@ -113,12 +113,20 @@ export function addNativeCalendarEvent(
   return saveNativeCalendarEvents([...current, nextEvent]);
 }
 
+export function hasNativeCalendarSource(sourceId: string): boolean {
+  if (!sourceId) return false;
+  return loadNativeCalendarEvents().some((ev) => ev.sourceId === sourceId);
+}
+
 export function replaceNativeCalendarEventsBySource(
   sourceId: string,
   incoming: readonly NativeCalendarEvent[]
 ): NativeCalendarEvent[] {
   const current = loadNativeCalendarEvents();
-  const retained = current.filter((ev) => ev.sourceId !== sourceId);
+  const prefix = `${sourceId}:`;
+  const retained = current.filter(
+    (ev) => ev.sourceId !== sourceId && !ev.sourceId?.startsWith(prefix)
+  );
   return saveNativeCalendarEvents([...retained, ...incoming]);
 }
 
@@ -139,13 +147,16 @@ export function deleteNativeCalendarEvent(id: string): NativeCalendarEvent[] {
 export function buildNativeEventsFromChessDrills(params: {
   readonly player: string;
   readonly playerKey: string;
+  readonly dossierId?: string;
   readonly weeklyHours: number;
   readonly drills: readonly ChessDossierDrill[];
   readonly startDate?: Date;
 }): NativeCalendarEvent[] {
   const baseDate = params.startDate ?? new Date();
   const durationMinutes = computeDrillSessionMinutes(params.weeklyHours, params.drills.length);
-  const sourceId = `chess-dossier:${params.playerKey}`;
+  const sourceId = params.dossierId
+    ? `chess-dossier:${params.playerKey}:${params.dossierId}`
+    : `chess-dossier:${params.playerKey}`;
 
   return params.drills.map((drill, idx) => {
     const start = getDrillStartDate(idx, baseDate);
