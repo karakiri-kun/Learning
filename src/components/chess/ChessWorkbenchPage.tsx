@@ -436,7 +436,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                 onSelectPlayer={handleSelectPlayer}
                 onSetPrimaryPlayer={handleSetPrimaryPlayer}
               />
-              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} onPracticeOpening={(t) => { setPracticeTarget(t); setTab('board'); }} />
+              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} onPracticeOpening={(t) => { setPracticeTarget(t); setTab('board'); }} onOpenPuzzles={() => setTab('puzzles')} />
             </div>
           )}
 

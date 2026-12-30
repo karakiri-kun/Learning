@@ -310,6 +310,26 @@ test('auditAiOutputPresentationLaw rejects buildGoogleCalendarEventUrl in ChessD
   });
 });
 
+test('auditAiOutputPresentationLaw rejects disconnected Practice Dossier-Flagged Openings section in ChessDossierModalFooter.tsx', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessDossierModalFooter.tsx',
+      'export const ChessDossierModalFooter = () => <div>Practice Dossier-Flagged Openings on Board</div>;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Co-Located Action violation') &&
+          m.includes('ChessDossierModalFooter.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
 test('auditAiOutputPresentationLaw rejects setTimeout calendar boolean in ChessAnalyticsPanel.tsx', () => {
   withTempRepo((dir) => {
     seedValidAiOutputFiles(dir);

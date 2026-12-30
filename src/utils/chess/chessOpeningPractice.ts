@@ -12,6 +12,14 @@ import type { ChessAggregateStats, ChessColor } from './chessTypes.ts';
 
 export type ChessOpeningPracticeMode = 'guided-line' | 'spar-tabiya';
 
+export type ChessDrillAction =
+  | { readonly kind: 'opening'; readonly target: ChessOpeningPracticeTarget }
+  | { readonly kind: 'puzzles' }
+  | null;
+
+const TACTICAL_DRILL_RE =
+  /\b(tactic|tactical|puzzle|blunder|pattern|checkmate|mate|calculation|endgame)\b/i;
+
 export interface ChessOpeningPracticeTarget {
   readonly eco: string;
   readonly openingName: string;
@@ -127,26 +135,36 @@ export function filterPracticeTargetsByDossier(
   return wordMatched.length > 0 ? wordMatched : targets.slice(0, 2);
 }
 
-/**
- * Extracts up to 3 highest-impact leaky openings with verified sample lines (>= 2 plies).
- * Sorted by losses desc, then winRatePct asc, then games desc.
- * When dossierMarkdown is provided, filters to openings cited in the dossier (or falls back to top 2).
- */
-export function extractPracticeTargetsFromStats(
+export function resolveDrillPracticeAction(
+  drill: { readonly title: string; readonly detail: string },
+  candidateTargets: readonly ChessOpeningPracticeTarget[]
+): ChessDrillAction {
+  const combined = `${drill.title} ${drill.detail}`.trim();
+  const expanded = expandChessAbbreviations(combined);
+  const exact = candidateTargets.filter((t) => matchesDossierExact(t, expanded));
+  if (exact.length > 0) return { kind: 'opening', target: exact[0] };
+  const word = candidateTargets.filter((t) => matchesDossierWord(t, expanded));
+  if (word.length > 0) return { kind: 'opening', target: word[0] };
+  return TACTICAL_DRILL_RE.test(combined) ? { kind: 'puzzles' } : null;
+}
+
+export function extractAllOpeningPracticeTargets(
   stats: ChessAggregateStats,
-  goalSummary?: string,
-  dossierMarkdown?: string
+  goalSummary?: string
 ): ChessOpeningPracticeTarget[] {
-  const ranked = stats.topOpenings
+  return stats.topOpenings
     .filter(
       (opening) =>
-        Array.isArray(opening.sampleLineSans) && opening.sampleLineSans.length >= 2
+        opening.losses > 0 &&
+        Array.isArray(opening.sampleLineSans) &&
+        opening.sampleLineSans.length >= 2
     )
     .slice()
     .sort(
       (a, b) =>
         b.losses - a.losses || a.winRatePct - b.winRatePct || b.games - a.games
     )
+    .slice(0, 10)
     .map((opening) => ({
       eco: opening.eco,
       openingName: opening.openingName,
@@ -157,7 +175,14 @@ export function extractPracticeTargetsFromStats(
       losses: opening.losses,
       ...(goalSummary ? { goalSummary } : {}),
     }));
+}
 
+export function extractPracticeTargetsFromStats(
+  stats: ChessAggregateStats,
+  goalSummary?: string,
+  dossierMarkdown?: string
+): ChessOpeningPracticeTarget[] {
+  const ranked = extractAllOpeningPracticeTargets(stats, goalSummary);
   if (dossierMarkdown && dossierMarkdown.trim()) {
     return filterPracticeTargetsByDossier(ranked, dossierMarkdown).slice(0, 3);
   }

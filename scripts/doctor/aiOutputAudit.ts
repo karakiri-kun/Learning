@@ -142,6 +142,11 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       `One Action, One Control violation (§5.4): \`${CHESS_DOSSIER_MODAL_FOOTER_PATH}\` must not render repetitive \`buildGoogleCalendarEventUrl\` external links on every drill row.`
     );
   }
+  if (dossierFooter && dossierFooter.content.includes('Practice Dossier-Flagged Openings')) {
+    issues.push(
+      `Co-Located Action violation (§5.4): \`${CHESS_DOSSIER_MODAL_FOOTER_PATH}\` must not render a disconnected \`Practice Dossier-Flagged Openings\` section; co-locate drill CTAs on Weekly Drill Tracker rows via \`resolveDrillPracticeAction\`.`
+    );
+  }
 
   // Zero-new-raw-modal ratchet (§4.4 Canonical Modal Shells)
   const componentFiles = snapshot.getFiles({
