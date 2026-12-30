@@ -25,6 +25,7 @@ export interface ChessDeterministicBlunder {
   readonly materialLost: number;
   readonly phase: ChessMovePhase;
   readonly clockSec?: number;
+  readonly fenBefore?: string;
 }
 
 export interface ChessMoveTelemetry {
@@ -82,6 +83,7 @@ interface ReplayedPly {
   readonly isCheckmate: boolean;
   readonly moveNumber: number;
   readonly clockSec?: number;
+  readonly fenBefore: string;
 }
 
 export function computeChessMoveTelemetry(
@@ -122,6 +124,7 @@ export function computeChessMoveTelemetry(
       const san = game.sans[i];
       if (!san) break;
       try {
+        const fenBefore = chess.fen();
         const res = chess.move(san);
         const rawClock = game.clocksSec?.[i];
         const clockSec =
@@ -135,6 +138,7 @@ export function computeChessMoveTelemetry(
           isCheckmate: chess.isCheckmate(),
           moveNumber: Math.floor(i / 2) + 1,
           clockSec,
+          fenBefore,
         });
       } catch {
         break;
@@ -201,6 +205,7 @@ export function computeChessMoveTelemetry(
           punishmentSan: opp.san,
           materialLost: 100,
           phase,
+          fenBefore: uMove.fenBefore,
           ...(clockSec !== undefined ? { clockSec } : {}),
         });
         continue;
@@ -231,6 +236,7 @@ export function computeChessMoveTelemetry(
             punishmentSan: opp.san,
             materialLost: Math.abs(netDelta),
             phase,
+            fenBefore: uMove.fenBefore,
             ...(clockSec !== undefined ? { clockSec } : {}),
           });
         }
@@ -264,7 +270,7 @@ export function computeChessMoveTelemetry(
       seenKeys.add(key);
       return true;
     })
-    .slice(0, 8);
+    .slice(0, 12);
 
   return {
     gamesScanned,
