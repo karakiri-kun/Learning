@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CHESS_DOSSIER_STORE_KEY,
+  clearChessDossiers,
   completeChessDossierDrillByOpening,
+  deleteChessDossier,
   evaluateDossierFreshness,
   listChessDossiers,
   loadLatestChessDossier,
@@ -226,4 +228,30 @@ test('completeChessDossierDrillByOpening marks QGA drill completed and triggers 
   const freshness = evaluateDossierFreshness(updated!, { totalGames: 20 });
   assert.equal(freshness.isStale, true);
   assert.equal(freshness.reason, 'early-completion');
+});
+
+test('deleteChessDossier removes target record and preserves other records and players', () => {
+  installMemoryLocalStorage();
+  saveChessDossier(makeRecord('d-1', 'hikaru', '2026-12-01T10:00:00.000Z'));
+  saveChessDossier(makeRecord('d-2', 'hikaru', '2026-12-02T10:00:00.000Z'));
+  saveChessDossier(makeRecord('m-1', 'magnus', '2026-12-02T10:00:00.000Z'));
+
+  const remaining = deleteChessDossier('hikaru', 'd-2');
+  assert.deepEqual(remaining.map((d) => d.id), ['d-1']);
+  assert.deepEqual(listChessDossiers('magnus').map((d) => d.id), ['m-1']);
+
+  const empty = deleteChessDossier('hikaru', 'd-1');
+  assert.deepEqual(empty, []);
+  assert.equal(loadLatestChessDossier('hikaru'), null);
+});
+
+test('clearChessDossiers wipes target player without touching other players', () => {
+  installMemoryLocalStorage();
+  saveChessDossier(makeRecord('d-1', 'hikaru', '2026-12-01T10:00:00.000Z'));
+  saveChessDossier(makeRecord('d-2', 'hikaru', '2026-12-02T10:00:00.000Z'));
+  saveChessDossier(makeRecord('m-1', 'magnus', '2026-12-02T10:00:00.000Z'));
+
+  assert.deepEqual(clearChessDossiers('hikaru'), []);
+  assert.deepEqual(listChessDossiers('hikaru'), []);
+  assert.deepEqual(listChessDossiers('magnus').map((d) => d.id), ['m-1']);
 });
