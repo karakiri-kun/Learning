@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildOpeningPracticeCoachMessages,
   extractPracticeTargetsFromStats,
+  resolveDrillPracticeAction,
   type ChessOpeningPracticeTarget,
 } from './chessOpeningPractice.ts';
 import type { ChessAggregateStats } from './chessTypes.ts';
@@ -218,4 +219,62 @@ test('buildOpeningPracticeCoachMessages grounds prompts and bounds chat history 
   assert.equal(messages[2]?.content, 'msg-4');
   assert.equal(messages[7]?.content, 'msg-9');
   assert.equal(messages[8]?.content, 'What is my main plan here?');
+});
+
+test('resolveDrillPracticeAction maps exact opening drills, tactical drills, and avoids Englund false match', () => {
+  const candidates: ChessOpeningPracticeTarget[] = [
+    {
+      eco: 'A40',
+      openingName: 'Englund Gambit',
+      userColor: 'white',
+      targetLineSans: ['d4', 'e5', 'dxe5', 'Nc6'],
+      winRatePct: 17,
+      games: 6,
+      losses: 5,
+    },
+    {
+      eco: 'D20',
+      openingName: "Queen's Gambit Accepted",
+      userColor: 'white',
+      targetLineSans: ['d4', 'd5', 'c4', 'dxc4'],
+      winRatePct: 25,
+      games: 8,
+      losses: 5,
+    },
+    {
+      eco: 'B23',
+      openingName: 'Closed Sicilian',
+      userColor: 'white',
+      targetLineSans: ['e4', 'c5', 'Nc3', 'Nc6'],
+      winRatePct: 29,
+      games: 7,
+      losses: 5,
+    },
+  ];
+
+  const qgaAction = resolveDrillPracticeAction(
+    { title: 'Central Tension Maintenance', detail: 'QGA Central Variation' },
+    candidates
+  );
+  assert.equal(qgaAction?.kind, 'opening');
+  assert.equal(qgaAction?.target.eco, 'D20');
+
+  const sicilianAction = resolveDrillPracticeAction(
+    { title: 'Sicilian Structural Defense', detail: 'Closed Sicilian' },
+    candidates
+  );
+  assert.equal(sicilianAction?.kind, 'opening');
+  assert.equal(sicilianAction?.target.eco, 'B23');
+
+  const tacticalAction = resolveDrillPracticeAction(
+    { title: 'Tactical Pattern Recognition', detail: 'Daily blunder check and motifs' },
+    candidates
+  );
+  assert.deepEqual(tacticalAction, { kind: 'puzzles' });
+
+  const unrelatedAction = resolveDrillPracticeAction(
+    { title: 'Gambit Mental Reset', detail: 'Stay calm after move 1' },
+    candidates
+  );
+  assert.equal(unrelatedAction, null);
 });

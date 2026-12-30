@@ -23,7 +23,7 @@ import {
   type ChessTrainingGoal,
 } from '../../utils/chess/chessGoals';
 import {
-  extractPracticeTargetsFromStats,
+  extractAllOpeningPracticeTargets,
   type ChessOpeningPracticeTarget,
 } from '../../utils/chess/chessOpeningPractice';
 import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
@@ -52,6 +52,7 @@ export interface ChessAnalyticsPanelProps {
   distinctPlayers?: readonly string[];
   primaryPlayer?: string | null;
   onPracticeOpening?: (target: ChessOpeningPracticeTarget) => void;
+  onOpenPuzzles?: () => void;
 }
 
 export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
@@ -61,6 +62,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   distinctPlayers = [],
   primaryPlayer = null,
   onPracticeOpening,
+  onOpenPuzzles,
 }: ChessAnalyticsPanelProps) {
   const [view, setView] = useState<RoutableChessAnalyticsSubTab>(() =>
     typeof window === 'undefined'
@@ -86,13 +88,8 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   }, [playerKey]);
   const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
   const practiceTargets = useMemo(
-    () =>
-      extractPracticeTargetsFromStats(
-        stats,
-        getChessGoalFocusLabel(goal.focus),
-        activeDossier?.markdown
-      ),
-    [stats, goal.focus, activeDossier?.markdown]
+    () => extractAllOpeningPracticeTargets(stats, getChessGoalFocusLabel(goal.focus)),
+    [stats, goal.focus]
   );
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => {
     setGoal(saveChessTrainingGoal(next));
@@ -362,6 +359,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
             practiceTargets={practiceTargets}
             onToggleDrill={handleToggleDrill}
             onPracticeOpening={onPracticeOpening}
+            onOpenPuzzles={onOpenPuzzles}
           />
         }
       />
