@@ -116,7 +116,7 @@ export const ChessPuzzleExploreControls = memo(function ChessPuzzleExploreContro
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Reset Position</span>
         </Button>
-        <span className="ml-auto rounded border border-subtle bg-surface-panel px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+        <span className="ml-auto rounded border border-subtle bg-surface-panel px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
           ←/→
         </span>
       </div>
