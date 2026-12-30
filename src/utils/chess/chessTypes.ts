@@ -69,6 +69,7 @@ export interface ChessOpeningStat {
   draws: number;
   losses: number;
   winRatePct: number;
+  sampleLineSans?: readonly string[];
 }
 
 export interface ChessClockStats {

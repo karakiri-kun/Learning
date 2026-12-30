@@ -10,7 +10,10 @@ import {
   streamLocalLlmChat,
   type LocalChatMessage,
 } from '../ai/localLlmClient.ts';
-import { extractChessPositionFacts } from './chessPositionFacts.ts';
+import {
+  extractChessPositionFacts,
+  extractOpeningLineFacts,
+} from './chessPositionFacts.ts';
 import { getChessGoalFocusLabel, type ChessTrainingGoal } from './chessGoals.ts';
 import type {
   ChessAggregateStats,
@@ -73,8 +76,18 @@ export function buildProfileCoachingMessages(
   topBlunders: readonly ChessBlunderPuzzle[],
   goal?: ChessTrainingGoal
 ): LocalChatMessage[] {
-  const formatOpening = (o: ChessAggregateStats['topOpenings'][number]) =>
-    `${o.eco} ${o.openingName}: ${o.games}g, ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`;
+  const formatOpening = (o: ChessAggregateStats['topOpenings'][number]) => {
+    const base = `${o.eco} ${o.openingName}: ${o.games}g, ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`;
+    const lineFacts = o.sampleLineSans
+      ? extractOpeningLineFacts(o.sampleLineSans)
+      : null;
+    if (!lineFacts) return base;
+    const whiteAbsent = lineFacts.absentKeyPawns.filter((p) => p.startsWith('White '));
+    const blackAbsent = lineFacts.absentKeyPawns.filter((p) => p.startsWith('Black '));
+    const whitePawns = `${lineFacts.whiteCenterPawns.join(', ') || 'none'}${whiteAbsent.length ? ` (${whiteAbsent.join(', ')})` : ''}`;
+    const blackPawns = `${lineFacts.blackCenterPawns.join(', ') || 'none'}${blackAbsent.length ? ` (${blackAbsent.join(', ')})` : ''}`;
+    return `${base} | Verified line: ${lineFacts.moveLine} | White c/d/e/f pawns: ${whitePawns} | Black c/d/e/f pawns: ${blackPawns}`;
+  };
   const formatLeakyOpening = (o: ChessAggregateStats['topOpenings'][number]) =>
     `${o.eco} ${o.openingName}: ${o.games}g, ${o.winRatePct}% win (${o.losses}L)`;
 
@@ -102,6 +115,7 @@ export function buildProfileCoachingMessages(
     'Rules:',
     '- Strictly ground every claim in the provided stats and player goal. Do not invent statistics, ratings, or games not listed.',
     '- PERSPECTIVE LOCK (CRITICAL): Never invert White and Black. For any opening under "PLAYING AS BLACK" or "LEAKIEST AS BLACK", the player IS Black — recommend Black moves, setups, and counterplay against White (NEVER tell a Black player to play White pawn breaks or stop Black). For any opening under "PLAYING AS WHITE" or "LEAKIEST AS WHITE", the player IS White — recommend White plans against Black.',
+    '- ORACLE GROUNDING (CRITICAL): Only cite opening moves, move numbers, and pawn structures that appear verbatim in the "Verified line:" and pawn facts below (or in verified blunder PVs). NEVER invent alternative opening moves (e.g., never cite 2.c3 when the verified line is 2.Nc3) and NEVER tell the player to maintain a pawn that the verified facts list as captured.',
     '- Calibrate all 3 priority drills and weekly time allocation directly to the player goal and weekly study budget.',
     '- Keep the entire dossier concise so it finishes cleanly inside 600–900 tokens.',
     '- Output exactly these 4 Markdown sections:',

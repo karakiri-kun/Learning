@@ -141,3 +141,77 @@ export function formatPvToSan(
   }
   return out;
 }
+
+export interface OpeningLineFacts {
+  readonly moveLine: string;
+  readonly whiteCenterPawns: readonly string[];
+  readonly blackCenterPawns: readonly string[];
+  readonly absentKeyPawns: readonly string[];
+}
+
+const CENTER_FILES = new Set(['c', 'd', 'e', 'f']);
+const KEY_PAWN_FILES = ['c', 'd', 'e'] as const;
+
+export function extractOpeningLineFacts(
+  sans: readonly string[]
+): OpeningLineFacts | null {
+  if (!sans.length) return null;
+  const chess = new Chess();
+  const played: string[] = [];
+  const limit = Math.min(sans.length, 8);
+  for (let i = 0; i < limit; i += 1) {
+    const raw = sans[i]?.trim();
+    if (!raw) break;
+    try {
+      const moved = chess.move(raw);
+      if (!moved) break;
+      played.push(moved.san);
+    } catch {
+      break;
+    }
+  }
+  if (!played.length) return null;
+
+  const moveParts: string[] = [];
+  for (let i = 0; i < played.length; i += 2) {
+    const moveNum = Math.floor(i / 2) + 1;
+    const blackMove = played[i + 1];
+    moveParts.push(
+      blackMove ? `${moveNum}. ${played[i]} ${blackMove}` : `${moveNum}. ${played[i]}`
+    );
+  }
+
+  const board = chess.board();
+  const whiteCenterPawns: string[] = [];
+  const blackCenterPawns: string[] = [];
+  const whitePawnFiles = new Set<string>();
+  const blackPawnFiles = new Set<string>();
+  for (let r = 0; r < 8; r += 1) {
+    for (let f = 0; f < 8; f += 1) {
+      const piece = board[r][f];
+      if (!piece || piece.type !== 'p') continue;
+      const file = FILES[f];
+      const sq = `${file}${8 - r}`;
+      if (piece.color === 'w') {
+        whitePawnFiles.add(file);
+        if (CENTER_FILES.has(file)) whiteCenterPawns.push(sq);
+      } else {
+        blackPawnFiles.add(file);
+        if (CENTER_FILES.has(file)) blackCenterPawns.push(sq);
+      }
+    }
+  }
+  whiteCenterPawns.sort();
+  blackCenterPawns.sort();
+  const absentKeyPawns: string[] = [];
+  for (const file of KEY_PAWN_FILES) {
+    if (!whitePawnFiles.has(file)) absentKeyPawns.push(`White ${file}-pawn captured`);
+    if (!blackPawnFiles.has(file)) absentKeyPawns.push(`Black ${file}-pawn captured`);
+  }
+  return {
+    moveLine: moveParts.join(' '),
+    whiteCenterPawns,
+    blackCenterPawns,
+    absentKeyPawns,
+  };
+}
