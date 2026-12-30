@@ -36,6 +36,7 @@ import {
   syncBrowserUrl,
   type RoutableChessAnalyticsSubTab,
 } from '../../utils/urlRouter';
+import { InlineFormattedText } from '../InlineFormattedText';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
@@ -334,14 +335,16 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
                         )}
                         <span className="min-w-0">
                           <span
-                            className={`font-medium block ${
+                            className={`font-semibold block ${
                               drill.completed ? 'line-through text-ink-muted' : 'text-ink-primary'
                             }`}
                           >
-                            {drill.title}
+                            <InlineFormattedText text={drill.title} />
                           </span>
                           {drill.detail && (
-                            <span className="text-[11px] text-ink-muted block">{drill.detail}</span>
+                            <span className="text-[11px] text-ink-secondary leading-relaxed block">
+                              <InlineFormattedText text={drill.detail} />
+                            </span>
                           )}
                         </span>
                       </button>

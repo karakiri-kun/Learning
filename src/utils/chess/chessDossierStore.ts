@@ -79,6 +79,28 @@ function writeStoreMap(map: DossierStoreMap): void {
   }
 }
 
+function splitDrillTitleAndDetail(rawBody: string): { title: string; detail: string } {
+  const body = rawBody.trim();
+  const insideColonMatch = body.match(/^\*\*(.+?):\*\*\s*(.*)$/);
+  const outsideSepMatch = body.match(/^\*\*(.+?)\*\*(?:\s*[:\-–—]\s*(.*))?$/);
+  const match = insideColonMatch ?? outsideSepMatch;
+  const rawTitle = (match ? match[1] : body).trim();
+  const title = rawTitle.replace(/^\*\*|\*\*$/g, '').replace(/:+$/, '').trim();
+  const detail = (match ? match[2] ?? '' : '').trim();
+  return { title, detail };
+}
+
+function normalizeSavedDrill(drill: ChessDossierDrill): ChessDossierDrill {
+  if (!drill.title.includes('**')) return drill;
+  const parsed = splitDrillTitleAndDetail(drill.title);
+  if (!parsed.title) return drill;
+  return {
+    ...drill,
+    title: parsed.title,
+    detail: drill.detail || parsed.detail,
+  };
+}
+
 /**
  * Extracts up to 3 numbered priority training drills from the
  * `### 3 Priority Training Drills` section of a dossier Markdown body.
@@ -111,10 +133,7 @@ export function parseDossierDrills(markdown: string): ChessDossierDrill[] {
     if (drills.length >= 3) break;
     const itemMatch = rawLine.match(/^\s*(\d+)[.)]\s+(.+?)\s*$/);
     if (!itemMatch) continue;
-    const body = itemMatch[2].trim();
-    const boldMatch = body.match(/^\*\*(.+?)\*\*(?:\s*[:\-–—]\s*(.*))?$/);
-    const title = (boldMatch ? boldMatch[1] : body).trim();
-    const detail = (boldMatch ? boldMatch[2] ?? '' : '').trim();
+    const { title, detail } = splitDrillTitleAndDetail(itemMatch[2]);
     if (!title) continue;
     drills.push({
       id: `drill-${drills.length + 1}`,
@@ -132,7 +151,10 @@ export function listChessDossiers(playerKey: string): ChessDossierRecord[] {
   const map = readStoreMap();
   const entries = map[key];
   if (!Array.isArray(entries)) return [];
-  return entries.slice(0, MAX_DOSSIERS_PER_PLAYER);
+  return entries.slice(0, MAX_DOSSIERS_PER_PLAYER).map((record) => ({
+    ...record,
+    drills: Array.isArray(record.drills) ? record.drills.map(normalizeSavedDrill) : [],
+  }));
 }
 
 export function loadLatestChessDossier(playerKey: string): ChessDossierRecord | null {

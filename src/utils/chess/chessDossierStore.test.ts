@@ -92,6 +92,21 @@ test('parseDossierDrills extracts up to 3 bold and plain drills under priority s
   assert.equal(drills[2].detail, '');
 });
 
+test('parseDossierDrills handles colon inside bold markers without leaking markdown', () => {
+  const md = [
+    '### 3 Priority Training Drills',
+    '1. **Central Tension Maintenance (White Focus):** Because you struggle when Black challenges e4 early, practice keeping pawn tension for 3 moves.',
+    '2. **Rook Lift Timing (Black Focus):** Convert active files before trading.',
+  ].join('\n');
+
+  const drills = parseDossierDrills(md);
+  assert.equal(drills.length, 2);
+  assert.equal(drills[0].title, 'Central Tension Maintenance (White Focus)');
+  assert.ok(drills[0].detail.startsWith('Because you struggle'));
+  assert.ok(!drills[0].title.includes('**'));
+  assert.ok(!drills[0].detail.includes('**'));
+});
+
 test('saveChessDossier persists round-trip and caps history at 5 per player', () => {
   const storage = installMemoryLocalStorage();
   assert.equal(CHESS_DOSSIER_STORE_KEY, 'rbw_chess_dossiers_v1');

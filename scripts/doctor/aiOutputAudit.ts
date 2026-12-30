@@ -110,6 +110,14 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       );
     }
     if (
+      analyticsPanel.content.includes('Weekly Drill Tracker') &&
+      !analyticsPanel.content.includes('InlineFormattedText')
+    ) {
+      issues.push(
+        `AI Output Presentation Law violation (§4.8): \`${CHESS_ANALYTICS_PANEL_PATH}\` must render Weekly Drill Tracker rows through \`InlineFormattedText\` so raw markdown never leaks.`
+      );
+    }
+    if (
       analyticsPanel.content.includes('<ChessGoalConfigurator') &&
       !analyticsPanel.content.includes('embeddedControls={<ChessGoalConfigurator embedded')
     ) {
