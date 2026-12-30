@@ -10,18 +10,24 @@ function makeGame(
   overrides: Partial<ChessGameRecord> & { id: string; sans: string[] }
 ): ChessGameRecord {
   return {
-    source: 'chess.com',
-    white: 'Alice',
-    black: 'Bob',
-    userColor: 'white',
-    result: 'loss',
-    termination: 'resignation',
+    source: 'chesscom',
+    playedAt: 1700000000,
+    dateLabel: '2026.12.01',
     timeClass: 'rapid',
+    userColor: 'white',
+    whiteName: 'Alice',
+    blackName: 'Bob',
+    result: 'loss',
+    pgnResult: '0-1',
     eco: 'C65',
     openingName: 'Ruy Lopez',
-    pgn: '',
+    terminationRaw: 'Bob won by resignation',
+    terminationKind: 'resignation',
+    moveCount: Math.ceil(overrides.sans.length / 2),
     clocksSec: [],
-    playedAt: '2026-12-01T00:00:00Z',
+    evalsCp: [],
+    lowClockHit: false,
+    pgn: '',
     ...overrides,
   };
 }
@@ -31,7 +37,9 @@ test('computeChessMoveTelemetry produces zero false-positive blunders for equal 
     id: 'g-exchange',
     sans: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Bxc6', 'dxc6'],
     result: 'draw',
-    termination: 'draw',
+    pgnResult: '1/2-1/2',
+    terminationRaw: 'Game drawn by agreement',
+    terminationKind: 'draw',
   });
   const t = computeChessMoveTelemetry([game]);
   assert.equal(t.gamesScanned, 1);
@@ -73,7 +81,9 @@ test('computeChessMoveTelemetry detects allowed mate-in-one (Fools Mate)', () =>
     openingName: "Fool's Mate",
     sans: ['f3', 'e5', 'g4', 'Qh4#'],
     result: 'loss',
-    termination: 'checkmate',
+    pgnResult: '0-1',
+    terminationRaw: 'Bob won by checkmate',
+    terminationKind: 'checkmate',
   });
   const t = computeChessMoveTelemetry([game]);
   assert.equal(t.gamesScanned, 1);
