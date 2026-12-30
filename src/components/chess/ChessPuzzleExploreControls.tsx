@@ -1,0 +1,90 @@
+import { ChevronRight, Compass, RotateCcw, Undo2 } from 'lucide-react';
+import { memo } from 'react';
+import {
+  formatExploreLine,
+  type PuzzleExploreFrame,
+} from '../../utils/chess/chessPuzzleExplore';
+import { Button } from '../ui/Button';
+
+export interface ChessPuzzleExploreEval {
+  readonly label: string;
+  readonly bestMoveUci: string | null;
+  readonly bestMoveSan: string | null;
+}
+
+export interface ChessPuzzleExploreControlsProps {
+  puzzleFen: string;
+  exploreHistory: readonly PuzzleExploreFrame[];
+  exploreEval: ChessPuzzleExploreEval | null;
+  canStepPv: boolean;
+  onStepPv: () => void;
+  onUndo: () => void;
+  onResetPosition: () => void;
+}
+
+export const ChessPuzzleExploreControls = memo(function ChessPuzzleExploreControls({
+  puzzleFen,
+  exploreHistory,
+  exploreEval,
+  canStepPv,
+  onStepPv,
+  onUndo,
+  onResetPosition,
+}: ChessPuzzleExploreControlsProps) {
+  const lineText = formatExploreLine(puzzleFen, exploreHistory);
+
+  return (
+    <div className="rounded-lg border border-sky-500/25 bg-surface-elevated/70 p-2.5 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-sky-300">
+          <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Exploring continuations · FSRS locked</span>
+        </span>
+        {exploreEval && (
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-subtle bg-surface-panel px-2 py-0.5 font-mono text-[11px] tabular-nums text-ink-secondary">
+            <span>Eval: {exploreEval.label}</span>
+            {exploreEval.bestMoveSan && (
+              <span className="text-sky-300">· Best: {exploreEval.bestMoveSan}</span>
+            )}
+          </span>
+        )}
+      </div>
+
+      {lineText && (
+        <div className="rounded-md bg-surface-panel/80 px-2.5 py-1.5 font-mono text-[11px] text-ink-primary break-words select-all">
+          {lineText}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!canStepPv}
+          onClick={onStepPv}
+        >
+          <span>Step Engine PV</span>
+          <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={exploreHistory.length === 0}
+          onClick={onUndo}
+        >
+          <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Undo</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={exploreHistory.length === 0}
+          onClick={onResetPosition}
+        >
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Reset Position</span>
+        </Button>
+      </div>
+    </div>
+  );
+});
