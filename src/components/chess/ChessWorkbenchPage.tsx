@@ -479,9 +479,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
 
           {tab === 'puzzles' && (
             <ChessBlunderPuzzlesPanel
-              puzzles={puzzles}
-              onUpdatePuzzle={handleUpdatePuzzle}
-              onJumpToBoard={() => setTab('board')}
+              puzzles={scopedPuzzles} scopedGames={scopedGames} getEngine={getEngine} onPuzzlesExtracted={handlePuzzlesExtracted}
+              onUpdatePuzzle={handleUpdatePuzzle} onJumpToBoard={() => setTab('board')}
             />
           )}
 

@@ -1,9 +1,10 @@
 import { Chess, type Square } from 'chess.js';
-import { CheckCircle2, Lightbulb, RotateCcw, SkipForward } from 'lucide-react';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { CheckCircle2, Lightbulb, Loader2, RotateCcw, Search, SkipForward } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FsrsRating } from '../../types/fsrs';
-import type { ChessBlunderPuzzle } from '../../utils/chess/chessTypes';
-import { formatEvalLabel } from '../../utils/chess/uciEngineClient';
+import { extractTelemetryBlunderPuzzles } from '../../utils/chess/chessTelemetryPuzzles';
+import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
+import { formatEvalLabel, type UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { formatFsrsStatusLabel, scheduleFsrsCard } from '../../utils/fsrs/fsrsEngine';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
@@ -11,6 +12,9 @@ import { ChessBoardSvg, type ChessBoardArrow } from './ChessBoardSvg';
 
 export interface ChessBlunderPuzzlesPanelProps {
   puzzles: readonly ChessBlunderPuzzle[];
+  scopedGames?: readonly ChessGameRecord[];
+  getEngine?: () => UciEngineClient;
+  onPuzzlesExtracted?: (extracted: ChessBlunderPuzzle[]) => Promise<void> | void;
   onUpdatePuzzle: (updated: ChessBlunderPuzzle) => Promise<void> | void;
   onJumpToBoard: () => void;
 }
@@ -19,6 +23,9 @@ type SolveState = 'playing' | 'solved' | 'wrong';
 
 export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   puzzles,
+  scopedGames,
+  getEngine,
+  onPuzzlesExtracted,
   onUpdatePuzzle,
   onJumpToBoard,
 }: ChessBlunderPuzzlesPanelProps) {
@@ -30,6 +37,46 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   const [failedOnce, setFailedOnce] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null);
+  const [scanStatus, setScanStatus] = useState<string | null>(null);
+  const autoScannedKeyRef = useRef<string | null>(null);
+
+  const canScan = Boolean(scopedGames && scopedGames.length > 0 && getEngine && onPuzzlesExtracted);
+
+  const handleScanGames = useCallback(async () => {
+    if (!scopedGames || scopedGames.length === 0 || !getEngine || !onPuzzlesExtracted || isScanning) return;
+    setIsScanning(true);
+    setScanProgress(null);
+    setScanStatus(null);
+    try {
+      const existingIds = new Set(puzzles.map((p) => p.id));
+      const extracted = await extractTelemetryBlunderPuzzles({
+        games: scopedGames,
+        existingPuzzleIds: existingIds,
+        getEngine,
+        maxPuzzles: 8,
+        onProgress: (done, total) => setScanProgress({ done, total }),
+      });
+      if (extracted.length > 0) {
+        await onPuzzlesExtracted(extracted);
+        setScanStatus(`Added ${extracted.length} puzzle${extracted.length === 1 ? '' : 's'} from your games.`);
+      } else {
+        setScanStatus('No new blunder puzzles found in the current game set.');
+      }
+    } finally {
+      setIsScanning(false);
+      setScanProgress(null);
+    }
+  }, [scopedGames, getEngine, onPuzzlesExtracted, isScanning, puzzles]);
+
+  useEffect(() => {
+    if (!canScan || puzzles.length > 0 || isScanning) return;
+    const scanKey = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`;
+    if (autoScannedKeyRef.current === scanKey) return;
+    autoScannedKeyRef.current = scanKey;
+    void handleScanGames();
+  }, [canScan, puzzles.length, isScanning, scopedGames, handleScanGames]);
 
   const sortedPuzzles = useMemo(
     () => [...puzzles].sort((a, b) => a.fsrs.due - b.fsrs.due),
@@ -166,16 +213,39 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   if (!activePuzzle) {
     return (
       <SurfaceCard className="p-6 text-center space-y-3">
-        <h3 className="text-sm font-semibold text-ink-primary">No Blunder Puzzles Yet</h3>
-        <p className="text-xs text-ink-muted leading-relaxed max-w-md mx-auto">
-          Analyze one of your imported games in Board &amp; Replay. Every blunder and severe mistake
-          becomes a personal FSRS-6 puzzle scheduled right when you need it.
-        </p>
-        <div className="pt-1">
-          <Button variant="secondary" size="sm" onClick={onJumpToBoard}>
-            Open Board &amp; Replay
-          </Button>
-        </div>
+        {isScanning ? (
+          <>
+            <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-ink-primary">
+              <Loader2 className="w-4 h-4 animate-spin text-sky-400" aria-hidden="true" />
+              <span>
+                Scanning your imported games with Lozza
+                {scanProgress ? ` (${scanProgress.done}/${scanProgress.total})` : '...'}
+              </span>
+            </div>
+            <p className="text-xs text-ink-muted leading-relaxed max-w-md mx-auto">
+              Verifying deterministic blunder candidates from your imported games to build personal FSRS-6 puzzles.
+            </p>
+          </>
+        ) : (
+          <>
+            <h3 className="text-sm font-semibold text-ink-primary">No Blunder Puzzles Yet</h3>
+            <p className="text-xs text-ink-muted leading-relaxed max-w-md mx-auto">
+              {scanStatus ??
+                'Analyze one of your imported games in Board & Replay, or scan your imported games with Lozza to turn blunders into personal FSRS-6 puzzles.'}
+            </p>
+            <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+              {canScan && (
+                <Button variant="primary" size="sm" onClick={() => void handleScanGames()}>
+                  <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Scan Games for Puzzles</span>
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={onJumpToBoard}>
+                Open Board &amp; Replay
+              </Button>
+            </div>
+          </>
+        )}
       </SurfaceCard>
     );
   }
@@ -237,9 +307,30 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
               {activePuzzle.openingName} · You played {activePuzzle.playedMoveSan}
             </div>
           </div>
-          <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-muted">
-            {dueCount}/{sortedPuzzles.length} due
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            {canScan && (
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={isScanning}
+                onClick={() => void handleScanGames()}
+              >
+                {isScanning ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {isScanning && scanProgress
+                    ? `Scanning ${scanProgress.done}/${scanProgress.total}`
+                    : 'Scan Games for Puzzles'}
+                </span>
+              </Button>
+            )}
+            <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+              {dueCount}/{sortedPuzzles.length} due
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-ink-secondary">

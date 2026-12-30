@@ -72,6 +72,7 @@ test('computeChessMoveTelemetry detects clean hanging piece with exact fields', 
   assert.equal(b.materialLost, 8); // captured pawn (+1), lost queen (-9) = -8
   assert.equal(b.phase, 'opening');
   assert.equal(b.clockSec, 25);
+  assert.ok(b.fenBefore && b.fenBefore.includes(' w '));
 });
 
 test('computeChessMoveTelemetry detects allowed mate-in-one (Fools Mate)', () => {
@@ -97,6 +98,7 @@ test('computeChessMoveTelemetry detects allowed mate-in-one (Fools Mate)', () =>
   assert.equal(b.punishmentSan, 'Qh4#');
   assert.equal(b.materialLost, 100);
   assert.equal(b.phase, 'opening');
+  assert.ok(b.fenBefore && b.fenBefore.includes(' w '));
 });
 
 test('computeChessMoveTelemetry tracks castled vs uncastled win rates and loss phases', () => {
