@@ -92,6 +92,7 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw.topicSessionMemory.v1', backend: 'localStorage', category: 'progress', owner: 'topicFocusMode' },
   { key: 'rbw.studyPlanner.v1', backend: 'localStorage', category: 'progress', owner: 'plannerStorage' },
   { key: 'rbw_study_planner_v1', backend: 'localStorage', category: 'progress', owner: 'workbenchLightSummary' },
+  { key: 'rbw_native_calendar_events_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/planner/nativeCalendarStore.ts' },
   { key: 'rbw_custom_problem_bank_v1', backend: 'localStorage', category: 'progress', owner: 'cloudSyncLocalStore' },
   { key: 'rbw_deleted_custom_problem_ids_v1', backend: 'localStorage', category: 'progress', owner: 'cloudSyncLocalStore' },
   { key: 'rbw_recent_attempts_v1', backend: 'localStorage', category: 'progress', owner: 'cloudSyncLocalStore' },

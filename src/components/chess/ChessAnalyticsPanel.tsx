@@ -1,11 +1,10 @@
-import { Calendar, CheckSquare, ExternalLink, Square } from 'lucide-react';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { Calendar, CalendarPlus, Check } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { exportChessDrillsToIcs } from '../../utils/chess/chessCalendarIcs';
 import {
-  buildGoogleCalendarEventUrl,
-  computeDrillSessionMinutes,
-  exportChessDrillsToIcs,
-  getDrillStartDate,
-} from '../../utils/chess/chessCalendarIcs';
+  buildNativeEventsFromChessDrills,
+  replaceNativeCalendarEventsBySource,
+} from '../../utils/planner/nativeCalendarStore';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
 import {
   loadLatestChessDossier,
@@ -36,10 +35,10 @@ import {
   syncBrowserUrl,
   type RoutableChessAnalyticsSubTab,
 } from '../../utils/urlRouter';
-import { InlineFormattedText } from '../InlineFormattedText';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
+import { ChessDossierModalFooter } from './ChessDossierModalFooter';
 import { ChessGoalConfigurator } from './ChessGoalConfigurator';
 import { ChessMatchupComparePanel } from './ChessMatchupComparePanel';
 
@@ -149,6 +148,33 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }, [activeDossier, primaryPlayer]);
+  const [addedToCalendar, setAddedToCalendar] = useState(false);
+  const addedTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
+  const handleAddToAppCalendar = useCallback(() => {
+    if (!activeDossier || activeDossier.drills.length === 0) return;
+    const events = buildNativeEventsFromChessDrills({
+      player: primaryPlayer ?? 'Player',
+      playerKey,
+      weeklyHours: activeDossier.weeklyHours,
+      drills: activeDossier.drills,
+    });
+    replaceNativeCalendarEventsBySource(`chess-dossier:${playerKey}`, events);
+    setAddedToCalendar(true);
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => {
+      setAddedToCalendar(false);
+      addedTimerRef.current = null;
+    }, 2500);
+  }, [activeDossier, primaryPlayer, playerKey]);
   const completedDrillCount = activeDossier
     ? activeDossier.drills.filter((d) => d.completed).length
     : 0;
@@ -289,107 +315,36 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         readySummaryLabel={readySummaryLabel}
         modalExtraHeaderActions={
           activeDossier && activeDossier.drills.length > 0 ? (
-            <Button variant="ghost" size="sm" onClick={handleDownloadIcs}>
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Calendar (.ics)</span>
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button variant="ghost" size="sm" onClick={handleAddToAppCalendar}>
+                {addedToCalendar ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
+                    <span>Added to Calendar</span>
+                  </>
+                ) : (
+                  <>
+                    <CalendarPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Add to App Calendar</span>
+                  </>
+                )}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleDownloadIcs}>
+                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Calendar (.ics)</span>
+              </Button>
+            </div>
           ) : undefined
         }
         modalFooterSlot={
-          (activeDossier && activeDossier.drills.length > 0) || (onPracticeOpening && practiceTargets.length > 0) ? (
-            <div className="border-t border-subtle pt-3 space-y-3">
-              {activeDossier && activeDossier.drills.length > 0 && (
-              <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-ink-primary">Weekly Drill Tracker</span>
-                <span className="font-mono text-[11px] text-ink-muted">
-                  {completedDrillCount}/{activeDossier.drills.length} done
-                </span>
-              </div>
-              <ul className="space-y-1.5">
-                {activeDossier.drills.map((drill, idx) => {
-                  const durationMinutes = computeDrillSessionMinutes(
-                    activeDossier.weeklyHours,
-                    activeDossier.drills.length
-                  );
-                  const gcalUrl = buildGoogleCalendarEventUrl({
-                    title: `Chess Drill (${primaryPlayer ?? 'Player'}): ${drill.title}`,
-                    details: drill.detail || drill.title,
-                    startDate: getDrillStartDate(idx),
-                    durationMinutes,
-                  });
-                  return (
-                    <li
-                      key={drill.id}
-                      className="flex items-start justify-between gap-2 rounded-md border border-subtle bg-surface-base/40 px-2.5 py-2 text-xs"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleToggleDrill(drill.id)}
-                        className="flex items-start gap-2 text-left min-w-0 cursor-pointer"
-                      >
-                        {drill.completed ? (
-                          <CheckSquare className="w-4 h-4 text-tone-ok shrink-0 mt-0.5" aria-hidden="true" />
-                        ) : (
-                          <Square className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" aria-hidden="true" />
-                        )}
-                        <span className="min-w-0">
-                          <span
-                            className={`font-semibold block ${
-                              drill.completed ? 'line-through text-ink-muted' : 'text-ink-primary'
-                            }`}
-                          >
-                            <InlineFormattedText text={drill.title} />
-                          </span>
-                          {drill.detail && (
-                            <span className="text-[11px] text-ink-secondary leading-relaxed block">
-                              <InlineFormattedText text={drill.detail} />
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                      <a
-                        href={gcalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 shrink-0 text-[11px] text-ink-secondary hover:text-ink-primary underline-offset-2 hover:underline"
-                      >
-                        <span>Google Cal</span>
-                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-              </div>
-              )}
-              {activeDossier && onPracticeOpening && practiceTargets.length > 0 && (
-                <div className="space-y-2 border-t border-subtle pt-2.5">
-                  <div className="text-xs font-semibold text-ink-primary">
-                    Practice Dossier-Flagged Openings on Board
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {practiceTargets.map((target) => {
-                      const shortName = target.openingName.split(':')[0]?.trim() || target.openingName;
-                      const sideLabel = target.userColor === 'white' ? 'White' : 'Black';
-                      return (
-                        <Button
-                          key={`${target.eco}-${target.userColor}`}
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => onPracticeOpening(target)}
-                        >
-                          <span>
-                            Practice {target.eco} {shortName} ({sideLabel}) →
-                          </span>
-                        </Button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : undefined
+          <ChessDossierModalFooter
+            activeDossier={activeDossier}
+            primaryPlayer={primaryPlayer}
+            completedDrillCount={completedDrillCount}
+            practiceTargets={practiceTargets}
+            onToggleDrill={handleToggleDrill}
+            onPracticeOpening={onPracticeOpening}
+          />
         }
       />
 
