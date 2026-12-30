@@ -42,7 +42,16 @@ export function parseDrillTimeEstimate(text: string): DrillTimeEstimate | null {
   const source = text.trim();
   if (!source) return null;
 
-  // Daily minutes: "15 min/day", "20 minutes daily", "10m per day"
+  // Daily minutes (prefix or suffix): "15 min/day", "Daily · 20 min", "Daily: 15 minutes"
+  const dailyPrefixMatch = source.match(
+    /\bdaily\s*[-:·•–—,/]?\s*(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?|m)\b/i
+  );
+  if (dailyPrefixMatch) {
+    const mins = Number(dailyPrefixMatch[1]);
+    if (Number.isFinite(mins) && mins > 0) {
+      return buildEstimate(mins, 7);
+    }
+  }
   const dailyMinMatch = source.match(
     /(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?|m)\s*(?:\/|\s+per\s+|\s+)?daily\b|(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?|m)\s*(?:\/|\s+per\s+)day\b/i
   );

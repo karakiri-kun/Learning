@@ -60,6 +60,16 @@ test('parseDrillTimeEstimate returns null for unscheduled one-off items', () => 
   assert.equal(parseDrillTimeEstimate(''), null);
 });
 
+test('parseDrillTimeEstimate parses prefix-cadence forms summing to 320 min', () => {
+  const daily = parseDrillTimeEstimate('*Daily · 20 min*');
+  const tri = parseDrillTimeEstimate('*3x/wk · 30 min*');
+  const bi = parseDrillTimeEstimate('*2x/wk · 45 min*');
+  assert.equal(daily?.weeklyMinutes, 140);
+  assert.equal(tri?.weeklyMinutes, 90);
+  assert.equal(bi?.weeklyMinutes, 90);
+  assert.equal((daily?.weeklyMinutes ?? 0) + (tri?.weeklyMinutes ?? 0) + (bi?.weeklyMinutes ?? 0), 320);
+});
+
 test('evaluateBudgetCalibration classifies all four statuses', () => {
   assert.equal(
     evaluateBudgetCalibration([{ timeEstimate: null }], 5).status,

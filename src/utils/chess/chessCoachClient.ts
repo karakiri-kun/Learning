@@ -73,6 +73,50 @@ export function buildMoveCoachingMessages(input: MoveCoachInput): LocalChatMessa
   ];
 }
 
+function summarizeOpeningFamilies(
+  openings: ChessAggregateStats['topOpenings'],
+  color: ChessColor,
+  sideTotal: number
+): string {
+  if (sideTotal <= 0) return '';
+  const sideWord = color === 'white' ? 'White' : 'Black';
+  const sideOpenings = openings.filter((o) => o.color === color);
+  const parts: string[] = [];
+
+  if (color === 'black') {
+    const g6Games = sideOpenings
+      .filter(
+        (o) =>
+          /dragon|modern|pirc|pterodactyl/i.test(o.openingName) ||
+          o.sampleLineSans?.[1] === 'g6'
+      )
+      .reduce((sum, o) => sum + o.games, 0);
+    if (g6Games > 0 && g6Games / sideTotal >= 0.2) {
+      parts.push(
+        `1...g6 Dragon/Modern family: ${g6Games}/${sideTotal} = ${Math.round((g6Games / sideTotal) * 100)}% of ${sideWord} games`
+      );
+    }
+  }
+
+  const ecoTotals = new Map<string, { games: number; count: number }>();
+  for (const o of sideOpenings) {
+    const entry = ecoTotals.get(o.eco) ?? { games: 0, count: 0 };
+    entry.games += o.games;
+    entry.count += 1;
+    ecoTotals.set(o.eco, entry);
+  }
+  const topEco = Array.from(ecoTotals.entries())
+    .filter(([, v]) => v.count > 1 || v.games / sideTotal >= 0.2)
+    .sort((a, b) => b[1].games - a[1].games)
+    .slice(0, 3);
+  for (const [eco, v] of topEco) {
+    parts.push(
+      `${eco} family: ${v.games}/${sideTotal} = ${Math.round((v.games / sideTotal) * 100)}% of ${sideWord} games`
+    );
+  }
+  return parts.join('; ');
+}
+
 export function buildProfileCoachingMessages(
   stats: ChessAggregateStats,
   topBlunders: readonly ChessBlunderPuzzle[],
@@ -82,10 +126,11 @@ export function buildProfileCoachingMessages(
   moveTelemetry?: ChessMoveTelemetry
 ): LocalChatMessage[] {
   const formatOpening = (o: ChessAggregateStats['topOpenings'][number]) => {
-    const sharePct =
-      stats.totalGames > 0 ? Math.round((o.games / stats.totalGames) * 100) : 0;
+    const sideTotal = o.color === 'white' ? stats.white.games : stats.black.games;
+    const colorSharePct = sideTotal > 0 ? Math.round((o.games / sideTotal) * 100) : 0;
+    const sideWord = o.color === 'white' ? 'White' : 'Black';
     const sampleCue = o.games < 5 ? ', small sample' : '';
-    const base = `${o.eco} ${o.openingName}: ${o.games}g (${sharePct}% of games${sampleCue}), ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`;
+    const base = `${o.eco} ${o.openingName}: ${o.games}/${sideTotal} = ${colorSharePct}% of ${sideWord} games${sampleCue}, ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`;
     const lineFacts = o.sampleLineSans
       ? extractOpeningLineFacts(o.sampleLineSans)
       : null;
@@ -101,10 +146,11 @@ export function buildProfileCoachingMessages(
     return `${base} | Verified line: ${lineFacts.moveLine}${capturesPart} | White c/d/e/f pawns: ${whitePawns} | Black c/d/e/f pawns: ${blackPawns}`;
   };
   const formatLeakyOpening = (o: ChessAggregateStats['topOpenings'][number]) => {
-    const sharePct =
-      stats.totalGames > 0 ? Math.round((o.games / stats.totalGames) * 100) : 0;
+    const sideTotal = o.color === 'white' ? stats.white.games : stats.black.games;
+    const colorSharePct = sideTotal > 0 ? Math.round((o.games / sideTotal) * 100) : 0;
+    const sideWord = o.color === 'white' ? 'White' : 'Black';
     const sampleCue = o.games < 5 ? ', small sample' : '';
-    const base = `${o.eco} ${o.openingName}: ${o.games}g (${sharePct}% of games${sampleCue}), ${o.winRatePct}% win (${o.losses}L)`;
+    const base = `${o.eco} ${o.openingName}: ${o.games}/${sideTotal} = ${colorSharePct}% of ${sideWord} games${sampleCue}, ${o.winRatePct}% win (${o.losses}L)`;
     const lineFacts = o.sampleLineSans
       ? extractOpeningLineFacts(o.sampleLineSans)
       : null;
@@ -147,11 +193,11 @@ export function buildProfileCoachingMessages(
     '- Keep the entire dossier concise so it finishes cleanly inside 600–900 tokens.',
     '- Output exactly these 4 Markdown sections:',
     '### Executive Diagnosis',
-    '2 sharp sentences on the player profile and #1 rating leak.',
+    '2 sharp sentences on the player profile and #1 rating leak. MACRO-BEFORE-MICRO: NEVER name a small-sample (n < 5) opening as the #1 rating leak when high-volume macro leaks (e.g. hanging pieces, middlegame blunders, color-split gap, or high resignation count) exist.',
     '### 3 Priority Training Drills',
-    '3 numbered items (`1. `, `2. `, `3. `), each with a **bold drill name**, why it matters from their stats, and an explicit **recurring cadence + time/rep volume** (e.g., `15 min/day`, `10 puzzles/day`, or `3x/wk · 30 min`) calibrated within the Weekly Study Budget ceiling — never an unscheduled one-off micro-count like "5 puzzles".',
+    '3 numbered items (`1. `, `2. `, `3. `), each with a **bold drill name**, why it matters from their stats, and an explicit **recurring cadence + time/rep volume** (e.g., `15 min/day`, `10 puzzles/day`, or `3x/wk · 30 min`) calibrated within the Weekly Study Budget ceiling — never an unscheduled one-off micro-count like "5 puzzles". After the 3 drills, add one short line reconciling total drill hours + remaining play/game-review/rest hours = the Weekly Study Budget ceiling (e.g. `*Weekly total: ~5h 20m drills + 4h 40m play/review/rest = 10h/wk ceiling*`).',
     '### Opening & Repertoire Plan',
-    '2 concise bullets covering White/Black ECO adjustments grounded in their actual lines.',
+    '2 concise bullets covering White/Black ECO adjustments grounded in their actual lines. NO CROSS-OPENING CONFLATION: NEVER lump two distinct openings (e.g. Englund Gambit 1. d4 e5 and QGA 1. d4 d5 2. c4 dxc4) into one combined move sequence or pawn-structure prescription; address at most 1 verified White line and 1 verified Black line cleanly, and NEVER cite opponent threats/moves unless they appear in "Verified line:" or PGN-VERIFIED TACTICAL BLUNDERS.',
     '### In-Game Checklist',
     '2–3 concrete PRE-MOVE habits to run BEFORE releasing a piece (never tell the player to check for hanging pieces "post-move" or after moving). Defensive blunder-prevention checks must ask **what the opponent just attacked or threatened** (never confuse defensive piece-safety with offensive "what did they stop defending?").',
   ].join('\n');
@@ -222,11 +268,18 @@ export function buildProfileCoachingMessages(
     }
   }
 
+  const whiteFamilies = summarizeOpeningFamilies(stats.topOpenings, 'white', stats.white.games);
+  const blackFamilies = summarizeOpeningFamilies(stats.topOpenings, 'black', stats.black.games);
+  const familyLines: string[] = [];
+  if (whiteFamilies) familyLines.push(`REPERTOIRE FAMILIES AS WHITE: ${whiteFamilies}.`);
+  if (blackFamilies) familyLines.push(`REPERTOIRE FAMILIES AS BLACK: ${blackFamilies}.`);
+
   const userLines = [
     ...goalLines,
     ...previousLines,
     `Record: ${stats.totalGames} games | ${stats.wins}W / ${stats.draws}D / ${stats.losses}L (${stats.winRatePct}% win rate).`,
     `Color split: White ${stats.white.winRatePct}% (${stats.white.games}g), Black ${stats.black.winRatePct}% (${stats.black.games}g).`,
+    ...familyLines,
     `PLAYING AS WHITE (opponent is Black): ${topWhite.map(formatOpening).join('; ') || 'none yet'}.`,
     `PLAYING AS BLACK (opponent is White): ${topBlack.map(formatOpening).join('; ') || 'none yet'}.`,
     `LEAKIEST AS WHITE (opponent is Black, >=2g): ${leakyWhite.map(formatLeakyOpening).join('; ') || 'none yet'}.`,

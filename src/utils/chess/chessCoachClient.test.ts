@@ -327,8 +327,8 @@ test('buildProfileCoachingMessages ranks leaks by loss volume, tags small sample
 
   assert.match(sys, /PROPORTIONAL BUDGET \(CRITICAL\)/);
   assert.match(usr, /Captures: 2\.\.\.dxc4 \(Black d5-pawn takes White c4-pawn\)/);
-  assert.match(usr, /2g \(17% of games, small sample\)/);
-  assert.match(usr, /10g \(83% of games\)/);
+  assert.match(usr, /2\/12 = 17% of White games, small sample/);
+  assert.match(usr, /10\/12 = 83% of White games/);
 
   const leakiestWhite =
     usr.split('\n').find((l) => l.startsWith('LEAKIEST AS WHITE')) ?? '';
@@ -525,4 +525,34 @@ test('buildProfileCoachingMessages pre-computes telemetry ratios, emits Verified
   const leakiestBlack =
     usr.split('\n').find((l) => l.startsWith('LEAKIEST AS BLACK')) ?? '';
   assert.match(leakiestBlack, /D00 Englund Gambit.*Verified line: 1\. d4 e5 2\. dxe5 Nc6/);
+});
+
+test('buildProfileCoachingMessages uses color-scoped denominators, repertoire families, vacant d-file, and macro/conflation/reconciliation rules', () => {
+  const qga = extractOpeningLineFacts(['d4', 'd5', 'c4', 'dxc4']);
+  assert.ok(qga?.absentKeyPawns.includes('Black d-file vacant (no Black d-pawn)'));
+
+  const stats: ChessAggregateStats = {
+    totalGames: 50,
+    wins: 24,
+    draws: 2,
+    losses: 24,
+    winRatePct: 48,
+    white: { games: 25, wins: 14, draws: 1, losses: 10, winRatePct: 56 },
+    black: { games: 25, wins: 10, draws: 1, losses: 14, winRatePct: 40 },
+    terminations: { checkmate: 8, resignation: 14, timeout: 2, draw: 2, other: 0 },
+    clockStats: { gamesWithClock: 50, lowClockGames: 6, timeoutLosses: 2, timeoutLossRatePct: 4 },
+    topOpenings: [
+      { key: 'B27-a', eco: 'B27', openingName: 'Sicilian Dragon', color: 'black', games: 5, wins: 2, draws: 0, losses: 3, winRatePct: 40, sampleLineSans: ['e4', 'g6'] },
+      { key: 'B27-b', eco: 'B27', openingName: 'Modern Defense', color: 'black', games: 9, wins: 4, draws: 1, losses: 4, winRatePct: 44, sampleLineSans: ['d4', 'g6'] },
+    ],
+  };
+  const msgs = buildProfileCoachingMessages(stats, []);
+  const sys = String(msgs[0].content);
+  const usr = String(msgs[1].content);
+
+  assert.match(usr, /5\/25 = 20% of Black games/);
+  assert.match(usr, /REPERTOIRE FAMILIES AS BLACK: 1\.\.\.g6 Dragon\/Modern family: 14\/25 = 56% of Black games; B27 family: 14\/25 = 56% of Black games/);
+  assert.match(sys, /MACRO-BEFORE-MICRO/i);
+  assert.match(sys, /NO CROSS-OPENING CONFLATION/i);
+  assert.match(sys, /Weekly total:/i);
 });

@@ -169,6 +169,8 @@ export function extractOpeningLineFacts(
   const chess = new Chess();
   const played: string[] = [];
   const captures: string[] = [];
+  const capturedWhitePawnFiles = new Set<string>();
+  const capturedBlackPawnFiles = new Set<string>();
   const limit = Math.min(sans.length, 8);
   for (let i = 0; i < limit; i += 1) {
     const raw = sans[i]?.trim();
@@ -178,6 +180,10 @@ export function extractOpeningLineFacts(
       if (!moved) break;
       played.push(moved.san);
       if (moved.captured) {
+        if (moved.captured === 'p') {
+          if (moved.color === 'b') capturedWhitePawnFiles.add(moved.to[0]);
+          else capturedBlackPawnFiles.add(moved.to[0]);
+        }
         const moveNum = Math.floor(i / 2) + 1;
         const prefix = moved.color === 'w' ? `${moveNum}.` : `${moveNum}...`;
         const moverColor = moved.color === 'w' ? 'White' : 'Black';
@@ -225,8 +231,20 @@ export function extractOpeningLineFacts(
   blackCenterPawns.sort();
   const absentKeyPawns: string[] = [];
   for (const file of KEY_PAWN_FILES) {
-    if (!whitePawnFiles.has(file)) absentKeyPawns.push(`White ${file}-pawn captured`);
-    if (!blackPawnFiles.has(file)) absentKeyPawns.push(`Black ${file}-pawn captured`);
+    if (!whitePawnFiles.has(file)) {
+      absentKeyPawns.push(
+        capturedWhitePawnFiles.has(file)
+          ? `White ${file}-pawn captured`
+          : `White ${file}-file vacant (no White ${file}-pawn)`
+      );
+    }
+    if (!blackPawnFiles.has(file)) {
+      absentKeyPawns.push(
+        capturedBlackPawnFiles.has(file)
+          ? `Black ${file}-pawn captured`
+          : `Black ${file}-file vacant (no Black ${file}-pawn)`
+      );
+    }
   }
   return {
     moveLine: moveParts.join(' '),
