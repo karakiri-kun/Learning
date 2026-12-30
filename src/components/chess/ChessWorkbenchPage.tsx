@@ -7,7 +7,7 @@ import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/che
 import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
 import { completeChessDossierDrillByOpening } from '../../utils/chess/chessDossierStore';
 import { filterPuzzlesByGames } from '../../utils/chess/chessMoveTelemetry';
-import { clearChessGames, loadChessGames, loadChessPrefs, loadChessPuzzles, saveChessPrefs, upsertChessGames, upsertChessPuzzles } from '../../utils/chess/chessStorageDb';
+import { clearChessGames, clearChessPuzzles, deleteChessPuzzle, loadChessGames, loadChessPrefs, loadChessPuzzles, resetChessPuzzlesProgress, saveChessPrefs, upsertChessGames, upsertChessPuzzles } from '../../utils/chess/chessStorageDb';
 import type { ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningPractice';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
@@ -481,6 +481,9 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
             <ChessBlunderPuzzlesPanel
               puzzles={scopedPuzzles} scopedGames={scopedGames} getEngine={getEngine} onPuzzlesExtracted={handlePuzzlesExtracted}
               onUpdatePuzzle={handleUpdatePuzzle} onJumpToBoard={() => setTab('board')}
+              onDeletePuzzle={async (id) => { await deleteChessPuzzle(id); setPuzzles(await loadChessPuzzles()); }}
+              onResetPuzzles={async () => { await resetChessPuzzlesProgress(scopedPuzzles.map((p) => p.id)); setPuzzles(await loadChessPuzzles()); setStatusMsg('Reset puzzle progress back to Due now.'); }}
+              onClearPuzzles={async () => { await clearChessPuzzles(); setPuzzles([]); setStatusMsg('Cleared all saved blunder puzzles.'); }}
             />
           )}
 

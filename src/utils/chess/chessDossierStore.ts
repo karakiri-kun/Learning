@@ -194,6 +194,13 @@ export function listChessDossiers(playerKey: string): ChessDossierRecord[] {
   if (!Array.isArray(entries)) return [];
   return entries.slice(0, MAX_DOSSIERS_PER_PLAYER).map((record) => ({
     ...record,
+    snapshot:
+      record.snapshot && Array.isArray(record.snapshot.flaggedOpenings)
+        ? {
+            ...record.snapshot,
+            flaggedOpenings: record.snapshot.flaggedOpenings.filter((item) => item.winRatePct < 50),
+          }
+        : record.snapshot,
     drills: Array.isArray(record.drills) ? record.drills.map(normalizeSavedDrill) : [],
   }));
 }

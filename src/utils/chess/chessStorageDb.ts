@@ -1,3 +1,4 @@
+import type { CompactFsrsCard } from '../../types/fsrs.ts';
 import type {
   ChessBlunderPuzzle,
   ChessGameAnalysis,
@@ -174,6 +175,57 @@ export async function upsertChessPuzzles(puzzles: readonly ChessBlunderPuzzle[])
     // Already persisted in memory fallback
   }
   return puzzles.length;
+}
+
+function createInitialFsrsCard(nowMs: number): CompactFsrsCard {
+  return { s: 1, d: 5, due: nowMs, last: nowMs, r: 0, l: 0, st: 0 };
+}
+
+export async function deleteChessPuzzle(id: string): Promise<void> {
+  memoryPuzzles.delete(id);
+  if (!hasIndexedDb()) return;
+  try {
+    const db = await openChessDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_PUZZLES, 'readwrite');
+      tx.objectStore(STORE_PUZZLES).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to delete Chess puzzle'));
+    });
+  } catch {
+    // Already removed from in-memory fallback
+  }
+}
+
+export async function clearChessPuzzles(): Promise<void> {
+  memoryPuzzles.clear();
+  if (!hasIndexedDb()) return;
+  try {
+    const db = await openChessDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_PUZZLES, 'readwrite');
+      tx.objectStore(STORE_PUZZLES).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to clear Chess puzzles'));
+    });
+  } catch {
+    // Ignore IDB clear failure
+  }
+}
+
+export async function resetChessPuzzlesProgress(
+  puzzleIds?: readonly string[]
+): Promise<ChessBlunderPuzzle[]> {
+  const existing = await loadChessPuzzles();
+  const idSet = puzzleIds ? new Set(puzzleIds) : null;
+  const nowMs = Date.now();
+  const updated = existing.map((puzzle) =>
+    !idSet || idSet.has(puzzle.id)
+      ? { ...puzzle, fsrs: createInitialFsrsCard(nowMs) }
+      : puzzle
+  );
+  await upsertChessPuzzles(updated);
+  return updated;
 }
 
 const DEFAULT_PREFS: ChessPrefs = {

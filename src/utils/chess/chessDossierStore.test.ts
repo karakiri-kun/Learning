@@ -280,3 +280,24 @@ test('evaluateDossierFreshness rejects false-positive weakness-resolved when unc
   assert.equal(freshness.reason, null);
   assert.equal(freshness.label, null);
 });
+
+test('listChessDossiers forward-migrates legacy flaggedOpenings with winRatePct >= 50', () => {
+  installMemoryLocalStorage();
+  saveChessDossier({
+    ...makeRecord('d-legacy-mig', 'rezap14', '2026-12-30T08:00:00.000Z'),
+    snapshot: {
+      totalGames: 20,
+      winRatePct: 50,
+      whiteWinRatePct: 50,
+      blackWinRatePct: 50,
+      flaggedOpenings: [
+        { key: 'B27:black', eco: 'B27', openingName: 'Sicilian Hyperaccelerated', winRatePct: 60, games: 5, losses: 2 },
+        { key: 'D20:black', eco: 'D20', openingName: "Queen's Gambit Accepted", winRatePct: 33, games: 3, losses: 2 },
+      ],
+    },
+  });
+
+  const [loaded] = listChessDossiers('rezap14');
+  assert.equal(loaded.snapshot.flaggedOpenings?.length, 1);
+  assert.equal(loaded.snapshot.flaggedOpenings?.[0].eco, 'D20');
+});

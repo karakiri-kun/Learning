@@ -181,6 +181,26 @@ test('auditAiOutputPresentationLaw rejects new collection *Store.ts without dele
   });
 });
 
+test('auditAiOutputPresentationLaw rejects new *Db.ts using indexedDB without delete and clear exports', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/utils/notes/notesDb.ts',
+      "export async function saveNote() { return indexedDB.open('notes-db', 1); }\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Persisted Artifact Lifecycle violation') &&
+          m.includes('src/utils/notes/notesDb.ts')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
 test('auditAiOutputPresentationLaw rejects interactive ChessBoardSvg without playChessMoveSound', () => {
   withTempRepo((dir) => {
     seedValidCanonicalRenderer(dir);
