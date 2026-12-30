@@ -353,7 +353,7 @@ export function buildDossierProseMessages(
   const goalLabel = getChessGoalFocusLabel(input.goal?.focus ?? 'climb-rating');
   const customNote = input.goal?.customNote?.trim() || 'none';
   const system =
-    'You are a concise chess coach writing ONLY narrative tone and execution tips. Return strict JSON: {"executiveTone":"...","drillTips":["...","...","..."]}. Rules: 1-2 sentences for executiveTone; 1 short tip per drill. NEVER write chess moves, ECO codes, or percentages.';
+    'You are a concise chess coach writing ONLY narrative tone and execution tips. Return strict JSON: {"executiveTone":"...","drillTips":["...","...","..."]}. Rules: 1-2 sentences for executiveTone; 1 short tip per drill. Use plain, direct chess English ("king", never "monarch") and avoid tautologies or redundant wording. NEVER write chess moves, ECO codes, or percentages.';
   const user = [
     `Goal: ${goalLabel}. Note: ${customNote}.`,
     `Facts: ${plan.summaryFacts.join(' ')}`,

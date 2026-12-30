@@ -200,6 +200,9 @@ test('buildDossierProseMessages stays strictly under 3,000 characters', () => {
   const messages = buildDossierProseMessages(plan, input);
   const totalChars = messages.reduce((sum, m) => sum + m.content.length, 0);
   assert.ok(totalChars < 3000, `Expected < 3000 chars, got ${totalChars}`);
+  const systemContent = typeof messages[0].content === 'string' ? messages[0].content : '';
+  assert.match(systemContent, /monarch/i);
+  assert.match(systemContent, /redundant/i);
 });
 
 test('Drill 1 separates hanging_piece from mate_in_one blunder examples', () => {
