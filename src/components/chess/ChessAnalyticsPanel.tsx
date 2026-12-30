@@ -13,6 +13,7 @@ import {
 } from '../../utils/planner/nativeCalendarStore';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
 import {
+  CHESS_DOSSIER_CHANGED_EVENT,
   evaluateDossierFreshness,
   loadLatestChessDossier,
   parseDossierDrills,
@@ -69,42 +70,40 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   onOpenPuzzles,
 }: ChessAnalyticsPanelProps) {
   const [view, setView] = useState<RoutableChessAnalyticsSubTab>(() =>
-    typeof window === 'undefined'
-      ? 'profile'
-      : parseWorkbenchUrl(window.location.pathname, window.location.search).chessSubTab ?? 'profile'
+    typeof window === 'undefined' ? 'profile' : parseWorkbenchUrl(window.location.pathname, window.location.search).chessSubTab ?? 'profile'
   );
   useEffect(() => {
-    syncBrowserUrl(
-      buildWorkbenchUrl({
-        labId: 'chess-workbench',
-        chessTab: 'analytics',
-        chessSubTab: view,
-      }),
-      'replace'
-    );
+    syncBrowserUrl(buildWorkbenchUrl({ labId: 'chess-workbench', chessTab: 'analytics', chessSubTab: view }), 'replace');
   }, [view]);
   const playerKey = (primaryPlayer || 'all').toLowerCase();
-  const [activeDossier, setActiveDossier] = useState<ChessDossierRecord | null>(() =>
-    loadLatestChessDossier(playerKey)
-  );
+  const [activeDossier, setActiveDossier] = useState<ChessDossierRecord | null>(() => loadLatestChessDossier(playerKey));
   useEffect(() => {
-    setActiveDossier(loadLatestChessDossier(playerKey));
+    const syncDossier = () => setActiveDossier(loadLatestChessDossier(playerKey));
+    syncDossier();
+    if (typeof window === 'undefined') return;
+    window.addEventListener(CHESS_DOSSIER_CHANGED_EVENT, syncDossier);
+    return () => window.removeEventListener(CHESS_DOSSIER_CHANGED_EVENT, syncDossier);
   }, [playerKey]);
+  const latestPlayerRating = useMemo(() => {
+    for (let i = allGames.length - 1; i >= 0; i -= 1) {
+      const g = allGames[i];
+      const r = g.userColor === 'white' ? g.whiteRating : g.blackRating;
+      if (typeof r === 'number' && Number.isFinite(r) && r > 0) return r;
+    }
+    return null;
+  }, [allGames]);
   const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
-  const practiceTargets = useMemo(
-    () => extractAllOpeningPracticeTargets(stats, getChessGoalFocusLabel(goal.focus)),
-    [stats, goal.focus]
-  );
-  const handleGoalChange = useCallback((next: ChessTrainingGoal) => {
-    setGoal(saveChessTrainingGoal(next));
-  }, []);
-  const getCoachMessages = useCallback(
-    () => buildProfileCoachingMessages(stats, puzzles, goal, activeDossier),
-    [stats, puzzles, goal, activeDossier]
-  );
+  const practiceTargets = useMemo(() => extractAllOpeningPracticeTargets(stats, getChessGoalFocusLabel(goal.focus)), [stats, goal.focus]);
+  const handleGoalChange = useCallback((next: ChessTrainingGoal) => setGoal(saveChessTrainingGoal(next)), []);
+  const getCoachMessages = useCallback(() => buildProfileCoachingMessages(stats, puzzles, goal, activeDossier), [stats, puzzles, goal, activeDossier]);
   const handleDossierComplete = useCallback(
     (result: { text: string; modelLabel: string }) => {
       const drills = parseDossierDrills(result.text);
+      const flaggedOpenings = [...stats.topOpenings]
+        .filter((op) => op.losses > 0)
+        .sort((a, b) => b.losses - a.losses)
+        .slice(0, 3)
+        .map(({ key, eco, openingName, winRatePct, games, losses }) => ({ key, eco, openingName, winRatePct, games, losses }));
       const record: ChessDossierRecord = {
         id: `dossier-${Date.now()}`,
         playerKey,
@@ -113,19 +112,14 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         goalSummary: getChessGoalFocusLabel(goal.focus),
         targetRating: goal.targetRating,
         weeklyHours: goal.weeklyHours,
-        snapshot: {
-          totalGames: stats.totalGames,
-          winRatePct: stats.winRatePct,
-          whiteWinRatePct: stats.white.winRatePct,
-          blackWinRatePct: stats.black.winRatePct,
-        },
+        snapshot: { totalGames: stats.totalGames, winRatePct: stats.winRatePct, whiteWinRatePct: stats.white.winRatePct, blackWinRatePct: stats.black.winRatePct, estimatedRating: latestPlayerRating, flaggedOpenings },
         markdown: result.text,
         drills,
       };
       saveChessDossier(record);
       setActiveDossier(record);
     },
-    [playerKey, goal, stats]
+    [playerKey, goal, stats, latestPlayerRating]
   );
   const handleToggleDrill = useCallback(
     (drillId: string) => {
@@ -189,8 +183,8 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     [calendarEvents, playerKey]
   );
   const freshness = useMemo(
-    () => (activeDossier ? evaluateDossierFreshness(activeDossier, stats.totalGames) : null),
-    [activeDossier, stats.totalGames]
+    () => activeDossier ? evaluateDossierFreshness(activeDossier, { totalGames: stats.totalGames, topOpenings: stats.topOpenings, currentRating: latestPlayerRating }) : null,
+    [activeDossier, stats.totalGames, stats.topOpenings, latestPlayerRating]
   );
   const handleClearRemainingCalendar = useCallback(() => {
     setCalendarEvents(pruneRemainingEventsBySource(`chess-dossier:${playerKey}`));

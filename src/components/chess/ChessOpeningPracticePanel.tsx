@@ -20,6 +20,7 @@ export interface ChessOpeningPracticePanelProps {
   target: ChessOpeningPracticeTarget;
   getEngine: () => UciEngineClient;
   onExit: () => void;
+  onPracticeGoalMet?: (target: ChessOpeningPracticeTarget) => void;
 }
 
 const TARGET_REPS = 3;
@@ -47,6 +48,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
   target,
   getEngine,
   onExit,
+  onPracticeGoalMet,
 }: ChessOpeningPracticePanelProps) {
   const userTurnChar: 'w' | 'b' = target.userColor === 'white' ? 'w' : 'b';
   const [mode, setMode] = useState<ChessOpeningPracticeMode>('guided-line');
@@ -67,6 +69,18 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
 
   const chessRef = useRef<Chess>(new Chess());
   const oppTimerRef = useRef<number | null>(null);
+  const goalMetFiredRef = useRef(false);
+
+  useEffect(() => {
+    goalMetFiredRef.current = false;
+  }, [target.eco, target.openingName, target.userColor]);
+
+  useEffect(() => {
+    if (reps >= TARGET_REPS && !goalMetFiredRef.current) {
+      goalMetFiredRef.current = true;
+      onPracticeGoalMet?.(target);
+    }
+  }, [onPracticeGoalMet, reps, target]);
 
   const clearOppTimer = useCallback(() => {
     if (oppTimerRef.current !== null) {

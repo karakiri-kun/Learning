@@ -5,6 +5,7 @@ import { importFromChessCom, importFromLichess } from '../../utils/chess/chessIm
 import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/chessPgnParser';
 import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
 import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
+import { completeChessDossierDrillByOpening } from '../../utils/chess/chessDossierStore';
 import { clearChessGames, loadChessGames, loadChessPrefs, loadChessPuzzles, saveChessPrefs, upsertChessGames, upsertChessPuzzles } from '../../utils/chess/chessStorageDb';
 import type { ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningPractice';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
@@ -441,7 +442,14 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
           )}
 
           {tab === 'board' && practiceTarget ? (
-            <ChessOpeningPracticePanel target={practiceTarget} getEngine={getEngine} onExit={() => setPracticeTarget(null)} />
+            <ChessOpeningPracticePanel
+              target={practiceTarget}
+              getEngine={getEngine}
+              onExit={() => setPracticeTarget(null)}
+              onPracticeGoalMet={(t) => {
+                completeChessDossierDrillByOpening((primaryPlayer || 'all').toLowerCase(), t.eco, t.openingName);
+              }}
+            />
           ) : tab === 'board' && (
             <ChessBoardReplayPanel
               activeGame={activeGame}
