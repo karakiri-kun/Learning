@@ -140,3 +140,43 @@ test('auditAiOutputPresentationLaw rejects new type="number" inputs outside lega
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects UI component importing buildProfileCoachingMessages', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/components/chess/LegacyPanel.tsx',
+      "import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';\nexport const LegacyPanel = () => { void buildProfileCoachingMessages; return <div />; };\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Oracle-Ownership Law violation') &&
+          m.includes('src/components/chess/LegacyPanel.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw rejects new collection *Store.ts without delete/remove/clear export', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/utils/notes/notesStore.ts',
+      "export function listNotes() { return JSON.parse(localStorage.getItem('notes') || '[]').slice(0, 10); }\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Persisted Artifact Lifecycle violation') &&
+          m.includes('src/utils/notes/notesStore.ts')
+      ),
+      issues.join('\n')
+    );
+  });
+});
