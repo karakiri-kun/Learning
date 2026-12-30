@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import {
   applyExploreMove,
   applyExploreUciMove,
@@ -13,23 +14,23 @@ describe('chessPuzzleExplore', () => {
 
   it('applyExploreMove plays valid two-sided continuations and rejects illegal moves', () => {
     const f1 = applyExploreMove(WHITE_FEN, 'e2', 'e4');
-    expect(f1).not.toBeNull();
-    expect(f1?.san).toBe('e4');
-    expect(f1?.from).toBe('e2');
-    expect(f1?.to).toBe('e4');
+    assert.ok(f1);
+    assert.equal(f1.san, 'e4');
+    assert.equal(f1.from, 'e2');
+    assert.equal(f1.to, 'e4');
 
-    const f2 = applyExploreMove(f1!.fen, 'e7', 'e5');
-    expect(f2).not.toBeNull();
-    expect(f2?.san).toBe('e5');
+    const f2 = applyExploreMove(f1.fen, 'e7', 'e5');
+    assert.ok(f2);
+    assert.equal(f2.san, 'e5');
 
-    const illegal = applyExploreMove(f2!.fen, 'e2', 'e4');
-    expect(illegal).toBeNull();
+    const illegal = applyExploreMove(f2.fen, 'e2', 'e4');
+    assert.equal(illegal, null);
   });
 
   it('applyExploreUciMove handles valid UCI strings and rejects malformed ones', () => {
     const frame = applyExploreUciMove(WHITE_FEN, 'g1f3');
-    expect(frame?.san).toBe('Nf3');
-    expect(applyExploreUciMove(WHITE_FEN, 'z9')).toBeNull();
+    assert.equal(frame?.san, 'Nf3');
+    assert.equal(applyExploreUciMove(WHITE_FEN, 'z9'), null);
   });
 
   it('stepNextPvMove walks PV step-by-step and returns null on divergence or end', () => {
@@ -37,35 +38,35 @@ describe('chessPuzzleExplore', () => {
     const history: PuzzleExploreFrame[] = [];
 
     const step0 = stepNextPvMove(WHITE_FEN, pv, history);
-    expect(step0?.san).toBe('e4');
+    assert.equal(step0?.san, 'e4');
     history.push(step0!);
 
     const step1 = stepNextPvMove(WHITE_FEN, pv, history);
-    expect(step1?.san).toBe('e5');
+    assert.equal(step1?.san, 'e5');
     history.push(step1!);
 
     const step2 = stepNextPvMove(WHITE_FEN, pv, history);
-    expect(step2?.san).toBe('Nf3');
+    assert.equal(step2?.san, 'Nf3');
     history.push(step2!);
 
     // End of PV
-    expect(stepNextPvMove(WHITE_FEN, pv, history)).toBeNull();
+    assert.equal(stepNextPvMove(WHITE_FEN, pv, history), null);
 
     // Diverged branch
     const alt = applyExploreMove(WHITE_FEN, 'd2', 'd4');
-    expect(alt).not.toBeNull();
-    expect(stepNextPvMove(WHITE_FEN, pv, [alt!])).toBeNull();
+    assert.ok(alt);
+    assert.equal(stepNextPvMove(WHITE_FEN, pv, [alt]), null);
   });
 
   it('formatExploreLine formats exact move numbers for White and Black puzzle FENs', () => {
     const w1 = applyExploreMove(WHITE_FEN, 'e2', 'e4')!;
     const w2 = applyExploreMove(w1.fen, 'e7', 'e5')!;
     const w3 = applyExploreMove(w2.fen, 'g1', 'f3')!;
-    expect(formatExploreLine(WHITE_FEN, [w1, w2, w3])).toBe('1. e4 e5 2. Nf3');
+    assert.equal(formatExploreLine(WHITE_FEN, [w1, w2, w3]), '1. e4 e5 2. Nf3');
 
     const b1 = applyExploreMove(BLACK_FEN, 'g7', 'g6')!;
     const b2 = applyExploreMove(b1.fen, 'c1', 'c8')!;
-    expect(formatExploreLine(BLACK_FEN, [b1, b2])).toBe('29...g6 30. Rc8+');
-    expect(formatExploreLine(BLACK_FEN, [])).toBe('');
+    assert.equal(formatExploreLine(BLACK_FEN, [b1, b2]), '29...g6 30. Rc8+');
+    assert.equal(formatExploreLine(BLACK_FEN, []), '');
   });
 });

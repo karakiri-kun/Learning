@@ -173,16 +173,16 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         const res = await getEngine().evaluatePosition(currentBoardFen, { depth: 8, movetimeMs: 120 });
         if (exploreEvalReqRef.current !== reqId) return;
         let bestMoveSan: string | null = null;
-        if (res.bestMoveUci) {
+        if (res.bestMove) {
           const frame = applyExploreMove(
             currentBoardFen,
-            res.bestMoveUci.slice(0, 2),
-            res.bestMoveUci.slice(2, 4),
-            res.bestMoveUci[4]
+            res.bestMove.slice(0, 2),
+            res.bestMove.slice(2, 4),
+            res.bestMove[4]
           );
           bestMoveSan = frame?.san ?? null;
         }
-        setExploreEval({ label: formatEvalLabel(res.evalCp, res.mateIn), bestMoveUci: res.bestMoveUci, bestMoveSan });
+        setExploreEval({ label: formatEvalLabel(res.cp, res.mate), bestMoveUci: res.bestMove, bestMoveSan });
       } catch {
         if (exploreEvalReqRef.current === reqId) setExploreEval(null);
       }
