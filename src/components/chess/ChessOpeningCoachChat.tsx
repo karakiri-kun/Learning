@@ -115,14 +115,20 @@ export const ChessOpeningCoachChat = memo(function ChessOpeningCoachChat({
 
       let accumulated = '';
       try {
-        await streamLocalLlmChat(config, messages, {
+        const result = await streamLocalLlmChat({
+          config,
+          messages,
           signal: controller.signal,
-          onToken: (token) => {
-            accumulated += token;
-            setStreamingText(accumulated);
+          onToken: (visibleAccumulated) => {
+            accumulated = visibleAccumulated;
+            setStreamingText(visibleAccumulated);
           },
         });
-        const finalContent = accumulated.trim();
+        if (!result.ok) {
+          setErrorMsg(result.error);
+          return;
+        }
+        const finalContent = (result.text || accumulated).trim();
         if (finalContent) {
           setTurns((prev) => [...prev, { role: 'assistant', content: finalContent }]);
         }

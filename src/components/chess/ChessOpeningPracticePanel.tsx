@@ -80,7 +80,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       try {
         const engine = getEngine();
         void engine
-          .analyzeFen(nextFen, { depth: 8 })
+          .evaluatePosition(nextFen, { depth: 8 })
           .then((res) => {
             if (!res) return;
             setEvalCp(res.cp);
@@ -100,7 +100,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       try {
         const engine = getEngine();
         void engine
-          .analyzeFen(nextFen, { depth: 9 })
+          .evaluatePosition(nextFen, { depth: 9 })
           .then((res) => {
             if (!res?.bestMove || res.bestMove.length < 4) return;
             if (chessRef.current.fen() !== nextFen) return;
@@ -221,32 +221,31 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
     userTurnChar,
   ]);
 
-  const commitUserMove = useCallback(
-    (from: string, to: string, promotion = 'q') => {
+  const handleCommittedMove = useCallback(
+    (moved: { from: string; to: string; fen: string }) => {
       const prevLen = playedSans.length;
-      const chess = chessRef.current;
-      const mv = chess.move({ from: from as Square, to: to as Square, promotion });
-      if (!mv) return;
-      const updatedFen = chess.fen();
+      const history = chessRef.current.history();
+      const san = history[history.length - 1] ?? `${moved.from}${moved.to}`;
+      const updatedFen = moved.fen;
       setFen(updatedFen);
-      setPlayedSans((prev) => [...prev, mv.san]);
-      setLastMove({ from: mv.from, to: mv.to });
+      setPlayedSans((prev) => [...prev, san]);
+      setLastMove({ from: moved.from, to: moved.to });
       setSelectedSquare(null);
       refreshEval(updatedFen);
 
       if (mode === 'guided-line' && !isOffLine && !lineCompleted) {
         const expected = target.targetLineSans[prevLen];
-        if (expected && mv.san === expected) {
+        if (expected && san === expected) {
           if (prevLen + 1 >= target.targetLineSans.length) {
             setLineCompleted(true);
             if (repClean) {
               setReps((r) => r + 1);
-              setStatusText(`✓ ${mv.san} — Clean rep complete!`);
+              setStatusText(`✓ ${san} — Clean rep complete!`);
             } else {
-              setStatusText(`✓ ${mv.san} — Target line complete!`);
+              setStatusText(`✓ ${san} — Target line complete!`);
             }
           } else {
-            setStatusText(`✓ Book move (${mv.san})`);
+            setStatusText(`✓ Book move (${san})`);
           }
         } else if (expected) {
           setIsOffLine(true);
@@ -255,7 +254,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
           oppTimerRef.current = window.setTimeout(() => playEngineReply(updatedFen), 450);
         }
       } else {
-        setStatusText(`Played ${mv.san}. Lozza is thinking…`);
+        setStatusText(`Played ${san}. Lozza is thinking…`);
         oppTimerRef.current = window.setTimeout(() => playEngineReply(updatedFen), 350);
       }
     },
@@ -292,27 +291,27 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
   const handleSquareClick = useCallback(
     (square: string) => {
       if (engineThinking) return;
-      const result = applySquareSelectionClick(chessRef.current, selectedSquare, square);
-      if (result.moveAttempt) {
-        commitUserMove(result.moveAttempt.from, result.moveAttempt.to);
+      const result = applySquareSelectionClick(chessRef.current, selectedSquare, square, userTurnChar);
+      if (result.moved) {
+        handleCommittedMove(result.moved);
       } else {
-        setSelectedSquare(result.nextSelectedSquare);
+        setSelectedSquare(result.nextSelected);
       }
     },
-    [commitUserMove, engineThinking, selectedSquare]
+    [engineThinking, handleCommittedMove, selectedSquare, userTurnChar]
   );
 
   const handlePieceDrop = useCallback(
     (from: string, to: string) => {
       if (engineThinking) return;
-      const result = applyAtomicPieceDrop(chessRef.current, from, to);
-      if (result.moveAttempt) {
-        commitUserMove(result.moveAttempt.from, result.moveAttempt.to);
+      const result = applyAtomicPieceDrop(chessRef.current, from, to, userTurnChar);
+      if (result.moved) {
+        handleCommittedMove(result.moved);
       } else {
-        setSelectedSquare(result.nextSelectedSquare);
+        setSelectedSquare(result.nextSelected);
       }
     },
-    [commitUserMove, engineThinking]
+    [engineThinking, handleCommittedMove, userTurnChar]
   );
 
   const hintArrows = useMemo<ChessBoardArrow[]>(() => {

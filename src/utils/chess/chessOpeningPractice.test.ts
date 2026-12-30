@@ -125,11 +125,11 @@ test('buildOpeningPracticeCoachMessages grounds prompts and bounds chat history 
 
   // 2 system messages + 6 bounded history + 1 user question = 9
   assert.equal(messages.length, 9);
-  assert.match(messages[0]?.content ?? '', /PERSPECTIVE LOCK/);
-  assert.match(messages[0]?.content ?? '', /ORACLE GROUNDING/);
-  assert.match(messages[0]?.content ?? '', /Black/);
-  assert.match(messages[1]?.content ?? '', /Rep 1\/3/);
-  assert.match(messages[1]?.content ?? '', /\+0\.35/);
+  assert.match(String(messages[0]?.content ?? ''), /PERSPECTIVE LOCK/);
+  assert.match(String(messages[0]?.content ?? ''), /ORACLE GROUNDING/);
+  assert.match(String(messages[0]?.content ?? ''), /Black/);
+  assert.match(String(messages[1]?.content ?? ''), /Rep 1\/3/);
+  assert.match(String(messages[1]?.content ?? ''), /\+0\.35/);
   assert.equal(messages[2]?.content, 'msg-4');
   assert.equal(messages[7]?.content, 'msg-9');
   assert.equal(messages[8]?.content, 'What is my main plan here?');
