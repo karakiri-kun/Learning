@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CHESS_DOSSIER_STORE_KEY,
+  completeChessDossierDrillByOpening,
   evaluateDossierFreshness,
   listChessDossiers,
   loadLatestChessDossier,
@@ -157,4 +158,72 @@ test('evaluateDossierFreshness detects fresh, new-games, and early-completion st
   assert.equal(earlyDone.isStale, true);
   assert.equal(earlyDone.reason, 'early-completion');
   assert.match(earlyDone.label ?? '', /completed early/i);
+});
+
+test('evaluateDossierFreshness detects goal-met, weakness-resolved, and exposure-decayed', () => {
+  const base: ChessDossierRecord = {
+    ...makeRecord('d-retire', 'rezap14', '2026-12-01T10:00:00.000Z'),
+    targetRating: 1100,
+    snapshot: {
+      totalGames: 20,
+      winRatePct: 45,
+      whiteWinRatePct: 50,
+      blackWinRatePct: 40,
+      estimatedRating: 1020,
+      flaggedOpenings: [
+        { key: 'D20:black', eco: 'D20', openingName: "Queen's Gambit Accepted", winRatePct: 33, games: 3, losses: 2 },
+        { key: 'B23:black', eco: 'B23', openingName: 'Sicilian Closed', winRatePct: 25, games: 4, losses: 3 },
+      ],
+    },
+  };
+
+  const goalMet = evaluateDossierFreshness(base, {
+    totalGames: 21,
+    currentRating: 1120,
+  });
+  assert.equal(goalMet.isStale, true);
+  assert.equal(goalMet.reason, 'goal-met');
+  assert.match(goalMet.label ?? '', /1100/);
+
+  const resolved = evaluateDossierFreshness(base, {
+    totalGames: 22,
+    currentRating: 1050,
+    topOpenings: [
+      { key: 'D20:black', eco: 'D20', openingName: "Queen's Gambit Accepted", color: 'black', games: 5, wins: 3, draws: 0, losses: 2, winRatePct: 60 },
+    ],
+  });
+  assert.equal(resolved.isStale, true);
+  assert.equal(resolved.reason, 'weakness-resolved');
+  assert.match(resolved.label ?? '', /D20/);
+
+  const decayed = evaluateDossierFreshness(base, {
+    totalGames: 30,
+    currentRating: 1050,
+    topOpenings: [
+      { key: 'C50:white', eco: 'C50', openingName: 'Italian Game', color: 'white', games: 10, wins: 4, draws: 0, losses: 6, winRatePct: 40 },
+      { key: 'B01:black', eco: 'B01', openingName: 'Scandinavian', color: 'black', games: 8, wins: 3, draws: 0, losses: 5, winRatePct: 38 },
+      { key: 'D00:white', eco: 'D00', openingName: 'Queen Pawn Game', color: 'white', games: 6, wins: 2, draws: 0, losses: 4, winRatePct: 33 },
+      { key: 'B23:black', eco: 'B23', openingName: 'Sicilian Closed', color: 'black', games: 1, wins: 0, draws: 0, losses: 1, winRatePct: 0 },
+    ],
+  });
+  assert.equal(decayed.isStale, true);
+  assert.equal(decayed.reason, 'exposure-decayed');
+  assert.match(decayed.label ?? '', /B23/);
+});
+
+test('completeChessDossierDrillByOpening marks QGA drill completed and triggers early-completion', () => {
+  installMemoryLocalStorage();
+  saveChessDossier({
+    ...makeRecord('d-qga', 'rezap14', '2026-12-01T10:00:00.000Z'),
+    drills: [
+      { id: 'drill-1', title: 'Drill the QGA Defense', detail: 'Play 3 clean reps vs Black.', completed: false },
+    ],
+  });
+
+  const updated = completeChessDossierDrillByOpening('rezap14', 'D20', "Queen's Gambit Accepted");
+  assert.equal(updated?.drills[0].completed, true);
+
+  const freshness = evaluateDossierFreshness(updated!, { totalGames: 20 });
+  assert.equal(freshness.isStale, true);
+  assert.equal(freshness.reason, 'early-completion');
 });

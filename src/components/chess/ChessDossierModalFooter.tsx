@@ -1,5 +1,8 @@
 import { ArrowRight, CheckSquare, Square, Trash2 } from 'lucide-react';
-import type { ChessDossierRecord } from '../../utils/chess/chessDossierStore';
+import type {
+  ChessDossierRecord,
+  DossierFreshnessResult,
+} from '../../utils/chess/chessDossierStore';
 import {
   resolveDrillPracticeAction,
   type ChessOpeningPracticeTarget,
@@ -12,12 +15,7 @@ export interface ChessDossierModalFooterProps {
   primaryPlayer: string | null;
   completedDrillCount: number;
   practiceTargets: readonly ChessOpeningPracticeTarget[];
-  freshness?: {
-    readonly isStale: boolean;
-    readonly reason: 'early-completion' | 'new-games' | null;
-    readonly gamesSinceDossier: number;
-    readonly label: string | null;
-  } | null;
+  freshness?: DossierFreshnessResult | null;
   calendarSummary?: {
     readonly totalEvents: number;
     readonly completedEvents: number;

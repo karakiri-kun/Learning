@@ -4,8 +4,20 @@
  * generated dossiers, drill checklists, and progress deltas survive reloads.
  */
 
+import type { ChessOpeningStat } from './chessTypes.ts';
+
 export const CHESS_DOSSIER_STORE_KEY = 'rbw_chess_dossiers_v1';
+export const CHESS_DOSSIER_CHANGED_EVENT = 'rbw:chess-dossier-changed';
 const MAX_DOSSIERS_PER_PLAYER = 5;
+
+export interface ChessDossierFlaggedOpening {
+  readonly key: string;
+  readonly eco: string;
+  readonly openingName: string;
+  readonly winRatePct: number;
+  readonly games: number;
+  readonly losses: number;
+}
 
 export interface ChessDossierDrill {
   readonly id: string;
@@ -19,6 +31,23 @@ export interface ChessDossierSnapshot {
   readonly winRatePct: number;
   readonly whiteWinRatePct: number;
   readonly blackWinRatePct: number;
+  readonly estimatedRating?: number | null;
+  readonly flaggedOpenings?: readonly ChessDossierFlaggedOpening[];
+}
+
+export type DossierFreshnessReason =
+  | 'goal-met'
+  | 'early-completion'
+  | 'weakness-resolved'
+  | 'exposure-decayed'
+  | 'new-games'
+  | null;
+
+export interface DossierFreshnessResult {
+  readonly isStale: boolean;
+  readonly reason: DossierFreshnessReason;
+  readonly gamesSinceDossier: number;
+  readonly label: string | null;
 }
 
 export interface ChessDossierRecord {
@@ -197,16 +226,100 @@ export function toggleChessDossierDrill(
   return updated;
 }
 
+function dispatchDossierChanged(): void {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent(CHESS_DOSSIER_CHANGED_EVENT));
+    }
+  } catch {
+    // Ignore non-browser environments.
+  }
+}
+
+const OPENING_ABBREV_EXPANSIONS: ReadonlyArray<readonly [string, string]> = [
+  ['queen\'s gambit accepted', 'qga'],
+  ['queens gambit accepted', 'qga'],
+  ['queen\'s gambit declined', 'qgd'],
+  ['queens gambit declined', 'qgd'],
+  ['king\'s indian defense', 'kid'],
+  ['kings indian defense', 'kid'],
+  ['queen\'s indian defense', 'qid'],
+  ['queens indian defense', 'qid'],
+];
+
+function matchesOpening(haystack: string, eco: string, openingName: string): boolean {
+  const lower = haystack.toLowerCase();
+  const ecoLower = eco.trim().toLowerCase();
+  if (ecoLower && lower.includes(ecoLower)) return true;
+  const nameLower = openingName.trim().toLowerCase();
+  if (nameLower && lower.includes(nameLower)) return true;
+  for (const [full, abbr] of OPENING_ABBREV_EXPANSIONS) {
+    if (nameLower.includes(full) && new RegExp(`\\b${abbr}\\b`, 'i').test(haystack)) {
+      return true;
+    }
+  }
+  const keyWords = nameLower
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 5);
+  return keyWords.length > 0 && keyWords.every((w) => lower.includes(w));
+}
+
+export function completeChessDossierDrillByOpening(
+  playerKey: string,
+  eco: string,
+  openingName: string
+): ChessDossierRecord | null {
+  const key = normalizePlayerKey(playerKey);
+  const map = readStoreMap();
+  const existing = Array.isArray(map[key]) ? map[key] : [];
+  if (existing.length === 0) return null;
+  const latest = existing[0];
+  let matched = false;
+  const nextDrills = latest.drills.map((drill) => {
+    if (drill.completed) return drill;
+    if (matchesOpening(`${drill.title} ${drill.detail}`, eco, openingName)) {
+      matched = true;
+      return { ...drill, completed: true };
+    }
+    return drill;
+  });
+  if (!matched) return latest;
+  const updated: ChessDossierRecord = { ...latest, drills: nextDrills };
+  map[key] = [updated, ...existing.slice(1)];
+  writeStoreMap(map);
+  dispatchDossierChanged();
+  return updated;
+}
+
 export function evaluateDossierFreshness(
   dossier: ChessDossierRecord,
-  currentTotalGames: number
-): {
-  readonly isStale: boolean;
-  readonly reason: 'early-completion' | 'new-games' | null;
-  readonly gamesSinceDossier: number;
-  readonly label: string | null;
-} {
-  const gamesSinceDossier = Math.max(0, currentTotalGames - dossier.snapshot.totalGames);
+  currentStats:
+    | number
+    | {
+        readonly totalGames: number;
+        readonly topOpenings?: readonly ChessOpeningStat[];
+        readonly currentRating?: number | null;
+      }
+): DossierFreshnessResult {
+  const totalGames = typeof currentStats === 'number' ? currentStats : currentStats.totalGames;
+  const topOpenings = typeof currentStats === 'number' ? undefined : currentStats.topOpenings;
+  const currentRating = typeof currentStats === 'number' ? null : (currentStats.currentRating ?? null);
+  const gamesSinceDossier = Math.max(0, totalGames - dossier.snapshot.totalGames);
+
+  if (
+    dossier.targetRating !== null &&
+    typeof currentRating === 'number' &&
+    currentRating >= dossier.targetRating
+  ) {
+    return {
+      isStale: true,
+      reason: 'goal-met',
+      gamesSinceDossier,
+      label: `Target rating ${dossier.targetRating} reached (${currentRating}) — ready for a new goal & plan`,
+    };
+  }
+
   const allDrillsDone = dossier.drills.length > 0 && dossier.drills.every((d) => d.completed);
   if (allDrillsDone) {
     return {
@@ -216,6 +329,47 @@ export function evaluateDossierFreshness(
       label: 'All drills completed early — ready to refresh plan & rebalance calendar',
     };
   }
+
+  const flagged = dossier.snapshot.flaggedOpenings;
+  if (flagged && flagged.length > 0 && topOpenings && topOpenings.length > 0) {
+    for (const item of flagged) {
+      const cur = topOpenings.find((op) => op.key === item.key || op.eco === item.eco);
+      if (!cur) continue;
+      const enoughSample = cur.games >= item.games + 2 || cur.games >= 4;
+      const improved = cur.winRatePct - item.winRatePct >= 15 || cur.winRatePct >= 55;
+      if (enoughSample && improved) {
+        return {
+          isStale: true,
+          reason: 'weakness-resolved',
+          gamesSinceDossier,
+          label: `${item.eco} ${item.openingName} improved (${item.winRatePct}% → ${cur.winRatePct}%) — drill statistically resolved`,
+        };
+      }
+    }
+
+    if (totalGames >= 20) {
+      const topLossKeys = new Set(
+        [...topOpenings]
+          .sort((a, b) => b.losses - a.losses)
+          .slice(0, 3)
+          .map((op) => op.key)
+      );
+      for (const item of flagged) {
+        const cur = topOpenings.find((op) => op.key === item.key || op.eco === item.eco);
+        if (!cur) continue;
+        const sharePct = (cur.games / totalGames) * 100;
+        if (sharePct < 5 && !topLossKeys.has(cur.key)) {
+          return {
+            isStale: true,
+            reason: 'exposure-decayed',
+            gamesSinceDossier,
+            label: `${item.eco} ${item.openingName} is now <5% of your games — refresh plan to focus on higher-impact leaks`,
+          };
+        }
+      }
+    }
+  }
+
   if (gamesSinceDossier >= 5) {
     return {
       isStale: true,
