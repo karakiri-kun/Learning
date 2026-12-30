@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { recordAiCapabilitySample } from '../../utils/ai/aiCapabilityMetrics';
 import {
   LOCAL_AI_CONFIG_CHANGED_EVENT,
   formatLocalAiModelLabel,
@@ -48,7 +49,11 @@ export interface ChessCoachCardProps {
   initialModelLabel?: string;
   activeDocumentId?: string | null;
   initialGeneratedAt?: string | null;
-  onComplete?: (result: { text: string; modelLabel: string }) => void;
+  onComplete?: (result: {
+    text: string;
+    modelLabel: string;
+    metrics?: { ttftMs: number | null; totalMs: number; outputChars: number };
+  }) => void;
   modalExtraHeaderActions?: ReactNode;
   modalTopSlot?: ReactNode;
   modalFooterSlot?: ReactNode;
@@ -241,20 +246,26 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     });
 
     try {
+      const startedAt = performance.now();
+      let firstTokenAt: number | null = null;
       const messages = getMessages();
       const res = await streamChessCoachResponse(messages, {
         signal: controller.signal,
         onDelta: (accumulated) => {
+          if (firstTokenAt === null && accumulated.trim().length > 0) firstTokenAt = performance.now();
           setLiveStatus(null);
           setText(accumulated);
         },
       });
+      const totalMs = Math.max(0, Math.round(performance.now() - startedAt));
+      const ttftMs = firstTokenAt === null ? null : Math.max(0, Math.round(firstTokenAt - startedAt));
       setModelLabel(res.modelLabel);
       if (!res.ok) {
+        recordAiCapabilitySample({ modelLabel: res.modelLabel, ok: false, truncated: false, ttftMs, totalMs, outputChars: 0 });
         setError(res.error);
       } else {
         setText(res.text);
-        onComplete?.({ text: res.text, modelLabel: res.modelLabel });
+        onComplete?.({ text: res.text, modelLabel: res.modelLabel, metrics: { ttftMs, totalMs, outputChars: res.text.length } });
       }
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {

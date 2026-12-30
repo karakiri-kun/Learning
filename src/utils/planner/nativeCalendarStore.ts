@@ -204,11 +204,14 @@ export function buildNativeEventsFromChessDrills(params: {
   return params.drills.map((drill, idx) => {
     const start = getDrillStartDate(idx, baseDate);
     const dateKey = toLocalDateKey(start);
+    const drillDuration = drill.timeEstimate?.sessionMinutes
+      ? Math.min(120, Math.max(15, drill.timeEstimate.sessionMinutes))
+      : durationMinutes;
     return {
       id: `${sourceId}:${drill.id || idx + 1}`,
       dateKey,
       startTime: '19:00',
-      durationMinutes,
+      durationMinutes: drillDuration,
       title: `Chess Drill (${params.player}): ${drill.title}`,
       detail: drill.detail || drill.title,
       category: 'chess',
