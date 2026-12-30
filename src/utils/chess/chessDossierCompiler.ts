@@ -27,6 +27,7 @@ export interface DossierProseSlots {
 
 export interface DossierDrillPlanItem {
   readonly title: string;
+  readonly objective: string;
   readonly rationale: string;
   readonly cadence: string;
   readonly weeklyMinutes: number;
@@ -228,11 +229,14 @@ export function buildDeterministicDossierPlan(
 
   // Drill 1: Macro Tactical / Piece Safety
   let drill1Title = 'Tactical Pattern Recognition';
+  let drill1Objective = `Objective: Complete 5 consecutive blunder-free games (currently ${stats.losses} losses across ${stats.totalGames} games).`;
   let drill1Rationale = `Ground decision-making in ${stats.losses} losses (${stats.terminations.resignation} resignations, ${stats.terminations.checkmate} checkmates) with daily blunder-free calculation.`;
   if (moveTelemetry && moveTelemetry.blunderCounts.hangingPieces >= 3) {
     const { hangingPieces, mateInOne, total, middlegame } = moveTelemetry.blunderCounts;
     const hangingPct = pct(hangingPieces, total);
     const midPct = pct(middlegame, total);
+    const perGame = (hangingPieces / Math.max(1, moveTelemetry.gamesScanned)).toFixed(2);
+    const targetPerGame = Math.max(0.25, Math.round(Number(perGame) * 45) / 100).toFixed(2);
     allowedPercentages.add(hangingPct);
     allowedPercentages.add(midPct);
     const hangingEx = moveTelemetry.topBlunders.find((b) => b.kind === 'hanging_piece');
@@ -255,15 +259,20 @@ export function buildDeterministicDossierPlan(
       }
     }
     drill1Title = 'Piece Safety & Hanging-Piece Scan';
+    drill1Objective = `Objective: Cut hanging pieces from ${perGame}/game (${hangingPieces}/${total} = ${hangingPct}%) to <= ${targetPerGame}/game (or 5 consecutive clean games).`;
     drill1Rationale = `${hangingPieces}/${total} = ${hangingPct}% of detected blunders are hanging pieces (${middlegame}/${total} = ${midPct}% in the middlegame).${example}${mateNote}`;
   } else if (moveTelemetry && moveTelemetry.blunderCounts.total > 0) {
     const { total, opening, middlegame, endgame } = moveTelemetry.blunderCounts;
     drill1Title = 'Tactical Blunder Elimination';
+    drill1Objective = `Objective: Cut recorded tactical blunders from ${total} to <= ${Math.max(1, Math.floor(total / 2))} over your next 10 games.`;
     drill1Rationale = `Eliminate the ${total} recorded tactical blunders (${opening} opening, ${middlegame} middlegame, ${endgame} endgame) via deliberate candidate-move checks.`;
   }
 
   // Drill 2: King Safety / Clock / Conversion
   let drill2Title = 'Middlegame Conversion & Endgame Stability';
+  let drill2Objective = moveTelemetry
+    ? `Objective: Hold middlegame losses below 25% over your next 10 games (currently ${moveTelemetry.lossPhases.middlegame} middlegame losses, avg ${moveTelemetry.avgLossMoves} moves).`
+    : `Objective: Improve win rate from ${stats.winRatePct}% toward >= ${Math.min(60, stats.winRatePct + 10)}% over your next 10 games.`;
   let drill2Rationale = moveTelemetry
     ? `Loss phase distribution: ${moveTelemetry.lossPhases.opening} opening, ${moveTelemetry.lossPhases.middlegame} middlegame, ${moveTelemetry.lossPhases.endgame} endgame (avg loss ${moveTelemetry.avgLossMoves} moves vs avg win ${moveTelemetry.avgWinMoves} moves).`
     : `Improve late-game conversion across ${stats.totalGames} games (${stats.wins}W / ${stats.draws}D / ${stats.losses}L).`;
@@ -276,9 +285,11 @@ export function buildDeterministicDossierPlan(
     allowedPercentages.add(castledWinRatePct);
     allowedPercentages.add(uncastledWinRatePct);
     drill2Title = 'King Safety & Early Castling';
+    drill2Objective = `Objective: Castle in >= 80% of your next 10 games (closing the ${castledWinRatePct}% castled vs ${uncastledWinRatePct}% uncastled split, ${uncastledLosses} uncastled losses).`;
     drill2Rationale = `Castled win rate ${castledWinRatePct}% vs uncastled ${uncastledWinRatePct}% (${uncastledLosses} uncastled losses).`;
   } else if (stats.clockStats.lowClockGames >= 3 || stats.clockStats.timeoutLosses >= 2) {
     drill2Title = 'Clock & Time-Management Discipline';
+    drill2Objective = `Objective: Cut low-clock (<30s) games to <= 1 in your next 10 games (currently ${stats.clockStats.lowClockGames} low-clock, ${stats.clockStats.timeoutLosses} timeout losses).`;
     drill2Rationale = `${stats.clockStats.lowClockGames} low-clock games (<30s) and ${stats.clockStats.timeoutLosses} timeout losses (${stats.clockStats.timeoutLossRatePct}% timeout loss rate).`;
   }
 
@@ -286,7 +297,11 @@ export function buildDeterministicDossierPlan(
   const colorGap = Math.abs(stats.white.winRatePct - stats.black.winRatePct);
   const weakColor = stats.white.winRatePct <= stats.black.winRatePct ? 'White' : 'Black';
   const weakLine = engineLines.find((l) => l.color === (weakColor === 'White' ? 'white' : 'black'));
+  const weakerPct = stats[weakColor === 'White' ? 'white' : 'black'].winRatePct;
+  const targetSidePct = Math.min(60, Math.max(50, weakerPct + 10));
+  const anchorLabel = weakLine ? `${weakLine.eco} ${weakLine.openingName}` : `your ${weakColor} repertoire`;
   const drill3Title = `Repertoire Focus (${weakColor})`;
+  const drill3Objective = `Objective: Lift ${weakColor} win rate from ${weakerPct}% toward >= ${targetSidePct}% + complete 3/3 clean guided reps on ${anchorLabel}.`;
   const drill3Rationale =
     colorGap >= 6 && weakLine
       ? `${weakColor} trails by ${colorGap} percentage points (White ${stats.white.winRatePct}% vs Black ${stats.black.winRatePct}%). Anchor around ${weakLine.eco} ${weakLine.openingName} (${weakLine.games}/${weakLine.sideTotal} = ${weakLine.colorSharePct}% of ${weakColor} games).`
@@ -295,9 +310,9 @@ export function buildDeterministicDossierPlan(
         : `Balance White (${stats.white.winRatePct}%) and Black (${stats.black.winRatePct}%) opening familiarity with structured tabiya review.`;
 
   const drills: DossierDrillPlanItem[] = [
-    { title: drill1Title, rationale: drill1Rationale, cadence: alloc.c1, weeklyMinutes: alloc.d1 },
-    { title: drill2Title, rationale: drill2Rationale, cadence: alloc.c2, weeklyMinutes: alloc.d2 },
-    { title: drill3Title, rationale: drill3Rationale, cadence: alloc.c3, weeklyMinutes: alloc.d3 },
+    { title: drill1Title, objective: drill1Objective, rationale: drill1Rationale, cadence: alloc.c1, weeklyMinutes: alloc.d1 },
+    { title: drill2Title, objective: drill2Objective, rationale: drill2Rationale, cadence: alloc.c2, weeklyMinutes: alloc.d2 },
+    { title: drill3Title, objective: drill3Objective, rationale: drill3Rationale, cadence: alloc.c3, weeklyMinutes: alloc.d3 },
   ];
   const totalDrillMinutes = alloc.d1 + alloc.d2 + alloc.d3;
   const remainingMinutes = budgetMinutes - totalDrillMinutes;
@@ -440,7 +455,7 @@ export function compileValidatedDossierMarkdown(
       plan.allowedPercentages,
       defaultTip
     );
-    return `${i + 1}. **${d.title}** — ${d.cadence}. ${d.rationale} *Tip: ${tip}*`;
+    return `${i + 1}. **${d.title}** — ${d.objective} Pace ceiling: up to ${d.cadence} (retires early once met). *Tip: ${tip}*`;
   });
 
   const checklistLines = plan.checklist.map((item) => `- **${item.title}:** ${item.prompt}`);

@@ -7,6 +7,7 @@ import {
   formatNumberedPvLine,
   validateLlmProseSlot,
 } from './chessDossierCompiler.ts';
+import { parseDossierDrills } from './chessDossierStore.ts';
 import type { EngineVerifiedOpeningLine } from './chessDossierEngine.ts';
 import type { ChessMoveTelemetry } from './chessMoveTelemetry.ts';
 import type { ChessAggregateStats } from './chessTypes.ts';
@@ -285,4 +286,26 @@ test('weekly budget line appears exactly once and opening rows show small sample
   assert.equal(budgetMatches.length, 1, `Expected 1 weekly budget line, found ${budgetMatches.length}`);
   assert.match(plan.whitePlan, /small sample/);
   assert.match(plan.blackPlan, /part of 14\/25 \(56%\) 1\.\.\.g6 family/);
+});
+
+test('compiled drills are objective-first with dynamic pace ceiling and valid parsed time estimates', () => {
+  const plan = buildDeterministicDossierPlan({
+    stats: makeStats(),
+    moveTelemetry: makeTelemetry(),
+    engineLines: makeEngineLines(),
+    goal: { focus: 'climb-rating', targetRating: 1500, weeklyHours: 10, customNote: '' },
+  });
+  const md = compileValidatedDossierMarkdown(plan, null);
+  const drills = parseDossierDrills(md);
+
+  assert.equal(drills.length, 3);
+  for (const drill of drills) {
+    assert.match(drill.detail, /^Objective:/);
+    assert.match(drill.detail, /Pace ceiling: up to /);
+    assert.match(drill.detail, /retires early once met/);
+    assert.ok(drill.timeEstimate, `Expected valid timeEstimate for ${drill.title}`);
+  }
+
+  const parsedTotal = drills.reduce((sum, d) => sum + (d.timeEstimate?.weeklyMinutes ?? 0), 0);
+  assert.equal(parsedTotal, plan.totalDrillMinutes);
 });

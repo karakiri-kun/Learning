@@ -112,7 +112,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
       const drills = parseDossierDrills(result.text);
       recordDossierGenerationTelemetry(result, goal.weeklyHours, drills);
       const flaggedOpenings = [...stats.topOpenings]
-        .filter((op) => op.losses > 0)
+        .filter((op) => op.losses > 0 && op.winRatePct < 50)
         .sort((a, b) => b.losses - a.losses)
         .slice(0, 3)
         .map(({ key, eco, openingName, winRatePct, games, losses }) => ({ key, eco, openingName, winRatePct, games, losses }));
