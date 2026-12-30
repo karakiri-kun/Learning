@@ -1,5 +1,19 @@
+import { Calendar, CheckSquare, ExternalLink, Square } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  buildGoogleCalendarEventUrl,
+  computeDrillSessionMinutes,
+  exportChessDrillsToIcs,
+  getDrillStartDate,
+} from '../../utils/chess/chessCalendarIcs';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
+import {
+  loadLatestChessDossier,
+  parseDossierDrills,
+  saveChessDossier,
+  toggleChessDossierDrill,
+  type ChessDossierRecord,
+} from '../../utils/chess/chessDossierStore';
 import {
   getChessGoalFocusLabel,
   loadChessTrainingGoal,
@@ -18,6 +32,7 @@ import {
   syncBrowserUrl,
   type RoutableChessAnalyticsSubTab,
 } from '../../utils/urlRouter';
+import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
 import { ChessGoalConfigurator } from './ChessGoalConfigurator';
@@ -53,14 +68,79 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
       'replace'
     );
   }, [view]);
+  const playerKey = (primaryPlayer || 'all').toLowerCase();
+  const [activeDossier, setActiveDossier] = useState<ChessDossierRecord | null>(() =>
+    loadLatestChessDossier(playerKey)
+  );
+  useEffect(() => {
+    setActiveDossier(loadLatestChessDossier(playerKey));
+  }, [playerKey]);
   const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => {
     setGoal(saveChessTrainingGoal(next));
   }, []);
   const getCoachMessages = useCallback(
-    () => buildProfileCoachingMessages(stats, puzzles, goal),
-    [stats, puzzles, goal]
+    () => buildProfileCoachingMessages(stats, puzzles, goal, activeDossier),
+    [stats, puzzles, goal, activeDossier]
   );
+  const handleDossierComplete = useCallback(
+    (result: { text: string; modelLabel: string }) => {
+      const drills = parseDossierDrills(result.text);
+      const record: ChessDossierRecord = {
+        id: `dossier-${Date.now()}`,
+        playerKey,
+        createdAtIso: new Date().toISOString(),
+        modelLabel: result.modelLabel,
+        goalSummary: getChessGoalFocusLabel(goal.focus),
+        targetRating: goal.targetRating,
+        weeklyHours: goal.weeklyHours,
+        snapshot: {
+          totalGames: stats.totalGames,
+          winRatePct: stats.winRatePct,
+          whiteWinRatePct: stats.white.winRatePct,
+          blackWinRatePct: stats.black.winRatePct,
+        },
+        markdown: result.text,
+        drills,
+      };
+      saveChessDossier(record);
+      setActiveDossier(record);
+    },
+    [playerKey, goal, stats]
+  );
+  const handleToggleDrill = useCallback(
+    (drillId: string) => {
+      if (!activeDossier) return;
+      const updated = toggleChessDossierDrill(playerKey, activeDossier.id, drillId);
+      if (updated) setActiveDossier(updated);
+    },
+    [playerKey, activeDossier]
+  );
+  const handleDownloadIcs = useCallback(() => {
+    if (!activeDossier || activeDossier.drills.length === 0) return;
+    const ics = exportChessDrillsToIcs({
+      player: primaryPlayer ?? 'Player',
+      weeklyHours: activeDossier.weeklyHours,
+      drills: activeDossier.drills,
+    });
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'chess-training-drills.ics';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [activeDossier, primaryPlayer]);
+  const completedDrillCount = activeDossier
+    ? activeDossier.drills.filter((d) => d.completed).length
+    : 0;
+  const readySummaryLabel = activeDossier
+    ? activeDossier.drills.length > 0
+      ? `Dossier saved · ${completedDrillCount}/${activeDossier.drills.length} drills done`
+      : 'Dossier saved'
+    : undefined;
   const dossierMeta = useMemo(() => {
     const items = [
       { label: 'Player', value: primaryPlayer ?? 'Active Player' },
@@ -181,12 +261,89 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         title="Gemma Training Dossier"
         actionLabel="Build Training Dossier"
         getMessages={getCoachMessages}
-        resetKey={`${stats.totalGames}:${puzzles.length}:${goal.focus}:${goal.targetRating ?? ''}:${goal.weeklyHours}:${goal.customNote}`}
+        resetKey={playerKey}
         presentation="modal"
         emphasis="focal"
         embeddedControls={<ChessGoalConfigurator embedded goal={goal} onChange={handleGoalChange} />}
         downloadFileName="chess-training-dossier.md"
         documentMeta={dossierMeta}
+        initialText={activeDossier?.markdown}
+        initialModelLabel={activeDossier?.modelLabel}
+        onComplete={handleDossierComplete}
+        readySummaryLabel={readySummaryLabel}
+        modalExtraHeaderActions={
+          activeDossier && activeDossier.drills.length > 0 ? (
+            <Button variant="ghost" size="sm" onClick={handleDownloadIcs}>
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Calendar (.ics)</span>
+            </Button>
+          ) : undefined
+        }
+        modalFooterSlot={
+          activeDossier && activeDossier.drills.length > 0 ? (
+            <div className="border-t border-subtle pt-3 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-ink-primary">Weekly Drill Tracker</span>
+                <span className="font-mono text-[11px] text-ink-muted">
+                  {completedDrillCount}/{activeDossier.drills.length} done
+                </span>
+              </div>
+              <ul className="space-y-1.5">
+                {activeDossier.drills.map((drill, idx) => {
+                  const durationMinutes = computeDrillSessionMinutes(
+                    activeDossier.weeklyHours,
+                    activeDossier.drills.length
+                  );
+                  const gcalUrl = buildGoogleCalendarEventUrl({
+                    title: `Chess Drill (${primaryPlayer ?? 'Player'}): ${drill.title}`,
+                    details: drill.detail || drill.title,
+                    startDate: getDrillStartDate(idx),
+                    durationMinutes,
+                  });
+                  return (
+                    <li
+                      key={drill.id}
+                      className="flex items-start justify-between gap-2 rounded-md border border-subtle bg-surface-base/40 px-2.5 py-2 text-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleToggleDrill(drill.id)}
+                        className="flex items-start gap-2 text-left min-w-0 cursor-pointer"
+                      >
+                        {drill.completed ? (
+                          <CheckSquare className="w-4 h-4 text-tone-ok shrink-0 mt-0.5" aria-hidden="true" />
+                        ) : (
+                          <Square className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" aria-hidden="true" />
+                        )}
+                        <span className="min-w-0">
+                          <span
+                            className={`font-medium block ${
+                              drill.completed ? 'line-through text-ink-muted' : 'text-ink-primary'
+                            }`}
+                          >
+                            {drill.title}
+                          </span>
+                          {drill.detail && (
+                            <span className="text-[11px] text-ink-muted block">{drill.detail}</span>
+                          )}
+                        </span>
+                      </button>
+                      <a
+                        href={gcalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 shrink-0 text-[11px] text-ink-secondary hover:text-ink-primary underline-offset-2 hover:underline"
+                      >
+                        <span>Google Cal</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : undefined
+        }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

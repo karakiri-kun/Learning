@@ -15,6 +15,7 @@ import {
   extractOpeningLineFacts,
 } from './chessPositionFacts.ts';
 import { getChessGoalFocusLabel, type ChessTrainingGoal } from './chessGoals.ts';
+import type { ChessDossierRecord } from './chessDossierStore.ts';
 import type {
   ChessAggregateStats,
   ChessBlunderPuzzle,
@@ -74,7 +75,8 @@ export function buildMoveCoachingMessages(input: MoveCoachInput): LocalChatMessa
 export function buildProfileCoachingMessages(
   stats: ChessAggregateStats,
   topBlunders: readonly ChessBlunderPuzzle[],
-  goal?: ChessTrainingGoal
+  goal?: ChessTrainingGoal,
+  previousDossier?: ChessDossierRecord | null
 ): LocalChatMessage[] {
   const formatOpening = (o: ChessAggregateStats['topOpenings'][number]) => {
     const sharePct =
@@ -154,8 +156,24 @@ export function buildProfileCoachingMessages(
     }
   }
 
+  const previousLines: string[] = [];
+  if (previousDossier) {
+    const prevDate = previousDossier.createdAtIso.slice(0, 10);
+    const gamesDelta = stats.totalGames - previousDossier.snapshot.totalGames;
+    const gamesDeltaLabel = `${gamesDelta >= 0 ? '+' : ''}${gamesDelta} games`;
+    const completed = previousDossier.drills.filter((d) => d.completed);
+    const remaining = previousDossier.drills.filter((d) => !d.completed);
+    previousLines.push(
+      `PREVIOUS DOSSIER CONTEXT (${prevDate}):`,
+      `- Progress delta: ${gamesDeltaLabel} | Win rate: ${previousDossier.snapshot.winRatePct}% -> ${stats.winRatePct}%.`,
+      `- Drill completion: ${completed.length}/${previousDossier.drills.length} drills completed. Completed: [${completed.map((d) => d.title).join('; ') || 'none'}] | Remaining: [${remaining.map((d) => d.title).join('; ') || 'none'}].`,
+      '- Build on progress and adjust drills rather than repeating already-completed advice.'
+    );
+  }
+
   const userLines = [
     ...goalLines,
+    ...previousLines,
     `Record: ${stats.totalGames} games | ${stats.wins}W / ${stats.draws}D / ${stats.losses}L (${stats.winRatePct}% win rate).`,
     `Color split: White ${stats.white.winRatePct}% (${stats.white.games}g), Black ${stats.black.winRatePct}% (${stats.black.games}g).`,
     `PLAYING AS WHITE (opponent is Black): ${topWhite.map(formatOpening).join('; ') || 'none yet'}.`,

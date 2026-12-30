@@ -335,3 +335,41 @@ test('buildProfileCoachingMessages ranks leaks by loss volume, tags small sample
   const qgaIdx = leakiestWhite.indexOf("D20 Queen's Gambit Accepted");
   assert.ok(italianIdx !== -1 && qgaIdx !== -1 && italianIdx < qgaIdx, leakiestWhite);
 });
+
+test('buildProfileCoachingMessages injects PREVIOUS DOSSIER CONTEXT when previousDossier is provided', () => {
+  const stats: ChessAggregateStats = {
+    totalGames: 25,
+    wins: 14,
+    draws: 1,
+    losses: 10,
+    winRatePct: 56,
+    white: { games: 13, wins: 8, draws: 1, losses: 4, winRatePct: 62 },
+    black: { games: 12, wins: 6, draws: 0, losses: 6, winRatePct: 50 },
+    terminations: { checkmate: 6, resignation: 15, timeout: 3, draw: 1, other: 0 },
+    clockStats: { gamesWithClock: 25, lowClockGames: 4, timeoutLosses: 3, timeoutLossRatePct: 12 },
+    topOpenings: [],
+  };
+  const msgs = buildProfileCoachingMessages(stats, [], undefined, {
+    id: 'prev-1',
+    playerKey: 'alice',
+    createdAtIso: '2026-12-20T09:00:00.000Z',
+    modelLabel: 'gemma4:e4b',
+    goalSummary: 'Endgames',
+    targetRating: 1500,
+    weeklyHours: 3,
+    snapshot: { totalGames: 20, winRatePct: 50, whiteWinRatePct: 55, blackWinRatePct: 45 },
+    markdown: '',
+    drills: [
+      { id: 'drill-1', title: 'Rook Activity', detail: '10 games', completed: true },
+      { id: 'drill-2', title: 'Clock Discipline', detail: 'No flagging', completed: false },
+    ],
+  });
+  const usr = String(msgs[1].content);
+  assert.match(usr, /PREVIOUS DOSSIER CONTEXT \(2026-12-20\):/);
+  assert.match(usr, /\+5 games/);
+  assert.match(usr, /50% -> 56%/);
+  assert.match(usr, /1\/2 drills completed/);
+  assert.match(usr, /Rook Activity/);
+  assert.match(usr, /Clock Discipline/);
+  assert.match(usr, /Build on progress and adjust drills rather than repeating already-completed advice/);
+});
