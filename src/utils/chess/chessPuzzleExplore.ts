@@ -80,3 +80,35 @@ export function formatExploreLine(
     history.map((h) => h.san)
   );
 }
+
+export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+  if (!target || typeof target !== 'object') return false;
+  const el = target as { tagName?: string; isContentEditable?: boolean };
+  const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
+  return (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    el.isContentEditable === true
+  );
+}
+
+export function branchExploreHistory(
+  history: readonly PuzzleExploreFrame[],
+  cursor: number,
+  nextFrame: PuzzleExploreFrame
+): { readonly history: PuzzleExploreFrame[]; readonly cursor: number } {
+  const clamped = Math.max(0, Math.min(cursor, history.length));
+  const next = [...history.slice(0, clamped), nextFrame];
+  return { history: next, cursor: next.length };
+}
+
+export function resolveExploreFenAtCursor(
+  puzzleFen: string,
+  history: readonly PuzzleExploreFrame[],
+  cursor: number
+): string {
+  if (cursor <= 0) return puzzleFen;
+  const idx = Math.min(cursor, history.length) - 1;
+  return history[idx]?.fen ?? puzzleFen;
+}
