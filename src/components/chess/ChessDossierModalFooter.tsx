@@ -1,4 +1,5 @@
 import { ArrowRight, CheckSquare, Square, Trash2 } from 'lucide-react';
+import { auditDossierOutputQuality } from '../../utils/ai/aiCapabilityMetrics';
 import type {
   ChessDossierRecord,
   DossierFreshnessResult,
@@ -7,6 +8,7 @@ import {
   resolveDrillPracticeAction,
   type ChessOpeningPracticeTarget,
 } from '../../utils/chess/chessOpeningPractice';
+import { evaluateBudgetCalibration } from '../../utils/chess/chessTimeEstimate';
 import { InlineFormattedText } from '../InlineFormattedText';
 import { Button } from '../ui/Button';
 
@@ -44,6 +46,14 @@ export function ChessDossierModalFooter({
     return null;
   }
 
+  const calibration = evaluateBudgetCalibration(activeDossier.drills, activeDossier.weeklyHours);
+  const quality = auditDossierOutputQuality(
+    activeDossier.markdown,
+    activeDossier.weeklyHours,
+    activeDossier.drills
+  );
+  const estimatedHours = (calibration.totalEstimatedMinutes / 60).toFixed(1);
+
   return (
     <div className="border-t border-subtle pt-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -58,6 +68,17 @@ export function ChessDossierModalFooter({
             {completedDrillCount}/{activeDossier.drills.length} done
           </span>
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-ink-muted">
+        <span className="rounded bg-surface-panel px-1.5 py-0.5 text-ink-secondary">
+          {calibration.totalEstimatedMinutes > 0
+            ? `Estimated load: ~${estimatedHours}h/wk of ${activeDossier.weeklyHours}h ceiling`
+            : `Budget ceiling: ${activeDossier.weeklyHours}h/wk (uncalibrated)`}
+        </span>
+        <span className="rounded bg-surface-panel px-1.5 py-0.5 text-ink-secondary">
+          Grounding check: {quality.structureScorePct}%
+          {quality.groundingFlags.length > 0 ? ` · ${quality.groundingFlags.length} flag${quality.groundingFlags.length === 1 ? '' : 's'}` : ''}
+        </span>
       </div>
       {freshness?.isStale && freshness.label && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-subtle bg-surface-elevated px-2.5 py-2 text-xs text-ink-secondary">

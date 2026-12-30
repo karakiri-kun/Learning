@@ -1,5 +1,6 @@
 import { Calendar, CalendarPlus, Check } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { recordDossierGenerationTelemetry } from '../../utils/ai/aiCapabilityMetrics';
 import { exportChessDrillsToIcs } from '../../utils/chess/chessCalendarIcs';
 import {
   NATIVE_CALENDAR_CHANGED_EVENT,
@@ -105,8 +106,9 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   const moveTelemetry = useMemo(() => computeChessMoveTelemetry(scopedGames ?? allGames), [scopedGames, allGames]);
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => setGoal(saveChessTrainingGoal(next)), []);
   const handleDossierComplete = useCallback(
-    (result: { text: string; modelLabel: string }) => {
+    (result: { text: string; modelLabel: string; metrics?: { ttftMs: number | null; totalMs: number; outputChars: number } }) => {
       const drills = parseDossierDrills(result.text);
+      recordDossierGenerationTelemetry(result, goal.weeklyHours, drills);
       const flaggedOpenings = [...stats.topOpenings]
         .filter((op) => op.losses > 0)
         .sort((a, b) => b.losses - a.losses)

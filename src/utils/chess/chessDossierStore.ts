@@ -4,6 +4,10 @@
  * generated dossiers, drill checklists, and progress deltas survive reloads.
  */
 
+import {
+  parseDrillTimeEstimate,
+  type DrillTimeEstimate,
+} from './chessTimeEstimate.ts';
 import type { ChessOpeningStat } from './chessTypes.ts';
 
 export const CHESS_DOSSIER_STORE_KEY = 'rbw_chess_dossiers_v1';
@@ -24,6 +28,7 @@ export interface ChessDossierDrill {
   readonly title: string;
   readonly detail: string;
   readonly completed: boolean;
+  readonly timeEstimate?: DrillTimeEstimate | null;
 }
 
 export interface ChessDossierSnapshot {
@@ -120,13 +125,18 @@ function splitDrillTitleAndDetail(rawBody: string): { title: string; detail: str
 }
 
 function normalizeSavedDrill(drill: ChessDossierDrill): ChessDossierDrill {
-  if (!drill.title.includes('**')) return drill;
-  const parsed = splitDrillTitleAndDetail(drill.title);
-  if (!parsed.title) return drill;
+  const needsSplit = drill.title.includes('**');
+  const parsed = needsSplit ? splitDrillTitleAndDetail(drill.title) : null;
+  const title = parsed?.title || drill.title;
+  const detail = parsed ? drill.detail || parsed.detail : drill.detail;
+  const timeEstimate =
+    drill.timeEstimate === undefined ? parseDrillTimeEstimate(`${title} ${detail}`) : drill.timeEstimate;
+  if (!parsed && drill.timeEstimate !== undefined) return drill;
   return {
     ...drill,
-    title: parsed.title,
-    detail: drill.detail || parsed.detail,
+    title,
+    detail,
+    timeEstimate,
   };
 }
 
@@ -164,11 +174,13 @@ export function parseDossierDrills(markdown: string): ChessDossierDrill[] {
     if (!itemMatch) continue;
     const { title, detail } = splitDrillTitleAndDetail(itemMatch[2]);
     if (!title) continue;
+    const timeEstimate = parseDrillTimeEstimate(`${title} ${detail}`);
     drills.push({
       id: `drill-${drills.length + 1}`,
       title,
       detail,
       completed: false,
+      ...(timeEstimate ? { timeEstimate } : {}),
     });
   }
 
