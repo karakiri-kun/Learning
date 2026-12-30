@@ -373,50 +373,55 @@ export const ChessCoachCard = memo(function ChessCoachCard({
           maxWidthClass="max-w-3xl"
           onClose={() => setIsModalOpen(false)}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle px-5 py-3.5 bg-surface-elevated/40">
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-sm font-semibold text-ink-primary truncate">{title}</h2>
-              <span className="shrink-0 rounded-full border border-subtle bg-surface-base/70 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                {modelLabel}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {text && !isStreaming && (
-                <>
-                  <Button variant="ghost" size="sm" onClick={handleCopy}>
-                    {copied ? (
-                      <Check className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                    <span>{copied ? 'Copied' : 'Copy'}</span>
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={handleDownload}>
-                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Download .md</span>
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={handlePrint}>
-                    <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Print</span>
-                  </Button>
-                  {modalExtraHeaderActions}
-                </>
-              )}
-              {isStreaming && (
-                <Button variant="ghost" size="sm" onClick={handleStop}>
-                  <StopIcon className="w-3 h-3" aria-hidden="true" />
-                  <span>Stop</span>
-                </Button>
-              )}
+          <div className="border-b border-subtle px-5 py-3 bg-surface-elevated/40 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-sm font-semibold text-ink-primary truncate">{title}</h2>
+                <span className="shrink-0 rounded-full border border-subtle bg-surface-base/70 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                  {modelLabel}
+                </span>
+              </div>
               <Button
                 variant="ghost"
                 size="sm"
+                className="shrink-0"
                 aria-label="Close dossier"
                 onClick={() => setIsModalOpen(false)}
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </Button>
             </div>
+            {(isStreaming || Boolean(text)) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {text && !isStreaming && (
+                  <>
+                    <Button variant="ghost" size="sm" onClick={handleCopy}>
+                      {copied ? (
+                        <Check className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>{copied ? 'Copied' : 'Copy'}</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={handleDownload}>
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Download .md</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={handlePrint}>
+                      <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Print</span>
+                    </Button>
+                    {modalExtraHeaderActions}
+                  </>
+                )}
+                {isStreaming && (
+                  <Button variant="ghost" size="sm" onClick={handleStop}>
+                    <StopIcon className="w-3 h-3" aria-hidden="true" />
+                    <span>Stop</span>
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-b border-subtle px-5 py-3 bg-surface-base/40">

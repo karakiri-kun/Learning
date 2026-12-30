@@ -118,6 +118,22 @@ test('auditAiOutputPresentationLaw catches missing ModalDialog in ChessCoachCard
   });
 });
 
+test('auditAiOutputPresentationLaw rejects ChessAnalyticsPanel.tsx rendering Weekly Drill Tracker without InlineFormattedText', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/components/chess/ChessAnalyticsPanel.tsx',
+      'export const ChessAnalyticsPanel = () => <ChessCoachCard presentation="modal" emphasis="focal" embeddedControls={<ChessGoalConfigurator embedded />} modalFooterSlot={<div>Weekly Drill Tracker</div>} />;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('InlineFormattedText') && m.includes('Weekly Drill Tracker')),
+      issues.join('\n')
+    );
+  });
+});
+
 test('auditAiOutputPresentationLaw rejects new hand-rolled fixed inset-0 raw modal overlays', () => {
   withTempRepo((dir) => {
     seedValidAiOutputFiles(dir);
