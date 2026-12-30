@@ -15,6 +15,7 @@ import {
   extractBlunderPuzzlesFromAnalysis,
 } from '../../utils/chess/chessAnalysisEngine';
 import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
+import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import { loadChessAnalysis, saveChessAnalysis } from '../../utils/chess/chessStorageDb';
 import {
   ENGINE_DIFFICULTY_PRESETS,
@@ -184,6 +185,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
           promotion: res.bestMove.length > 4 ? (res.bestMove[4] as 'q' | 'r' | 'b' | 'n') : 'q',
         });
         if (moved) {
+          playChessMoveSound(classifyChessMoveSound(moved));
           setEngineFen(chess.fen());
           setEngineLastMove({ from: moved.from, to: moved.to });
         }
@@ -220,6 +222,8 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       const res = applySquareSelectionClick(chess, engineSelected, square, myTurn);
       setEngineSelected(res.nextSelected);
       if (res.moved) {
+        const last = chess.history({ verbose: true }).pop();
+        playChessMoveSound(classifyChessMoveSound(last ?? {}));
         setEngineFen(res.moved.fen);
         setEngineLastMove({ from: res.moved.from, to: res.moved.to });
         void requestEngineReply();
@@ -253,7 +257,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       if (engineThinking || chess.isGameOver() || chess.turn() !== myTurn) return;
       const res = applyAtomicPieceDrop(chess, from, to, myTurn);
       setEngineSelected(res.nextSelected);
-      if (res.moved) { setEngineFen(res.moved.fen); setEngineLastMove({ from: res.moved.from, to: res.moved.to }); void requestEngineReply(); }
+      if (res.moved) { const last = chess.history({ verbose: true }).pop(); playChessMoveSound(classifyChessMoveSound(last ?? {})); setEngineFen(res.moved.fen); setEngineLastMove({ from: res.moved.from, to: res.moved.to }); void requestEngineReply(); }
       return;
     }
     onFreePieceDrop(from, to);

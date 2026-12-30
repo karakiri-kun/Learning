@@ -9,12 +9,14 @@ import {
   applyAtomicPieceDrop,
   applySquareSelectionClick,
 } from '../../utils/chess/chessSelectionReducer';
+import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import type { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessBoardSvg, type ChessBoardArrow } from './ChessBoardSvg';
 import { ChessEvalBar } from './ChessEvalBar';
 import { ChessOpeningCoachChat } from './ChessOpeningCoachChat';
+import { ChessPracticeMoveTape } from './ChessPracticeMoveTape';
 
 export interface ChessOpeningPracticePanelProps {
   target: ChessOpeningPracticeTarget;
@@ -63,6 +65,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
   const [isOffLine, setIsOffLine] = useState(false);
   const [repClean, setRepClean] = useState(true);
   const [lineCompleted, setLineCompleted] = useState(false);
+  const [repCompleted, setRepCompleted] = useState(false);
   const [evalCp, setEvalCp] = useState<number>(0);
   const [evalMate, setEvalMate] = useState<number | null>(null);
   const [engineThinking, setEngineThinking] = useState(false);
@@ -123,6 +126,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
             const promo = res.bestMove.length > 4 ? res.bestMove[4] : undefined;
             const mv = chessRef.current.move(promo ? { from, to, promotion: promo } : { from, to });
             if (!mv) return;
+            playChessMoveSound(classifyChessMoveSound(mv));
             const updatedFen = chessRef.current.fen();
             setFen(updatedFen);
             setPlayedSans((prev) => [...prev, mv.san]);
@@ -163,6 +167,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       setIsOffLine(false);
       setRepClean(true);
       setLineCompleted(nextMode === 'spar-tabiya');
+      setRepCompleted(false);
       setStatusText(
         nextMode === 'spar-tabiya'
           ? 'Tabiya ready. Spar against Lozza from here.'
@@ -195,6 +200,8 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       setLineCompleted(true);
       if (repClean) {
         setReps((r) => r + 1);
+        setRepCompleted(true);
+        playChessMoveSound('complete');
         setStatusText('Clean rep complete! Sparring mode active.');
       } else {
         setStatusText('Target line reached. Sparring mode active.');
@@ -205,6 +212,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
     oppTimerRef.current = window.setTimeout(() => {
       const mv = chessRef.current.move(expectedOppSan);
       if (!mv) return;
+      playChessMoveSound(classifyChessMoveSound(mv));
       const updatedFen = chessRef.current.fen();
       setFen(updatedFen);
       setPlayedSans((prev) => [...prev, mv.san]);
@@ -214,6 +222,8 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
         setLineCompleted(true);
         if (repClean) {
           setReps((r) => r + 1);
+          setRepCompleted(true);
+          playChessMoveSound('complete');
           setStatusText('Clean rep complete! Continue sparring or reset.');
         } else {
           setStatusText('Line complete. Continue sparring against Lozza.');
@@ -238,8 +248,9 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
   const handleCommittedMove = useCallback(
     (moved: { from: string; to: string; fen: string }) => {
       const prevLen = playedSans.length;
-      const history = chessRef.current.history();
-      const san = history[history.length - 1] ?? `${moved.from}${moved.to}`;
+      const history = chessRef.current.history({ verbose: true });
+      const lastMv = history[history.length - 1];
+      const san = lastMv?.san ?? `${moved.from}${moved.to}`;
       const updatedFen = moved.fen;
       setFen(updatedFen);
       setPlayedSans((prev) => [...prev, san]);
@@ -250,10 +261,13 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       if (mode === 'guided-line' && !isOffLine && !lineCompleted) {
         const expected = target.targetLineSans[prevLen];
         if (expected && san === expected) {
+          playChessMoveSound(classifyChessMoveSound(lastMv ?? { san }));
           if (prevLen + 1 >= target.targetLineSans.length) {
             setLineCompleted(true);
             if (repClean) {
               setReps((r) => r + 1);
+              setRepCompleted(true);
+              playChessMoveSound('complete');
               setStatusText(`✓ ${san} — Clean rep complete!`);
             } else {
               setStatusText(`✓ ${san} — Target line complete!`);
@@ -262,12 +276,14 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
             setStatusText(`✓ Book move (${san})`);
           }
         } else if (expected) {
+          playChessMoveSound('offline');
           setIsOffLine(true);
           setRepClean(false);
           setStatusText(`Off-line — expected ${expected}. Undo or keep sparring.`);
           oppTimerRef.current = window.setTimeout(() => playEngineReply(updatedFen), 450);
         }
       } else {
+        playChessMoveSound(classifyChessMoveSound(lastMv ?? { san }));
         setStatusText(`Played ${san}. Lozza is thinking…`);
         oppTimerRef.current = window.setTimeout(() => playEngineReply(updatedFen), 350);
       }
@@ -334,6 +350,14 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
     const arrow = resolveExpectedMoveArrow(fen, target.targetLineSans[playedSans.length]);
     return arrow ? [arrow] : [];
   }, [fen, isOffLine, lineCompleted, mode, playedSans.length, showHint, target.targetLineSans, userTurnChar]);
+
+  const handleContinueVsEngine = useCallback(() => {
+    setRepCompleted(false);
+    setStatusText('Sparring mode active against Lozza.');
+    if (chessRef.current.turn() !== userTurnChar) {
+      oppTimerRef.current = window.setTimeout(() => playEngineReply(chessRef.current.fen()), 250);
+    }
+  }, [playEngineReply, userTurnChar]);
 
   const goalMet = reps >= TARGET_REPS;
   const repPct = Math.min(100, Math.round((reps / TARGET_REPS) * 100));
@@ -456,6 +480,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
               </Button>
             </div>
           </div>
+          <ChessPracticeMoveTape eco={target.eco} openingName={target.openingName} userColor={target.userColor} sans={playedSans} reps={reps} targetReps={TARGET_REPS} repCompleted={repCompleted} onNextRep={() => resetPosition('guided-line')} onContinueVsEngine={handleContinueVsEngine} onExit={onExit} />
         </SurfaceCard>
 
         <div className="lg:col-span-6">
