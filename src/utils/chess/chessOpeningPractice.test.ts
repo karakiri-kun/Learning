@@ -97,6 +97,36 @@ test('extractPracticeTargetsFromStats ranks leaky openings with >= 2 plies and c
   assert.ok(targets.every((t) => t.targetLineSans.length >= 2));
 });
 
+test('extractPracticeTargetsFromStats filters to openings cited in dossierMarkdown', () => {
+  const dossierStats: ChessAggregateStats = {
+    ...BASE_STATS,
+    topOpenings: [
+      ...BASE_STATS.topOpenings,
+      {
+        key: 'B23-white',
+        eco: 'B23',
+        openingName: 'Closed Sicilian',
+        color: 'white',
+        games: 9,
+        wins: 3,
+        draws: 1,
+        losses: 5,
+        winRatePct: 33,
+        sampleLineSans: ['e4', 'c5', 'Nc3', 'Nc6'],
+      },
+    ],
+  };
+  const dossierMarkdown =
+    'Your biggest leak is the Closed Sicilian (B23) as White. Focus on Nc3 plans.';
+  const matched = extractPracticeTargetsFromStats(
+    dossierStats,
+    'Fix opening leaks',
+    dossierMarkdown
+  );
+  assert.equal(matched.length, 1);
+  assert.equal(matched[0]?.eco, 'B23');
+});
+
 test('buildOpeningPracticeCoachMessages grounds prompts and bounds chat history to 6 messages', () => {
   const target: ChessOpeningPracticeTarget = {
     eco: 'B20',

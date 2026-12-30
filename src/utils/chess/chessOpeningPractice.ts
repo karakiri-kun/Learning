@@ -49,15 +49,81 @@ function formatCpEval(evalCp: number | null | undefined): string {
   return `${pawns >= 0 ? '+' : ''}${pawns.toFixed(2)} (White POV)`;
 }
 
+const GENERIC_OPENING_WORDS = new Set([
+  'defense',
+  'defence',
+  'game',
+  'opening',
+  'gambit',
+  'variation',
+  'attack',
+  'system',
+  'declined',
+  'accepted',
+  'modern',
+  'main',
+  'line',
+  'closed',
+  'open',
+  'with',
+  'from',
+]);
+
+function matchesDossierExact(
+  target: ChessOpeningPracticeTarget,
+  lowerMarkdown: string
+): boolean {
+  const eco = target.eco.trim().toLowerCase();
+  if (eco && new RegExp(`\\b${eco.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(lowerMarkdown)) {
+    return true;
+  }
+  const baseName = (target.openingName.split(':')[0] ?? target.openingName)
+    .trim()
+    .toLowerCase();
+  return baseName.length >= 4 && lowerMarkdown.includes(baseName);
+}
+
+function matchesDossierWord(
+  target: ChessOpeningPracticeTarget,
+  lowerMarkdown: string
+): boolean {
+  const words = target.openingName
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 4 && !GENERIC_OPENING_WORDS.has(word));
+  return words.some((word) => lowerMarkdown.includes(word));
+}
+
+/**
+ * Filters practice targets to openings actually cited in the dossier markdown.
+ * Prefers exact ECO code or full base opening name matches; if none match, tries
+ * significant opening name words; if still none match, falls back to the top 2
+ * highest-impact leaky openings.
+ */
+export function filterPracticeTargetsByDossier(
+  targets: readonly ChessOpeningPracticeTarget[],
+  dossierMarkdown: string
+): ChessOpeningPracticeTarget[] {
+  const trimmed = dossierMarkdown.trim();
+  if (!trimmed) return [...targets];
+  const lowerMarkdown = trimmed.toLowerCase();
+  const exactMatched = targets.filter((target) => matchesDossierExact(target, lowerMarkdown));
+  if (exactMatched.length > 0) return exactMatched;
+  const wordMatched = targets.filter((target) => matchesDossierWord(target, lowerMarkdown));
+  return wordMatched.length > 0 ? wordMatched : targets.slice(0, 2);
+}
+
 /**
  * Extracts up to 3 highest-impact leaky openings with verified sample lines (>= 2 plies).
  * Sorted by losses desc, then winRatePct asc, then games desc.
+ * When dossierMarkdown is provided, filters to openings cited in the dossier (or falls back to top 2).
  */
 export function extractPracticeTargetsFromStats(
   stats: ChessAggregateStats,
-  goalSummary?: string
+  goalSummary?: string,
+  dossierMarkdown?: string
 ): ChessOpeningPracticeTarget[] {
-  return stats.topOpenings
+  const ranked = stats.topOpenings
     .filter(
       (opening) =>
         Array.isArray(opening.sampleLineSans) && opening.sampleLineSans.length >= 2
@@ -67,7 +133,6 @@ export function extractPracticeTargetsFromStats(
       (a, b) =>
         b.losses - a.losses || a.winRatePct - b.winRatePct || b.games - a.games
     )
-    .slice(0, 3)
     .map((opening) => ({
       eco: opening.eco,
       openingName: opening.openingName,
@@ -78,6 +143,11 @@ export function extractPracticeTargetsFromStats(
       losses: opening.losses,
       ...(goalSummary ? { goalSummary } : {}),
     }));
+
+  if (dossierMarkdown && dossierMarkdown.trim()) {
+    return filterPracticeTargetsByDossier(ranked, dossierMarkdown).slice(0, 3);
+  }
+  return ranked.slice(0, 3);
 }
 
 /**
