@@ -149,11 +149,11 @@ export function buildProfileCoachingMessages(
     '### Executive Diagnosis',
     '2 sharp sentences on the player profile and #1 rating leak.',
     '### 3 Priority Training Drills',
-    '3 numbered items (`1. `, `2. `, `3. `), each with a **bold drill name**, why it matters from their stats, and a concrete weekly rep/target.',
+    '3 numbered items (`1. `, `2. `, `3. `), each with a **bold drill name**, why it matters from their stats, and an explicit **recurring cadence + time/rep volume** (e.g., `15 min/day`, `10 puzzles/day`, or `3x/wk · 30 min`) calibrated within the Weekly Study Budget ceiling — never an unscheduled one-off micro-count like "5 puzzles".',
     '### Opening & Repertoire Plan',
     '2 concise bullets covering White/Black ECO adjustments grounded in their actual lines.',
     '### In-Game Checklist',
-    '2–3 concrete PRE-MOVE habits to run BEFORE releasing a piece (never tell the player to check for hanging pieces "post-move" or after moving).',
+    '2–3 concrete PRE-MOVE habits to run BEFORE releasing a piece (never tell the player to check for hanging pieces "post-move" or after moving). Defensive blunder-prevention checks must ask **what the opponent just attacked or threatened** (never confuse defensive piece-safety with offensive "what did they stop defending?").',
   ].join('\n');
 
   const goalLines: string[] = [];
