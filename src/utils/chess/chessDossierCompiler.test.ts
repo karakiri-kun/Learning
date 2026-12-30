@@ -193,7 +193,7 @@ test('buildDossierProseMessages stays strictly under 3,000 characters', () => {
     stats: makeStats(),
     moveTelemetry: makeTelemetry(),
     engineLines: makeEngineLines(),
-    goal: { focus: 'climb-rating', targetRating: 1500, weeklyHours: 10, customNote: 'Focus on rapid' },
+    goal: { focus: 'climb-rating' as const, targetRating: 1500, weeklyHours: 10 as const, customNote: 'Focus on rapid' },
   };
   const plan = buildDeterministicDossierPlan(input);
   const messages = buildDossierProseMessages(plan, input);
