@@ -4,21 +4,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { importFromChessCom, importFromLichess } from '../../utils/chess/chessImportClient';
 import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/chessPgnParser';
 import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
-import {
-  computeChessStats,
-  extractDistinctChessPlayers,
-  filterGamesByPlayer,
-  resolveDefaultChessPlayerFilter,
-} from '../../utils/chess/chessStatsEngine';
-import {
-  clearChessGames,
-  loadChessGames,
-  loadChessPrefs,
-  loadChessPuzzles,
-  saveChessPrefs,
-  upsertChessGames,
-  upsertChessPuzzles,
-} from '../../utils/chess/chessStorageDb';
+import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
+import { clearChessGames, loadChessGames, loadChessPrefs, loadChessPuzzles, saveChessPrefs, upsertChessGames, upsertChessPuzzles } from '../../utils/chess/chessStorageDb';
+import type { ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningPractice';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
@@ -31,6 +19,7 @@ import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
 import { ChessBlunderPuzzlesPanel } from './ChessBlunderPuzzlesPanel';
 import { ChessBoardReplayPanel } from './ChessBoardReplayPanel';
+import { ChessOpeningPracticePanel } from './ChessOpeningPracticePanel';
 import { ChessPlayerFilterBar } from './ChessPlayerFilterBar';
 import { ChessPvpPanel } from './ChessPvpPanel';
 import { ChessSavedGamesCard } from './ChessSavedGamesCard';
@@ -56,6 +45,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const [primaryPlayer, setPrimaryPlayer] = useState<string | null>(initialPrefs.primaryPlayer ?? null);
   const hasUserSelectedFilterRef = useRef(false);
   const [puzzles, setPuzzles] = useState<ChessBlunderPuzzle[]>([]);
+  const [practiceTarget, setPracticeTarget] = useState<ChessOpeningPracticeTarget | null>(null);
   const engineRef = useRef<UciEngineClient | null>(null);
   const getEngine = useCallback(() => {
     if (!engineRef.current) engineRef.current = new UciEngineClient();
@@ -446,11 +436,13 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                 onSelectPlayer={handleSelectPlayer}
                 onSetPrimaryPlayer={handleSetPrimaryPlayer}
               />
-              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} />
+              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} onPracticeOpening={(t) => { setPracticeTarget(t); setTab('board'); }} />
             </div>
           )}
 
-          {tab === 'board' && (
+          {tab === 'board' && practiceTarget ? (
+            <ChessOpeningPracticePanel target={practiceTarget} getEngine={getEngine} onExit={() => setPracticeTarget(null)} />
+          ) : tab === 'board' && (
             <ChessBoardReplayPanel
               activeGame={activeGame}
               replayFrames={replayFrames}
@@ -465,14 +457,9 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
               onPuzzlesExtracted={handlePuzzlesExtracted}
               onSetFrameIdx={setFrameIdx}
               onPrevFrame={() => setFrameIdx((i) => Math.max(0, i - 1))}
-              onNextFrame={() =>
-                setFrameIdx((i) => Math.min(Math.max(0, replayFrames.length - 1), i + 1))
-              }
+              onNextFrame={() => setFrameIdx((i) => Math.min(Math.max(0, replayFrames.length - 1), i + 1))}
               onToggleFlip={() => setFlipped((f) => !f)}
-              onToggleFreeMode={() => {
-                setFreeMode((m) => (activeGame ? !m : true));
-                setSelectedSquare(null);
-              }}
+              onToggleFreeMode={() => { setFreeMode((m) => (activeGame ? !m : true)); setSelectedSquare(null); }}
               onResetFreeBoard={handleResetFreeBoard}
               onSquareClick={handleSquareClick}
               onClearSelection={handleClearFreeSelection}
