@@ -130,6 +130,49 @@ export function replaceNativeCalendarEventsBySource(
   return saveNativeCalendarEvents([...retained, ...incoming]);
 }
 
+export function summarizeNativeCalendarProgress(
+  events: readonly NativeCalendarEvent[],
+  sourcePrefix?: string
+): {
+  readonly totalEvents: number;
+  readonly completedEvents: number;
+  readonly scheduledMinutes: number;
+  readonly completedMinutes: number;
+  readonly remainingEvents: number;
+} {
+  const prefix = sourcePrefix ? `${sourcePrefix}:` : null;
+  const matching = sourcePrefix
+    ? events.filter((ev) => ev.sourceId === sourcePrefix || (prefix !== null && ev.sourceId?.startsWith(prefix)))
+    : events;
+  let completedEvents = 0;
+  let scheduledMinutes = 0;
+  let completedMinutes = 0;
+  for (const ev of matching) {
+    scheduledMinutes += ev.durationMinutes;
+    if (ev.completed) {
+      completedEvents += 1;
+      completedMinutes += ev.durationMinutes;
+    }
+  }
+  return {
+    totalEvents: matching.length,
+    completedEvents,
+    scheduledMinutes,
+    completedMinutes,
+    remainingEvents: matching.length - completedEvents,
+  };
+}
+
+export function pruneRemainingEventsBySource(sourcePrefix: string): NativeCalendarEvent[] {
+  const current = loadNativeCalendarEvents();
+  const prefix = `${sourcePrefix}:`;
+  const retained = current.filter((ev) => {
+    const matches = ev.sourceId === sourcePrefix || ev.sourceId?.startsWith(prefix);
+    return !matches || ev.completed;
+  });
+  return saveNativeCalendarEvents(retained);
+}
+
 export function toggleNativeCalendarEvent(id: string): NativeCalendarEvent[] {
   const current = loadNativeCalendarEvents();
   const updated = current.map((ev) =>

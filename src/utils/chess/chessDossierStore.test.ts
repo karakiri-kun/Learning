@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CHESS_DOSSIER_STORE_KEY,
+  evaluateDossierFreshness,
   listChessDossiers,
   loadLatestChessDossier,
   parseDossierDrills,
@@ -133,4 +134,27 @@ test('toggleChessDossierDrill toggles completion and persists state', () => {
 
   const afterOff = toggleChessDossierDrill('hikaru', 'd-1', 'drill-1');
   assert.equal(afterOff?.drills[0].completed, false);
+});
+
+test('evaluateDossierFreshness detects fresh, new-games, and early-completion states', () => {
+  const base = makeRecord('d-1', 'hikaru', '2026-12-01T10:00:00.000Z');
+  const fresh = evaluateDossierFreshness(base, 22);
+  assert.equal(fresh.isStale, false);
+  assert.equal(fresh.reason, null);
+  assert.equal(fresh.gamesSinceDossier, 2);
+  assert.equal(fresh.label, null);
+
+  const newGames = evaluateDossierFreshness(base, 25);
+  assert.equal(newGames.isStale, true);
+  assert.equal(newGames.reason, 'new-games');
+  assert.equal(newGames.gamesSinceDossier, 5);
+  assert.match(newGames.label ?? '', /\+5 new games/);
+
+  const earlyDone = evaluateDossierFreshness(
+    { ...base, drills: base.drills.map((d) => ({ ...d, completed: true })) },
+    20
+  );
+  assert.equal(earlyDone.isStale, true);
+  assert.equal(earlyDone.reason, 'early-completion');
+  assert.match(earlyDone.label ?? '', /completed early/i);
 });

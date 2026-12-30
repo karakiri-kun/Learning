@@ -5,11 +5,15 @@ import {
   NATIVE_CALENDAR_CHANGED_EVENT,
   NATIVE_CALENDAR_STORAGE_KEY,
   buildNativeEventsFromChessDrills,
-  hasNativeCalendarSource,
+  loadNativeCalendarEvents,
+  pruneRemainingEventsBySource,
   replaceNativeCalendarEventsBySource,
+  summarizeNativeCalendarProgress,
+  type NativeCalendarEvent,
 } from '../../utils/planner/nativeCalendarStore';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
 import {
+  evaluateDossierFreshness,
   loadLatestChessDossier,
   parseDossierDrills,
   saveChessDossier,
@@ -151,14 +155,12 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   const dossierCalendarSourceId = activeDossier
     ? `chess-dossier:${playerKey}:${activeDossier.id}`
     : null;
-  const [isInAppCalendar, setIsInAppCalendar] = useState<boolean>(() =>
-    dossierCalendarSourceId ? hasNativeCalendarSource(dossierCalendarSourceId) : false
+  const [calendarEvents, setCalendarEvents] = useState<NativeCalendarEvent[]>(() =>
+    loadNativeCalendarEvents()
   );
   useEffect(() => {
     const sync = () => {
-      setIsInAppCalendar(
-        dossierCalendarSourceId ? hasNativeCalendarSource(dossierCalendarSourceId) : false
-      );
+      setCalendarEvents(loadNativeCalendarEvents());
     };
     sync();
     if (typeof window === 'undefined') return;
@@ -174,6 +176,25 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
       window.removeEventListener('storage', onStorage);
     };
   }, [dossierCalendarSourceId]);
+  const isInAppCalendar = useMemo(
+    () =>
+      Boolean(
+        dossierCalendarSourceId &&
+          calendarEvents.some((ev) => ev.sourceId === dossierCalendarSourceId)
+      ),
+    [calendarEvents, dossierCalendarSourceId]
+  );
+  const calendarSummary = useMemo(
+    () => summarizeNativeCalendarProgress(calendarEvents, `chess-dossier:${playerKey}`),
+    [calendarEvents, playerKey]
+  );
+  const freshness = useMemo(
+    () => (activeDossier ? evaluateDossierFreshness(activeDossier, stats.totalGames) : null),
+    [activeDossier, stats.totalGames]
+  );
+  const handleClearRemainingCalendar = useCallback(() => {
+    setCalendarEvents(pruneRemainingEventsBySource(`chess-dossier:${playerKey}`));
+  }, [playerKey]);
   const handleAddToAppCalendar = useCallback(() => {
     if (!activeDossier || activeDossier.drills.length === 0 || isInAppCalendar) return;
     const events = buildNativeEventsFromChessDrills({
@@ -189,9 +210,11 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     ? activeDossier.drills.filter((d) => d.completed).length
     : 0;
   const readySummaryLabel = activeDossier
-    ? activeDossier.drills.length > 0
-      ? `Dossier saved · ${completedDrillCount}/${activeDossier.drills.length} drills done`
-      : 'Dossier saved'
+    ? freshness?.isStale
+      ? `Plan stale · Refresh${activeDossier.drills.length > 0 ? ` · ${completedDrillCount}/${activeDossier.drills.length} drills` : ''}`
+      : activeDossier.drills.length > 0
+        ? `Dossier saved · ${completedDrillCount}/${activeDossier.drills.length} drills done`
+        : 'Dossier saved'
     : undefined;
   const dossierMeta = useMemo(() => {
     const items = [
@@ -357,6 +380,9 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
             primaryPlayer={primaryPlayer}
             completedDrillCount={completedDrillCount}
             practiceTargets={practiceTargets}
+            freshness={freshness}
+            calendarSummary={calendarSummary}
+            onClearRemainingCalendar={handleClearRemainingCalendar}
             onToggleDrill={handleToggleDrill}
             onPracticeOpening={onPracticeOpening}
             onOpenPuzzles={onOpenPuzzles}

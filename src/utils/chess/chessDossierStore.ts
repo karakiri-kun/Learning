@@ -196,3 +196,38 @@ export function toggleChessDossierDrill(
   writeStoreMap(map);
   return updated;
 }
+
+export function evaluateDossierFreshness(
+  dossier: ChessDossierRecord,
+  currentTotalGames: number
+): {
+  readonly isStale: boolean;
+  readonly reason: 'early-completion' | 'new-games' | null;
+  readonly gamesSinceDossier: number;
+  readonly label: string | null;
+} {
+  const gamesSinceDossier = Math.max(0, currentTotalGames - dossier.snapshot.totalGames);
+  const allDrillsDone = dossier.drills.length > 0 && dossier.drills.every((d) => d.completed);
+  if (allDrillsDone) {
+    return {
+      isStale: true,
+      reason: 'early-completion',
+      gamesSinceDossier,
+      label: 'All drills completed early — ready to refresh plan & rebalance calendar',
+    };
+  }
+  if (gamesSinceDossier >= 5) {
+    return {
+      isStale: true,
+      reason: 'new-games',
+      gamesSinceDossier,
+      label: `+${gamesSinceDossier} new games since this dossier — plan may be stale`,
+    };
+  }
+  return {
+    isStale: false,
+    reason: null,
+    gamesSinceDossier,
+    label: null,
+  };
+}

@@ -373,3 +373,21 @@ test('buildProfileCoachingMessages injects PREVIOUS DOSSIER CONTEXT when previou
   assert.match(usr, /Clock Discipline/);
   assert.match(usr, /Build on progress and adjust drills rather than repeating already-completed advice/);
 });
+
+test('buildProfileCoachingMessages declares weekly budget as a maximum ceiling, not a quota', () => {
+  const stats: ChessAggregateStats = {
+    totalGames: 10,
+    wins: 5,
+    draws: 0,
+    losses: 5,
+    winRatePct: 50,
+    white: { games: 5, wins: 3, draws: 0, losses: 2, winRatePct: 60 },
+    black: { games: 5, wins: 2, draws: 0, losses: 3, winRatePct: 40 },
+    terminations: { checkmate: 2, resignation: 3, timeout: 0, draw: 0, other: 0 },
+    clockStats: { gamesWithClock: 10, lowClockGames: 1, timeoutLosses: 0, timeoutLossRatePct: 0 },
+    topOpenings: [],
+  };
+  const msgs = buildProfileCoachingMessages(stats, [], undefined, null, 45);
+  const sys = String(msgs[0].content);
+  assert.match(sys, /MAXIMUM CEILING \(<= budget\), NOT a quota to fill/i);
+});
