@@ -196,6 +196,16 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
         `Oracle-Verified Move & Board Grounding violation (§4.8): \`${CHESS_COACH_CLIENT_PATH}\` must declare an explicit \`ORACLE GROUNDING\` invariant in the system prompt.`
       );
     }
+    if (!coachClient.content.includes('small sample')) {
+      issues.push(
+        `Sample-Size Honesty violation (§6.3): \`${CHESS_COACH_CLIENT_PATH}\` must tag small-sample openings with \`small sample\`.`
+      );
+    }
+    if (!coachClient.content.includes('PROPORTIONAL BUDGET')) {
+      issues.push(
+        `Sample-Size Honesty violation (§6.3): \`${CHESS_COACH_CLIENT_PATH}\` must declare an explicit \`PROPORTIONAL BUDGET\` invariant in the system prompt.`
+      );
+    }
   }
 
   return issues;

@@ -147,7 +147,17 @@ export interface OpeningLineFacts {
   readonly whiteCenterPawns: readonly string[];
   readonly blackCenterPawns: readonly string[];
   readonly absentKeyPawns: readonly string[];
+  readonly captures: readonly string[];
 }
+
+const PIECE_NAMES: Record<PieceSymbol, string> = {
+  p: 'pawn',
+  n: 'knight',
+  b: 'bishop',
+  r: 'rook',
+  q: 'queen',
+  k: 'king',
+};
 
 const CENTER_FILES = new Set(['c', 'd', 'e', 'f']);
 const KEY_PAWN_FILES = ['c', 'd', 'e'] as const;
@@ -158,6 +168,7 @@ export function extractOpeningLineFacts(
   if (!sans.length) return null;
   const chess = new Chess();
   const played: string[] = [];
+  const captures: string[] = [];
   const limit = Math.min(sans.length, 8);
   for (let i = 0; i < limit; i += 1) {
     const raw = sans[i]?.trim();
@@ -166,6 +177,15 @@ export function extractOpeningLineFacts(
       const moved = chess.move(raw);
       if (!moved) break;
       played.push(moved.san);
+      if (moved.captured) {
+        const moveNum = Math.floor(i / 2) + 1;
+        const prefix = moved.color === 'w' ? `${moveNum}.` : `${moveNum}...`;
+        const moverColor = moved.color === 'w' ? 'White' : 'Black';
+        const victimColor = moved.color === 'w' ? 'Black' : 'White';
+        captures.push(
+          `${prefix}${moved.san} (${moverColor} ${moved.from}-${PIECE_NAMES[moved.piece]} takes ${victimColor} ${moved.to}-${PIECE_NAMES[moved.captured]})`
+        );
+      }
     } catch {
       break;
     }
@@ -213,5 +233,6 @@ export function extractOpeningLineFacts(
     whiteCenterPawns,
     blackCenterPawns,
     absentKeyPawns,
+    captures,
   };
 }
