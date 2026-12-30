@@ -14,7 +14,7 @@ import {
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FsrsRating } from '../../types/fsrs';
 import { isAudioMuted, subscribeAudioMute, toggleAudioMuted } from '../../utils/audioChime';
-import { applyExploreMove, stepNextPvMove, type PuzzleExploreFrame } from '../../utils/chess/chessPuzzleExplore';
+import { applyExploreMove, branchExploreHistory, resolveExploreFenAtCursor, stepNextPvMove, type PuzzleExploreFrame } from '../../utils/chess/chessPuzzleExplore';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import {
   extractTelemetryBlunderPuzzles,
@@ -70,6 +70,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [exploreMode, setExploreMode] = useState(false);
   const [exploreHistory, setExploreHistory] = useState<PuzzleExploreFrame[]>([]);
+  const [exploreCursor, setExploreCursor] = useState(0);
   const [exploreEval, setExploreEval] = useState<ChessPuzzleExploreEval | null>(null);
   const exploreEvalReqRef = useRef(0);
   const autoScannedKeyRef = useRef<string | null>(null);
@@ -150,17 +151,21 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     setLastMove(null);
     setExploreMode(false);
     setExploreHistory([]);
+    setExploreCursor(0);
     setExploreEval(null);
     setNowMs(Date.now());
   }, []);
 
   const currentBoardFen = useMemo(() => {
     if (!activePuzzle) return '';
-    if (exploreMode) {
-      return exploreHistory.length > 0 ? exploreHistory[exploreHistory.length - 1].fen : activePuzzle.fen;
-    }
-    return displayFen ?? activePuzzle.fen;
-  }, [activePuzzle, exploreMode, exploreHistory, displayFen]);
+    return exploreMode ? resolveExploreFenAtCursor(activePuzzle.fen, exploreHistory, exploreCursor) : (displayFen ?? activePuzzle.fen);
+  }, [activePuzzle, exploreMode, exploreHistory, exploreCursor, displayFen]);
+
+  const currentLastMove = useMemo(() => {
+    if (!exploreMode) return lastMove;
+    const frame = exploreCursor > 0 ? exploreHistory[exploreCursor - 1] : null;
+    return frame ? { from: frame.from, to: frame.to } : null;
+  }, [exploreMode, exploreCursor, exploreHistory, lastMove]);
 
   useEffect(() => {
     if (!exploreMode || !getEngine || !currentBoardFen) {
@@ -189,10 +194,10 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     })();
   }, [exploreMode, getEngine, currentBoardFen]);
 
-  const canStepPv = useMemo(() => {
-    if (!activePuzzle || !exploreMode) return false;
-    return stepNextPvMove(activePuzzle.fen, activePuzzle.pv, exploreHistory) !== null;
-  }, [activePuzzle, exploreMode, exploreHistory]);
+  const canStepPv = useMemo(
+    () => Boolean(activePuzzle && exploreMode && stepNextPvMove(activePuzzle.fen, activePuzzle.pv, exploreHistory.slice(0, exploreCursor)) !== null),
+    [activePuzzle, exploreMode, exploreHistory, exploreCursor]
+  );
 
   const legalTargets = useMemo(() => {
     if (!activePuzzle || !selectedSquare || (!exploreMode && solveState === 'solved')) return [];
@@ -219,7 +224,9 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
       if (exploreMode) {
         const frame = applyExploreMove(currentBoardFen, from, to);
         if (!frame) return false;
-        setExploreHistory((prev) => [...prev, frame]);
+        const branched = branchExploreHistory(exploreHistory, exploreCursor, frame);
+        setExploreHistory(branched.history);
+        setExploreCursor(branched.cursor);
         setSelectedSquare(null);
         setLastMove({ from: frame.from, to: frame.to });
         playChessMoveSound(classifyChessMoveSound({ san: frame.san, captured: frame.captured }));
@@ -242,6 +249,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           setSolveState('solved');
           setExploreMode(true);
           setExploreHistory([winFrame]);
+          setExploreCursor(1);
           setFeedback(`Best move found: ${activePuzzle.bestMoveSan}! (${failedOnce ? 'Retry scheduled' : hintUsed ? 'Hard · hint used' : 'Good · scheduled with FSRS-6'})`);
           if (engine.isCheckmate()) { playChessMoveSound('complete'); }
           else { playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: move.captured })); playChessMoveSound('complete'); }
@@ -259,7 +267,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         return false;
       }
     },
-    [activePuzzle, exploreMode, currentBoardFen, solveState, failedOnce, hintUsed, gradeAndSave]
+    [activePuzzle, exploreMode, currentBoardFen, exploreHistory, exploreCursor, solveState, failedOnce, hintUsed, gradeAndSave]
   );
 
   const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
@@ -281,30 +289,31 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
 
   const handleStepPv = useCallback(() => {
     if (!activePuzzle) return;
-    const next = stepNextPvMove(activePuzzle.fen, activePuzzle.pv, exploreHistory);
+    const next = stepNextPvMove(activePuzzle.fen, activePuzzle.pv, exploreHistory.slice(0, exploreCursor));
     if (!next) return;
-    setExploreHistory((prev) => [...prev, next]);
-    setLastMove({ from: next.from, to: next.to });
+    const branched = branchExploreHistory(exploreHistory, exploreCursor, next);
+    setExploreHistory(branched.history);
+    setExploreCursor(branched.cursor);
     setSelectedSquare(null);
     playChessMoveSound(classifyChessMoveSound({ san: next.san, captured: next.captured }));
-  }, [activePuzzle, exploreHistory]);
+  }, [activePuzzle, exploreHistory, exploreCursor]);
 
-  const handleExploreUndo = useCallback(() => {
-    setExploreHistory((prev) => {
-      if (prev.length === 0) return prev;
-      const next = prev.slice(0, -1);
-      const last = next[next.length - 1];
-      setLastMove(last ? { from: last.from, to: last.to } : null);
-      setSelectedSquare(null);
-      return next;
-    });
-  }, []);
-
-  const handleExploreReset = useCallback(() => {
-    setExploreHistory([]);
-    setLastMove(null);
+  const handleStepBack = useCallback(() => {
+    if (exploreCursor <= 0) return;
+    setExploreCursor((c) => Math.max(0, c - 1));
     setSelectedSquare(null);
-  }, []);
+    playChessMoveSound('move');
+  }, [exploreCursor]);
+
+  const handleStepForward = useCallback(() => {
+    const frame = exploreHistory[exploreCursor];
+    if (!frame) return;
+    setExploreCursor((c) => Math.min(exploreHistory.length, c + 1));
+    setSelectedSquare(null);
+    playChessMoveSound(classifyChessMoveSound({ san: frame.san, captured: frame.captured }));
+  }, [exploreCursor, exploreHistory]);
+
+  const handleExploreReset = useCallback(() => { setExploreHistory([]); setExploreCursor(0); setLastMove(null); setSelectedSquare(null); }, []);
 
   const handleNext = useCallback(() => {
     const nextId = resolveNextPuzzleId(sortedPuzzles, activePuzzle?.id ?? null);
@@ -361,7 +370,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         <ChessBoardSvg
           fen={currentBoardFen}
           flipped={activePuzzle.sideToMove === 'b'}
-          lastMove={lastMove}
+          lastMove={currentLastMove}
           selectedSquare={selectedSquare}
           legalTargets={legalTargets}
           arrows={arrows}
@@ -388,15 +397,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           </Button>
         </div>
         {exploreMode && (
-          <ChessPuzzleExploreControls
-            puzzleFen={activePuzzle.fen}
-            exploreHistory={exploreHistory}
-            exploreEval={exploreEval}
-            canStepPv={canStepPv}
-            onStepPv={handleStepPv}
-            onUndo={handleExploreUndo}
-            onResetPosition={handleExploreReset}
-          />
+          <ChessPuzzleExploreControls puzzleFen={activePuzzle.fen} exploreHistory={exploreHistory} cursor={exploreCursor} totalPlies={exploreHistory.length} exploreEval={exploreEval} canStepPv={canStepPv} onStepBack={handleStepBack} onStepForward={handleStepForward} onStepPv={handleStepPv} onResetPosition={handleExploreReset} />
         )}
       </div>
 

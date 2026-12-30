@@ -3,7 +3,10 @@ import { describe, it } from 'node:test';
 import {
   applyExploreMove,
   applyExploreUciMove,
+  branchExploreHistory,
   formatExploreLine,
+  isEditableKeyboardTarget,
+  resolveExploreFenAtCursor,
   stepNextPvMove,
   type PuzzleExploreFrame,
 } from './chessPuzzleExplore.ts';
@@ -68,5 +71,40 @@ describe('chessPuzzleExplore', () => {
     const b2 = applyExploreMove(b1.fen, 'c1', 'c8')!;
     assert.equal(formatExploreLine(BLACK_FEN, [b1, b2]), '29...g6 30. Rc8+');
     assert.equal(formatExploreLine(BLACK_FEN, []), '');
+  });
+
+  it('resolveExploreFenAtCursor steps non-destructively forward and backward', () => {
+    const f1 = applyExploreMove(WHITE_FEN, 'e2', 'e4')!;
+    const f2 = applyExploreMove(f1.fen, 'e7', 'e5')!;
+    const history = [f1, f2];
+
+    assert.equal(resolveExploreFenAtCursor(WHITE_FEN, history, 0), WHITE_FEN);
+    assert.equal(resolveExploreFenAtCursor(WHITE_FEN, history, 1), f1.fen);
+    assert.equal(resolveExploreFenAtCursor(WHITE_FEN, history, 2), f2.fen);
+    assert.equal(resolveExploreFenAtCursor(WHITE_FEN, history, 1), f1.fen);
+    assert.equal(resolveExploreFenAtCursor(WHITE_FEN, history, 0), WHITE_FEN);
+  });
+
+  it('branchExploreHistory replaces the tail when playing from an earlier cursor', () => {
+    const f1 = applyExploreMove(WHITE_FEN, 'e2', 'e4')!;
+    const f2 = applyExploreMove(f1.fen, 'e7', 'e5')!;
+    const f3 = applyExploreMove(f2.fen, 'g1', 'f3')!;
+    const alt = applyExploreMove(f1.fen, 'c7', 'c5')!;
+
+    const branched = branchExploreHistory([f1, f2, f3], 1, alt);
+    assert.equal(branched.cursor, 2);
+    assert.deepEqual(
+      branched.history.map((f) => f.san),
+      ['e4', 'c5']
+    );
+  });
+
+  it('isEditableKeyboardTarget ignores inputs, textareas, selects, and contenteditable', () => {
+    assert.equal(isEditableKeyboardTarget({ tagName: 'INPUT' } as unknown as EventTarget), true);
+    assert.equal(isEditableKeyboardTarget({ tagName: 'textarea' } as unknown as EventTarget), true);
+    assert.equal(isEditableKeyboardTarget({ tagName: 'SELECT' } as unknown as EventTarget), true);
+    assert.equal(isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: true } as unknown as EventTarget), true);
+    assert.equal(isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: false } as unknown as EventTarget), false);
+    assert.equal(isEditableKeyboardTarget(null), false);
   });
 });
