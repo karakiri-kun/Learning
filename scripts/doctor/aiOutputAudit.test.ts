@@ -253,3 +253,23 @@ test('auditAiOutputPresentationLaw rejects chessCoachClient.ts missing extractOp
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects chessCoachClient.ts missing small sample or PROPORTIONAL BUDGET', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/utils/chess/chessCoachClient.ts',
+      'export const buildProfileCoachingMessages = () => [{ role: "system", content: "PERSPECTIVE LOCK ORACLE GROUNDING" }, { role: "user", content: "PLAYING AS WHITE PLAYING AS BLACK extractOpeningLineFacts" }];\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('Sample-Size Honesty') && m.includes('small sample')),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some((m) => m.includes('Sample-Size Honesty') && m.includes('PROPORTIONAL BUDGET')),
+      issues.join('\n')
+    );
+  });
+});

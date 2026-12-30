@@ -77,7 +77,10 @@ export function buildProfileCoachingMessages(
   goal?: ChessTrainingGoal
 ): LocalChatMessage[] {
   const formatOpening = (o: ChessAggregateStats['topOpenings'][number]) => {
-    const base = `${o.eco} ${o.openingName}: ${o.games}g, ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`;
+    const sharePct =
+      stats.totalGames > 0 ? Math.round((o.games / stats.totalGames) * 100) : 0;
+    const sampleCue = o.games < 5 ? ', small sample' : '';
+    const base = `${o.eco} ${o.openingName}: ${o.games}g (${sharePct}% of games${sampleCue}), ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`;
     const lineFacts = o.sampleLineSans
       ? extractOpeningLineFacts(o.sampleLineSans)
       : null;
@@ -86,10 +89,18 @@ export function buildProfileCoachingMessages(
     const blackAbsent = lineFacts.absentKeyPawns.filter((p) => p.startsWith('Black '));
     const whitePawns = `${lineFacts.whiteCenterPawns.join(', ') || 'none'}${whiteAbsent.length ? ` (${whiteAbsent.join(', ')})` : ''}`;
     const blackPawns = `${lineFacts.blackCenterPawns.join(', ') || 'none'}${blackAbsent.length ? ` (${blackAbsent.join(', ')})` : ''}`;
-    return `${base} | Verified line: ${lineFacts.moveLine} | White c/d/e/f pawns: ${whitePawns} | Black c/d/e/f pawns: ${blackPawns}`;
+    const capturesPart =
+      lineFacts.captures.length > 0
+        ? ` | Captures: ${lineFacts.captures.join(', ')}`
+        : '';
+    return `${base} | Verified line: ${lineFacts.moveLine}${capturesPart} | White c/d/e/f pawns: ${whitePawns} | Black c/d/e/f pawns: ${blackPawns}`;
   };
-  const formatLeakyOpening = (o: ChessAggregateStats['topOpenings'][number]) =>
-    `${o.eco} ${o.openingName}: ${o.games}g, ${o.winRatePct}% win (${o.losses}L)`;
+  const formatLeakyOpening = (o: ChessAggregateStats['topOpenings'][number]) => {
+    const sharePct =
+      stats.totalGames > 0 ? Math.round((o.games / stats.totalGames) * 100) : 0;
+    const sampleCue = o.games < 5 ? ', small sample' : '';
+    return `${o.eco} ${o.openingName}: ${o.games}g (${sharePct}% of games${sampleCue}), ${o.winRatePct}% win (${o.losses}L)`;
+  };
 
   const topWhite = stats.topOpenings.filter((o) => o.color === 'white').slice(0, 4);
   const topBlack = stats.topOpenings.filter((o) => o.color === 'black').slice(0, 4);
@@ -97,7 +108,10 @@ export function buildProfileCoachingMessages(
     stats.topOpenings
       .filter((o) => o.color === color && o.games >= 2)
       .slice()
-      .sort((a, b) => a.winRatePct - b.winRatePct || b.games - a.games)
+      .sort(
+        (a, b) =>
+          b.losses - a.losses || a.winRatePct - b.winRatePct || b.games - a.games
+      )
       .slice(0, 3);
   const leakyWhite = leakySorted('white');
   const leakyBlack = leakySorted('black');
@@ -116,6 +130,7 @@ export function buildProfileCoachingMessages(
     '- Strictly ground every claim in the provided stats and player goal. Do not invent statistics, ratings, or games not listed.',
     '- PERSPECTIVE LOCK (CRITICAL): Never invert White and Black. For any opening under "PLAYING AS BLACK" or "LEAKIEST AS BLACK", the player IS Black — recommend Black moves, setups, and counterplay against White (NEVER tell a Black player to play White pawn breaks or stop Black). For any opening under "PLAYING AS WHITE" or "LEAKIEST AS WHITE", the player IS White — recommend White plans against Black.',
     '- ORACLE GROUNDING (CRITICAL): Only cite opening moves, move numbers, and pawn structures that appear verbatim in the "Verified line:" and pawn facts below (or in verified blunder PVs). NEVER invent alternative opening moves (e.g., never cite 2.c3 when the verified line is 2.Nc3) and NEVER tell the player to maintain a pawn that the verified facts list as captured.',
+    '- PROPORTIONAL BUDGET (CRITICAL): Allocate weekly study hours proportionally to sample size and loss volume. NEVER allocate more than 15–20% of the weekly study budget to any opening marked "small sample" (n < 5 games or < 10% of total games); put the bulk of weekly hours into high-frequency patterns, recurring blunders, and overall tactical/endgame habits.',
     '- Calibrate all 3 priority drills and weekly time allocation directly to the player goal and weekly study budget.',
     '- Keep the entire dossier concise so it finishes cleanly inside 600–900 tokens.',
     '- Output exactly these 4 Markdown sections:',

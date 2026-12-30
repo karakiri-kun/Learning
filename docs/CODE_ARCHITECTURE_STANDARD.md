@@ -64,3 +64,4 @@ Rooted in `docs/APP_CONSTITUTION.md` (Article VI):
 
 1. **Zero-Sample Refusal**: Predictive models must return `predictable: false` when either compared entity has `N = 0` observations in the selected stratum — never substitute a hardcoded prior rating to fabricate win probabilities.
 2. **Common-Support & Simpson's Paradox Guard**: Pooled cross-stratum comparisons must detect disjoint or severely skewed strata (e.g., 100% Rapid vs. 100% Blitz) and surface an explicit `confoundedStrataWarning`.
+3. **Sample-Size Weighting & Small-Sample Honesty in AI Telemetry**: AI coaching prompts (`src/utils/chess/chessCoachClient.ts`) MUST rank opening leaks by loss volume/impact rather than raw small-`n` percentages, tag every opening with its share of total games (`% of games`) plus an explicit `[small sample]` cue when `n < 5`, and enforce a `PROPORTIONAL BUDGET` rule capping small-sample openings at `<= 15–20%` of weekly study hours.

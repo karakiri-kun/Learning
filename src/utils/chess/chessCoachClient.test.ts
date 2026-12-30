@@ -275,3 +275,63 @@ test('buildProfileCoachingMessages emits verified lines, captured pawn facts, an
   assert.match(usr, /White c-pawn captured/);
   assert.match(usr, /Verified line: 1\. e4 c5 2\. Nc3 Nc6 3\. Nf3 g6 4\. Bc4 Bg7/);
 });
+
+test('extractOpeningLineFacts returns unambiguous capture glosses for dxc4', () => {
+  const facts = extractOpeningLineFacts(['d4', 'd5', 'c4', 'dxc4']);
+  assert.ok(facts);
+  assert.ok(facts.captures.includes('2...dxc4 (Black d5-pawn takes White c4-pawn)'));
+});
+
+test('buildProfileCoachingMessages ranks leaks by loss volume, tags small samples, emits PROPORTIONAL BUDGET, and includes Captures gloss', () => {
+  const stats: ChessAggregateStats = {
+    totalGames: 12,
+    wins: 5,
+    draws: 0,
+    losses: 7,
+    winRatePct: 42,
+    white: { games: 12, wins: 5, draws: 0, losses: 7, winRatePct: 42 },
+    black: { games: 0, wins: 0, draws: 0, losses: 0, winRatePct: 0 },
+    terminations: { checkmate: 2, resignation: 5, timeout: 0, draw: 0, other: 0 },
+    clockStats: { gamesWithClock: 12, lowClockGames: 0, timeoutLosses: 0, timeoutLossRatePct: 0 },
+    topOpenings: [
+      {
+        key: 'D20-white',
+        eco: 'D20',
+        openingName: "Queen's Gambit Accepted",
+        color: 'white',
+        games: 2,
+        wins: 0,
+        draws: 0,
+        losses: 2,
+        winRatePct: 0,
+        sampleLineSans: ['d4', 'd5', 'c4', 'dxc4'],
+      },
+      {
+        key: 'C50-white',
+        eco: 'C50',
+        openingName: 'Italian Game',
+        color: 'white',
+        games: 10,
+        wins: 5,
+        draws: 0,
+        losses: 5,
+        winRatePct: 50,
+      },
+    ],
+  };
+
+  const msgs = buildProfileCoachingMessages(stats, []);
+  const sys = String(msgs[0].content);
+  const usr = String(msgs[1].content);
+
+  assert.match(sys, /PROPORTIONAL BUDGET \(CRITICAL\)/);
+  assert.match(usr, /Captures: 2\.\.\.dxc4 \(Black d5-pawn takes White c4-pawn\)/);
+  assert.match(usr, /2g \(17% of games, small sample\)/);
+  assert.match(usr, /10g \(83% of games\)/);
+
+  const leakiestWhite =
+    usr.split('\n').find((l) => l.startsWith('LEAKIEST AS WHITE')) ?? '';
+  const italianIdx = leakiestWhite.indexOf('C50 Italian Game');
+  const qgaIdx = leakiestWhite.indexOf("D20 Queen's Gambit Accepted");
+  assert.ok(italianIdx !== -1 && qgaIdx !== -1 && italianIdx < qgaIdx, leakiestWhite);
+});
