@@ -13,7 +13,9 @@ import {
   type NativeCalendarEvent,
 } from '../../utils/planner/nativeCalendarStore';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
+import { runEngineBackedDossier } from '../../utils/chess/chessDossierEngine';
 import { computeChessMoveTelemetry } from '../../utils/chess/chessMoveTelemetry';
+import type { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import {
   CHESS_DOSSIER_CHANGED_EVENT,
   clearChessDossiers,
@@ -62,6 +64,7 @@ export interface ChessAnalyticsPanelProps {
   allGames?: readonly ChessGameRecord[];
   distinctPlayers?: readonly string[];
   primaryPlayer?: string | null;
+  getEngine?: () => UciEngineClient;
   onPracticeOpening?: (target: ChessOpeningPracticeTarget) => void;
   onOpenPuzzles?: () => void;
 }
@@ -73,6 +76,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   allGames = [],
   distinctPlayers = [],
   primaryPlayer = null,
+  getEngine,
   onPracticeOpening,
   onOpenPuzzles,
 }: ChessAnalyticsPanelProps) {
@@ -151,19 +155,11 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   }, [playerKey]);
   const handleDownloadIcs = useCallback(() => {
     if (!activeDossier || activeDossier.drills.length === 0) return;
-    const ics = exportChessDrillsToIcs({
-      player: primaryPlayer ?? 'Player',
-      weeklyHours: activeDossier.weeklyHours,
-      drills: activeDossier.drills,
-    });
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    const ics = exportChessDrillsToIcs({ player: primaryPlayer ?? 'Player', weeklyHours: activeDossier.weeklyHours, drills: activeDossier.drills });
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
     const link = document.createElement('a');
-    link.href = url;
-    link.download = 'chess-training-drills.ics';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    link.href = url; link.download = 'chess-training-drills.ics';
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }, [activeDossier, primaryPlayer]);
   const dossierCalendarSourceId = activeDossier ? `chess-dossier:${playerKey}:${activeDossier.id}` : null;
@@ -199,6 +195,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     [calendarEvents, playerKey]
   );
   const getCoachMessages = useCallback(() => buildProfileCoachingMessages(stats, puzzles, goal, activeDossier, calendarSummary.completedMinutes, moveTelemetry), [stats, puzzles, goal, activeDossier, calendarSummary.completedMinutes, moveTelemetry]);
+  const generateDossier = useCallback((opts: { signal: AbortSignal; onDelta: (text: string) => void; onStatus: (message: string) => void }) => runEngineBackedDossier({ stats, moveTelemetry, goal, previousDossier: activeDossier, spentMinutes: calendarSummary.completedMinutes, getEngine }, opts), [stats, moveTelemetry, goal, activeDossier, calendarSummary.completedMinutes, getEngine]);
   const freshness = useMemo(
     () => activeDossier ? evaluateDossierFreshness(activeDossier, { totalGames: stats.totalGames, topOpenings: stats.topOpenings, currentRating: latestPlayerRating }) : null,
     [activeDossier, stats.totalGames, stats.topOpenings, latestPlayerRating]
@@ -345,6 +342,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         title="Gemma Training Dossier"
         actionLabel="Build Training Dossier"
         getMessages={getCoachMessages}
+        customGenerator={generateDossier}
         resetKey={playerKey}
         presentation="modal"
         emphasis="focal"

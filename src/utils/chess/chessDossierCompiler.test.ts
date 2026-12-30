@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  buildDeterministicDossierPlan,
+  buildDossierProseMessages,
+  compileValidatedDossierMarkdown,
+  validateLlmProseSlot,
+} from './chessDossierCompiler.ts';
+import type { EngineVerifiedOpeningLine } from './chessDossierEngine.ts';
+import type { ChessMoveTelemetry } from './chessMoveTelemetry.ts';
+import type { ChessAggregateStats } from './chessTypes.ts';
+
+function makeStats(): ChessAggregateStats {
+  return {
+    totalGames: 50,
+    wins: 20,
+    draws: 5,
+    losses: 25,
+    winRatePct: 40,
+    white: { games: 25, wins: 12, draws: 3, losses: 10, winRatePct: 48 },
+    black: { games: 25, wins: 8, draws: 2, losses: 15, winRatePct: 32 },
+    topOpenings: [
+      {
+        key: 'white:D20',
+        eco: 'D20',
+        openingName: "Queen's Gambit Accepted",
+        color: 'white',
+        games: 3,
+        wins: 0,
+        draws: 0,
+        losses: 3,
+        winRatePct: 0,
+        sampleLineSans: ['d4', 'd5', 'c4', 'dxc4'],
+      },
+      {
+        key: 'black:B06',
+        eco: 'B06',
+        openingName: 'Modern Defense',
+        color: 'black',
+        games: 10,
+        wins: 3,
+        draws: 1,
+        losses: 6,
+        winRatePct: 30,
+        sampleLineSans: ['e4', 'g6', 'd4', 'Bg7'],
+      },
+    ],
+    terminations: { checkmate: 5, resignation: 18, timeout: 2, draw: 5, other: 0 },
+    clockStats: { gamesWithClock: 50, timeoutLosses: 2, timeoutLossRatePct: 4, lowClockGames: 4 },
+  };
+}
+
+function makeTelemetry(): ChessMoveTelemetry {
+  return {
+    gamesScanned: 50,
+    lossPhases: { opening: 4, middlegame: 16, endgame: 5 },
+    avgLossMoves: 28,
+    avgWinMoves: 34,
+    castling: {
+      castledGames: 30,
+      castledWinRatePct: 50,
+      uncastledGames: 20,
+      uncastledWinRatePct: 25,
+      uncastledLosses: 14,
+      avgCastleMove: 9,
+    },
+    blunderCounts: {
+      total: 54,
+      hangingPieces: 47,
+      mateInOne: 3,
+      opening: 6,
+      middlegame: 40,
+      endgame: 8,
+      lowClock: 5,
+    },
+    topBlunders: [
+      {
+        kind: 'hanging_piece',
+        gameId: 'g1',
+        openingName: 'Modern Defense',
+        eco: 'B06',
+        userColor: 'black',
+        moveNumber: 14,
+        playedMoveSan: 'Qh4',
+        punishmentSan: 'Nxh4',
+        materialLost: 9,
+        phase: 'opening',
+      },
+    ],
+  };
+}
+
+function makeEngineLines(): EngineVerifiedOpeningLine[] {
+  return [
+    {
+      color: 'white',
+      eco: 'D20',
+      openingName: "Queen's Gambit Accepted",
+      games: 3,
+      sideTotal: 25,
+      colorSharePct: 12,
+      winRatePct: 0,
+      losses: 3,
+      playedLine: '1. d4 d5 2. c4 dxc4',
+      playedSans: ['d4', 'd5', 'c4', 'dxc4'],
+      engineBestMoveSan: 'Nf3',
+      enginePvSan: ['Nf3', 'Nf6', 'e3'],
+      evalLabel: '+0.4',
+    },
+    {
+      color: 'black',
+      eco: 'B06',
+      openingName: 'Modern Defense',
+      games: 10,
+      sideTotal: 25,
+      colorSharePct: 40,
+      winRatePct: 30,
+      losses: 6,
+      playedLine: '1. e4 g6 2. d4 Bg7',
+      playedSans: ['e4', 'g6', 'd4', 'Bg7'],
+      engineBestMoveSan: 'dxe5',
+      enginePvSan: ['dxe5', 'Nc6'],
+      evalLabel: '+1.6',
+    },
+  ];
+}
+
+test('exact weekly budget math holds across 2h, 5h, 10h, and 15h budgets', () => {
+  const stats = makeStats();
+  const telemetry = makeTelemetry();
+  for (const weeklyHours of [2, 5, 10, 15]) {
+    const plan = buildDeterministicDossierPlan({
+      stats,
+      moveTelemetry: telemetry,
+      engineLines: makeEngineLines(),
+      goal: { focus: 'balanced-growth', targetRating: 1500, weeklyHours, customNote: '' },
+    });
+    assert.equal(plan.totalDrillMinutes + plan.remainingMinutes, plan.budgetMinutes);
+    assert.equal(plan.budgetMinutes, weeklyHours * 60);
+    assert.ok(plan.totalDrillMinutes <= plan.budgetMinutes);
+  }
+});
+
+test('macro-before-micro places Piece Safety (47/54 = 87%) as Drill #1, never QGA', () => {
+  const plan = buildDeterministicDossierPlan({
+    stats: makeStats(),
+    moveTelemetry: makeTelemetry(),
+    engineLines: makeEngineLines(),
+    goal: { focus: 'reduce-blunders', targetRating: null, weeklyHours: 10, customNote: '' },
+  });
+  assert.match(plan.drills[0].title, /Piece Safety/i);
+  assert.match(plan.drills[0].rationale, /47\/54 = 87%/);
+  assert.doesNotMatch(plan.drills[0].title, /Queen's Gambit|QGA/i);
+});
+
+test('hard validator rejects hallucinated SAN moves, percentages, and post-move wording', () => {
+  const allowedMoves = new Set(['d4', 'd5', 'c4', 'dxc4']);
+  const allowedPcts = new Set([40, 48, 32]);
+  const fallback = 'Fallback safe coaching note.';
+
+  assert.equal(validateLlmProseSlot('Play 2. c4 and 3. Nc3 early.', allowedMoves, allowedPcts, fallback), fallback);
+  assert.equal(validateLlmProseSlot('Prepare for 3. Bc4 and 4. Ng5.', allowedMoves, allowedPcts, fallback), fallback);
+  assert.equal(validateLlmProseSlot('You lose 72% of your games.', allowedMoves, allowedPcts, fallback), fallback);
+  assert.equal(validateLlmProseSlot('Do a post-move blunder check.', allowedMoves, allowedPcts, fallback), fallback);
+  assert.equal(
+    validateLlmProseSlot('Stay patient and scan incoming threats before moving.', allowedMoves, allowedPcts, fallback),
+    'Stay patient and scan incoming threats before moving.'
+  );
+});
+
+test('compiled Markdown includes Lozza engine continuation and rejects bad LLM JSON slots', () => {
+  const plan = buildDeterministicDossierPlan({
+    stats: makeStats(),
+    moveTelemetry: makeTelemetry(),
+    engineLines: makeEngineLines(),
+    goal: { focus: 'balanced-growth', targetRating: 1600, weeklyHours: 10, customNote: '' },
+  });
+  const badLlm = JSON.stringify({
+    executiveTone: 'Win 72% of games by playing 3. Bc4 and 4. Ng5!',
+    drillTips: ['Use a post-move check.', 'Stay calm.', 'Prepare 3. Qh5.'],
+  });
+  const md = compileValidatedDossierMarkdown(plan, badLlm);
+
+  assert.match(md, /Lozza engine continuation \(\+1\.6\): dxe5 Nc6/);
+  assert.doesNotMatch(md, /72%/);
+  assert.doesNotMatch(md, /Bc4|Ng5|Qh5/);
+  assert.doesNotMatch(md, /post-move/i);
+  assert.match(md, /Stay calm\./);
+});
+
+test('buildDossierProseMessages stays strictly under 3,000 characters', () => {
+  const input = {
+    stats: makeStats(),
+    moveTelemetry: makeTelemetry(),
+    engineLines: makeEngineLines(),
+    goal: { focus: 'balanced-growth' as const, targetRating: 1500, weeklyHours: 10, customNote: 'Focus on rapid' },
+  };
+  const plan = buildDeterministicDossierPlan(input);
+  const messages = buildDossierProseMessages(plan, input);
+  const totalChars = messages.reduce((sum, m) => sum + m.content.length, 0);
+  assert.ok(totalChars < 3000, `Expected < 3000 chars, got ${totalChars}`);
+});
