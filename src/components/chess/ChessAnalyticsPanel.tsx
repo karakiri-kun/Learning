@@ -15,8 +15,10 @@ import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient
 import { computeChessMoveTelemetry } from '../../utils/chess/chessMoveTelemetry';
 import {
   CHESS_DOSSIER_CHANGED_EVENT,
+  clearChessDossiers,
+  deleteChessDossier,
   evaluateDossierFreshness,
-  loadLatestChessDossier,
+  listChessDossiers,
   parseDossierDrills,
   saveChessDossier,
   toggleChessDossierDrill,
@@ -47,6 +49,7 @@ import {
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
+import { ChessDossierHistoryBar } from './ChessDossierHistoryBar';
 import { ChessDossierModalFooter } from './ChessDossierModalFooter';
 import { ChessGoalConfigurator } from './ChessGoalConfigurator';
 import { ChessMatchupComparePanel } from './ChessMatchupComparePanel';
@@ -79,14 +82,16 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     syncBrowserUrl(buildWorkbenchUrl({ labId: 'chess-workbench', chessTab: 'analytics', chessSubTab: view }), 'replace');
   }, [view]);
   const playerKey = (primaryPlayer || 'all').toLowerCase();
-  const [activeDossier, setActiveDossier] = useState<ChessDossierRecord | null>(() => loadLatestChessDossier(playerKey));
+  const [dossiers, setDossiers] = useState<ChessDossierRecord[]>(() => listChessDossiers(playerKey));
+  const [selectedDossierId, setSelectedDossierId] = useState<string | null>(null);
   useEffect(() => {
-    const syncDossier = () => setActiveDossier(loadLatestChessDossier(playerKey));
+    const syncDossier = () => setDossiers(listChessDossiers(playerKey));
     syncDossier();
     if (typeof window === 'undefined') return;
     window.addEventListener(CHESS_DOSSIER_CHANGED_EVENT, syncDossier);
     return () => window.removeEventListener(CHESS_DOSSIER_CHANGED_EVENT, syncDossier);
   }, [playerKey]);
+  const activeDossier = useMemo(() => dossiers.find((d) => d.id === selectedDossierId) ?? dossiers[0] ?? null, [dossiers, selectedDossierId]);
   const latestPlayerRating = useMemo(() => {
     for (let i = allGames.length - 1; i >= 0; i -= 1) {
       const g = allGames[i];
@@ -120,18 +125,28 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         drills,
       };
       saveChessDossier(record);
-      setActiveDossier(record);
+      setDossiers(listChessDossiers(playerKey));
+      setSelectedDossierId(record.id);
     },
     [playerKey, goal, stats, latestPlayerRating]
   );
   const handleToggleDrill = useCallback(
     (drillId: string) => {
       if (!activeDossier) return;
-      const updated = toggleChessDossierDrill(playerKey, activeDossier.id, drillId);
-      if (updated) setActiveDossier(updated);
+      if (toggleChessDossierDrill(playerKey, activeDossier.id, drillId)) setDossiers(listChessDossiers(playerKey));
     },
     [playerKey, activeDossier]
   );
+  const handleDeleteDossier = useCallback((dossierId: string) => {
+    setDossiers(deleteChessDossier(playerKey, dossierId));
+    replaceNativeCalendarEventsBySource(`chess-dossier:${playerKey}:${dossierId}`, []);
+    if (selectedDossierId === dossierId) setSelectedDossierId(null);
+  }, [playerKey, selectedDossierId]);
+  const handleClearDossiers = useCallback(() => {
+    setDossiers(clearChessDossiers(playerKey));
+    setSelectedDossierId(null);
+    replaceNativeCalendarEventsBySource(`chess-dossier:${playerKey}`, []);
+  }, [playerKey]);
   const handleDownloadIcs = useCallback(() => {
     if (!activeDossier || activeDossier.drills.length === 0) return;
     const ics = exportChessDrillsToIcs({
@@ -149,12 +164,8 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }, [activeDossier, primaryPlayer]);
-  const dossierCalendarSourceId = activeDossier
-    ? `chess-dossier:${playerKey}:${activeDossier.id}`
-    : null;
-  const [calendarEvents, setCalendarEvents] = useState<NativeCalendarEvent[]>(() =>
-    loadNativeCalendarEvents()
-  );
+  const dossierCalendarSourceId = activeDossier ? `chess-dossier:${playerKey}:${activeDossier.id}` : null;
+  const [calendarEvents, setCalendarEvents] = useState<NativeCalendarEvent[]>(() => loadNativeCalendarEvents());
   useEffect(() => {
     const sync = () => {
       setCalendarEvents(loadNativeCalendarEvents());
@@ -208,11 +219,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     ? activeDossier.drills.filter((d) => d.completed).length
     : 0;
   const readySummaryLabel = activeDossier
-    ? freshness?.isStale
-      ? `Plan stale · Refresh${activeDossier.drills.length > 0 ? ` · ${completedDrillCount}/${activeDossier.drills.length} drills` : ''}`
-      : activeDossier.drills.length > 0
-        ? `Dossier saved · ${completedDrillCount}/${activeDossier.drills.length} drills done`
-        : 'Dossier saved'
+    ? `${dossiers.length > 1 ? `${dossiers.length} dossiers · ` : ''}${freshness?.isStale ? `Plan stale · Refresh${activeDossier.drills.length > 0 ? ` · ${completedDrillCount}/${activeDossier.drills.length} drills` : ''}` : activeDossier.drills.length > 0 ? `Dossier saved · ${completedDrillCount}/${activeDossier.drills.length} drills done` : 'Dossier saved'}`
     : undefined;
   const dossierMeta = useMemo(() => {
     const items = [
@@ -342,8 +349,11 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         documentMeta={dossierMeta}
         initialText={activeDossier?.markdown}
         initialModelLabel={activeDossier?.modelLabel}
+        activeDocumentId={activeDossier?.id ?? null}
+        initialGeneratedAt={activeDossier?.createdAtIso ?? null}
         onComplete={handleDossierComplete}
         readySummaryLabel={readySummaryLabel}
+        modalTopSlot={<ChessDossierHistoryBar dossiers={dossiers} activeDossierId={activeDossier?.id ?? null} onSelect={setSelectedDossierId} onDelete={handleDeleteDossier} onClearAll={handleClearDossiers} />}
         modalExtraHeaderActions={
           activeDossier && activeDossier.drills.length > 0 ? (
             <div className="flex items-center gap-1.5">

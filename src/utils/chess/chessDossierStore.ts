@@ -203,6 +203,30 @@ export function saveChessDossier(record: ChessDossierRecord): ChessDossierRecord
   return next;
 }
 
+export function deleteChessDossier(playerKey: string, dossierId: string): ChessDossierRecord[] {
+  const key = normalizePlayerKey(playerKey);
+  const map = readStoreMap();
+  const existing = Array.isArray(map[key]) ? map[key] : [];
+  const next = existing.filter((item) => item.id !== dossierId);
+  if (next.length === 0) {
+    delete map[key];
+  } else {
+    map[key] = next;
+  }
+  writeStoreMap(map);
+  dispatchDossierChanged();
+  return listChessDossiers(key);
+}
+
+export function clearChessDossiers(playerKey: string): ChessDossierRecord[] {
+  const key = normalizePlayerKey(playerKey);
+  const map = readStoreMap();
+  delete map[key];
+  writeStoreMap(map);
+  dispatchDossierChanged();
+  return [];
+}
+
 export function toggleChessDossierDrill(
   playerKey: string,
   dossierId: string,

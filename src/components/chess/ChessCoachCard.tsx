@@ -46,8 +46,11 @@ export interface ChessCoachCardProps {
   downloadFileName?: string;
   initialText?: string;
   initialModelLabel?: string;
+  activeDocumentId?: string | null;
+  initialGeneratedAt?: string | null;
   onComplete?: (result: { text: string; modelLabel: string }) => void;
   modalExtraHeaderActions?: ReactNode;
+  modalTopSlot?: ReactNode;
   modalFooterSlot?: ReactNode;
   readySummaryLabel?: string;
 }
@@ -69,8 +72,11 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   downloadFileName = 'chess-dossier.md',
   initialText = '',
   initialModelLabel,
+  activeDocumentId,
+  initialGeneratedAt,
   onComplete,
   modalExtraHeaderActions,
+  modalTopSlot,
   modalFooterSlot,
   readySummaryLabel,
 }: ChessCoachCardProps) {
@@ -86,8 +92,10 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   const copyTimerRef = useRef<number | null>(null);
   const initialTextRef = useRef(initialText);
   const initialModelLabelRef = useRef(initialModelLabel);
+  const initialGeneratedAtRef = useRef(initialGeneratedAt);
   initialTextRef.current = initialText;
   initialModelLabelRef.current = initialModelLabel;
+  initialGeneratedAtRef.current = initialGeneratedAt;
   const isModalMode = presentation === 'modal';
 
   useEffect(() => {
@@ -106,6 +114,19 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     setGeneratedAt(null);
     setModelLabel(initialModelLabelRef.current || getActiveModelLabel());
   }, [resetKey]);
+
+  useEffect(() => {
+    if (isStreaming || activeDocumentId === undefined) return;
+    if (activeDocumentId === null) {
+      setText('');
+      setGeneratedAt(null);
+      setIsModalOpen(false);
+      return;
+    }
+    setText(initialTextRef.current);
+    setModelLabel(initialModelLabelRef.current || getActiveModelLabel());
+    setGeneratedAt(initialGeneratedAtRef.current ? new Date(initialGeneratedAtRef.current) : null);
+  }, [activeDocumentId, isStreaming]);
 
   useEffect(() => {
     if (!isStreaming) return;
@@ -423,6 +444,8 @@ export const ChessCoachCard = memo(function ChessCoachCard({
               </div>
             )}
           </div>
+
+          {!isStreaming && modalTopSlot}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-b border-subtle px-5 py-3 bg-surface-base/40">
             {documentMeta.map((entry) => (
