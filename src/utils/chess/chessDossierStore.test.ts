@@ -255,3 +255,28 @@ test('clearChessDossiers wipes target player without touching other players', ()
   assert.deepEqual(listChessDossiers('hikaru'), []);
   assert.deepEqual(listChessDossiers('magnus').map((d) => d.id), ['m-1']);
 });
+
+test('evaluateDossierFreshness rejects false-positive weakness-resolved when unchanged at 60%', () => {
+  const unchanged: ChessDossierRecord = {
+    ...makeRecord('d-false-pos', 'rezap14', '2026-12-30T08:00:00.000Z'),
+    snapshot: {
+      totalGames: 20,
+      winRatePct: 50,
+      whiteWinRatePct: 50,
+      blackWinRatePct: 50,
+      flaggedOpenings: [
+        { key: 'B27:black', eco: 'B27', openingName: 'Sicilian Hyperaccelerated', winRatePct: 60, games: 5, losses: 2 },
+      ],
+    },
+  };
+
+  const freshness = evaluateDossierFreshness(unchanged, {
+    totalGames: 20,
+    topOpenings: [
+      { key: 'B27:black', eco: 'B27', openingName: 'Sicilian Hyperaccelerated', color: 'black', games: 5, wins: 3, draws: 0, losses: 2, winRatePct: 60 },
+    ],
+  });
+  assert.equal(freshness.isStale, false);
+  assert.equal(freshness.reason, null);
+  assert.equal(freshness.label, null);
+});

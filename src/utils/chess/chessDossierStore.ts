@@ -369,11 +369,14 @@ export function evaluateDossierFreshness(
   const flagged = dossier.snapshot.flaggedOpenings;
   if (flagged && flagged.length > 0 && topOpenings && topOpenings.length > 0) {
     for (const item of flagged) {
+      if (item.winRatePct >= 55) continue;
       const cur = topOpenings.find((op) => op.key === item.key || op.eco === item.eco);
       if (!cur) continue;
-      const enoughSample = cur.games >= item.games + 2 || cur.games >= 4;
-      const improved = cur.winRatePct - item.winRatePct >= 15 || cur.winRatePct >= 55;
-      if (enoughSample && improved) {
+      const hasNewGames = cur.games >= item.games + 2;
+      const improved =
+        cur.winRatePct > item.winRatePct &&
+        (cur.winRatePct - item.winRatePct >= 15 || cur.winRatePct >= 55);
+      if (hasNewGames && improved) {
         return {
           isStale: true,
           reason: 'weakness-resolved',
