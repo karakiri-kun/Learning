@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildChessInviteLink, ChessRealtimeChannel, convertMatchToChessGameRecord, createSparringMatch, extractChessRoomCodeFromInput, fetchSparringMatch, joinSparringMatch, listMySparringMatches, submitSparringMove, type ChessMatchResult, type ChessMatchRow, type ChessTimeControlId } from '../../utils/chess/chessPvpClient';
 export { buildChessInviteLink };
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
+import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import { useCloudAccountState } from '../../context/WorkbenchContext';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { savePendingChessRoom } from '../../utils/labRegistry';
@@ -184,6 +185,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
       try {
         const move = nextGame.move({ from: from as Square, to: to as Square, promotion: 'q' });
         if (!move) return false;
+        playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: Boolean(move.captured) }));
         let status: ChessMatchRow['status'] = 'active';
         let result: ChessMatchResult | null = null;
         let termination: string | null = null;

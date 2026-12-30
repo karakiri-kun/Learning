@@ -180,3 +180,53 @@ test('auditAiOutputPresentationLaw rejects new collection *Store.ts without dele
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects interactive ChessBoardSvg without playChessMoveSound', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/components/chess/SilentBoard.tsx',
+      'export const SilentBoard = () => <ChessBoardSvg fen="start" onSquareClick={() => {}} />;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Tactile Audio Feedback violation') &&
+          m.includes('src/components/chess/SilentBoard.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw rejects registered lab missing from E2E suite', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/utils/labRegistry.ts',
+      "export const INTERACTIVE_LABS = [{ id: 'orphan-lab', path: '/labs/orphan' }] as const;\n"
+    );
+    writeFile(
+      dir,
+      'scripts/e2e-workbench.mjs',
+      "import { runInteractiveLabE2eFlows } from './e2e/e2eInteractiveLabFlows.mjs';\nawait runInteractiveLabE2eFlows();\n"
+    );
+    writeFile(
+      dir,
+      'scripts/e2e/e2eInteractiveLabFlows.mjs',
+      'export async function runInteractiveLabE2eFlows() {}\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Universal E2E Surface Parity violation') &&
+          m.includes('orphan-lab')
+      ),
+      issues.join('\n')
+    );
+  });
+});

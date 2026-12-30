@@ -7,6 +7,7 @@ import { BASE_URL, PLAYWRIGHT_BROWSER, pw, pwEval, runSmokeApiChecks } from './e
 import { runRustCoreE2eFlows } from './e2e/e2eRustFlows.mjs';
 import { runPlannerAndMultiCourseE2eFlows } from './e2e/e2ePlannerAndMultiCourse.mjs';
 import { runCourseSliderE2eFlows } from './e2e/e2eCourseSliderFlows.mjs';
+import { runInteractiveLabE2eFlows } from './e2e/e2eInteractiveLabFlows.mjs';
 import { runLiveViewportDesignAudit } from './e2e/e2eDesignAudit.mjs';
 
 async function main() {
@@ -31,6 +32,7 @@ async function main() {
     runRustCoreE2eFlows();
     await runPlannerAndMultiCourseE2eFlows();
     await runCourseSliderE2eFlows();
+    await runInteractiveLabE2eFlows();
 
     const consoleOut = pw('console');
     const appErrorLines = consoleOut
