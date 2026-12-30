@@ -5,6 +5,7 @@
 import type { RepoSnapshot } from './repoSnapshot.ts';
 
 const STRUCTURED_MARKDOWN_PATH = 'src/components/ui/StructuredMarkdown.tsx';
+const CHESS_COACH_CLIENT_PATH = 'src/utils/chess/chessCoachClient.ts';
 const CHESS_COACH_CARD_PATH = 'src/components/chess/ChessCoachCard.tsx';
 const CHESS_ANALYTICS_PANEL_PATH = 'src/components/chess/ChessAnalyticsPanel.tsx';
 const CHESS_GOAL_CONFIGURATOR_PATH = 'src/components/chess/ChessGoalConfigurator.tsx';
@@ -167,6 +168,24 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     issues.push(
       `User Goal Persistence violation (§4.8): \`${STORAGE_REGISTRY_PATH}\` must register \`${CHESS_TRAINING_GOAL_KEY}\`.`
     );
+  }
+
+  // LLM Grounding & Perspective-Accuracy Contracts (§4.8)
+  const coachClient = snapshot.getFile(CHESS_COACH_CLIENT_PATH);
+  if (coachClient) {
+    if (
+      !coachClient.content.includes('PLAYING AS WHITE') ||
+      !coachClient.content.includes('PLAYING AS BLACK')
+    ) {
+      issues.push(
+        `LLM Grounding & Perspective-Accuracy violation (§4.8): \`${CHESS_COACH_CLIENT_PATH}\` must explicitly partition telemetry into \`PLAYING AS WHITE\` and \`PLAYING AS BLACK\`.`
+      );
+    }
+    if (!coachClient.content.includes('PERSPECTIVE LOCK')) {
+      issues.push(
+        `LLM Grounding & Perspective-Accuracy violation (§4.8): \`${CHESS_COACH_CLIENT_PATH}\` must declare an explicit \`PERSPECTIVE LOCK\` invariant in the system prompt.`
+      );
+    }
   }
 
   return issues;

@@ -213,3 +213,23 @@ test('auditAiOutputPresentationLaw rejects single-line <input> for chess-goal-cu
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects chessCoachClient.ts missing side partitioning or PERSPECTIVE LOCK', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/utils/chess/chessCoachClient.ts',
+      'export const buildProfileCoachingMessages = () => [{ role: "system", content: "Coach" }];\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('Perspective-Accuracy') && m.includes('PLAYING AS WHITE')),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some((m) => m.includes('Perspective-Accuracy') && m.includes('PERSPECTIVE LOCK')),
+      issues.join('\n')
+    );
+  });
+});
