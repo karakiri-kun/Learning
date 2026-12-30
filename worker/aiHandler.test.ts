@@ -250,3 +250,20 @@ test('POST /api/ai/coach maps Workers AI error 3021 to 429 capacity message', as
   const body = (await res.json()) as { error?: string };
   assert.match(body.error ?? '', /Daily Cloud Edge AI capacity reached/i);
 });
+
+test('POST /api/ai/coach surfaces X-Prompt-Truncated header when input exceeds MAX_TOTAL_CHARS', async () => {
+  clearEdgeAiAuthCacheForTests();
+  const handler = createWorkerHandler();
+  const env = makeEnv(async () => ({ response: 'Truncated reply' }));
+
+  const res = await handler.fetch(
+    makeAiRequest(
+      { messages: [{ role: 'user', content: 'x'.repeat(7000) }] },
+      { 'CF-Connecting-IP': '192.0.2.201' }
+    ),
+    env,
+    makeCtx()
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('X-Prompt-Truncated'), '1');
+});

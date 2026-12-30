@@ -38,6 +38,7 @@ export interface ChessCoachCardProps {
   title: string;
   actionLabel: string;
   getMessages: () => LocalChatMessage[];
+  customGenerator?: (opts: { signal: AbortSignal; onDelta: (text: string) => void; onStatus: (message: string) => void }) => Promise<{ ok: true; text: string; modelLabel: string } | { ok: false; error: string; modelLabel: string }>;
   resetKey?: string | number;
   compact?: boolean;
   presentation?: 'inline' | 'modal';
@@ -69,6 +70,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   title,
   actionLabel,
   getMessages,
+  customGenerator,
   resetKey,
   compact = false,
   presentation = 'inline',
@@ -248,15 +250,14 @@ export const ChessCoachCard = memo(function ChessCoachCard({
     try {
       const startedAt = performance.now();
       let firstTokenAt: number | null = null;
-      const messages = getMessages();
-      const res = await streamChessCoachResponse(messages, {
-        signal: controller.signal,
-        onDelta: (accumulated) => {
-          if (firstTokenAt === null && accumulated.trim().length > 0) firstTokenAt = performance.now();
-          setLiveStatus(null);
-          setText(accumulated);
-        },
-      });
+      const onDelta = (accumulated: string) => {
+        if (firstTokenAt === null && accumulated.trim().length > 0) firstTokenAt = performance.now();
+        setLiveStatus(null);
+        setText(accumulated);
+      };
+      const res = customGenerator
+        ? await customGenerator({ signal: controller.signal, onDelta, onStatus: (message) => setLiveStatus({ message }) })
+        : await streamChessCoachResponse(getMessages(), { signal: controller.signal, onDelta });
       const totalMs = Math.max(0, Math.round(performance.now() - startedAt));
       const ttftMs = firstTokenAt === null ? null : Math.max(0, Math.round(firstTokenAt - startedAt));
       setModelLabel(res.modelLabel);
@@ -278,7 +279,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
         setLiveStatus(null);
       }
     }
-  }, [getMessages, isModalMode, onComplete]);
+  }, [customGenerator, getMessages, isModalMode, onComplete]);
 
   const statusBlock = isStreaming && !text && (
     <div className="space-y-1.5" role="status" aria-live="polite">

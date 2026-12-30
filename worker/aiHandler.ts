@@ -107,13 +107,16 @@ async function verifyBearerUserId(
   }
 }
 
-function sanitizeMessages(rawMessages: unknown): SanitizedChatMessage[] | null {
+function sanitizeMessages(
+  rawMessages: unknown
+): { messages: SanitizedChatMessage[]; truncated: boolean } | null {
   if (!Array.isArray(rawMessages) || rawMessages.length === 0 || rawMessages.length > MAX_MESSAGES) {
     return null;
   }
 
   const sanitized: SanitizedChatMessage[] = [];
   let remainingChars = MAX_TOTAL_CHARS;
+  let truncated = false;
 
   for (const item of rawMessages) {
     if (!item || typeof item !== 'object') continue;
@@ -126,11 +129,18 @@ function sanitizeMessages(rawMessages: unknown): SanitizedChatMessage[] | null {
       continue;
     }
     if (typeof candidate.content !== 'string') continue;
-    if (remainingChars <= 0) break;
 
     const trimmed = candidate.content.trim();
     if (!trimmed) continue;
 
+    if (remainingChars <= 0) {
+      truncated = true;
+      break;
+    }
+
+    if (trimmed.length > remainingChars) {
+      truncated = true;
+    }
     const content = trimmed.length > remainingChars ? trimmed.slice(0, remainingChars) : trimmed;
     remainingChars -= content.length;
     sanitized.push({
@@ -139,17 +149,21 @@ function sanitizeMessages(rawMessages: unknown): SanitizedChatMessage[] | null {
     });
   }
 
-  return sanitized.length > 0 ? sanitized : null;
+  return sanitized.length > 0 ? { messages: sanitized, truncated } : null;
 }
 
-function buildSseResponseFromText(text: string): Response {
+function buildSseResponseFromText(text: string, truncated = false): Response {
   const payload = `data: ${JSON.stringify({ response: text })}\n\ndata: [DONE]\n\n`;
+  const headers: Record<string, string> = {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache',
+  };
+  if (truncated) {
+    headers['X-Prompt-Truncated'] = '1';
+  }
   return new Response(payload, {
     status: 200,
-    headers: {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache',
-    },
+    headers,
   });
 }
 
@@ -233,7 +247,7 @@ export async function handleEdgeAiCoach(
 
   try {
     const result = await env.AI.run(EDGE_AI_MODEL_ID, {
-      messages: sanitized,
+      messages: sanitized.messages,
       max_tokens: maxTokens,
       stream: true,
       chat_template_kwargs: {
@@ -242,12 +256,16 @@ export async function handleEdgeAiCoach(
     });
 
     if (result instanceof ReadableStream) {
+      const headers: Record<string, string> = {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+      };
+      if (sanitized.truncated) {
+        headers['X-Prompt-Truncated'] = '1';
+      }
       return new Response(result, {
         status: 200,
-        headers: {
-          'Content-Type': 'text/event-stream; charset=utf-8',
-          'Cache-Control': 'no-cache',
-        },
+        headers,
       });
     }
 
@@ -256,7 +274,10 @@ export async function handleEdgeAiCoach(
       typeof result === 'object' &&
       typeof (result as { response?: unknown }).response === 'string'
     ) {
-      return buildSseResponseFromText((result as { response: string }).response);
+      return buildSseResponseFromText(
+        (result as { response: string }).response,
+        sanitized.truncated
+      );
     }
 
     return jsonResponse({ error: 'Cloud Edge AI returned an unexpected response.' }, 502);
