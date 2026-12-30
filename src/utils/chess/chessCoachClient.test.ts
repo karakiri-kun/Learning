@@ -450,3 +450,75 @@ test('buildProfileCoachingMessages cold-start with empty puzzles still supplies 
   assert.match(usr, /PGN-VERIFIED TACTICAL BLUNDERS \(from actual moves played\):/);
   assert.match(usr, /played Nd5, punished by Qxd5 \(-3 material\), clock 18s/);
 });
+
+test('buildProfileCoachingMessages pre-computes telemetry ratios, emits Verified line on leaky openings, and enforces zero-arithmetic/agency/pre-move rules', () => {
+  const stats: ChessAggregateStats = {
+    totalGames: 40,
+    wins: 18,
+    draws: 2,
+    losses: 20,
+    winRatePct: 45,
+    white: { games: 10, wins: 5, draws: 0, losses: 5, winRatePct: 50 },
+    black: { games: 30, wins: 13, draws: 2, losses: 15, winRatePct: 43 },
+    terminations: { checkmate: 8, resignation: 10, timeout: 2, draw: 2, other: 0 },
+    clockStats: { gamesWithClock: 40, lowClockGames: 5, timeoutLosses: 2, timeoutLossRatePct: 5 },
+    topOpenings: [
+      { key: 'B01-black', eco: 'B01', openingName: 'Scandinavian Defense', color: 'black', games: 8, wins: 6, draws: 0, losses: 2, winRatePct: 75 },
+      { key: 'C50-black', eco: 'C50', openingName: 'Italian Game', color: 'black', games: 7, wins: 5, draws: 0, losses: 2, winRatePct: 71 },
+      { key: 'B20-black', eco: 'B20', openingName: 'Sicilian Defense', color: 'black', games: 6, wins: 4, draws: 0, losses: 2, winRatePct: 67 },
+      { key: 'C42-black', eco: 'C42', openingName: 'Petrov Defense', color: 'black', games: 5, wins: 3, draws: 0, losses: 2, winRatePct: 60 },
+      {
+        key: 'D00-black',
+        eco: 'D00',
+        openingName: 'Englund Gambit',
+        color: 'black',
+        games: 4,
+        wins: 0,
+        draws: 0,
+        losses: 4,
+        winRatePct: 0,
+        sampleLineSans: ['d4', 'e5', 'dxe5', 'Nc6'],
+      },
+    ],
+  };
+  const moveTelemetry: ChessMoveTelemetry = {
+    gamesScanned: 40,
+    lossPhases: { opening: 4, middlegame: 12, endgame: 4 },
+    avgLossMoves: 28,
+    avgWinMoves: 32,
+    castling: {
+      castledGames: 30,
+      castledWinRatePct: 55,
+      uncastledGames: 10,
+      uncastledWinRatePct: 20,
+      uncastledLosses: 8,
+      avgCastleMove: 8,
+    },
+    blunderCounts: {
+      total: 54,
+      hangingPieces: 47,
+      mateInOne: 7,
+      opening: 10,
+      middlegame: 27,
+      endgame: 17,
+      lowClock: 9,
+    },
+    topBlunders: [],
+  };
+
+  const msgs = buildProfileCoachingMessages(stats, [], undefined, null, 0, moveTelemetry);
+  const sys = String(msgs[0].content);
+  const usr = String(msgs[1].content);
+
+  assert.match(sys, /ZERO ARITHMETIC/);
+  assert.match(sys, /OPENING AGENCY/);
+  assert.match(sys, /PRE-MOVE/);
+
+  assert.match(usr, /hanging pieces: 47\/54 = 87%/);
+  assert.match(usr, /allowed mate-in-1: 7\/54 = 13%/);
+  assert.match(usr, /middlegame 27\/54 = 50%/);
+
+  const leakiestBlack =
+    usr.split('\n').find((l) => l.startsWith('LEAKIEST AS BLACK')) ?? '';
+  assert.match(leakiestBlack, /D00 Englund Gambit.*Verified line: 1\. d4 e5 2\. dxe5 Nc6/);
+});

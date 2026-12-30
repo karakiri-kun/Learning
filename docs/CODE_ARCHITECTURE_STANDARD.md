@@ -73,3 +73,7 @@ Rooted in `docs/APP_CONSTITUTION.md` (Article VI):
 5. **Causal Evidence Grounding for AI Diagnostics**:
    - AI diagnostic prompts over transcript-backed datasets (such as PGN move lists or attempt logs) MUST consume deterministic event-level causal telemetry extracted from the stored transcripts rather than asking an LLM to speculate root causes from aggregate outcome totals alone.
    - All sibling datasets passed into an entity-scoped analytics or AI view (e.g. games, aggregate stats, and blunder puzzles) MUST be filtered by the same active entity scope with zero cross-entity bleed.
+6. **Zero LLM Arithmetic, Actor Agency & Preventive Actionability**:
+   - **Pre-Computed Ratios (Zero LLM Arithmetic)**: Every numerator/denominator count passed to an AI diagnostic prompt MUST include its deterministically pre-computed percentage (e.g., `47/54 = 87%`), and the prompt MUST forbid mental arithmetic or invented percentages.
+   - **Complete Oracle Coverage & Actor Agency**: Every entity highlighted as a leak or top item in an AI prompt MUST include its oracle-verified sequence/facts when available, and prompts MUST enforce actor agency (distinguishing choices the user initiates from opponent-initiated responses).
+   - **Preventive-Order Actionability**: Prescriptive checklists MUST place blunder/safety checks strictly before committing an irreversible action, never post-hoc.
