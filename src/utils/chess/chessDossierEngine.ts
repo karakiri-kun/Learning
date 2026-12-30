@@ -10,6 +10,7 @@ import {
   buildDeterministicDossierPlan,
   buildDossierProseMessages,
   compileValidatedDossierMarkdown,
+  formatNumberedPvLine,
   type CompiledDossierInput,
 } from './chessDossierCompiler.ts';
 import { extractOpeningLineFacts } from './chessPositionFacts.ts';
@@ -29,6 +30,7 @@ export interface EngineVerifiedOpeningLine {
   readonly playedSans: readonly string[];
   readonly engineBestMoveSan: string | null;
   readonly enginePvSan: readonly string[];
+  readonly enginePvNumbered?: string | null;
   readonly evalLabel: string | null;
 }
 
@@ -117,6 +119,9 @@ export async function analyzeDossierKeyPositions(
       }
     }
 
+    const enginePvNumbered =
+      enginePvSan.length > 0 ? formatNumberedPvLine(fen, enginePvSan) : null;
+
     results.push({
       color,
       eco: opening.eco,
@@ -130,6 +135,7 @@ export async function analyzeDossierKeyPositions(
       playedSans,
       engineBestMoveSan,
       enginePvSan,
+      enginePvNumbered,
       evalLabel,
     });
   }

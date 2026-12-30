@@ -88,6 +88,70 @@ function allocateDrillMinutes(budgetMinutes: number): {
   };
 }
 
+export function formatNumberedPvLine(fen: string, pvSan: readonly string[]): string {
+  if (!pvSan || pvSan.length === 0) return '';
+  const parts = fen.trim().split(/\s+/);
+  let turn: 'w' | 'b' = parts[1] === 'b' ? 'b' : 'w';
+  const parsedMove = Number.parseInt(parts[5] ?? '1', 10);
+  let moveNum = Number.isFinite(parsedMove) && parsedMove >= 1 ? parsedMove : 1;
+  const tokens: string[] = [];
+
+  for (let i = 0; i < pvSan.length; i++) {
+    const san = pvSan[i];
+    if (i === 0 && turn === 'b') {
+      tokens.push(`${moveNum}...${san}`);
+      moveNum += 1;
+      turn = 'w';
+    } else if (turn === 'w') {
+      tokens.push(`${moveNum}. ${san}`);
+      turn = 'b';
+    } else {
+      tokens.push(san);
+      moveNum += 1;
+      turn = 'w';
+    }
+  }
+
+  return tokens.join(' ');
+}
+
+function getOpeningFamilyContext(
+  color: 'white' | 'black',
+  eco: string,
+  openingName: string,
+  games: number,
+  sideTotal: number,
+  stats: ChessAggregateStats
+): string {
+  const isBlackG6 = (name: string, code: string, sample?: readonly string[]): boolean =>
+    /dragon|modern|pirc|pterodactyl/i.test(name) ||
+    /^B0[6-9]$|^B7\d$/i.test(code) ||
+    (Array.isArray(sample) && sample[1] === 'g6');
+
+  const sameColor = stats.topOpenings.filter((op) => op.color === color);
+  let famGames = 0;
+  let famLabel = '';
+
+  if (color === 'black' && isBlackG6(openingName, eco)) {
+    famGames = sameColor
+      .filter((op) => isBlackG6(op.openingName, op.eco, op.sampleLineSans))
+      .reduce((sum, op) => sum + op.games, 0);
+    famLabel = '1...g6 family';
+  } else {
+    const ecoRows = sameColor.filter((op) => op.eco === eco);
+    if (ecoRows.length > 1) {
+      famGames = ecoRows.reduce((sum, op) => sum + op.games, 0);
+      famLabel = `${eco} family`;
+    }
+  }
+
+  if (famGames > games) {
+    const famPct = pct(famGames, sideTotal);
+    return `, part of ${famGames}/${sideTotal} (${famPct}%) ${famLabel}`;
+  }
+  return '';
+}
+
 function formatOpeningBullet(
   colorLabel: 'White' | 'Black',
   line: EngineVerifiedOpeningLine | undefined,
@@ -97,11 +161,21 @@ function formatOpeningBullet(
   const sideTotal = Math.max(1, stats[color].games);
 
   if (line) {
-    const pvText =
-      line.enginePvSan.length > 0
-        ? ` **Lozza engine continuation (${line.evalLabel ?? '0.0'}): ${line.enginePvSan.join(' ')}**`
-        : '';
-    return `- **${colorLabel}:** **${line.eco} ${line.openingName}** (${line.games}/${line.sideTotal} = ${line.colorSharePct}% of ${colorLabel} games, ${line.winRatePct}% win rate). Verified line: \`${line.playedLine}\`.${pvText}`;
+    const pvDisplay =
+      line.enginePvNumbered || (line.enginePvSan.length > 0 ? line.enginePvSan.join(' ') : '');
+    const pvText = pvDisplay
+      ? ` **Lozza engine continuation (${line.evalLabel ?? '0.0'}): ${pvDisplay}**`
+      : '';
+    const sampleTag = line.games < 5 ? ', small sample' : '';
+    const familyTag = getOpeningFamilyContext(
+      color,
+      line.eco,
+      line.openingName,
+      line.games,
+      line.sideTotal,
+      stats
+    );
+    return `- **${colorLabel}:** **${line.eco} ${line.openingName}** (${line.games}/${line.sideTotal} = ${line.colorSharePct}% of ${colorLabel} games, ${line.winRatePct}% win rate${sampleTag}${familyTag}). Verified line: \`${line.playedLine}\`.${pvText}`;
   }
 
   const fallback = [...stats.topOpenings]
@@ -113,8 +187,16 @@ function formatOpeningBullet(
   }
 
   const share = pct(fallback.games, sideTotal);
-  const tag = fallback.games < 5 ? ' [small sample]' : '';
-  return `- **${colorLabel}:** **${fallback.eco} ${fallback.openingName}**${tag} (${fallback.games}/${sideTotal} = ${share}% of ${colorLabel} games, ${fallback.winRatePct}% win rate).`;
+  const sampleTag = fallback.games < 5 ? ', small sample' : '';
+  const familyTag = getOpeningFamilyContext(
+    color,
+    fallback.eco,
+    fallback.openingName,
+    fallback.games,
+    sideTotal,
+    stats
+  );
+  return `- **${colorLabel}:** **${fallback.eco} ${fallback.openingName}** (${fallback.games}/${sideTotal} = ${share}% of ${colorLabel} games, ${fallback.winRatePct}% win rate${sampleTag}${familyTag}).`;
 }
 
 export function buildDeterministicDossierPlan(
@@ -148,21 +230,32 @@ export function buildDeterministicDossierPlan(
   let drill1Title = 'Tactical Pattern Recognition';
   let drill1Rationale = `Ground decision-making in ${stats.losses} losses (${stats.terminations.resignation} resignations, ${stats.terminations.checkmate} checkmates) with daily blunder-free calculation.`;
   if (moveTelemetry && moveTelemetry.blunderCounts.hangingPieces >= 3) {
-    const { hangingPieces, total, middlegame } = moveTelemetry.blunderCounts;
+    const { hangingPieces, mateInOne, total, middlegame } = moveTelemetry.blunderCounts;
     const hangingPct = pct(hangingPieces, total);
     const midPct = pct(middlegame, total);
     allowedPercentages.add(hangingPct);
     allowedPercentages.add(midPct);
-    const topBlunder = moveTelemetry.topBlunders[0];
-    if (topBlunder) {
-      allowedSanMoves.add(topBlunder.playedMoveSan);
-      allowedSanMoves.add(topBlunder.punishmentSan);
+    const hangingEx = moveTelemetry.topBlunders.find((b) => b.kind === 'hanging_piece');
+    const mateEx = moveTelemetry.topBlunders.find((b) => b.kind === 'mate_in_one');
+    if (hangingEx) {
+      allowedSanMoves.add(hangingEx.playedMoveSan);
+      allowedSanMoves.add(hangingEx.punishmentSan);
     }
-    const example = topBlunder
-      ? ` Example: move ${topBlunder.moveNumber}: ${topBlunder.playedMoveSan} punished by ${topBlunder.punishmentSan}.`
+    const example = hangingEx
+      ? ` Example: move ${hangingEx.moveNumber}: ${hangingEx.playedMoveSan} punished by ${hangingEx.punishmentSan}.`
       : '';
+    let mateNote = '';
+    if (mateInOne > 0) {
+      if (mateEx) {
+        allowedSanMoves.add(mateEx.playedMoveSan);
+        allowedSanMoves.add(mateEx.punishmentSan);
+        mateNote = ` Also allowed ${mateInOne} mate-in-1 (e.g., move ${mateEx.moveNumber}: ${mateEx.playedMoveSan} -> ${mateEx.punishmentSan}).`;
+      } else {
+        mateNote = ` Also allowed ${mateInOne} mate-in-1.`;
+      }
+    }
     drill1Title = 'Piece Safety & Hanging-Piece Scan';
-    drill1Rationale = `${hangingPieces}/${total} = ${hangingPct}% of detected blunders are hanging pieces (${middlegame}/${total} = ${midPct}% in the middlegame).${example}`;
+    drill1Rationale = `${hangingPieces}/${total} = ${hangingPct}% of detected blunders are hanging pieces (${middlegame}/${total} = ${midPct}% in the middlegame).${example}${mateNote}`;
   } else if (moveTelemetry && moveTelemetry.blunderCounts.total > 0) {
     const { total, opening, middlegame, endgame } = moveTelemetry.blunderCounts;
     drill1Title = 'Tactical Blunder Elimination';
@@ -212,7 +305,6 @@ export function buildDeterministicDossierPlan(
   const summaryFacts = [
     `Record: ${stats.wins}W / ${stats.draws}D / ${stats.losses}L across ${stats.totalGames} games (${stats.winRatePct}% win rate).`,
     `Color split: White ${stats.white.winRatePct}% (${stats.white.games} games) vs Black ${stats.black.winRatePct}% (${stats.black.games} games).`,
-    `Weekly budget: ${formatHoursMinutes(totalDrillMinutes)} structured drills + ${formatHoursMinutes(remainingMinutes)} play/review/rest = ${formatHoursMinutes(budgetMinutes)}.`,
   ];
 
   const whiteLine = engineLines.find((l) => l.color === 'white');
@@ -338,11 +430,15 @@ export function compileValidatedDossierMarkdown(
   );
 
   const drillLines = plan.drills.map((d, i) => {
+    const defaultTip =
+      i === 2
+        ? 'Focus on the verified opening line above and review typical replies before playing your move.'
+        : 'Scan opponent threats before playing your move and log any recurring error.';
     const tip = validateLlmProseSlot(
       slots.drillTips?.[i],
       plan.allowedSanMoves,
       plan.allowedPercentages,
-      'Execute deliberately and log any recurring error.'
+      defaultTip
     );
     return `${i + 1}. **${d.title}** — ${d.cadence}. ${d.rationale} *Tip: ${tip}*`;
   });

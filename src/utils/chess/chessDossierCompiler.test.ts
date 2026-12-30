@@ -4,6 +4,7 @@ import {
   buildDeterministicDossierPlan,
   buildDossierProseMessages,
   compileValidatedDossierMarkdown,
+  formatNumberedPvLine,
   validateLlmProseSlot,
 } from './chessDossierCompiler.ts';
 import type { EngineVerifiedOpeningLine } from './chessDossierEngine.ts';
@@ -199,4 +200,86 @@ test('buildDossierProseMessages stays strictly under 3,000 characters', () => {
   const messages = buildDossierProseMessages(plan, input);
   const totalChars = messages.reduce((sum, m) => sum + m.content.length, 0);
   assert.ok(totalChars < 3000, `Expected < 3000 chars, got ${totalChars}`);
+});
+
+test('Drill 1 separates hanging_piece from mate_in_one blunder examples', () => {
+  const telemetry: ChessMoveTelemetry = {
+    ...makeTelemetry(),
+    topBlunders: [
+      {
+        kind: 'mate_in_one',
+        gameId: 'g-mate',
+        openingName: 'Modern Defense',
+        eco: 'B06',
+        userColor: 'black',
+        moveNumber: 19,
+        playedMoveSan: 'Kf8',
+        punishmentSan: 'Bxd5#',
+        materialLost: 0,
+        phase: 'middlegame',
+      },
+      {
+        kind: 'hanging_piece',
+        gameId: 'g-hang',
+        openingName: 'Modern Defense',
+        eco: 'B06',
+        userColor: 'black',
+        moveNumber: 14,
+        playedMoveSan: 'Qh4',
+        punishmentSan: 'Nxh4',
+        materialLost: 9,
+        phase: 'middlegame',
+      },
+    ],
+  };
+
+  const plan = buildDeterministicDossierPlan({
+    stats: makeStats(),
+    moveTelemetry: telemetry,
+    engineLines: makeEngineLines(),
+    goal: { focus: 'tactics-blunders', targetRating: null, weeklyHours: 10, customNote: '' },
+  });
+
+  assert.match(plan.drills[0].rationale, /Example: move 14: Qh4 punished by Nxh4\./);
+  assert.match(plan.drills[0].rationale, /Also allowed 3 mate-in-1 \(e\.g\., move 19: Kf8 -> Bxd5#\)\./);
+});
+
+test('formatNumberedPvLine adds exact move numbers for Black- and White-to-move PVs', () => {
+  assert.equal(
+    formatNumberedPvLine('rnbqkbnr/pppppppp/8/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 4', ['c5', 'd5', 'Nf6', 'Nc3']),
+    '4...c5 5. d5 Nf6 6. Nc3'
+  );
+  assert.equal(
+    formatNumberedPvLine('rnbqkbnr/pppppppp/8/8/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 5', ['d3', 'Ne7', 'O-O', 'O-O']),
+    '5. d3 Ne7 6. O-O O-O'
+  );
+});
+
+test('weekly budget line appears exactly once and opening rows show small sample + 1...g6 family', () => {
+  const stats = makeStats();
+  stats.topOpenings.push({
+    key: 'black:B07',
+    eco: 'B07',
+    openingName: 'Pirc Defense',
+    color: 'black',
+    games: 4,
+    wins: 1,
+    draws: 0,
+    losses: 3,
+    winRatePct: 25,
+    sampleLineSans: ['e4', 'd6', 'd4', 'Nf6'],
+  });
+
+  const plan = buildDeterministicDossierPlan({
+    stats,
+    moveTelemetry: makeTelemetry(),
+    engineLines: makeEngineLines(),
+    goal: { focus: 'climb-rating', targetRating: 1500, weeklyHours: 10, customNote: '' },
+  });
+  const md = compileValidatedDossierMarkdown(plan, null);
+
+  const budgetMatches = md.match(/Weekly (?:total|budget):/g) ?? [];
+  assert.equal(budgetMatches.length, 1, `Expected 1 weekly budget line, found ${budgetMatches.length}`);
+  assert.match(plan.whitePlan, /small sample/);
+  assert.match(plan.blackPlan, /part of 14\/25 \(56%\) 1\.\.\.g6 family/);
 });
