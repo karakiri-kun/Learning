@@ -258,7 +258,7 @@ export function buildDossierProseMessages(
   plan: DossierDeterministicPlan,
   input: CompiledDossierInput
 ): LocalChatMessage[] {
-  const goalLabel = getChessGoalFocusLabel(input.goal?.focus ?? 'balanced-growth');
+  const goalLabel = getChessGoalFocusLabel(input.goal?.focus ?? 'climb-rating');
   const customNote = input.goal?.customNote?.trim() || 'none';
   const system =
     'You are a concise chess coach writing ONLY narrative tone and execution tips. Return strict JSON: {"executiveTone":"...","drillTips":["...","...","..."]}. Rules: 1-2 sentences for executiveTone; 1 short tip per drill. NEVER write chess moves, ECO codes, or percentages.';

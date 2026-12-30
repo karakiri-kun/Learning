@@ -125,15 +125,15 @@ function makeEngineLines(): EngineVerifiedOpeningLine[] {
   ];
 }
 
-test('exact weekly budget math holds across 2h, 5h, 10h, and 15h budgets', () => {
+test('exact weekly budget math holds across 2h, 5h, and 10h budgets', () => {
   const stats = makeStats();
   const telemetry = makeTelemetry();
-  for (const weeklyHours of [2, 5, 10, 15]) {
+  for (const weeklyHours of [2, 5, 10] as const) {
     const plan = buildDeterministicDossierPlan({
       stats,
       moveTelemetry: telemetry,
       engineLines: makeEngineLines(),
-      goal: { focus: 'balanced-growth', targetRating: 1500, weeklyHours, customNote: '' },
+      goal: { focus: 'climb-rating', targetRating: 1500, weeklyHours, customNote: '' },
     });
     assert.equal(plan.totalDrillMinutes + plan.remainingMinutes, plan.budgetMinutes);
     assert.equal(plan.budgetMinutes, weeklyHours * 60);
@@ -146,7 +146,7 @@ test('macro-before-micro places Piece Safety (47/54 = 87%) as Drill #1, never QG
     stats: makeStats(),
     moveTelemetry: makeTelemetry(),
     engineLines: makeEngineLines(),
-    goal: { focus: 'reduce-blunders', targetRating: null, weeklyHours: 10, customNote: '' },
+    goal: { focus: 'tactics-blunders', targetRating: null, weeklyHours: 10, customNote: '' },
   });
   assert.match(plan.drills[0].title, /Piece Safety/i);
   assert.match(plan.drills[0].rationale, /47\/54 = 87%/);
@@ -173,7 +173,7 @@ test('compiled Markdown includes Lozza engine continuation and rejects bad LLM J
     stats: makeStats(),
     moveTelemetry: makeTelemetry(),
     engineLines: makeEngineLines(),
-    goal: { focus: 'balanced-growth', targetRating: 1600, weeklyHours: 10, customNote: '' },
+    goal: { focus: 'climb-rating', targetRating: 1600, weeklyHours: 10, customNote: '' },
   });
   const badLlm = JSON.stringify({
     executiveTone: 'Win 72% of games by playing 3. Bc4 and 4. Ng5!',
@@ -193,7 +193,7 @@ test('buildDossierProseMessages stays strictly under 3,000 characters', () => {
     stats: makeStats(),
     moveTelemetry: makeTelemetry(),
     engineLines: makeEngineLines(),
-    goal: { focus: 'balanced-growth' as const, targetRating: 1500, weeklyHours: 10, customNote: 'Focus on rapid' },
+    goal: { focus: 'climb-rating', targetRating: 1500, weeklyHours: 10, customNote: 'Focus on rapid' },
   };
   const plan = buildDeterministicDossierPlan(input);
   const messages = buildDossierProseMessages(plan, input);

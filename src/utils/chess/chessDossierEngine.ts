@@ -99,7 +99,7 @@ export async function analyzeDossierKeyPositions(
     const sideTotal = Math.max(1, stats[color].games);
     const colorSharePct = Math.round((opening.games / sideTotal) * 100);
     const { fen, playedSans } = replayTabiyaFen(opening.sampleLineSans);
-    const playedLine = extractOpeningLineFacts(playedSans, color, 8) || playedSans.join(' ');
+    const playedLine = extractOpeningLineFacts(playedSans)?.moveLine || playedSans.join(' ');
 
     let engineBestMoveSan: string | null = null;
     let enginePvSan: string[] = [];
@@ -107,7 +107,7 @@ export async function analyzeDossierKeyPositions(
 
     if (getEngine && typeof Worker !== 'undefined') {
       try {
-        const res = await getEngine().analyzeFen(fen, { depth: 8, movetimeMs: 120 });
+        const res = await getEngine().evaluatePosition(fen, { depth: 8, movetimeMs: 120 });
         const pvSource = res.pv.length > 0 ? res.pv : res.bestMove ? [res.bestMove] : [];
         enginePvSan = formatPvToSan(fen, pvSource, 4);
         engineBestMoveSan = enginePvSan[0] ?? null;
