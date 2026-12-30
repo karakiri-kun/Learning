@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  buildOpeningPracticeCoachMessages,
+  extractPracticeTargetsFromStats,
+  type ChessOpeningPracticeTarget,
+} from './chessOpeningPractice.ts';
+import type { ChessAggregateStats } from './chessTypes.ts';
+
+const BASE_STATS: ChessAggregateStats = {
+  totalGames: 40,
+  wins: 18,
+  draws: 4,
+  losses: 18,
+  winRatePct: 45,
+  white: { games: 20, wins: 10, draws: 2, losses: 8, winRatePct: 50 },
+  black: { games: 20, wins: 8, draws: 2, losses: 10, winRatePct: 40 },
+  terminations: { checkmate: 5, resignation: 10, timeout: 3, draw: 4, other: 0 },
+  clockStats: {
+    gamesWithClock: 40,
+    timeoutLosses: 3,
+    timeoutLossRatePct: 7.5,
+    lowClockGames: 6,
+  },
+  topOpenings: [
+    {
+      key: 'B20-black',
+      eco: 'B20',
+      openingName: 'Sicilian Defense',
+      color: 'black',
+      games: 10,
+      wins: 3,
+      draws: 1,
+      losses: 6,
+      winRatePct: 30,
+      sampleLineSans: ['e4', 'c5', 'Nf3', 'd6'],
+    },
+    {
+      key: 'C50-white',
+      eco: 'C50',
+      openingName: 'Italian Game',
+      color: 'white',
+      games: 8,
+      wins: 3,
+      draws: 0,
+      losses: 5,
+      winRatePct: 38,
+      sampleLineSans: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'],
+    },
+    {
+      key: 'A00-white',
+      eco: 'A00',
+      openingName: 'Short Line Opening',
+      color: 'white',
+      games: 5,
+      wins: 0,
+      draws: 0,
+      losses: 5,
+      winRatePct: 0,
+      sampleLineSans: ['d4'],
+    },
+    {
+      key: 'D00-black',
+      eco: 'D00',
+      openingName: 'Queen Pawn Game',
+      color: 'black',
+      games: 6,
+      wins: 2,
+      draws: 0,
+      losses: 4,
+      winRatePct: 33,
+      sampleLineSans: ['d4', 'd5', 'Bf4'],
+    },
+    {
+      key: 'C00-black',
+      eco: 'C00',
+      openingName: 'French Defense',
+      color: 'black',
+      games: 7,
+      wins: 5,
+      draws: 0,
+      losses: 2,
+      winRatePct: 71,
+      sampleLineSans: ['e4', 'e6', 'd4', 'd5'],
+    },
+  ],
+};
+
+test('extractPracticeTargetsFromStats ranks leaky openings with >= 2 plies and caps at 3', () => {
+  const targets = extractPracticeTargetsFromStats(BASE_STATS, 'Fix opening leaks');
+  assert.equal(targets.length, 3);
+  assert.equal(targets[0]?.eco, 'B20');
+  assert.equal(targets[0]?.userColor, 'black');
+  assert.equal(targets[0]?.goalSummary, 'Fix opening leaks');
+  assert.equal(targets[1]?.eco, 'C50');
+  assert.equal(targets[2]?.eco, 'D00');
+  assert.ok(targets.every((t) => t.targetLineSans.length >= 2));
+});
+
+test('buildOpeningPracticeCoachMessages grounds prompts and bounds chat history to 6 messages', () => {
+  const target: ChessOpeningPracticeTarget = {
+    eco: 'B20',
+    openingName: 'Sicilian Defense',
+    userColor: 'black',
+    targetLineSans: ['e4', 'c5', 'Nf3', 'd6'],
+    winRatePct: 30,
+    games: 10,
+    losses: 6,
+  };
+  const longHistory = Array.from({ length: 10 }, (_, idx) => ({
+    role: (idx % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+    content: `msg-${idx}`,
+  }));
+
+  const messages = buildOpeningPracticeCoachMessages({
+    target,
+    currentFen: 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+    playedSans: ['e4', 'c5', 'Nf3'],
+    evalCp: 35,
+    repCount: 1,
+    targetReps: 3,
+    chatHistory: longHistory,
+    userQuestion: 'What is my main plan here?',
+  });
+
+  // 2 system messages + 6 bounded history + 1 user question = 9
+  assert.equal(messages.length, 9);
+  assert.match(String(messages[0]?.content ?? ''), /PERSPECTIVE LOCK/);
+  assert.match(String(messages[0]?.content ?? ''), /ORACLE GROUNDING/);
+  assert.match(String(messages[0]?.content ?? ''), /Black/);
+  assert.match(String(messages[1]?.content ?? ''), /Rep 1\/3/);
+  assert.match(String(messages[1]?.content ?? ''), /\+0\.35/);
+  assert.equal(messages[2]?.content, 'msg-4');
+  assert.equal(messages[7]?.content, 'msg-9');
+  assert.equal(messages[8]?.content, 'What is my main plan here?');
+});

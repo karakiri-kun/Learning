@@ -20,6 +20,10 @@ import {
   saveChessTrainingGoal,
   type ChessTrainingGoal,
 } from '../../utils/chess/chessGoals';
+import {
+  extractPracticeTargetsFromStats,
+  type ChessOpeningPracticeTarget,
+} from '../../utils/chess/chessOpeningPractice';
 import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
 import type {
   ChessAggregateStats,
@@ -44,6 +48,7 @@ export interface ChessAnalyticsPanelProps {
   allGames?: readonly ChessGameRecord[];
   distinctPlayers?: readonly string[];
   primaryPlayer?: string | null;
+  onPracticeOpening?: (target: ChessOpeningPracticeTarget) => void;
 }
 
 export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
@@ -52,6 +57,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   allGames = [],
   distinctPlayers = [],
   primaryPlayer = null,
+  onPracticeOpening,
 }: ChessAnalyticsPanelProps) {
   const [view, setView] = useState<RoutableChessAnalyticsSubTab>(() =>
     typeof window === 'undefined'
@@ -76,6 +82,10 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     setActiveDossier(loadLatestChessDossier(playerKey));
   }, [playerKey]);
   const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
+  const practiceTargets = useMemo(
+    () => extractPracticeTargetsFromStats(stats, getChessGoalFocusLabel(goal.focus)),
+    [stats, goal.focus]
+  );
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => {
     setGoal(saveChessTrainingGoal(next));
   }, []);
@@ -280,8 +290,10 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
           ) : undefined
         }
         modalFooterSlot={
-          activeDossier && activeDossier.drills.length > 0 ? (
-            <div className="border-t border-subtle pt-3 space-y-2">
+          (activeDossier && activeDossier.drills.length > 0) || (onPracticeOpening && practiceTargets.length > 0) ? (
+            <div className="border-t border-subtle pt-3 space-y-3">
+              {activeDossier && activeDossier.drills.length > 0 && (
+              <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-ink-primary">Weekly Drill Tracker</span>
                 <span className="font-mono text-[11px] text-ink-muted">
@@ -341,6 +353,33 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
                   );
                 })}
               </ul>
+              </div>
+              )}
+              {onPracticeOpening && practiceTargets.length > 0 && (
+                <div className="space-y-2 border-t border-subtle pt-2.5">
+                  <div className="text-xs font-semibold text-ink-primary">
+                    Practice Leaky Openings on Board
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {practiceTargets.map((target) => {
+                      const shortName = target.openingName.split(':')[0]?.trim() || target.openingName;
+                      const sideLabel = target.userColor === 'white' ? 'White' : 'Black';
+                      return (
+                        <Button
+                          key={`${target.eco}-${target.userColor}`}
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => onPracticeOpening(target)}
+                        >
+                          <span>
+                            Practice {target.eco} {shortName} ({sideLabel}) →
+                          </span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           ) : undefined
         }
