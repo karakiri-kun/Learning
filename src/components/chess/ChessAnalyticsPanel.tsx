@@ -12,6 +12,7 @@ import {
   type NativeCalendarEvent,
 } from '../../utils/planner/nativeCalendarStore';
 import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
+import { computeChessMoveTelemetry } from '../../utils/chess/chessMoveTelemetry';
 import {
   CHESS_DOSSIER_CHANGED_EVENT,
   evaluateDossierFreshness,
@@ -53,6 +54,7 @@ import { ChessMatchupComparePanel } from './ChessMatchupComparePanel';
 export interface ChessAnalyticsPanelProps {
   stats: ChessAggregateStats;
   puzzles?: readonly ChessBlunderPuzzle[];
+  scopedGames?: readonly ChessGameRecord[];
   allGames?: readonly ChessGameRecord[];
   distinctPlayers?: readonly string[];
   primaryPlayer?: string | null;
@@ -63,6 +65,7 @@ export interface ChessAnalyticsPanelProps {
 export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   stats,
   puzzles = [],
+  scopedGames,
   allGames = [],
   distinctPlayers = [],
   primaryPlayer = null,
@@ -94,8 +97,8 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   }, [allGames]);
   const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
   const practiceTargets = useMemo(() => extractAllOpeningPracticeTargets(stats, getChessGoalFocusLabel(goal.focus)), [stats, goal.focus]);
+  const moveTelemetry = useMemo(() => computeChessMoveTelemetry(scopedGames ?? allGames), [scopedGames, allGames]);
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => setGoal(saveChessTrainingGoal(next)), []);
-  const getCoachMessages = useCallback(() => buildProfileCoachingMessages(stats, puzzles, goal, activeDossier), [stats, puzzles, goal, activeDossier]);
   const handleDossierComplete = useCallback(
     (result: { text: string; modelLabel: string }) => {
       const drills = parseDossierDrills(result.text);
@@ -182,6 +185,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     () => summarizeNativeCalendarProgress(calendarEvents, `chess-dossier:${playerKey}`),
     [calendarEvents, playerKey]
   );
+  const getCoachMessages = useCallback(() => buildProfileCoachingMessages(stats, puzzles, goal, activeDossier, calendarSummary.completedMinutes, moveTelemetry), [stats, puzzles, goal, activeDossier, calendarSummary.completedMinutes, moveTelemetry]);
   const freshness = useMemo(
     () => activeDossier ? evaluateDossierFreshness(activeDossier, { totalGames: stats.totalGames, topOpenings: stats.topOpenings, currentRating: latestPlayerRating }) : null,
     [activeDossier, stats.totalGames, stats.topOpenings, latestPlayerRating]

@@ -4,6 +4,7 @@ import {
   buildMoveCoachingMessages,
   buildProfileCoachingMessages,
 } from './chessCoachClient.ts';
+import type { ChessMoveTelemetry } from './chessMoveTelemetry.ts';
 import {
   extractChessPositionFacts,
   extractOpeningLineFacts,
@@ -390,4 +391,62 @@ test('buildProfileCoachingMessages declares weekly budget as a maximum ceiling, 
   const msgs = buildProfileCoachingMessages(stats, [], undefined, null, 45);
   const sys = String(msgs[0].content);
   assert.match(sys, /MAXIMUM CEILING \(<= budget\), NOT a quota to fill/i);
+});
+
+test('buildProfileCoachingMessages cold-start with empty puzzles still supplies move telemetry and verified blunders', () => {
+  const stats: ChessAggregateStats = {
+    totalGames: 12,
+    wins: 5,
+    draws: 0,
+    losses: 7,
+    winRatePct: 42,
+    white: { games: 6, wins: 3, draws: 0, losses: 3, winRatePct: 50 },
+    black: { games: 6, wins: 2, draws: 0, losses: 4, winRatePct: 33 },
+    terminations: { checkmate: 3, resignation: 4, timeout: 0, draw: 0, other: 0 },
+    clockStats: { gamesWithClock: 12, lowClockGames: 2, timeoutLosses: 0, timeoutLossRatePct: 0 },
+    topOpenings: [],
+  };
+  const moveTelemetry: ChessMoveTelemetry = {
+    gamesScanned: 12,
+    lossPhases: { opening: 2, middlegame: 4, endgame: 1 },
+    avgLossMoves: 26.4,
+    avgWinMoves: 31.2,
+    castling: {
+      castledGames: 8,
+      castledWinRatePct: 63,
+      uncastledGames: 4,
+      uncastledWinRatePct: 0,
+      uncastledLosses: 4,
+      avgCastleMove: 7.5,
+    },
+    blunderCounts: {
+      total: 5,
+      hangingPieces: 4,
+      mateInOne: 1,
+      opening: 1,
+      middlegame: 3,
+      endgame: 1,
+      lowClock: 2,
+    },
+    topBlunders: [
+      {
+        kind: 'hanging_piece',
+        gameId: 'g-1',
+        openingName: "Queen's Gambit Accepted",
+        eco: 'D20',
+        userColor: 'white',
+        moveNumber: 14,
+        playedMoveSan: 'Nd5',
+        punishmentSan: 'Qxd5',
+        materialLost: 3,
+        phase: 'middlegame',
+        clockSec: 18,
+      },
+    ],
+  };
+  const msgs = buildProfileCoachingMessages(stats, [], undefined, null, 0, moveTelemetry);
+  const usr = String(msgs[1].content);
+  assert.match(usr, /MOVE-LEVEL GAME TELEMETRY \(chess\.js full-game scan of 12 games\)/);
+  assert.match(usr, /PGN-VERIFIED TACTICAL BLUNDERS \(from actual moves played\):/);
+  assert.match(usr, /played Nd5, punished by Qxd5 \(-3 material\), clock 18s/);
 });

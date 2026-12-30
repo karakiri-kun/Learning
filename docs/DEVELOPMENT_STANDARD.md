@@ -63,3 +63,6 @@ Enforced by `scripts/doctor/rustcTruthOracle.ts` and `src/utils/math/ieee754Hard
    - Laws in `docs/*_STANDARD.md` must be stated as general, domain-agnostic principles (concrete surfaces cited only as examples).
    - Doctor Checks (`scripts/doctor/`) must enforce Laws **repo-wide** across `src/`, `worker/`, `server/`, and `supabase/` by pattern/role (with explicit legacy ratchets where needed) — never hardcoding single-feature filenames or literal English heading strings when a Law is general.
    - Domain-specific behavioral assertions (e.g. specific chess opening rules or course prompt contracts) belong in domain `*.test.ts` unit tests.
+5. **Cold-Start & Input-Sufficiency Gate**:
+   - Before shipping any analytics or AI diagnostic surface, verify what data is actually populated on the default cold-start user path without optional manual steps (never assume optional enrichment feeds are populated just because their TypeScript prop exists).
+   - Unit tests for diagnostic prompts MUST include a cold-start case with empty optional feeds (`[]`) proving the default pipeline still supplies verified primary evidence.

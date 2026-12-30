@@ -6,6 +6,7 @@ import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/che
 import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
 import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
 import { completeChessDossierDrillByOpening } from '../../utils/chess/chessDossierStore';
+import { filterPuzzlesByGames } from '../../utils/chess/chessMoveTelemetry';
 import { clearChessGames, loadChessGames, loadChessPrefs, loadChessPuzzles, saveChessPrefs, upsertChessGames, upsertChessPuzzles } from '../../utils/chess/chessStorageDb';
 import type { ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningPractice';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
@@ -110,6 +111,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     [games, effectivePlayerFilter]
   );
   const stats = useMemo(() => computeChessStats(scopedGames), [scopedGames]);
+  const scopedPuzzles = useMemo(() => filterPuzzlesByGames(puzzles, scopedGames), [puzzles, scopedGames]);
   const duePuzzleCount = useMemo(() => puzzles.filter((p) => p.fsrs.due <= Date.now()).length, [puzzles]);
   const handlePuzzlesExtracted = useCallback(async (extracted: ChessBlunderPuzzle[]) => {
     await upsertChessPuzzles(extracted);
@@ -437,7 +439,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                 onSelectPlayer={handleSelectPlayer}
                 onSetPrimaryPlayer={handleSetPrimaryPlayer}
               />
-              <ChessAnalyticsPanel stats={stats} puzzles={puzzles} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} onPracticeOpening={(t) => { setPracticeTarget(t); setTab('board'); }} onOpenPuzzles={() => setTab('puzzles')} />
+              <ChessAnalyticsPanel stats={stats} puzzles={scopedPuzzles} scopedGames={scopedGames} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} onPracticeOpening={(t) => { setPracticeTarget(t); setTab('board'); }} onOpenPuzzles={() => setTab('puzzles')} />
             </div>
           )}
 

@@ -16,6 +16,7 @@ import {
 } from './chessPositionFacts.ts';
 import { getChessGoalFocusLabel, type ChessTrainingGoal } from './chessGoals.ts';
 import type { ChessDossierRecord } from './chessDossierStore.ts';
+import type { ChessMoveTelemetry } from './chessMoveTelemetry.ts';
 import type {
   ChessAggregateStats,
   ChessBlunderPuzzle,
@@ -77,7 +78,8 @@ export function buildProfileCoachingMessages(
   topBlunders: readonly ChessBlunderPuzzle[],
   goal?: ChessTrainingGoal,
   previousDossier?: ChessDossierRecord | null,
-  spentMinutes?: number
+  spentMinutes?: number,
+  moveTelemetry?: ChessMoveTelemetry
 ): LocalChatMessage[] {
   const formatOpening = (o: ChessAggregateStats['topOpenings'][number]) => {
     const sharePct =
@@ -132,7 +134,7 @@ export function buildProfileCoachingMessages(
     'Rules:',
     '- Strictly ground every claim in the provided stats and player goal. Do not invent statistics, ratings, or games not listed.',
     '- PERSPECTIVE LOCK (CRITICAL): Never invert White and Black. For any opening under "PLAYING AS BLACK" or "LEAKIEST AS BLACK", the player IS Black — recommend Black moves, setups, and counterplay against White (NEVER tell a Black player to play White pawn breaks or stop Black). For any opening under "PLAYING AS WHITE" or "LEAKIEST AS WHITE", the player IS White — recommend White plans against Black.',
-    '- ORACLE GROUNDING (CRITICAL): Only cite opening moves, move numbers, and pawn structures that appear verbatim in the "Verified line:" and pawn facts below (or in verified blunder PVs). NEVER invent alternative opening moves (e.g., never cite 2.c3 when the verified line is 2.Nc3) and NEVER tell the player to maintain a pawn that the verified facts list as captured.',
+    '- ORACLE GROUNDING (CRITICAL): Only cite opening moves, move numbers, and pawn structures that appear verbatim in the "Verified line:" and pawn facts below (or in verified blunder PVs). Cite MOVE-LEVEL GAME TELEMETRY and PGN-VERIFIED TACTICAL BLUNDERS when diagnosing why games are lost rather than guessing from outcome counts. NEVER invent alternative opening moves (e.g., never cite 2.c3 when the verified line is 2.Nc3) and NEVER tell the player to maintain a pawn that the verified facts list as captured.',
     '- PROPORTIONAL BUDGET (CRITICAL): The Weekly Study Budget is a MAXIMUM CEILING (<= budget), NOT a quota to fill. Allocate weekly study hours proportionally to sample size and loss volume. If the player\'s real leaks only warrant fewer hours, allocate only what is justified and leave remaining hours for free play/rest instead of padding small-sample openings. NEVER allocate more than 15–20% of the weekly study budget to any opening marked "small sample" (n < 5 games or < 10% of total games); put the bulk of weekly hours into high-frequency patterns, recurring blunders, and overall tactical/endgame habits.',
     '- Calibrate all 3 priority drills and weekly time allocation directly to the player goal and weekly study budget.',
     '- Keep the entire dossier concise so it finishes cleanly inside 600–900 tokens.',
@@ -176,6 +178,34 @@ export function buildProfileCoachingMessages(
     );
   }
 
+  const telemetryLines: string[] = [];
+  if (moveTelemetry && moveTelemetry.gamesScanned > 0) {
+    const avgCastleLabel =
+      moveTelemetry.castling.avgCastleMove !== null
+        ? String(moveTelemetry.castling.avgCastleMove)
+        : 'n/a';
+    telemetryLines.push(
+      `MOVE-LEVEL GAME TELEMETRY (chess.js full-game scan of ${moveTelemetry.gamesScanned} games): Loss phases: opening(<=15)=${moveTelemetry.lossPhases.opening}, middlegame(16-35)=${moveTelemetry.lossPhases.middlegame}, endgame(36+)=${moveTelemetry.lossPhases.endgame} | Avg moves: losses=${moveTelemetry.avgLossMoves}, wins=${moveTelemetry.avgWinMoves} | Castling: castled ${moveTelemetry.castling.castledWinRatePct}% win (${moveTelemetry.castling.castledGames}g, avg move ${avgCastleLabel}) vs uncastled ${moveTelemetry.castling.uncastledWinRatePct}% win (${moveTelemetry.castling.uncastledGames}g, ${moveTelemetry.castling.uncastledLosses} losses) | 1-move tactical blunders detected: ${moveTelemetry.blunderCounts.total} (${moveTelemetry.blunderCounts.hangingPieces} hanging pieces, ${moveTelemetry.blunderCounts.mateInOne} allowed mate-in-1; by phase O:${moveTelemetry.blunderCounts.opening}/M:${moveTelemetry.blunderCounts.middlegame}/E:${moveTelemetry.blunderCounts.endgame}; low-clock(<30s): ${moveTelemetry.blunderCounts.lowClock}).`
+    );
+    if (moveTelemetry.topBlunders.length > 0) {
+      const formatted = moveTelemetry.topBlunders
+        .slice(0, 5)
+        .map((b, idx) => {
+          const sideLabel = b.userColor === 'black' ? '[As Black]' : '[As White]';
+          const detail =
+            b.kind === 'mate_in_one'
+              ? `allowed mate-in-1: ${b.punishmentSan}`
+              : `punished by ${b.punishmentSan} (-${b.materialLost} material)`;
+          const clockPart = b.clockSec !== undefined ? `, clock ${Math.round(b.clockSec)}s` : '';
+          return `${idx + 1}. ${sideLabel} ${b.eco} ${b.openingName} (move ${b.moveNumber}, ${b.phase}) — played ${b.playedMoveSan}, ${detail}${clockPart}`;
+        })
+        .join('\n');
+      telemetryLines.push(
+        `PGN-VERIFIED TACTICAL BLUNDERS (from actual moves played):\n${formatted}`
+      );
+    }
+  }
+
   const userLines = [
     ...goalLines,
     ...previousLines,
@@ -187,6 +217,7 @@ export function buildProfileCoachingMessages(
     `LEAKIEST AS BLACK (opponent is White, >=2g): ${leakyBlack.map(formatLeakyOpening).join('; ') || 'none yet'}.`,
     `Terminations: checkmate=${stats.terminations.checkmate}, resignation=${stats.terminations.resignation}, timeout=${stats.terminations.timeout}.`,
     `Clock pressure: ${stats.clockStats.lowClockGames} low-clock (<30s) games, ${stats.clockStats.timeoutLossRatePct}% timeout loss rate.`,
+    ...telemetryLines,
     blunderSummary
       ? `Recurring blunder examples:\n${blunderSummary}`
       : 'Recurring blunder examples: none analyzed yet.',
