@@ -66,6 +66,12 @@ const COLLECTION_STORE_OPS_RE = /\b(?:list\w*|slice\(\s*0\s*,|\.filter\()/;
 const STORE_DELETE_EXPORT_RE = /export\s+function\s+(?:delete|remove|clear)\w*/;
 const LEGACY_PROFILE_PROMPT_RE = /\bbuildProfileCoachingMessages\b/;
 const DOSSIER_VALIDATOR_EXPORT_RE = /export\s+function\s+validate\w*/;
+const CHESS_BOARD_SVG_TAG_RE = /<ChessBoardSvg\b[^>]*>/s;
+const INTERACTIVE_BOARD_HANDLER_RE = /\b(?:onSquareClick|onPieceDrop)\b/;
+const CHESS_SFX_IMPORT_RE = /chessSoundEffects/;
+const CHESS_SFX_CALL_RE = /\bplayChessMoveSound\b/;
+const LAB_ID_ENTRY_RE = /id:\s*['"]([a-z0-9-]+)['"]/g;
+const INTERACTIVE_LAB_RUNNER_RE = /\brunInteractiveLabE2eFlows\b/;
 
 export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
@@ -137,6 +143,16 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
         `Oracle-Ownership Law violation (§6.6): \`${file.relPath}\` must not import or call legacy free-form \`buildProfileCoachingMessages\`; route dossier UI surfaces through deterministic oracle-backed compilers.`
       );
     }
+
+    // 6. Repo-Wide Tactile Board SFX Check (§7.5) — zero legacy ratchet
+    const boardMatch = file.content.match(CHESS_BOARD_SVG_TAG_RE);
+    if (boardMatch && INTERACTIVE_BOARD_HANDLER_RE.test(boardMatch[0])) {
+      if (!CHESS_SFX_IMPORT_RE.test(file.content) || !CHESS_SFX_CALL_RE.test(file.content)) {
+        issues.push(
+          `Tactile Audio Feedback violation (§7.5): interactive board component \`${file.relPath}\` renders \`<ChessBoardSvg\` with move handlers without importing and calling \`playChessMoveSound\` from \`chessSoundEffects\`.`
+        );
+      }
+    }
   }
 
   const utilFiles = snapshot.getFiles({
@@ -167,6 +183,31 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       issues.push(
         `Oracle-Ownership Law violation (§6.6): \`${file.relPath}\` must export a deterministic post-generation validator (\`validate...\`).`
       );
+    }
+  }
+
+  // 8. Universal E2E Lab Surface Parity (`docs/DEVELOPMENT_STANDARD.md` §5)
+  const labRegistryFile = snapshot.getFile('src/utils/labRegistry.ts');
+  if (labRegistryFile) {
+    const labIds = Array.from(
+      labRegistryFile.content.matchAll(LAB_ID_ENTRY_RE),
+      (m) => m[1]
+    );
+    const workbenchFile = snapshot.getFile('scripts/e2e-workbench.mjs');
+    const e2eFiles = snapshot.getFiles({ dir: 'scripts/e2e', exts: ['.mjs'] });
+    const combinedE2e = [workbenchFile?.content ?? '', ...e2eFiles.map((f) => f.content)].join('\n');
+
+    if (workbenchFile && !INTERACTIVE_LAB_RUNNER_RE.test(workbenchFile.content)) {
+      issues.push(
+        `Universal E2E Surface Parity violation (DEVELOPMENT_STANDARD §5): \`scripts/e2e-workbench.mjs\` must invoke \`runInteractiveLabE2eFlows\`.`
+      );
+    }
+    for (const labId of labIds) {
+      if (!combinedE2e.includes(labId)) {
+        issues.push(
+          `Universal E2E Surface Parity violation (DEVELOPMENT_STANDARD §5): registered lab \`${labId}\` in \`src/utils/labRegistry.ts\` is missing from the E2E suite (\`scripts/e2e-workbench.mjs\` / \`scripts/e2e/\`).`
+        );
+      }
     }
   }
 

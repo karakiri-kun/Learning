@@ -51,6 +51,7 @@ Enforced by `scripts/doctor/rustcTruthOracle.ts` and `src/utils/math/ieee754Hard
 2. **Zero Console Errors**: Fix underlying runtime errors in E2E runs; never silence real errors. On Windows, `E2E_PLAYWRIGHT_BROWSER=chrome` may be used locally.
 3. **Hidden Meta-Governance Chrome**: Normal learners see zero governance chrome unless a maintenance banner or update notice is active. Maintainers access it via the Account menu, `Ctrl+Shift+G`, or `?governance=1`.
 4. **Core Protection**: Never weaken core Rust protection in `src/utils/governance/governancePolicy.ts`.
+5. **Universal E2E Surface Parity**: Every registered top-level course (`src/data/courseCatalog.ts`) and every registered interactive lab (`src/utils/labRegistry.ts`) MUST have an E2E interactive journey wired into `scripts/e2e-workbench.mjs` (verifying mount, zero console errors, cold-start primary action, and post-action state stability), enforced mechanically by Doctor Check `[18]`.
 
 ---
 
