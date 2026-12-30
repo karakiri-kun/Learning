@@ -86,7 +86,8 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   }, [playerKey]);
   const latestPlayerRating = useMemo(() => {
     for (let i = allGames.length - 1; i >= 0; i -= 1) {
-      const r = allGames[i].userRating;
+      const g = allGames[i];
+      const r = g.userColor === 'white' ? g.whiteRating : g.blackRating;
       if (typeof r === 'number' && Number.isFinite(r) && r > 0) return r;
     }
     return null;
