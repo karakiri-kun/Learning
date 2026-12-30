@@ -138,6 +138,82 @@ test('buildProfileCoachingMessages includes W/D/L, openings, clock pressure, and
   assert.match(usr, /10W \/ 2D \/ 8L/);
   assert.match(usr, /Italian Game/);
   assert.match(usr, /15% timeout loss rate/);
+  assert.match(usr, /\[As White\] Italian Game/);
   assert.match(usr, /Qh5/);
   assert.match(usr, /Nf3/);
+});
+
+test('buildProfileCoachingMessages partitions Black B23 Closed Sicilian strictly under Black sections with PERSPECTIVE LOCK', () => {
+  const stats: ChessAggregateStats = {
+    totalGames: 6,
+    wins: 2,
+    draws: 0,
+    losses: 4,
+    winRatePct: 33,
+    white: { games: 4, wins: 2, draws: 0, losses: 2, winRatePct: 50 },
+    black: { games: 2, wins: 0, draws: 0, losses: 2, winRatePct: 0 },
+    terminations: { checkmate: 1, resignation: 3, timeout: 0, draw: 0, other: 0 },
+    clockStats: { gamesWithClock: 6, lowClockGames: 0, timeoutLosses: 0, timeoutLossRatePct: 0 },
+    topOpenings: [
+      {
+        key: 'C50-white',
+        eco: 'C50',
+        openingName: 'Italian Game',
+        color: 'white',
+        games: 4,
+        wins: 2,
+        draws: 0,
+        losses: 2,
+        winRatePct: 50,
+      },
+      {
+        key: 'B23-black',
+        eco: 'B23',
+        openingName: 'Closed Sicilian',
+        color: 'black',
+        games: 2,
+        wins: 0,
+        draws: 0,
+        losses: 2,
+        winRatePct: 0,
+      },
+    ],
+  };
+
+  const blunders: ChessBlunderPuzzle[] = [
+    {
+      id: 'b2',
+      gameId: 'g2',
+      fen: 'r1bqkbnr/pp1ppppp/2n5/2p5/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq - 2 3',
+      sideToMove: 'b',
+      bestMoveUci: 'g7g6',
+      bestMoveSan: 'g6',
+      playedMoveSan: 'e6',
+      pv: ['g7g6', 'g2g3'],
+      evalBeforeCp: 10,
+      evalAfterCp: 95,
+      winDropPct: 12.1,
+      openingName: 'Closed Sicilian',
+      fsrs: { s: 1, d: 5, due: 0, last: 0, r: 0, l: 0, st: 0 },
+      createdAt: 0,
+    },
+  ];
+
+  const msgs = buildProfileCoachingMessages(stats, blunders);
+  const sys = String(msgs[0].content);
+  const usr = String(msgs[1].content);
+
+  assert.match(sys, /PERSPECTIVE LOCK \(CRITICAL\): Never invert White and Black/);
+
+  const lines = usr.split('\n');
+  const playingWhite = lines.find((l) => l.startsWith('PLAYING AS WHITE')) ?? '';
+  const playingBlack = lines.find((l) => l.startsWith('PLAYING AS BLACK')) ?? '';
+  const leakiestWhite = lines.find((l) => l.startsWith('LEAKIEST AS WHITE')) ?? '';
+  const leakiestBlack = lines.find((l) => l.startsWith('LEAKIEST AS BLACK')) ?? '';
+
+  assert.doesNotMatch(playingWhite, /B23|Closed Sicilian/);
+  assert.match(playingBlack, /B23 Closed Sicilian/);
+  assert.doesNotMatch(leakiestWhite, /B23|Closed Sicilian/);
+  assert.match(leakiestBlack, /B23 Closed Sicilian/);
+  assert.match(usr, /\[As Black\] Closed Sicilian/);
 });

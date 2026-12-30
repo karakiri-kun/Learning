@@ -73,38 +73,35 @@ export function buildProfileCoachingMessages(
   topBlunders: readonly ChessBlunderPuzzle[],
   goal?: ChessTrainingGoal
 ): LocalChatMessage[] {
-  const topOpenings = stats.topOpenings.slice(0, 5);
-  const openingsSummary = topOpenings
-    .map(
-      (o) =>
-        `${o.eco} ${o.openingName} (${o.color}): ${o.games}g, ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`
-    )
-    .join('; ');
+  const formatOpening = (o: ChessAggregateStats['topOpenings'][number]) =>
+    `${o.eco} ${o.openingName}: ${o.games}g, ${o.wins}W/${o.draws}D/${o.losses}L (${o.winRatePct}%)`;
+  const formatLeakyOpening = (o: ChessAggregateStats['topOpenings'][number]) =>
+    `${o.eco} ${o.openingName}: ${o.games}g, ${o.winRatePct}% win (${o.losses}L)`;
 
-  const leakyOpenings = stats.topOpenings
-    .filter((o) => o.games >= 2)
-    .slice()
-    .sort((a, b) => a.winRatePct - b.winRatePct || b.games - a.games)
-    .slice(0, 3);
-  const leakySummary = leakyOpenings
-    .map(
-      (o) =>
-        `${o.eco} ${o.openingName} (${o.color}): ${o.games}g, ${o.winRatePct}% win (${o.losses}L)`
-    )
-    .join('; ');
+  const topWhite = stats.topOpenings.filter((o) => o.color === 'white').slice(0, 4);
+  const topBlack = stats.topOpenings.filter((o) => o.color === 'black').slice(0, 4);
+  const leakySorted = (color: ChessColor) =>
+    stats.topOpenings
+      .filter((o) => o.color === color && o.games >= 2)
+      .slice()
+      .sort((a, b) => a.winRatePct - b.winRatePct || b.games - a.games)
+      .slice(0, 3);
+  const leakyWhite = leakySorted('white');
+  const leakyBlack = leakySorted('black');
 
   const blunderSummary = topBlunders
     .slice(0, 5)
-    .map(
-      (b, idx) =>
-        `${idx + 1}. ${b.openingName} — played ${b.playedMoveSan} instead of ${b.bestMoveSan} (-${b.winDropPct.toFixed(1)}% win chance)`
-    )
+    .map((b, idx) => {
+      const sideLabel = b.sideToMove === 'b' ? '[As Black]' : '[As White]';
+      return `${idx + 1}. ${sideLabel} ${b.openingName} — played ${b.playedMoveSan} instead of ${b.bestMoveSan} (-${b.winDropPct.toFixed(1)}% win chance)`;
+    })
     .join('\n');
 
   const systemPrompt = [
     'You are a pragmatic chess coach creating a personalized coaching dossier from verified game history.',
     'Rules:',
     '- Strictly ground every claim in the provided stats and player goal. Do not invent statistics, ratings, or games not listed.',
+    '- PERSPECTIVE LOCK (CRITICAL): Never invert White and Black. For any opening under "PLAYING AS BLACK" or "LEAKIEST AS BLACK", the player IS Black — recommend Black moves, setups, and counterplay against White (NEVER tell a Black player to play White pawn breaks or stop Black). For any opening under "PLAYING AS WHITE" or "LEAKIEST AS WHITE", the player IS White — recommend White plans against Black.',
     '- Calibrate all 3 priority drills and weekly time allocation directly to the player goal and weekly study budget.',
     '- Keep the entire dossier concise so it finishes cleanly inside 600–900 tokens.',
     '- Output exactly these 4 Markdown sections:',
@@ -132,8 +129,10 @@ export function buildProfileCoachingMessages(
     ...goalLines,
     `Record: ${stats.totalGames} games | ${stats.wins}W / ${stats.draws}D / ${stats.losses}L (${stats.winRatePct}% win rate).`,
     `Color split: White ${stats.white.winRatePct}% (${stats.white.games}g), Black ${stats.black.winRatePct}% (${stats.black.games}g).`,
-    `Top openings (volume): ${openingsSummary || 'none yet'}.`,
-    `Leakiest openings (>=2 games, lowest win%): ${leakySummary || 'none yet'}.`,
+    `PLAYING AS WHITE (opponent is Black): ${topWhite.map(formatOpening).join('; ') || 'none yet'}.`,
+    `PLAYING AS BLACK (opponent is White): ${topBlack.map(formatOpening).join('; ') || 'none yet'}.`,
+    `LEAKIEST AS WHITE (opponent is Black, >=2g): ${leakyWhite.map(formatLeakyOpening).join('; ') || 'none yet'}.`,
+    `LEAKIEST AS BLACK (opponent is White, >=2g): ${leakyBlack.map(formatLeakyOpening).join('; ') || 'none yet'}.`,
     `Terminations: checkmate=${stats.terminations.checkmate}, resignation=${stats.terminations.resignation}, timeout=${stats.terminations.timeout}.`,
     `Clock pressure: ${stats.clockStats.lowClockGames} low-clock (<30s) games, ${stats.clockStats.timeoutLossRatePct}% timeout loss rate.`,
     blunderSummary
