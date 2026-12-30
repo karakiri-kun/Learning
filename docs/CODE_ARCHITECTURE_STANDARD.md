@@ -70,3 +70,6 @@ Rooted in `docs/APP_CONSTITUTION.md` (Article VI):
    - **Weakness Resolved**: a flagged area improves by `>= +15` percentage points or crosses `>= 55%` across `>= 4` games/attempts since the plan snapshot.
    - **Exposure Decayed**: a flagged area drops below `< 5%` of total activity and is no longer a top-3 loss contributor.
    - **Practice Mastery Demonstrated**: the learner completes the required clean reps on the interactive instrument, automatically marking the linked drill complete and prompting plan/calendar rebalance.
+5. **Causal Evidence Grounding for AI Diagnostics**:
+   - AI diagnostic prompts over transcript-backed datasets (such as PGN move lists or attempt logs) MUST consume deterministic event-level causal telemetry extracted from the stored transcripts rather than asking an LLM to speculate root causes from aggregate outcome totals alone.
+   - All sibling datasets passed into an entity-scoped analytics or AI view (e.g. games, aggregate stats, and blunder puzzles) MUST be filtered by the same active entity scope with zero cross-entity bleed.
