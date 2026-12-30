@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Search,
   SkipForward,
+  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -31,6 +32,9 @@ export interface ChessBlunderPuzzlesPanelProps {
   getEngine?: () => UciEngineClient;
   onPuzzlesExtracted?: (extracted: ChessBlunderPuzzle[]) => Promise<void> | void;
   onUpdatePuzzle: (updated: ChessBlunderPuzzle) => Promise<void> | void;
+  onDeletePuzzle?: (id: string) => Promise<void> | void;
+  onResetPuzzles?: () => Promise<void> | void;
+  onClearPuzzles?: () => Promise<void> | void;
   onJumpToBoard: () => void;
 }
 
@@ -42,6 +46,9 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   getEngine,
   onPuzzlesExtracted,
   onUpdatePuzzle,
+  onDeletePuzzle,
+  onResetPuzzles,
+  onClearPuzzles,
   onJumpToBoard,
 }: ChessBlunderPuzzlesPanelProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -57,6 +64,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<{ done: number; total: number } | null>(null);
   const [scanStatus, setScanStatus] = useState<string | null>(null);
+  const [confirmingClear, setConfirmingClear] = useState(false);
   const autoScannedKeyRef = useRef<string | null>(null);
 
   const canScan = Boolean(scopedGames && scopedGames.length > 0 && getEngine && onPuzzlesExtracted);
@@ -441,6 +449,36 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
               );
             })}
           </ul>
+          {(onResetPuzzles || onDeletePuzzle || onClearPuzzles) && (
+            <div className="pt-2 border-t border-subtle flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onResetPuzzles && (
+                  <Button variant="ghost" size="sm" onClick={() => { void onResetPuzzles(); resetPuzzleUi(activePuzzle.id); }}>
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Reset All</span>
+                  </Button>
+                )}
+                {onDeletePuzzle && (
+                  <Button variant="ghost" size="sm" onClick={() => { const next = resolveNextPuzzleId(sortedPuzzles, activePuzzle.id); void onDeletePuzzle(activePuzzle.id); resetPuzzleUi(next === activePuzzle.id ? null : next); }}>
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                  </Button>
+                )}
+              </div>
+              {onClearPuzzles && (confirmingClear ? (
+                <div className="flex items-center gap-1.5">
+                  <Button variant="ghost" size="sm" className="text-rose-400 hover:text-rose-300" onClick={() => { autoScannedKeyRef.current = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`; setConfirmingClear(false); resetPuzzleUi(null); void onClearPuzzles(); }}>
+                    <span>Confirm Clear</span>
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmingClear(false)}><span>Cancel</span></Button>
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" className="text-ink-muted hover:text-rose-400" onClick={() => setConfirmingClear(true)}>
+                  <span>Clear Queue</span>
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       </SurfaceCard>
     </div>

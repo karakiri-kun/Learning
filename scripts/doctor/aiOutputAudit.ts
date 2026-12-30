@@ -62,8 +62,19 @@ const LEGACY_WRITE_ONLY_STORE_FILES = new Set([
   'src/utils/cloudSyncLocalStore.ts',
 ]);
 
+// Ratchet: existing legacy `*Db.ts` files without both delete/remove and clear exports.
+// Do NOT add new entries; new persisted IndexedDB modules MUST expose delete and clear exports (§4.8).
+const LEGACY_WRITE_ONLY_DB_FILES = new Set([
+  'src/utils/execCacheDb.ts',
+  'src/utils/storage/localFirstOutboxDb.ts',
+  'src/utils/storage/restorePointDb.ts',
+]);
+
 const COLLECTION_STORE_OPS_RE = /\b(?:list\w*|slice\(\s*0\s*,|\.filter\()/;
 const STORE_DELETE_EXPORT_RE = /export\s+function\s+(?:delete|remove|clear)\w*/;
+const IDB_USAGE_RE = /\b(?:indexedDB|IDBDatabase|objectStore)\b/;
+const DB_DELETE_EXPORT_RE = /export\s+(?:async\s+)?function\s+(?:delete|remove)\w*/;
+const DB_CLEAR_EXPORT_RE = /export\s+(?:async\s+)?function\s+clear\w*/;
 const LEGACY_PROFILE_PROMPT_RE = /\bbuildProfileCoachingMessages\b/;
 const DOSSIER_VALIDATOR_EXPORT_RE = /export\s+function\s+validate\w*/;
 const CHESS_BOARD_SVG_TAG_RE = /<ChessBoardSvg\b[^>]*>/s;
@@ -172,6 +183,17 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     ) {
       issues.push(
         `Persisted Artifact Lifecycle violation (§4.8): \`${file.relPath}\` persists a collection in \`localStorage\` without exporting a delete/remove/clear function.`
+      );
+    }
+
+    if (
+      file.relPath.endsWith('Db.ts') &&
+      !LEGACY_WRITE_ONLY_DB_FILES.has(file.relPath) &&
+      IDB_USAGE_RE.test(file.content) &&
+      (!DB_DELETE_EXPORT_RE.test(file.content) || !DB_CLEAR_EXPORT_RE.test(file.content))
+    ) {
+      issues.push(
+        `Persisted Artifact Lifecycle violation (§4.8): \`${file.relPath}\` uses IndexedDB without exporting both a delete/remove and a clear function.`
       );
     }
 
