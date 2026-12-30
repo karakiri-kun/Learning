@@ -513,6 +513,10 @@ test('buildProfileCoachingMessages pre-computes telemetry ratios, emits Verified
   assert.match(sys, /ZERO ARITHMETIC/);
   assert.match(sys, /OPENING AGENCY/);
   assert.match(sys, /PRE-MOVE/);
+  assert.match(sys, /min\/day/);
+  assert.match(sys, /puzzles\/day/);
+  assert.match(sys, /never an unscheduled one-off micro-count/i);
+  assert.match(sys, /attacked or threatened/i);
 
   assert.match(usr, /hanging pieces: 47\/54 = 87%/);
   assert.match(usr, /allowed mate-in-1: 7\/54 = 13%/);
