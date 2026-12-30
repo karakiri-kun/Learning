@@ -70,7 +70,6 @@ export interface ChessAnalyticsPanelProps {
 
 export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   stats,
-  puzzles = [],
   scopedGames,
   allGames = [],
   distinctPlayers = [],
