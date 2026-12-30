@@ -53,6 +53,7 @@ export interface ChessCoachCardProps {
   modalTopSlot?: ReactNode;
   modalFooterSlot?: ReactNode;
   readySummaryLabel?: string;
+  openActionLabel?: string;
 }
 
 function getActiveModelLabel(): string {
@@ -79,6 +80,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
   modalTopSlot,
   modalFooterSlot,
   readySummaryLabel,
+  openActionLabel = 'Open Dossier',
 }: ChessCoachCardProps) {
   const [text, setText] = useState(initialText);
   const [error, setError] = useState<string | null>(null);
@@ -335,7 +337,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
                 </span>
                 <Button variant="secondary" size="sm" onClick={() => setIsModalOpen(true)}>
                   <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Open Dossier</span>
+                  <span>{openActionLabel}</span>
                 </Button>
                 <Button variant="ghost" size="sm" onClick={handleDownload}>
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />

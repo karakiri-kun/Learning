@@ -219,7 +219,9 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     ? activeDossier.drills.filter((d) => d.completed).length
     : 0;
   const readySummaryLabel = activeDossier
-    ? `${dossiers.length > 1 ? `${dossiers.length} dossiers · ` : ''}${freshness?.isStale ? `Plan stale · Refresh${activeDossier.drills.length > 0 ? ` · ${completedDrillCount}/${activeDossier.drills.length} drills` : ''}` : activeDossier.drills.length > 0 ? `Dossier saved · ${completedDrillCount}/${activeDossier.drills.length} drills done` : 'Dossier saved'}`
+    ? freshness?.isStale
+      ? `Plan stale · Refresh · ${dossiers.length} ${dossiers.length === 1 ? 'dossier' : 'dossiers'}`
+      : `${dossiers.length} ${dossiers.length === 1 ? 'dossier' : 'dossiers'} saved${activeDossier.drills.length > 0 ? ` · ${completedDrillCount}/${activeDossier.drills.length} drills done` : ''}`
     : undefined;
   const dossierMeta = useMemo(() => {
     const items = [
@@ -353,6 +355,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
         initialGeneratedAt={activeDossier?.createdAtIso ?? null}
         onComplete={handleDossierComplete}
         readySummaryLabel={readySummaryLabel}
+        openActionLabel={dossiers.length > 1 ? `Manage Dossiers (${dossiers.length})` : 'Open & Manage'}
         modalTopSlot={<ChessDossierHistoryBar dossiers={dossiers} activeDossierId={activeDossier?.id ?? null} onSelect={setSelectedDossierId} onDelete={handleDeleteDossier} onClearAll={handleClearDossiers} />}
         modalExtraHeaderActions={
           activeDossier && activeDossier.drills.length > 0 ? (
