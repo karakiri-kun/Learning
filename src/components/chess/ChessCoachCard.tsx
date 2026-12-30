@@ -37,7 +37,7 @@ import { SurfaceCard } from '../ui/SurfaceCard';
 export interface ChessCoachCardProps {
   title: string;
   actionLabel: string;
-  getMessages: () => LocalChatMessage[];
+  getMessages?: () => LocalChatMessage[];
   customGenerator?: (opts: { signal: AbortSignal; onDelta: (text: string) => void; onStatus: (message: string) => void }) => Promise<{ ok: true; text: string; modelLabel: string } | { ok: false; error: string; modelLabel: string }>;
   resetKey?: string | number;
   compact?: boolean;
@@ -257,7 +257,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
       };
       const res = customGenerator
         ? await customGenerator({ signal: controller.signal, onDelta, onStatus: (message) => setLiveStatus({ message }) })
-        : await streamChessCoachResponse(getMessages(), { signal: controller.signal, onDelta });
+        : await streamChessCoachResponse(getMessages ? getMessages() : [], { signal: controller.signal, onDelta });
       const totalMs = Math.max(0, Math.round(performance.now() - startedAt));
       const ttftMs = firstTokenAt === null ? null : Math.max(0, Math.round(firstTokenAt - startedAt));
       setModelLabel(res.modelLabel);

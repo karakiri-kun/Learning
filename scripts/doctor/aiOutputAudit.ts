@@ -56,6 +56,17 @@ const LEGACY_NUMBER_INPUT_FILES = new Set([
   'src/components/visualizers/engMath/EmRrefMatrixLab.tsx',
 ]);
 
+// Ratchet: existing legacy collection `*Store.ts` files without explicit delete/remove/clear exports.
+// Do NOT add new entries; new persisted collection stores MUST expose CRUD lifecycle exports (§4.8).
+const LEGACY_WRITE_ONLY_STORE_FILES = new Set([
+  'src/utils/cloudSyncLocalStore.ts',
+]);
+
+const COLLECTION_STORE_OPS_RE = /\b(?:list\w*|slice\(\s*0\s*,|\.filter\()/;
+const STORE_DELETE_EXPORT_RE = /export\s+function\s+(?:delete|remove|clear)\w*/;
+const LEGACY_PROFILE_PROMPT_RE = /\bbuildProfileCoachingMessages\b/;
+const DOSSIER_VALIDATOR_EXPORT_RE = /export\s+function\s+validate\w*/;
+
 export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
 
@@ -117,6 +128,44 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     ) {
       issues.push(
         `Universal Draft-Commit Semantics violation (§4.6): \`${file.relPath}\` must use \`inputMode="numeric"\` and never introduce new \`type="number"\` inputs.`
+      );
+    }
+
+    // 5. Oracle-Ownership Guard (§6.6): forbid UI components from importing legacy free-form profile-dossier prompt builders
+    if (LEGACY_PROFILE_PROMPT_RE.test(file.content)) {
+      issues.push(
+        `Oracle-Ownership Law violation (§6.6): \`${file.relPath}\` must not import or call legacy free-form \`buildProfileCoachingMessages\`; route dossier UI surfaces through deterministic oracle-backed compilers.`
+      );
+    }
+  }
+
+  const utilFiles = snapshot.getFiles({
+    dir: 'src/utils',
+    exts: ['.ts'],
+    includeTests: false,
+  });
+
+  for (const file of utilFiles) {
+    // 6. Persisted Artifact Lifecycle (CRUD) Repo-Wide (§4.8)
+    if (
+      file.relPath.endsWith('Store.ts') &&
+      !LEGACY_WRITE_ONLY_STORE_FILES.has(file.relPath) &&
+      file.content.includes('localStorage') &&
+      COLLECTION_STORE_OPS_RE.test(file.content) &&
+      !STORE_DELETE_EXPORT_RE.test(file.content)
+    ) {
+      issues.push(
+        `Persisted Artifact Lifecycle violation (§4.8): \`${file.relPath}\` persists a collection in \`localStorage\` without exporting a delete/remove/clear function.`
+      );
+    }
+
+    // 7. Hard Post-Generation Validator on Dossier Compilers (§6.6)
+    if (
+      file.relPath.includes('DossierCompiler') &&
+      !DOSSIER_VALIDATOR_EXPORT_RE.test(file.content)
+    ) {
+      issues.push(
+        `Oracle-Ownership Law violation (§6.6): \`${file.relPath}\` must export a deterministic post-generation validator (\`validate...\`).`
       );
     }
   }

@@ -39,7 +39,12 @@ function seedValidPlatformRepo(dir: string): void {
   writeFile(
     dir,
     'src/utils/storageRegistry.ts',
-    "export const STORAGE_REGISTRY = [{ key: 'rbw.activeCourseId.v1', backend: 'localStorage', category: 'progress', owner: 'useCourseHub' }] as const;\n"
+    "export const STORAGE_REGISTRY = [{ key: 'rbw.activeCourseId.v1', backend: 'localStorage', category: 'progress', owner: 'useCourseHub' }, { key: 'rbw_ai_capability_metrics_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/ai/aiCapabilityMetrics.ts' }] as const;\n"
+  );
+  writeFile(
+    dir,
+    'src/utils/ai/aiCapabilityMetrics.ts',
+    'export function recordAiCapabilitySample() {}\nexport function summarizeAiCapabilities() {}\n'
   );
   writeFile(
     dir,
@@ -101,7 +106,7 @@ function seedValidPlatformRepo(dir: string): void {
       'export const MAX_TOTAL_CHARS = 6_000;',
       'export const GUEST_MAX_TOKENS = 600;',
       'export const AUTH_MAX_TOKENS = 900;',
-      'export function handle(env: { AI?: unknown }) { if (!env.AI) return 503; if (env.AI === "quota") return 429; return { chat_template_kwargs: { enable_thinking: false } }; /* 3021 max_tokens */ }',
+      'export function handle(env: { AI?: unknown }) { if (!env.AI) return 503; if (env.AI === "quota") return 429; const headers = { "X-Prompt-Truncated": "1" }; void headers; return { chat_template_kwargs: { enable_thinking: false } }; /* 3021 max_tokens */ }',
     ].join('\n') + '\n'
   );
   writeFile(

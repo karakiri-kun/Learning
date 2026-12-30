@@ -35,6 +35,14 @@ const VALID_FILES: Record<string, string> = {
     export const GUEST_MAX_TOKENS = 600;
     export const AUTH_MAX_TOKENS = 900;
     export const opts = { chat_template_kwargs: { enable_thinking: false } };
+    export const headers = { 'X-Prompt-Truncated': '1' };
+  `,
+  'src/utils/ai/aiCapabilityMetrics.ts': `
+    export function recordAiCapabilitySample() {}
+    export function summarizeAiCapabilities() {}
+  `,
+  'src/utils/storageRegistry.ts': `
+    export const STORAGE_REGISTRY = [{ key: 'rbw_ai_capability_metrics_v1' }];
   `,
   'shared/openAiStream.ts': `
     export async function readOpenAiSseStream(body: ReadableStream<Uint8Array>) {
@@ -159,4 +167,31 @@ test('auditAiStreamLaw negative proof: catches ad-hoc data: SSE parser in src/',
   );
   assert.ok(issues.some((i) => i.includes('src/components/BadCoach.tsx')));
   assert.ok(issues.some((i) => i.includes('Ad-hoc SSE parser violation')));
+});
+
+test('auditAiStreamLaw negative proof: catches missing X-Prompt-Truncated header in worker/aiHandler.ts', () => {
+  const issues = auditAiStreamLaw(
+    makeSnapshot({
+      ...VALID_FILES,
+      'worker/aiHandler.ts': `
+        export const MAX_TOTAL_CHARS = 6_000;
+        export const GUEST_MAX_TOKENS = 600;
+        export const AUTH_MAX_TOKENS = 900;
+        export const opts = { chat_template_kwargs: { enable_thinking: false } };
+      `,
+    })
+  );
+  assert.ok(issues.some((i) => i.includes('X-Prompt-Truncated')));
+});
+
+test('auditAiStreamLaw negative proof: catches missing recordAiCapabilitySample in aiCapabilityMetrics.ts', () => {
+  const issues = auditAiStreamLaw(
+    makeSnapshot({
+      ...VALID_FILES,
+      'src/utils/ai/aiCapabilityMetrics.ts': `
+        export function summarizeAiCapabilities() {}
+      `,
+    })
+  );
+  assert.ok(issues.some((i) => i.includes('recordAiCapabilitySample')));
 });

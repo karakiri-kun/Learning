@@ -13,6 +13,9 @@ import type { RepoSnapshot } from './repoSnapshot.ts';
 
 const WORKER_AI_HANDLER_PATH = 'worker/aiHandler.ts';
 const SHARED_SSE_PARSER_PATH = 'shared/openAiStream.ts';
+const AI_CAPABILITY_METRICS_PATH = 'src/utils/ai/aiCapabilityMetrics.ts';
+const STORAGE_REGISTRY_PATH = 'src/utils/storageRegistry.ts';
+const AI_CAPABILITY_METRICS_KEY = 'rbw_ai_capability_metrics_v1';
 
 const MIN_GUEST_MAX_TOKENS = 450;
 const MAX_GUEST_MAX_TOKENS = 800;
@@ -68,6 +71,38 @@ export function auditAiStreamLaw(snapshot: RepoSnapshot): string[] {
         `AI Token Budget Law violation in ${WORKER_AI_HANDLER_PATH}: MAX_TOTAL_CHARS must be > 0 and <= ${MAX_INPUT_TOTAL_CHARS} (found ${inputCharsMatch ? inputCharsMatch[1] : 'missing'}).`
       );
     }
+
+    if (!handlerFile.content.includes('X-Prompt-Truncated')) {
+      issues.push(
+        `Zero Silent Prompt Truncation Law violation (§9.9) in ${WORKER_AI_HANDLER_PATH}: must emit X-Prompt-Truncated header when incoming messages are clipped.`
+      );
+    }
+  }
+
+  // Enforce §9.8: Deterministic Runtime LLM Capability Measurement
+  const metricsFile = snapshot.getFile(AI_CAPABILITY_METRICS_PATH);
+  if (!metricsFile) {
+    issues.push(
+      `Runtime LLM Capability Measurement Law violation (§9.8): missing "${AI_CAPABILITY_METRICS_PATH}".`
+    );
+  } else {
+    if (!/export\s+function\s+recordAiCapabilitySample\b/.test(metricsFile.content)) {
+      issues.push(
+        `Runtime LLM Capability Measurement Law violation (§9.8): ${AI_CAPABILITY_METRICS_PATH} must export recordAiCapabilitySample().`
+      );
+    }
+    if (!/export\s+function\s+summarizeAiCapabilities\b/.test(metricsFile.content)) {
+      issues.push(
+        `Runtime LLM Capability Measurement Law violation (§9.8): ${AI_CAPABILITY_METRICS_PATH} must export summarizeAiCapabilities().`
+      );
+    }
+  }
+
+  const storageRegistryFile = snapshot.getFile(STORAGE_REGISTRY_PATH);
+  if (!storageRegistryFile || !storageRegistryFile.content.includes(AI_CAPABILITY_METRICS_KEY)) {
+    issues.push(
+      `Runtime LLM Capability Measurement Law violation (§9.8): ${STORAGE_REGISTRY_PATH} must register "${AI_CAPABILITY_METRICS_KEY}".`
+    );
   }
 
   const sseFile = snapshot.getFile(SHARED_SSE_PARSER_PATH);

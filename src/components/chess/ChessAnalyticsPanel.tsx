@@ -12,7 +12,6 @@ import {
   summarizeNativeCalendarProgress,
   type NativeCalendarEvent,
 } from '../../utils/planner/nativeCalendarStore';
-import { buildProfileCoachingMessages } from '../../utils/chess/chessCoachClient';
 import { runEngineBackedDossier } from '../../utils/chess/chessDossierEngine';
 import { computeChessMoveTelemetry } from '../../utils/chess/chessMoveTelemetry';
 import type { UciEngineClient } from '../../utils/chess/uciEngineClient';
@@ -194,7 +193,6 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     () => summarizeNativeCalendarProgress(calendarEvents, `chess-dossier:${playerKey}`),
     [calendarEvents, playerKey]
   );
-  const getCoachMessages = useCallback(() => buildProfileCoachingMessages(stats, puzzles, goal, activeDossier, calendarSummary.completedMinutes, moveTelemetry), [stats, puzzles, goal, activeDossier, calendarSummary.completedMinutes, moveTelemetry]);
   const generateDossier = useCallback((opts: { signal: AbortSignal; onDelta: (text: string) => void; onStatus: (message: string) => void }) => runEngineBackedDossier({ stats, moveTelemetry, goal, previousDossier: activeDossier, spentMinutes: calendarSummary.completedMinutes, getEngine }, opts), [stats, moveTelemetry, goal, activeDossier, calendarSummary.completedMinutes, getEngine]);
   const freshness = useMemo(
     () => activeDossier ? evaluateDossierFreshness(activeDossier, { totalGames: stats.totalGames, topOpenings: stats.topOpenings, currentRating: latestPlayerRating }) : null,
@@ -341,7 +339,6 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
       <ChessCoachCard
         title="Gemma Training Dossier"
         actionLabel="Build Training Dossier"
-        getMessages={getCoachMessages}
         customGenerator={generateDossier}
         resetKey={playerKey}
         presentation="modal"
