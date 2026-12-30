@@ -23,6 +23,8 @@ function makePuzzle(id: string, dueOffsetMs: number, reps: number): ChessBlunder
     evalBeforeCp: 30,
     evalAfterCp: -200,
     winDropPct: 25,
+    pv: ['e7e5'],
+    createdAt: 1700000000000,
     fsrs: { s: 4, d: 5, due: now + dueOffsetMs, last: now - 1000, r: reps, l: 0, st: reps > 0 ? 2 : 0 },
   };
 }
