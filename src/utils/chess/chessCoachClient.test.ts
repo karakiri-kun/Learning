@@ -6,6 +6,7 @@ import {
 } from './chessCoachClient.ts';
 import {
   extractChessPositionFacts,
+  extractOpeningLineFacts,
   formatPvToSan,
 } from './chessPositionFacts.ts';
 import type { ChessAggregateStats, ChessBlunderPuzzle } from './chessTypes.ts';
@@ -216,4 +217,61 @@ test('buildProfileCoachingMessages partitions Black B23 Closed Sicilian strictly
   assert.doesNotMatch(leakiestWhite, /B23|Closed Sicilian/);
   assert.match(leakiestBlack, /B23 Closed Sicilian/);
   assert.match(usr, /\[As Black\] Closed Sicilian/);
+});
+
+test('extractOpeningLineFacts verifies QGA captured c-pawn and avoids hallucinating it on c4 for White', () => {
+  const facts = extractOpeningLineFacts(['d4', 'd5', 'c4', 'dxc4']);
+  assert.ok(facts);
+  assert.equal(facts.moveLine, '1. d4 d5 2. c4 dxc4');
+  assert.ok(!facts.whiteCenterPawns.includes('c4'));
+  assert.ok(facts.absentKeyPawns.includes('White c-pawn captured'));
+});
+
+test('buildProfileCoachingMessages emits verified lines, captured pawn facts, and ORACLE GROUNDING', () => {
+  const stats: ChessAggregateStats = {
+    totalGames: 4,
+    wins: 2,
+    draws: 0,
+    losses: 2,
+    winRatePct: 50,
+    white: { games: 2, wins: 1, draws: 0, losses: 1, winRatePct: 50 },
+    black: { games: 2, wins: 1, draws: 0, losses: 1, winRatePct: 50 },
+    terminations: { checkmate: 1, resignation: 3, timeout: 0, draw: 0, other: 0 },
+    clockStats: { gamesWithClock: 4, lowClockGames: 0, timeoutLosses: 0, timeoutLossRatePct: 0 },
+    topOpenings: [
+      {
+        key: 'D20-white',
+        eco: 'D20',
+        openingName: "Queen's Gambit Accepted",
+        color: 'white',
+        games: 2,
+        wins: 1,
+        draws: 0,
+        losses: 1,
+        winRatePct: 50,
+        sampleLineSans: ['d4', 'd5', 'c4', 'dxc4'],
+      },
+      {
+        key: 'B23-black',
+        eco: 'B23',
+        openingName: 'Closed Sicilian',
+        color: 'black',
+        games: 2,
+        wins: 1,
+        draws: 0,
+        losses: 1,
+        winRatePct: 50,
+        sampleLineSans: ['e4', 'c5', 'Nc3', 'Nc6', 'Nf3', 'g6', 'Bc4', 'Bg7'],
+      },
+    ],
+  };
+
+  const msgs = buildProfileCoachingMessages(stats, []);
+  const sys = String(msgs[0].content);
+  const usr = String(msgs[1].content);
+
+  assert.match(sys, /ORACLE GROUNDING \(CRITICAL\)/);
+  assert.match(usr, /Verified line: 1\. d4 d5 2\. c4 dxc4/);
+  assert.match(usr, /White c-pawn captured/);
+  assert.match(usr, /Verified line: 1\. e4 c5 2\. Nc3 Nc6 3\. Nf3 g6 4\. Bc4 Bg7/);
 });

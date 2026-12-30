@@ -97,6 +97,42 @@ export function resolveDefaultChessPlayerFilter(
   return players.find((p) => p.toLowerCase() === target) ?? null;
 }
 
+function selectRepresentativeOpeningLine(
+  prefixes: readonly (readonly string[])[]
+): readonly string[] | undefined {
+  if (prefixes.length === 0) return undefined;
+  const first = prefixes[0];
+  let commonLen = first.length;
+  for (let i = 1; i < prefixes.length; i += 1) {
+    const line = prefixes[i];
+    const limit = Math.min(commonLen, line.length);
+    let matched = 0;
+    while (matched < limit && line[matched] === first[matched]) matched += 1;
+    commonLen = matched;
+    if (commonLen === 0) break;
+  }
+  if (commonLen >= 4) {
+    return first.slice(0, commonLen);
+  }
+  const counts = new Map<string, { line: readonly string[]; count: number }>();
+  for (const line of prefixes) {
+    const key = line.join(' ');
+    const existing = counts.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      counts.set(key, { line, count: 1 });
+    }
+  }
+  let best: { line: readonly string[]; count: number } | null = null;
+  for (const entry of counts.values()) {
+    if (!best || entry.count > best.count) {
+      best = entry;
+    }
+  }
+  return best ? best.line.slice(0, 8) : first.slice(0, 8);
+}
+
 export function computeChessStats(
   games: readonly ChessGameRecord[]
 ): ChessAggregateStats {
@@ -119,6 +155,7 @@ export function computeChessStats(
   let lowClockGames = 0;
 
   const openingMap = new Map<string, ChessOpeningStat>();
+  const openingPrefixes = new Map<string, string[][]>();
 
   for (const game of games) {
     if (game.result === 'win') wins += 1;
@@ -157,6 +194,10 @@ export function computeChessStats(
         winRatePct: 0,
       };
       openingMap.set(key, entry);
+      openingPrefixes.set(key, []);
+    }
+    if (game.sans.length > 0) {
+      openingPrefixes.get(key)?.push(game.sans.slice(0, 8));
     }
     entry.games += 1;
     if (game.result === 'win') entry.wins += 1;
@@ -169,7 +210,15 @@ export function computeChessStats(
   black.winRatePct = toPct(black.wins, black.games);
 
   const topOpenings = Array.from(openingMap.values())
-    .map((entry) => ({ ...entry, winRatePct: toPct(entry.wins, entry.games) }))
+    .map((entry) => {
+      const prefixes = openingPrefixes.get(entry.key) ?? [];
+      const sampleLineSans = selectRepresentativeOpeningLine(prefixes);
+      return {
+        ...entry,
+        winRatePct: toPct(entry.wins, entry.games),
+        ...(sampleLineSans ? { sampleLineSans } : {}),
+      };
+    })
     .sort((a, b) => b.games - a.games || b.winRatePct - a.winRatePct)
     .slice(0, 12);
 

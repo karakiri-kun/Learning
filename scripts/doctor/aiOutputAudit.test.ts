@@ -233,3 +233,23 @@ test('auditAiOutputPresentationLaw rejects chessCoachClient.ts missing side part
     );
   });
 });
+
+test('auditAiOutputPresentationLaw rejects chessCoachClient.ts missing extractOpeningLineFacts or ORACLE GROUNDING', () => {
+  withTempRepo((dir) => {
+    seedValidAiOutputFiles(dir);
+    writeFile(
+      dir,
+      'src/utils/chess/chessCoachClient.ts',
+      'export const buildProfileCoachingMessages = () => [{ role: "system", content: "PERSPECTIVE LOCK" }, { role: "user", content: "PLAYING AS WHITE PLAYING AS BLACK" }];\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('Oracle-Verified') && m.includes('extractOpeningLineFacts')),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some((m) => m.includes('Oracle-Verified') && m.includes('ORACLE GROUNDING')),
+      issues.join('\n')
+    );
+  });
+});

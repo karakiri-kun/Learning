@@ -136,3 +136,21 @@ test('resolveDefaultChessPlayerFilter matches case-insensitively and falls back 
   assert.equal(resolveDefaultChessPlayerFilter(['Hikaru', 'Alice'], '   '), null);
   assert.equal(resolveDefaultChessPlayerFilter([], 'alice'), null);
 });
+
+test('computeChessStats populates sampleLineSans from game.sans', () => {
+  const stats = computeChessStats([
+    makeGame({
+      id: '1',
+      eco: 'D20',
+      openingName: "Queen's Gambit Accepted",
+      sans: ['d4', 'd5', 'c4', 'dxc4', 'e4', 'e5'],
+    }),
+    makeGame({
+      id: '2',
+      eco: 'D20',
+      openingName: "Queen's Gambit Accepted",
+      sans: ['d4', 'd5', 'c4', 'dxc4', 'Nf3', 'Nf6'],
+    }),
+  ]);
+  assert.deepEqual(stats.topOpenings[0].sampleLineSans, ['d4', 'd5', 'c4', 'dxc4']);
+});

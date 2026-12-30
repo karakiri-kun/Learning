@@ -186,6 +186,16 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
         `LLM Grounding & Perspective-Accuracy violation (§4.8): \`${CHESS_COACH_CLIENT_PATH}\` must declare an explicit \`PERSPECTIVE LOCK\` invariant in the system prompt.`
       );
     }
+    if (!coachClient.content.includes('extractOpeningLineFacts')) {
+      issues.push(
+        `Oracle-Verified Move & Board Grounding violation (§4.8): \`${CHESS_COACH_CLIENT_PATH}\` must call \`extractOpeningLineFacts\` to ground opening advice in verified move lines and pawn facts.`
+      );
+    }
+    if (!coachClient.content.includes('ORACLE GROUNDING')) {
+      issues.push(
+        `Oracle-Verified Move & Board Grounding violation (§4.8): \`${CHESS_COACH_CLIENT_PATH}\` must declare an explicit \`ORACLE GROUNDING\` invariant in the system prompt.`
+      );
+    }
   }
 
   return issues;
