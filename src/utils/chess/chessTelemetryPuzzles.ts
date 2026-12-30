@@ -115,3 +115,31 @@ export async function extractTelemetryBlunderPuzzles(
 
   return extracted;
 }
+
+/**
+ * Keeps the user's current puzzle pinned even when FSRS updates re-sort the queue.
+ */
+export function resolvePinnedActivePuzzleId(
+  sortedPuzzles: readonly { readonly id: string }[],
+  activeId: string | null
+): string | null {
+  if (sortedPuzzles.length === 0) return null;
+  if (activeId && sortedPuzzles.some((p) => p.id === activeId)) {
+    return activeId;
+  }
+  return sortedPuzzles[0].id;
+}
+
+/**
+ * Advances to the next puzzle in the sorted queue (wrapping around at the end).
+ */
+export function resolveNextPuzzleId(
+  sortedPuzzles: readonly { readonly id: string }[],
+  activeId: string | null
+): string | null {
+  if (sortedPuzzles.length === 0) return null;
+  if (!activeId) return sortedPuzzles[0].id;
+  const idx = sortedPuzzles.findIndex((p) => p.id === activeId);
+  if (idx === -1) return sortedPuzzles[0].id;
+  return sortedPuzzles[(idx + 1) % sortedPuzzles.length].id;
+}
