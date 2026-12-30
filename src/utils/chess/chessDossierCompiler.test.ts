@@ -203,33 +203,35 @@ test('buildDossierProseMessages stays strictly under 3,000 characters', () => {
 });
 
 test('Drill 1 separates hanging_piece from mate_in_one blunder examples', () => {
-  const telemetry = makeTelemetry();
-  telemetry.topBlunders = [
-    {
-      kind: 'mate_in_one',
-      gameId: 'g-mate',
-      openingName: 'Modern Defense',
-      eco: 'B06',
-      userColor: 'black',
-      moveNumber: 19,
-      playedMoveSan: 'Kf8',
-      punishmentSan: 'Bxd5#',
-      materialLost: 0,
-      phase: 'middlegame',
-    },
-    {
-      kind: 'hanging_piece',
-      gameId: 'g-hang',
-      openingName: 'Modern Defense',
-      eco: 'B06',
-      userColor: 'black',
-      moveNumber: 14,
-      playedMoveSan: 'Qh4',
-      punishmentSan: 'Nxh4',
-      materialLost: 9,
-      phase: 'middlegame',
-    },
-  ];
+  const telemetry: ChessMoveTelemetry = {
+    ...makeTelemetry(),
+    topBlunders: [
+      {
+        kind: 'mate_in_one',
+        gameId: 'g-mate',
+        openingName: 'Modern Defense',
+        eco: 'B06',
+        userColor: 'black',
+        moveNumber: 19,
+        playedMoveSan: 'Kf8',
+        punishmentSan: 'Bxd5#',
+        materialLost: 0,
+        phase: 'middlegame',
+      },
+      {
+        kind: 'hanging_piece',
+        gameId: 'g-hang',
+        openingName: 'Modern Defense',
+        eco: 'B06',
+        userColor: 'black',
+        moveNumber: 14,
+        playedMoveSan: 'Qh4',
+        punishmentSan: 'Nxh4',
+        materialLost: 9,
+        phase: 'middlegame',
+      },
+    ],
+  };
 
   const plan = buildDeterministicDossierPlan({
     stats: makeStats(),
