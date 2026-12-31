@@ -1,8 +1,7 @@
 import { ChevronLeft, ChevronRight, Compass, RotateCcw } from 'lucide-react';
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import {
   formatExploreLine,
-  isEditableKeyboardTarget,
   type PuzzleExploreFrame,
 } from '../../utils/chess/chessPuzzleExplore';
 import { Button } from '../ui/Button';
@@ -39,22 +38,6 @@ export const ChessPuzzleExploreControls = memo(function ChessPuzzleExploreContro
   onResetPosition,
 }: ChessPuzzleExploreControlsProps) {
   const lineText = formatExploreLine(puzzleFen, exploreHistory);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (isEditableKeyboardTarget(event.target)) return;
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        onStepBack();
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        if (cursor < totalPlies) onStepForward();
-        else if (canStepPv) onStepPv();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cursor, totalPlies, canStepPv, onStepBack, onStepForward, onStepPv]);
 
   return (
     <div className="rounded-lg border border-sky-500/25 bg-surface-elevated/70 p-2.5 space-y-2">

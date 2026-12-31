@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useSequenceKeyboardNav } from '../../hooks/useSequenceKeyboardNav';
 import { inspectKingThreat, isPawnPromotionMove, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { ChessPromotionPicker } from './ChessPromotionPicker';
 
@@ -19,6 +20,10 @@ export interface ChessBoardSvgProps {
   onSquareClick?: (square: string) => void;
   onPieceDrop?: (from: string, to: string, promotion?: ChessPromotionPiece) => void;
   onClearSelection?: () => void;
+  onStepBack?: () => void;
+  onStepForward?: () => void;
+  onStepStart?: () => void;
+  onStepEnd?: () => void;
   className?: string;
 }
 
@@ -97,8 +102,18 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
   onSquareClick,
   onPieceDrop,
   onClearSelection,
+  onStepBack,
+  onStepForward,
+  onStepStart,
+  onStepEnd,
   className = '',
 }: ChessBoardSvgProps) {
+  useSequenceKeyboardNav({
+    onPrev: onStepBack,
+    onNext: onStepForward,
+    onStart: onStepStart,
+    onEnd: onStepEnd,
+  });
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);

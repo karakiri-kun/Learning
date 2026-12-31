@@ -12,6 +12,7 @@ import type { ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningP
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
+import { branchSequence, stepSequenceCursor } from '../../utils/sequenceHistory';
 import { readPendingChessRoom } from '../../utils/labRegistry';
 import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableChessTab } from '../../utils/urlRouter';
 import { ActionInputRow } from '../ui/ActionInputRow';
@@ -68,8 +69,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const [frameIdx, setFrameIdx] = useState(0);
   const [freeMode, setFreeMode] = useState(true);
   const freeChessRef = useRef<Chess>(new Chess());
-  const [freeFen, setFreeFen] = useState(INITIAL_FEN);
-  const [freeLastMove, setFreeLastMove] = useState<{ from: string; to: string } | null>(null);
+  const [freeHist, setFreeHist] = useState<Array<{ fen: string; from: string; to: string }>>([{ fen: INITIAL_FEN, from: '', to: '' }]);
+  const [freeCursor, setFreeCursor] = useState(0);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
 
   useEffect(() => {
@@ -128,22 +129,6 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
 
   const safeFrameIdx = Math.min(frameIdx, Math.max(0, replayFrames.length - 1));
   const currentFrame = replayFrames[safeFrameIdx] ?? null;
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (tab === 'board' && !freeMode && replayFrames.length > 0) {
-        if (event.key === 'ArrowLeft') {
-          event.preventDefault();
-          setFrameIdx((idx) => Math.max(0, idx - 1));
-        } else if (event.key === 'ArrowRight') {
-          event.preventDefault();
-          setFrameIdx((idx) => Math.min(replayFrames.length - 1, idx + 1));
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [tab, freeMode, replayFrames.length]);
 
   const mergeAndPersist = useCallback(async (incoming: ChessGameRecord[], label: string) => {
     if (incoming.length === 0) {
@@ -237,24 +222,30 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
 
   const handleClearFreeSelection = useCallback(() => setSelectedSquare(null), []);
 
+  const commitFreeMove = useCallback((m: { fen: string; from: string; to: string }) => {
+    const b = branchSequence(freeHist, freeCursor, m);
+    setFreeHist(b.items); setFreeCursor(b.cursor);
+  }, [freeHist, freeCursor]);
+  const stepFreeTo = useCallback((nextIdx: number) => {
+    const target = freeHist[nextIdx]; if (!target) return;
+    try { freeChessRef.current.load(target.fen); } catch { /* ignore */ }
+    setFreeCursor(nextIdx); setSelectedSquare(null);
+  }, [freeHist]);
   const handleFreePieceDrop = useCallback((from: string, to: string, promotion: ChessPromotionPiece = 'q') => {
     if (!freeMode) return;
     const res = applyAtomicPieceDrop(freeChessRef.current, from, to, undefined, promotion);
     setSelectedSquare(res.nextSelected);
-    if (res.moved) { setFreeFen(res.moved.fen); setFreeLastMove({ from: res.moved.from, to: res.moved.to }); }
-  }, [freeMode]);
+    if (res.moved) commitFreeMove(res.moved);
+  }, [freeMode, commitFreeMove]);
   const handleSquareClick = useCallback((square: string) => {
     if (!freeMode) return;
     const res = applySquareSelectionClick(freeChessRef.current, selectedSquare, square);
     setSelectedSquare(res.nextSelected);
-    if (res.moved) { setFreeFen(res.moved.fen); setFreeLastMove({ from: res.moved.from, to: res.moved.to }); }
-  }, [freeMode, selectedSquare]);
-
+    if (res.moved) commitFreeMove(res.moved);
+  }, [freeMode, selectedSquare, commitFreeMove]);
   const handleResetFreeBoard = useCallback(() => {
-    freeChessRef.current = new Chess();
-    setFreeFen(freeChessRef.current.fen());
-    setFreeLastMove(null);
-    setSelectedSquare(null);
+    const fen = new Chess().fen(); freeChessRef.current = new Chess();
+    setFreeHist([{ fen, from: '', to: '' }]); setFreeCursor(0); setSelectedSquare(null);
   }, []);
 
   const handleAnalyzePvpMatch = useCallback(async (game: ChessGameRecord) => {
@@ -269,8 +260,9 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     setTab('board');
   }, []);
 
-  const displayFen = freeMode ? freeFen : currentFrame?.fen ?? INITIAL_FEN;
-  const displayLastMove = freeMode ? freeLastMove : currentFrame?.from && currentFrame?.to ? { from: currentFrame.from, to: currentFrame.to } : null;
+  const freeFrame = freeHist[freeCursor] ?? freeHist[0];
+  const displayFen = freeMode ? freeFrame.fen : currentFrame?.fen ?? INITIAL_FEN;
+  const displayLastMove = freeMode ? (freeFrame.from && freeFrame.to ? { from: freeFrame.from, to: freeFrame.to } : null) : currentFrame?.from && currentFrame?.to ? { from: currentFrame.from, to: currentFrame.to } : null;
 
   return (
     <section
@@ -466,8 +458,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
               getEngine={getEngine}
               onPuzzlesExtracted={handlePuzzlesExtracted}
               onSetFrameIdx={setFrameIdx}
-              onPrevFrame={() => setFrameIdx((i) => Math.max(0, i - 1))}
-              onNextFrame={() => setFrameIdx((i) => Math.min(Math.max(0, replayFrames.length - 1), i + 1))}
+              onPrevFrame={() => (freeMode ? stepFreeTo(stepSequenceCursor(freeCursor, -1, freeHist.length)) : setFrameIdx((i) => Math.max(0, i - 1)))}
+              onNextFrame={() => (freeMode ? stepFreeTo(stepSequenceCursor(freeCursor, 1, freeHist.length)) : setFrameIdx((i) => Math.min(Math.max(0, replayFrames.length - 1), i + 1)))}
               onToggleFlip={() => setFlipped((f) => !f)}
               onToggleFreeMode={() => { setFreeMode((m) => (activeGame ? !m : true)); setSelectedSquare(null); }}
               onResetFreeBoard={handleResetFreeBoard}

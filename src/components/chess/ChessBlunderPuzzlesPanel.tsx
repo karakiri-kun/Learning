@@ -326,6 +326,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   }, [exploreCursor, exploreHistory]);
 
   const handleExploreReset = useCallback(() => { setExploreHistory([]); setExploreCursor(0); setLastMove(null); setSelectedSquare(null); }, []);
+  const handleBoardStepForward = useCallback(() => { if (!exploreMode) return; if (exploreCursor < exploreHistory.length) handleStepForward(); else if (canStepPv) handleStepPv(); }, [exploreMode, exploreCursor, exploreHistory.length, handleStepForward, canStepPv, handleStepPv]);
 
   const handleNext = useCallback(() => {
     const nextId = resolveNextPuzzleId(sortedPuzzles, activePuzzle?.id ?? null);
@@ -393,6 +394,8 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           onSquareClick={handleSquareClick}
           onPieceDrop={handlePieceDrop}
           onClearSelection={handleClearSelection}
+          onStepBack={handleStepBack}
+          onStepForward={handleBoardStepForward}
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" className={solveState === 'wrong' ? 'text-ink-primary' : 'text-ink-muted hover:text-ink-primary'} disabled={solveState === 'solved' || exploreMode} onClick={() => { setDisplayFen(null); setWrongRefutationUci(null); setHintUsed(true); setFeedback(`Hint: Look at the highlighted arrow (${activePuzzle.bestMoveSan}).`); }}><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" /><span>Hint</span></Button>

@@ -77,7 +77,7 @@ const DB_DELETE_EXPORT_RE = /export\s+(?:async\s+)?function\s+(?:delete|remove)\
 const DB_CLEAR_EXPORT_RE = /export\s+(?:async\s+)?function\s+clear\w*/;
 const LEGACY_PROFILE_PROMPT_RE = /\bbuildProfileCoachingMessages\b/;
 const DOSSIER_VALIDATOR_EXPORT_RE = /export\s+function\s+validate\w*/;
-const CHESS_BOARD_SVG_TAG_RE = /<ChessBoardSvg\b[^>]*>/s;
+const CHESS_BOARD_SVG_TAG_RE = /<ChessBoardSvg\b[\s\S]*?\/>/;
 const INTERACTIVE_BOARD_HANDLER_RE = /\b(?:onSquareClick|onPieceDrop)\b/;
 const CHESS_SFX_IMPORT_RE = /chessSoundEffects/;
 const CHESS_SFX_CALL_RE = /\bplayChessMoveSound\b/;
@@ -155,7 +155,7 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       );
     }
 
-    // 6. Repo-Wide Tactile Board SFX Check (§7.5) — zero legacy ratchet
+    // 6. Repo-Wide Tactile Board SFX Check (§7.5) & Universal Board Sequence Nav Parity (§4.7) — zero legacy ratchet
     const boardMatch = file.content.match(CHESS_BOARD_SVG_TAG_RE);
     if (boardMatch && INTERACTIVE_BOARD_HANDLER_RE.test(boardMatch[0])) {
       if (!CHESS_SFX_IMPORT_RE.test(file.content) || !CHESS_SFX_CALL_RE.test(file.content)) {
@@ -163,6 +163,21 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
           `Tactile Audio Feedback violation (§7.5): interactive board component \`${file.relPath}\` renders \`<ChessBoardSvg\` with move handlers without importing and calling \`playChessMoveSound\` from \`chessSoundEffects\`.`
         );
       }
+    }
+    if (boardMatch && (!/\bonStepBack\b/.test(boardMatch[0]) || !/\bonStepForward\b/.test(boardMatch[0]))) {
+      issues.push(
+        `Universal Board Sequence Nav Parity violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` renders \`<ChessBoardSvg\` without wiring both \`onStepBack\` and \`onStepForward\`.`
+      );
+    }
+
+    // 7. Canonical Sequence Keyboard Nav Primitive (§4.7 / CODE_ARCHITECTURE §4.4) — zero legacy ratchet
+    if (
+      /window\.addEventListener\(\s*['"]keydown['"]/.test(file.content) &&
+      /['"]Arrow(?:Left|Right)['"]/.test(file.content)
+    ) {
+      issues.push(
+        `Canonical Sequence Keyboard Nav violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` attaches an ad-hoc \`window\` keydown listener for ArrowLeft/ArrowRight instead of composing \`useSequenceKeyboardNav\` from \`src/hooks/useSequenceKeyboardNav.ts\`.`
+      );
     }
   }
 

@@ -28,6 +28,7 @@ import {
   type EngineDifficultyId,
 } from '../../utils/chess/chessTypes';
 import { cpToWinChance, type UciEngineClient } from '../../utils/chess/uciEngineClient';
+import { stepSequenceCursor } from '../../utils/sequenceHistory';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessBoardSvg, type ChessBoardArrow } from './ChessBoardSvg';
@@ -105,8 +106,8 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
   const [difficulty, setDifficulty] = useState<EngineDifficultyId>('intermediate');
   const [engineThinking, setEngineThinking] = useState(false);
   const engineGameRef = useRef<Chess>(new Chess());
-  const [engineFen, setEngineFen] = useState(() => new Chess().fen());
-  const [engineLastMove, setEngineLastMove] = useState<{ from: string; to: string } | null>(null);
+  const [engineHist, setEngineHist] = useState<Array<{ fen: string; from: string; to: string }>>(() => [{ fen: new Chess().fen(), from: '', to: '' }]);
+  const [engineCursor, setEngineCursor] = useState(0);
   const [engineSelected, setEngineSelected] = useState<string | null>(null);
   const [engineEval, setEngineEval] = useState<{ cp: number; mate: number | null; win: number }>({
     cp: 0,
@@ -186,8 +187,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
         });
         if (moved) {
           playChessMoveSound(classifyChessMoveSound(moved));
-          setEngineFen(chess.fen());
-          setEngineLastMove({ from: moved.from, to: moved.to });
+          setEngineHist((h) => { const next = [...h, { fen: chess.fen(), from: moved.from, to: moved.to }]; setEngineCursor(next.length - 1); return next; });
         }
       }
     } catch {
@@ -202,8 +202,8 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       const chess = new Chess();
       engineGameRef.current = chess;
       setUserSide(side);
-      setEngineFen(chess.fen());
-      setEngineLastMove(null);
+      setEngineHist([{ fen: chess.fen(), from: '', to: '' }]);
+      setEngineCursor(0);
       setEngineSelected(null);
       setEngineEval({ cp: 0, mate: null, win: 50 });
       setVsEngine(true);
@@ -224,8 +224,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       if (res.moved) {
         const last = chess.history({ verbose: true }).pop();
         playChessMoveSound(classifyChessMoveSound(last ?? {}));
-        setEngineFen(res.moved.fen);
-        setEngineLastMove({ from: res.moved.from, to: res.moved.to });
+        setEngineHist((h) => { const next = [...h, { fen: res.moved!.fen, from: res.moved!.from, to: res.moved!.to }]; setEngineCursor(next.length - 1); return next; });
         void requestEngineReply();
       }
     },
@@ -257,7 +256,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       if (engineThinking || chess.isGameOver() || chess.turn() !== myTurn) return;
       const res = applyAtomicPieceDrop(chess, from, to, myTurn, promotion);
       setEngineSelected(res.nextSelected);
-      if (res.moved) { const last = chess.history({ verbose: true }).pop(); playChessMoveSound(classifyChessMoveSound(last ?? {})); setEngineFen(res.moved.fen); setEngineLastMove({ from: res.moved.from, to: res.moved.to }); void requestEngineReply(); }
+      if (res.moved) { const last = chess.history({ verbose: true }).pop(); playChessMoveSound(classifyChessMoveSound(last ?? {})); setEngineHist((h) => { const next = [...h, { fen: res.moved!.fen, from: res.moved!.from, to: res.moved!.to }]; setEngineCursor(next.length - 1); return next; }); void requestEngineReply(); }
       return;
     }
     onFreePieceDrop(from, to, promotion);
@@ -281,8 +280,14 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       ? { cp: currentPlyAnalysis.evalAfterCp, mate: currentPlyAnalysis.evalAfterMate, win: cpToWinChance(currentPlyAnalysis.evalAfterCp) }
       : { cp: 0, mate: null, win: 50 };
 
-  const activeFen = vsEngine ? engineFen : displayFen;
-  const activeLastMove = vsEngine ? engineLastMove : displayLastMove;
+  const engineTip = engineCursor === engineHist.length - 1;
+  const engineFrame = engineHist[engineCursor] ?? engineHist[0];
+  const activeFen = vsEngine ? engineFrame.fen : displayFen;
+  const activeLastMove = vsEngine ? (engineFrame.from && engineFrame.to ? { from: engineFrame.from, to: engineFrame.to } : null) : displayLastMove;
+  const handleStepBack = useCallback(() => { if (vsEngine) setEngineCursor((c) => stepSequenceCursor(c, -1, engineHist.length)); else onPrevFrame(); }, [vsEngine, engineHist.length, onPrevFrame]);
+  const handleStepForward = useCallback(() => { if (vsEngine) setEngineCursor((c) => stepSequenceCursor(c, 1, engineHist.length)); else onNextFrame(); }, [vsEngine, engineHist.length, onNextFrame]);
+  const handleStepStart = useCallback(() => { if (vsEngine) setEngineCursor(0); else onSetFrameIdx(0); }, [vsEngine, onSetFrameIdx]);
+  const handleStepEnd = useCallback(() => { if (vsEngine) setEngineCursor(Math.max(0, engineHist.length - 1)); else onSetFrameIdx(Math.max(0, replayFrames.length - 1)); }, [vsEngine, engineHist.length, onSetFrameIdx, replayFrames.length]);
   const activeFlipped = vsEngine ? userSide === 'black' : flipped;
   const activeTurnLabel = useMemo(() => {
     try { return new Chess(activeFen).turn() === 'w' ? 'White to move' : 'Black to move'; } catch { return 'White to move'; }
@@ -299,7 +304,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       <div className="space-y-3">
         <div className="flex items-stretch gap-2" data-primary-instrument="true">
           <ChessEvalBar cp={evalDisplay.cp} mate={evalDisplay.mate} winChancePct={evalDisplay.win} flipped={activeFlipped} />
-          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking ? undefined : handleEngineSquareClick) : effectiveFreeMode ? onSquareClick : undefined} onPieceDrop={effectiveFreeMode || (vsEngine && !engineThinking) ? handlePieceDrop : undefined} onClearSelection={handleClearSelection} className="flex-1 min-w-0" />
+          <ChessBoardSvg fen={activeFen} flipped={activeFlipped} lastMove={activeLastMove} selectedSquare={vsEngine ? engineSelected : selectedSquare} legalTargets={vsEngine ? engineLegalTargets : legalTargets} arrows={arrows} interactiveColor={vsEngine ? (userSide === 'white' ? 'w' : 'b') : undefined} onSquareClick={vsEngine ? (engineThinking || !engineTip ? undefined : handleEngineSquareClick) : effectiveFreeMode ? onSquareClick : undefined} onPieceDrop={effectiveFreeMode || (vsEngine && !engineThinking && engineTip) ? handlePieceDrop : undefined} onClearSelection={handleClearSelection} onStepBack={handleStepBack} onStepForward={handleStepForward} onStepStart={handleStepStart} onStepEnd={handleStepEnd} className="flex-1 min-w-0" />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {currentMode === 'replay' && (

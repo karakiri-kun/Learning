@@ -45,6 +45,7 @@ State hooks, context providers, and module graphs stay leak-free and dead-code-f
 1. **Stable Provider & Hook Contracts**: Context providers in `src/context/` and hooks in `src/hooks/` memoize values and callbacks to prevent render-loop churn (`scripts/doctor/runtimeStabilityAudit.ts`).
 2. **Zero Orphaned Files**: Every module in `src/` must remain reachable from the application or test entrypoints (`scripts/doctor/stalenessAudit.ts`).
 3. **Zero Dead i18n Keys & Circular Cycles**: Remove unused localization keys and keep the module dependency graph acyclic (`scripts/doctor/circularDependencyAudit.ts`).
+4. **Canonical Primitive Sovereignty (Universalism)**: Every shared interactive capability across the application (keyboard sequence navigation, stepped history cursors, modal shells, tactile audio, disambiguation pickers, critical-state visual signifiers) MUST live in **one** canonical primitive or hook and be consumed by every surface — never duplicated per tab or bolted onto a single view while sibling views degrade.
 
 ---
 
