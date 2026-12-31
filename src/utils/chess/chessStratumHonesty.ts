@@ -3,6 +3,7 @@
  * Guards against Zero-Sample Phantom Priors and Simpson's Paradox across time controls.
  */
 
+import { auditTemporalContinuity, type TemporalContinuityReport } from '../temporalContinuity.ts';
 import type { ChessGameRecord } from './chessTypes.ts';
 
 export interface StratumCount {
@@ -85,4 +86,18 @@ export function buildUnpredictableReason(
   return zeroA
     ? `${playerA} has 0 ${label} games — cannot predict a ${label} matchup.`
     : `${playerB} has 0 ${label} games — cannot predict a ${label} matchup.`;
+}
+
+export function auditChessGameContinuity(
+  games: readonly ChessGameRecord[]
+): TemporalContinuityReport {
+  return auditTemporalContinuity(
+    games.map((g) => ({
+      timestampSec: g.playedAt,
+      stratum: g.timeClass || 'all',
+      metric: g.rated !== false ? (g.userColor === 'white' ? g.whiteRating : g.blackRating) : null,
+      dateLabel: g.dateLabel,
+    })),
+    { maxSingleStepDelta: 45, maxGapDays: 21, metricUnit: 'Elo' }
+  );
 }

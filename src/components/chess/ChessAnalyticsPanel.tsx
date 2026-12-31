@@ -37,6 +37,7 @@ import {
   type ChessOpeningPracticeTarget,
 } from '../../utils/chess/chessOpeningPractice';
 import { resolveMetricToneClass } from '../../utils/chess/chessStatsEngine';
+import { auditChessGameContinuity } from '../../utils/chess/chessStratumHonesty';
 import type {
   ChessAggregateStats,
   ChessBlunderPuzzle,
@@ -49,6 +50,7 @@ import {
   type RoutableChessAnalyticsSubTab,
 } from '../../utils/urlRouter';
 import { Button } from '../ui/Button';
+import { DataContinuityNotice } from '../ui/DataContinuityNotice';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessCoachCard } from './ChessCoachCard';
 import { ChessDossierHistoryBar } from './ChessDossierHistoryBar';
@@ -106,6 +108,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   const [goal, setGoal] = useState<ChessTrainingGoal>(() => loadChessTrainingGoal());
   const practiceTargets = useMemo(() => extractAllOpeningPracticeTargets(stats, getChessGoalFocusLabel(goal.focus)), [stats, goal.focus]);
   const moveTelemetry = useMemo(() => computeChessMoveTelemetry(scopedGames ?? allGames), [scopedGames, allGames]);
+  const continuityReport = useMemo(() => auditChessGameContinuity(scopedGames ?? allGames), [scopedGames, allGames]);
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => setGoal(saveChessTrainingGoal(next)), []);
   const handleDossierComplete = useCallback(
     (result: { text: string; modelLabel: string; metrics?: { ttftMs: number | null; totalMs: number; outputChars: number } }) => {
@@ -192,7 +195,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
     () => summarizeNativeCalendarProgress(calendarEvents, `chess-dossier:${playerKey}`),
     [calendarEvents, playerKey]
   );
-  const generateDossier = useCallback((opts: { signal: AbortSignal; onDelta: (text: string) => void; onStatus: (message: string) => void }) => runEngineBackedDossier({ stats, moveTelemetry, goal, previousDossier: activeDossier, spentMinutes: calendarSummary.completedMinutes, getEngine }, opts), [stats, moveTelemetry, goal, activeDossier, calendarSummary.completedMinutes, getEngine]);
+  const generateDossier = useCallback((opts: { signal: AbortSignal; onDelta: (text: string) => void; onStatus: (message: string) => void }) => runEngineBackedDossier({ stats, games: scopedGames ?? allGames, moveTelemetry, goal, previousDossier: activeDossier, spentMinutes: calendarSummary.completedMinutes, getEngine }, opts), [stats, scopedGames, allGames, moveTelemetry, goal, activeDossier, calendarSummary.completedMinutes, getEngine]);
   const freshness = useMemo(
     () => activeDossier ? evaluateDossierFreshness(activeDossier, { totalGames: stats.totalGames, topOpenings: stats.topOpenings, currentRating: latestPlayerRating }) : null,
     [activeDossier, stats.totalGames, stats.topOpenings, latestPlayerRating]
@@ -298,6 +301,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   return (
     <div className="space-y-3">
       {switcher}
+      <DataContinuityNotice report={continuityReport} actionHint="Use Import & Games with a higher fetch depth (250–500) or upload full PGN for continuous stats." />
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <SurfaceCard className="p-3">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Games</div>
