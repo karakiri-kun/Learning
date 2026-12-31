@@ -7,6 +7,7 @@ import {
   HOSTING_MAX_SINGLE_ASSET_BYTES,
   auditEdgeAiHandlerLaw,
   auditHostingAndServerHealth,
+  auditIndexedDbRegistryCompleteness,
 } from './hostingHealthAudit.ts';
 import { createRepoSnapshot } from './repoSnapshot.ts';
 
@@ -194,6 +195,43 @@ test('auditEdgeAiHandlerLaw rejects missing 503 or 429/3021 handling and passes 
   } finally {
     fs.rmSync(missing503Dir, { recursive: true, force: true });
     fs.rmSync(missingQuotaDir, { recursive: true, force: true });
+    fs.rmSync(validDir, { recursive: true, force: true });
+  }
+});
+
+test('auditIndexedDbRegistryCompleteness catches unregistered shadow databases and passes registered ones', () => {
+  const shadowDir = createTempRepo({
+    'src/utils/storageRegistry.ts': `
+      export const STORAGE_REGISTRY = [
+        { key: 'registered-db', backend: 'indexedDB', category: 'progress', owner: 'testDb' },
+      ] as const;
+    `,
+    'src/utils/shadowDb.ts': `
+      export function openShadow() {
+        return indexedDB.open('shadow-db', 1);
+      }
+    `,
+  });
+  const validDir = createTempRepo({
+    'src/utils/storageRegistry.ts': `
+      export const STORAGE_REGISTRY = [
+        { key: 'registered-db', backend: 'indexedDB', category: 'progress', owner: 'testDb' },
+      ] as const;
+    `,
+    'src/utils/goodDb.ts': `
+      const DB_NAME = 'registered-db';
+      export function openGood() {
+        return indexedDB.open(DB_NAME, 1);
+      }
+    `,
+  });
+  try {
+    const shadowIssues = auditIndexedDbRegistryCompleteness(createRepoSnapshot(shadowDir));
+    assert.ok(shadowIssues.some((i) => i.includes('Zero-Shadow Storage violation') && i.includes('shadow-db')));
+    const validIssues = auditIndexedDbRegistryCompleteness(createRepoSnapshot(validDir));
+    assert.deepEqual(validIssues, []);
+  } finally {
+    fs.rmSync(shadowDir, { recursive: true, force: true });
     fs.rmSync(validDir, { recursive: true, force: true });
   }
 });

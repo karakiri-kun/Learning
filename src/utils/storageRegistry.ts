@@ -7,7 +7,7 @@
  * manifest with zero heavy runtime imports.
  */
 
-export type StorageBackend = 'localStorage' | 'sessionStorage';
+export type StorageBackend = 'localStorage' | 'sessionStorage' | 'indexedDB';
 export type StorageCategory = 'progress' | 'preference' | 'cache' | 'governance';
 
 export interface StorageKeyDescriptor {
@@ -121,6 +121,12 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw_chess_dossiers_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/chess/chessDossierStore.ts' },
   { key: 'rbw_ai_capability_metrics_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/ai/aiCapabilityMetrics.ts' },
   { key: 'rbw.pinnedLabs.v1', backend: 'localStorage', category: 'preference', owner: 'src/utils/labRegistry.ts' },
+
+  // IndexedDB databases
+  { key: 'rbw-chess-db', backend: 'indexedDB', category: 'progress', owner: 'chessStorageDb' },
+  { key: 'rbw-exec-cache-v1', backend: 'indexedDB', category: 'cache', owner: 'execCacheDb' },
+  { key: 'rbw-local-first-v1', backend: 'indexedDB', category: 'progress', owner: 'localFirstOutboxDb' },
+  { key: 'mastery_workbench_restore_points_v1', backend: 'indexedDB', category: 'governance', owner: 'restorePointDb' },
 ] as const;
 
 const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(
@@ -137,6 +143,7 @@ export function clearNonEssentialStorageCaches(): number {
   let cleared = 0;
 
   for (const entry of NON_ESSENTIAL_CACHE_KEYS) {
+    if (entry.backend === 'indexedDB') continue;
     try {
       const store = entry.backend === 'sessionStorage' ? window.sessionStorage : window.localStorage;
       if (store && store.getItem(entry.key) !== null) {
