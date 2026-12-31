@@ -334,6 +334,65 @@ export function auditIndexedDbRegistryCompleteness(snapshot: RepoSnapshot): stri
   return issues;
 }
 
+export function auditProgressIndexedDbDurability(snapshot: RepoSnapshot): string[] {
+  const registryFile = snapshot.getFile('src/utils/storageRegistry.ts');
+  if (!registryFile) return [];
+
+  const progressDbs = new Set<string>();
+  const entryRe = /\{([^}]*)\}/g;
+  for (const match of registryFile.content.matchAll(entryRe)) {
+    const body = match[1];
+    if (!/backend:\s*['"]indexedDB['"]/.test(body) || !/category:\s*['"]progress['"]/.test(body)) {
+      continue;
+    }
+    const keyMatch = /key:\s*['"]([^'"]+)['"]/.exec(body);
+    if (keyMatch) progressDbs.add(keyMatch[1]);
+  }
+  if (progressDbs.size === 0) return [];
+
+  const issues: string[] = [];
+  const srcFiles = snapshot.getFiles({ dir: 'src/utils', exts: ['.ts'], includeTests: false });
+  const openCallRe = /\bindexedDB\.open\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][A-Za-z0-9_$]*))/g;
+  const silentPutCatchRe = /\.put\([\s\S]{0,600}?\}\s*catch\s*\{\s*\}/;
+
+  for (const file of srcFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    let opensProgressDb = false;
+    for (const match of stripped.matchAll(openCallRe)) {
+      let dbName: string | undefined = match[1];
+      if (!dbName && match[2]) {
+        const constMatch = new RegExp(`\\bconst\\s+${match[2]}\\s*=\\s*['"]([^'"]+)['"]`).exec(stripped);
+        dbName = constMatch?.[1];
+      }
+      if (dbName && progressDbs.has(dbName)) {
+        opensProgressDb = true;
+        break;
+      }
+    }
+    if (!opensProgressDb) continue;
+
+    if (!/navigator\.storage\??\.persist/.test(stripped)) {
+      issues.push(
+        `Fail-Loud Write Durability violation (PLATFORM_RUNTIME_STANDARD §4.4): progress IndexedDB module \`${file.relPath}\` must request persistent storage via \`navigator.storage?.persist?.()\`.`
+      );
+    }
+    if (stripped.includes('.put(')) {
+      if (!stripped.includes('tx.onabort')) {
+        issues.push(
+          `Fail-Loud Write Durability violation (PLATFORM_RUNTIME_STANDARD §4.4): progress IndexedDB module \`${file.relPath}\` must handle \`tx.onabort\` on write transactions.`
+        );
+      }
+      if (silentPutCatchRe.test(stripped)) {
+        issues.push(
+          `Fail-Loud Write Durability violation (PLATFORM_RUNTIME_STANDARD §4.4): progress IndexedDB module \`${file.relPath}\` must not silently swallow write failures in an empty catch block.`
+        );
+      }
+    }
+  }
+
+  return issues;
+}
+
 /**
  * Runs all Hosting, Deployment, Server Health, Network Connectivity, Worker Disposal & IndexedDB Registry checks for Doctor Check [19].
  */
@@ -350,6 +409,7 @@ export function auditHostingAndServerHealth(
   const workerIssues = auditWorkerMemoryDisposal(snap);
   const edgeAiIssues = auditEdgeAiHandlerLaw(snap);
   const indexedDbIssues = auditIndexedDbRegistryCompleteness(snap);
+  const durabilityIssues = auditProgressIndexedDbDurability(snap);
 
   return {
     issues: [
@@ -361,6 +421,7 @@ export function auditHostingAndServerHealth(
       ...workerIssues,
       ...edgeAiIssues,
       ...indexedDbIssues,
+      ...durabilityIssues,
     ],
     checkedDistFiles: dist.checkedDistFiles,
     maxAssetBytes: dist.maxAssetBytes,

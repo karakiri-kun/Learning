@@ -44,6 +44,7 @@ Client persistence remains local-first, auditable, and safe to evict selectively
 1. **Central Storage Registry (`src/utils/storageRegistry.ts`)**: All browser persistence backends (`localStorage`, `sessionStorage`, and `indexedDB`) are governed by declared Object Identity (`key`, `backend`, `category`, `owner`) in `src/utils/storageRegistry.ts` — zero unregistered shadow keys or databases (enforced by Doctor Check `[19]`).
 2. **Safe Cache Eviction**: Non-essential `cache` keys may be cleared by `clearNonEssentialStorageCaches()` without ever touching learner `progress` or `preference` keys.
 3. **Versioned Migrations**: Any schema change to persisted learner snapshots must bump schema versions with deterministic merge/migration coverage in `src/utils/cloudSyncMerge.ts`.
+4. **Fail-Loud Write Durability & Persistent Storage**: Every `User Data` IndexedDB store registered with `category: 'progress'` in `src/utils/storageRegistry.ts` MUST propagate write errors loudly (never silently swallowing `.put(` failures into a RAM-only `catch {}`), handle both `tx.onerror` and `tx.onabort` on write transactions, and request `navigator.storage?.persist?.()` so browsers do not silently evict durable learner data (enforced repo-wide by Doctor Check `[19]`).
 
 ---
 

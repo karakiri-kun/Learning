@@ -139,7 +139,13 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     if (incoming.length === 0) { setStatusMsg(`No valid games found from ${label}.`); return; }
     const beforeIds = new Set(games.map((g) => g.id));
     const addedCount = incoming.filter((g) => !beforeIds.has(g.id)).length;
-    await upsertChessGames(incoming);
+    try {
+      await upsertChessGames(incoming);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unknown storage error';
+      setErrorMsg(`Failed to save imported games to local storage (${msg}). Check browser storage quota or permissions.`);
+      return;
+    }
     const updated = await loadChessGames();
     setGames(updated);
     setStatusMsg(addedCount > 0
