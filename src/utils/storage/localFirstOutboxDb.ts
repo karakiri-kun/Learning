@@ -33,7 +33,6 @@ const memoryOutbox = new Map<string, OutboxDirtyEntry>();
 const memoryRecords = new Map<string, StoredLocalRecord>();
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 let persistRequested = false;
-let lastMirrorError: string | null = null;
 
 function requestDurableStorage(): void {
   if (persistRequested || typeof navigator === 'undefined') return;
@@ -94,13 +93,13 @@ export function mirrorLocalFirstRecord(
       tx.objectStore(RECORDS_STORE).put(record);
       tx.objectStore(OUTBOX_STORE).put(entry);
       tx.onerror = () => {
-        lastMirrorError = tx.error?.message ?? 'IndexedDB mirror write failed';
+        console.warn('[localFirstOutboxDb] IndexedDB mirror failed:', tx.error?.message ?? 'write failed');
       };
       tx.onabort = () => {
-        lastMirrorError = tx.error?.message ?? 'IndexedDB mirror write aborted';
+        console.warn('[localFirstOutboxDb] IndexedDB mirror failed:', tx.error?.message ?? 'write aborted');
       };
     } catch (err) {
-      lastMirrorError = err instanceof Error ? err.message : 'IndexedDB mirror write failed';
+      console.warn('[localFirstOutboxDb] IndexedDB mirror failed:', err instanceof Error ? err.message : err);
     }
   });
 }
