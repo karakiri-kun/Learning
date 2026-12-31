@@ -23,14 +23,20 @@ interface ChessComRawGame {
 
 function clampMaxMonths(raw: unknown): number {
   const num = typeof raw === 'number' ? raw : Number(raw);
-  if (!Number.isFinite(num)) return 2;
-  return Math.max(1, Math.min(6, Math.trunc(num)));
+  if (!Number.isFinite(num)) return 3;
+  return Math.max(1, Math.min(24, Math.trunc(num)));
 }
 
 function clampMaxGames(raw: unknown): number {
   const num = typeof raw === 'number' ? raw : Number(raw);
-  if (!Number.isFinite(num)) return 50;
-  return Math.max(1, Math.min(100, Math.trunc(num)));
+  if (!Number.isFinite(num)) return 100;
+  return Math.max(1, Math.min(500, Math.trunc(num)));
+}
+
+function clampMonthOffset(raw: unknown): number {
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(0, Math.min(120, Math.trunc(num)));
 }
 
 function sanitizeGame(raw: ChessComRawGame): ChessComRawGame {
@@ -71,6 +77,7 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
       username?: unknown;
       maxMonths?: unknown;
       maxGames?: unknown;
+      monthOffset?: unknown;
     };
 
     if (body.platform !== 'chesscom') {
@@ -90,6 +97,7 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
 
     const maxMonths = clampMaxMonths(body.maxMonths);
     const maxGames = clampMaxGames(body.maxGames);
+    const monthOffset = clampMonthOffset(body.monthOffset);
     const headers: Record<string, string> = {
       'User-Agent': CHESSCOM_USER_AGENT,
       Accept: 'application/json',
@@ -141,7 +149,8 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
         )
       : [];
 
-    const targetUrls = allUrls.slice(-maxMonths).reverse();
+    const endIdx = Math.max(0, allUrls.length - monthOffset);
+    const targetUrls = allUrls.slice(0, endIdx).slice(-maxMonths).reverse();
     const games: ChessComRawGame[] = [];
     let monthsFetched = 0;
 
@@ -191,6 +200,8 @@ export function createChessRouter(deps: ChessRouterDeps): Router {
       platform: 'chesscom',
       username,
       monthsFetched,
+      totalArchives: allUrls.length,
+      hasMoreArchives: endIdx - targetUrls.length > 0,
       games: games.slice(0, maxGames),
     });
   });
