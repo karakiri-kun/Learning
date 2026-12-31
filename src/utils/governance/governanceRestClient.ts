@@ -17,6 +17,7 @@ export async function fetchGovernanceRuntimeViaRest(): Promise<GovernanceRuntime
       apikey: cfg.anonKey,
       Authorization: `Bearer ${cfg.anonKey}`,
     },
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
     throw new Error(`Supabase governance REST fetch failed (${res.status})`);

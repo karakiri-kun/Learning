@@ -69,7 +69,7 @@ export async function fetchOfflineManifest(
   fetchImpl: typeof fetch = globalThis.fetch
 ): Promise<OfflineCourseManifest | null> {
   try {
-    const res = await fetchImpl('/offline-manifest.json', { cache: 'no-cache' });
+    const res = await fetchImpl('/offline-manifest.json', { cache: 'no-cache', signal: AbortSignal.timeout(15_000) });
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (res.ok && !ct.includes('text/html')) {
       const data: unknown = await res.json();
@@ -156,7 +156,7 @@ async function cacheUrlList(
           const existing = await cache.match(url);
           const existingCt = (existing?.headers.get('content-type') || '').toLowerCase();
           if (existing && !existingCt.includes('text/html')) { skipped += 1; return; }
-          const res = await fetchImpl(url);
+          const res = await fetchImpl(url, { signal: AbortSignal.timeout(15_000) });
           const ct = (res.headers.get('content-type') || '').toLowerCase();
           if (!res.ok || ct.includes('text/html')) { failed.push(url); return; }
           await cache.put(url, res.clone());

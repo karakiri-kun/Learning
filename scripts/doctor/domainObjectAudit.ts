@@ -115,10 +115,12 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
         'docs/APP_CONSTITUTION.md must explicitly declare "Canonical Primitive Sovereignty".'
       );
     }
-    if (!constitutionFile.content.includes('User Data')) {
-      issues.push(
-        'docs/APP_CONSTITUTION.md must define "User Data" in the Canonical Domain Objects taxonomy.'
-      );
+    for (const term of ['User Data', 'Persistent Storage', 'Request', 'Error'] as const) {
+      if (!constitutionFile.content.includes(term)) {
+        issues.push(
+          `docs/APP_CONSTITUTION.md must define "${term}" in the Canonical Domain Objects taxonomy.`
+        );
+      }
     }
     if (!constitutionFile.content.includes('Data Safety')) {
       issues.push(

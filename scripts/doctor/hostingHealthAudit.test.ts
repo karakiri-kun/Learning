@@ -119,6 +119,30 @@ test('auditHostingAndServerHealth catches worker handler calling fetchImpl witho
   }
 });
 
+test('auditHostingAndServerHealth catches client src/utils/ fetch without timeout and allows AbortSignal.timeout', () => {
+  const leakyDir = createTempRepo({
+    'wrangler.jsonc': VALID_WRANGLER,
+    'worker/index.ts': VALID_WORKER_INDEX,
+    'server.ts': VALID_SERVER_HEALTH,
+    'src/utils/leakyClient.ts': `export async function load() { return fetch('https://example.com'); }`,
+  });
+  const safeDir = createTempRepo({
+    'wrangler.jsonc': VALID_WRANGLER,
+    'worker/index.ts': VALID_WORKER_INDEX,
+    'server.ts': VALID_SERVER_HEALTH,
+    'src/utils/safeClient.ts': `export async function load() { return fetch('https://example.com', { signal: AbortSignal.timeout(5000) }); }`,
+  });
+  try {
+    const leaky = auditHostingAndServerHealth(leakyDir);
+    assert.ok(leaky.issues.some((i) => i.includes('src/utils/leakyClient.ts')));
+    const safe = auditHostingAndServerHealth(safeDir);
+    assert.deepEqual(safe.issues, []);
+  } finally {
+    fs.rmSync(leakyDir, { recursive: true, force: true });
+    fs.rmSync(safeDir, { recursive: true, force: true });
+  }
+});
+
 test('auditHostingAndServerHealth catches missing no-store on /api/health', () => {
   const tempDir = createTempRepo({
     'wrangler.jsonc': VALID_WRANGLER,

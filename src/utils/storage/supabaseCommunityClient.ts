@@ -77,6 +77,7 @@ export async function fetchCourseIrtStats(
     const res = await fetchImpl(`${cfg.url}/rest/v1/item_irt_stats?${query}`, {
       method: 'GET',
       headers: { apikey: cfg.anonKey, Accept: 'application/json' },
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return {};
     const rows = (await res.json()) as Array<Record<string, unknown>>;
@@ -121,6 +122,7 @@ async function authedSupabaseJson<T>(
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
