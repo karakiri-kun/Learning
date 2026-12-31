@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { isPawnPromotionMove, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
+import { inspectKingThreat, isPawnPromotionMove, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { ChessPromotionPicker } from './ChessPromotionPicker';
 
 export interface ChessBoardArrow {
@@ -109,6 +109,7 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
   }, [fen]);
 
   const pieces = useMemo(() => parseFenPlacement(fen), [fen]);
+  const kingThreat = useMemo(() => inspectKingThreat(fen), [fen]);
   const legalSet = useMemo(() => new Set(legalTargets), [legalTargets]);
   const fenTurn: 'w' | 'b' = fen.split(' ')[1] === 'b' ? 'b' : 'w';
   const activeColor = interactiveColor ?? fenTurn;
@@ -264,12 +265,19 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
         <marker id="chess-arrow-head" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
           <polygon points="0 0, 4 2, 0 4" fill="rgba(56, 189, 248, 0.85)" />
         </marker>
+        <radialGradient id="king-check-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="rgba(239, 68, 68, 0.85)" />
+          <stop offset="65%" stopColor="rgba(239, 68, 68, 0.45)" />
+          <stop offset="100%" stopColor="rgba(239, 68, 68, 0)" />
+        </radialGradient>
       </defs>
 
       {squares.map(({ sq, x, y, isLight, showRank, showFile }) => {
         const piece = pieces.get(sq);
         const isSelected = selectedSquare === sq;
         const isLastMove = lastMove && (lastMove.from === sq || lastMove.to === sq);
+        const isKingThreat = kingThreat?.square === sq;
+        const isCheckmate = isKingThreat && kingThreat.kind === 'checkmate';
         const isLegal = legalSet.has(sq);
         const isHoverTarget = Boolean(dragState?.isDragging) && hoverSq === sq && isLegal;
         const isDragOrigin = Boolean(dragState?.isDragging) && dragState?.fromSq === sq;
@@ -281,6 +289,12 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
           <g key={sq} data-square={sq} className={canInteractSquare ? 'cursor-pointer' : 'cursor-default'}>
             <rect x={x} y={y} width={100} height={100} fill={isLight ? LIGHT_SQ : DARK_SQ} />
             {isLastMove && <rect x={x} y={y} width={100} height={100} fill={LAST_MOVE_SQ} />}
+            {isKingThreat && (
+              <>
+                <rect x={x} y={y} width={100} height={100} fill={isCheckmate ? 'rgba(185, 28, 28, 0.55)' : 'url(#king-check-glow)'} data-king-threat={kingThreat.kind} />
+                <rect x={x + 2} y={y + 2} width={96} height={96} fill="none" stroke={isCheckmate ? 'rgba(220, 38, 38, 0.95)' : 'rgba(248, 113, 113, 0.9)'} strokeWidth={4} />
+              </>
+            )}
             {isSelected && <rect x={x} y={y} width={100} height={100} fill={SELECTED_SQ} />}
             {isHoverTarget && (
               <rect x={x + 2.5} y={y + 2.5} width={95} height={95} fill="none" stroke="rgba(56, 189, 248, 0.9)" strokeWidth={5} />
@@ -297,6 +311,14 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
                 opacity={isDragOrigin ? 0.25 : 1}
                 style={{ pointerEvents: 'none' }}
               />
+            )}
+            {isCheckmate && (
+              <g style={{ pointerEvents: 'none' }}>
+                <circle cx={x + 80} cy={y + 20} r={15} fill="#dc2626" stroke="#fef2f2" strokeWidth={2} />
+                <text x={x + 80} y={y + 26} textAnchor="middle" fontSize={18} fontWeight={700} fill="#ffffff">
+                  #
+                </text>
+              </g>
             )}
             {showRank && (
               <text x={x + 8} y={y + 22} fontSize={18} fontWeight={600} fill={isLight ? '#cbd5e1' : '#94a3b8'} style={{ pointerEvents: 'none' }}>

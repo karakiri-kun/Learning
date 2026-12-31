@@ -13,6 +13,32 @@ export interface ChessSelectionTransition {
   moved?: ChessMoveOutcome;
 }
 
+export type KingThreatState = { readonly square: string; readonly kind: 'check' | 'checkmate' } | null;
+
+/**
+ * Inspects a FEN position and returns the threatened King's square and severity
+ * (`check` or `checkmate`), or `null` if the side to move is not in check.
+ */
+export function inspectKingThreat(fen: string): KingThreatState {
+  try {
+    const chess = new Chess(fen);
+    if (!chess.inCheck()) return null;
+    const turn = chess.turn();
+    const board = chess.board();
+    for (let r = 0; r < 8; r += 1) {
+      for (let f = 0; f < 8; f += 1) {
+        const piece = board[r][f];
+        if (piece && piece.type === 'k' && piece.color === turn) {
+          return { square: piece.square, kind: chess.isCheckmate() ? 'checkmate' : 'check' };
+        }
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Returns true iff moving from `from` to `to` in `fen` is a legal pawn promotion.
  */

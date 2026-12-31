@@ -79,3 +79,24 @@ describe('coordsToSquare', () => {
     assert.equal(coordsToSquare(50, 800, false), null);
   });
 });
+
+describe('ChessBoardSvg king threat visual cues', () => {
+  it('renders no data-king-threat on the starting position', () => {
+    const html = renderToStaticMarkup(<ChessBoardSvg fen={START_FEN} />);
+    assert.ok(!html.includes('data-king-threat='));
+  });
+
+  it('renders data-king-threat="check" on a check position', () => {
+    const checkFen = 'rnbqkbnr/ppppp1pp/8/5p1Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2';
+    const html = renderToStaticMarkup(<ChessBoardSvg fen={checkFen} />);
+    assert.ok(html.includes('data-king-threat="check"'));
+    assert.ok(!html.includes('data-king-threat="checkmate"'));
+  });
+
+  it('renders data-king-threat="checkmate" and the # badge on Fool\'s Mate', () => {
+    const foolsMateFen = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+    const html = renderToStaticMarkup(<ChessBoardSvg fen={foolsMateFen} />);
+    assert.ok(html.includes('data-king-threat="checkmate"'));
+    assert.ok(html.includes('>#</text>'));
+  });
+});
