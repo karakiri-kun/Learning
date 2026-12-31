@@ -15,6 +15,7 @@ import {
   type UniversalExamQuestion,
 } from '../../utils/diagnostics/universalExamEngine';
 import { formatSecondsClock } from '../../utils/planner/plannerDateAndDefaults';
+import { ModalDialog } from '../ui/ModalDialog';
 import { MathInlineText } from './MathInlineText';
 import { UniversalTimedExamDebrief } from './UniversalTimedExamDebrief';
 
@@ -50,15 +51,6 @@ export const UniversalTimedExamModal = memo(function UniversalTimedExamModal({
   const submittedRef = useRef(false);
   const currentQuestion = questions[currentIndex] ?? null;
   const currentQuestionId = currentQuestion?.id ?? null;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && phase !== 'active') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose, phase]);
 
   const finishExam = useCallback(
     (
@@ -143,15 +135,17 @@ export const UniversalTimedExamModal = memo(function UniversalTimedExamModal({
         : 'text-ink-primary border-subtle bg-surface-canvas';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Universal Timed Exam Simulator"
-      data-testid="universal-timed-exam-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4"
-      onClick={(e) => { if (e.target === e.currentTarget && phase !== 'active') onClose(); }}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Universal Timed Exam Simulator"
+      testId="universal-timed-exam-modal"
+      backdropClassName="z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4"
+      maxWidthClass="max-w-3xl"
+      panelClassName="max-h-[92vh] flex flex-col rounded-2xl border border-strong bg-surface-panel shadow-2xl overflow-hidden"
+      dismissOnBackdropClick={phase !== 'active'}
+      dismissOnEscape={phase !== 'active'}
+      onClose={onClose}
     >
-      <div className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-strong bg-surface-panel shadow-2xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-subtle flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-ink-muted">
@@ -464,8 +458,7 @@ export const UniversalTimedExamModal = memo(function UniversalTimedExamModal({
             />
           )}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 });
 

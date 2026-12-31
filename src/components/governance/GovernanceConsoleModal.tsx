@@ -15,6 +15,7 @@ import {
   type PendingCourseUpdateNotice,
 } from '../../utils/governance/releaseManifest';
 import type { GovernanceHealthReport } from '../../utils/governance/runtimeIntegrityAudit';
+import { ModalDialog } from '../ui/ModalDialog';
 import { GovernanceControlsTab } from './GovernanceControlsTab';
 import { GovernanceHealthTab } from './GovernanceHealthTab';
 
@@ -88,19 +89,20 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
   const resolvedTab = tabs.some((t) => t.id === activeTab) ? activeTab : 'releases';
 
   return (
-    <div
-      ref={modalRef}
-      tabIndex={-1}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Workbench Releases and Governance Console"
-      data-testid="governance-console-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-3 sm:p-6"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Workbench Releases and Governance Console"
+      testId="governance-console-modal"
+      backdropClassName="z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-3 sm:p-6"
+      bare
+      onClose={onClose}
     >
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-surface-panel border border-subtle shadow-2xl overflow-hidden">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-surface-panel border border-subtle shadow-2xl overflow-hidden"
+      >
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-subtle flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -312,6 +314,6 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
           )}
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 });

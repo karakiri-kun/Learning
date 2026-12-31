@@ -11,6 +11,7 @@ import { ProgressBackupTab } from './rules/ProgressBackupTab';
 import { LocalAiSettingsTab } from './rules/LocalAiSettingsTab';
 import { OfflinePacksTab } from './rules/OfflinePacksTab';
 import { IntegrationsTab } from './rules/IntegrationsTab';
+import { ModalDialog } from './ui/ModalDialog';
 
 type PreferencesTabId = 'backup' | 'local-ai' | 'offline' | 'integrations' | 'rules' | 'notes' | 'json';
 
@@ -315,15 +316,8 @@ export function CurriculumRulesModal({
   const isMaintainerRuleTab = effectiveTab === 'rules' || effectiveTab === 'notes' || effectiveTab === 'json';
 
   return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="curriculum-modal-title"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
-    >
-      <div className="w-full max-w-3xl max-h-[88vh] bg-surface-panel border border-strong rounded-lg flex flex-col overflow-hidden shadow-2xl">
+    <ModalDialog isOpen={isOpen} ariaLabel={isMaintainer ? t('prefs.maintainerTitle') : t('prefs.title')} backdropClassName="z-50 bg-black/70 flex items-center justify-center p-4" bare onClose={onClose}>
+      <div ref={dialogRef} onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl max-h-[88vh] bg-surface-panel border border-strong rounded-lg flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-4 shrink-0">
           <div>
@@ -489,6 +483,6 @@ export function CurriculumRulesModal({
           )}
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

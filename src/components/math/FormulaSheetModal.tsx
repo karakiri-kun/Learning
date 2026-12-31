@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, FileText, Printer, X } from 'lucide-react';
 import type { MathCourseProgress, MathCourseSpec } from '../../types/course';
 import { triggerTextFileDownload } from '../../utils/downloadTextFile';
@@ -11,6 +11,7 @@ import {
   type FormulaSheetMode,
 } from '../../utils/export/examFormulaSheet';
 import { loadFsrsDeckFromStorage } from '../../utils/fsrs/fsrsStorage';
+import { ModalDialog } from '../ui/ModalDialog';
 
 export interface FormulaSheetModalProps {
   readonly isOpen: boolean;
@@ -29,15 +30,6 @@ export const FormulaSheetModal = memo(function FormulaSheetModal({
 }: FormulaSheetModalProps) {
   const [mode, setMode] = useState<FormulaSheetMode>('full');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
 
   const effectiveDueIds = useMemo(() => {
     if (fsrsDueOrFadingIds) return fsrsDueOrFadingIds;
@@ -73,17 +65,14 @@ export const FormulaSheetModal = memo(function FormulaSheetModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Printable Exam Formula & Trap Sheet"
-      data-testid="formula-sheet-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Printable Exam Formula & Trap Sheet"
+      testId="formula-sheet-modal"
+      maxWidthClass="max-w-3xl"
+      panelClassName="max-h-[90vh] flex flex-col rounded-2xl border border-strong bg-surface-panel shadow-2xl overflow-hidden"
+      onClose={onClose}
     >
-      <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl border border-strong bg-surface-panel shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-ink-muted">
@@ -273,8 +262,7 @@ export const FormulaSheetModal = memo(function FormulaSheetModal({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 });
 

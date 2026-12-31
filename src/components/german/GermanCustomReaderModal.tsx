@@ -15,6 +15,7 @@ import {
   loadCustomPassages, MAX_CUSTOM_PASSAGE_CHARS, MAX_CUSTOM_PASSAGES,
   saveCustomPassage, segmentGermanSentences, type GermanCustomPassage,
 } from '../../utils/german/customPassageStore';
+import { ModalDialog } from '../ui/ModalDialog';
 import { GermanShadowingPanel } from './GermanShadowingPanel';
 
 const TONE_CLASS_MAP: Readonly<Record<SyntaxToken['tone'], string>> = {
@@ -60,15 +61,10 @@ export const GermanCustomReaderModal = memo(function GermanCustomReaderModal({
   useEffect(() => {
     if (!isOpen) return;
     setPassages(loadCustomPassages());
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
       stopGermanSpeech();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const sentences = useMemo(() => segmentGermanSentences(textDraft), [textDraft]);
   const safeSentenceIdx = sentences.length > 0 ? Math.min(sentenceIdx, sentences.length - 1) : 0;
@@ -178,17 +174,15 @@ export const GermanCustomReaderModal = memo(function GermanCustomReaderModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Bring Your Own German Passage Reader"
-      data-testid="german-custom-reader-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Bring Your Own German Passage Reader"
+      testId="german-custom-reader-modal"
+      backdropClassName="z-50 flex items-center justify-center bg-black/70 p-3 sm:p-6"
+      maxWidthClass="max-w-4xl"
+      panelClassName="max-h-[90vh] rounded-2xl border border-strong bg-surface-panel flex flex-col overflow-hidden shadow-2xl"
+      onClose={onClose}
     >
-      <div className="w-full max-w-4xl max-h-[90vh] rounded-2xl border border-strong bg-surface-panel flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-subtle flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -486,7 +480,6 @@ export const GermanCustomReaderModal = memo(function GermanCustomReaderModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 });

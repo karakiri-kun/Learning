@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { ArrowRight, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useGovernanceState } from '../../context/governanceContext';
 import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
@@ -7,6 +7,7 @@ import type { CourseCatalogEntry, CourseId } from '../../types/course';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 
 export interface ManageCoursesModalProps {
@@ -30,18 +31,6 @@ export const ManageCoursesModal = memo(function ManageCoursesModal({
 }: ManageCoursesModalProps) {
   const { lang, pick } = useLanguage();
   const { config: governanceConfig, isMaintainer } = useGovernanceState();
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onEscape);
-    return () => window.removeEventListener('keydown', onEscape);
-  }, [isOpen, onClose]);
 
   const { activeCourses, enrolledCourses, catalogCourses } = useMemo(() => {
     const enrolledSet = new Set<CourseId>(enrolledCourseIds);
@@ -139,13 +128,13 @@ export const ManageCoursesModal = memo(function ManageCoursesModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Manage My Courses"
-      data-testid="manage-courses-backdrop"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-14 sm:pt-20 backdrop-blur-sm"
-      onClick={onClose}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Manage My Courses"
+      testId="manage-courses-backdrop"
+      backdropClassName="z-50 flex items-start justify-center bg-black/70 px-4 pt-14 sm:pt-20 backdrop-blur-sm"
+      bare
+      onClose={onClose}
     >
       <div className="w-full max-w-2xl" onClick={(event) => event.stopPropagation()}>
         <OverlayShell
@@ -217,6 +206,6 @@ export const ManageCoursesModal = memo(function ManageCoursesModal({
           </div>
         </OverlayShell>
       </div>
-    </div>
+    </ModalDialog>
   );
 });

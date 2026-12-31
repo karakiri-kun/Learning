@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, BookOpen, Command, CornerDownLeft, Layers, Search, Zap } from 'lucide-react';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 import {
   buildCommandPaletteItems,
@@ -51,18 +52,10 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
     setQuery('');
     setActiveIndex(0);
     const frame = requestAnimationFrame(() => inputRef.current?.focus());
-    const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onEscape);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', onEscape);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || !listRef.current) return;
@@ -104,13 +97,13 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
   if (!isOpen) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command and Knowledge Palette"
-      data-testid="command-palette-backdrop"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-16 sm:pt-24 backdrop-blur-sm"
-      onClick={onClose}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Command and Knowledge Palette"
+      testId="command-palette-backdrop"
+      backdropClassName="z-50 flex items-start justify-center bg-black/70 px-4 pt-16 sm:pt-24 backdrop-blur-sm"
+      bare
+      onClose={onClose}
     >
       <div className="w-full max-w-2xl" onClick={(event) => event.stopPropagation()}>
         <OverlayShell
@@ -217,6 +210,6 @@ export const CommandPaletteModal = memo(function CommandPaletteModal({
           </div>
         </OverlayShell>
       </div>
-    </div>
+    </ModalDialog>
   );
 });
