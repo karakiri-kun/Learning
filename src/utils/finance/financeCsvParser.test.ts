@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  autoDetectCsvMapping,
+  computeTransactionId,
+  createSampleBankCsv,
+  detectInternalTransfers,
+  mapCsvRowsToTransactions,
+  parseCsvTable,
+  parseFlexibleAmountMinor,
+  parseFlexibleDate,
+} from './financeCsvParser.ts';
+
+test('parseCsvTable handles RFC-4180 quoted commas, escaped quotes, CRLF, and semicolon delimiters', () => {
+  const csv = 'Date,Description,Amount\r\n2026-01-05,"Acme ""Corp"", Inc.",-$12.50\r\n2026-01-06,Coffee,4.25';
+  const table = parseCsvTable(csv);
+  assert.equal(table.delimiter, ',');
+  assert.deepEqual(table.headers, ['Date', 'Description', 'Amount']);
+  assert.equal(table.rows.length, 2);
+  assert.equal(table.rows[0][1], 'Acme "Corp", Inc.');
+  assert.equal(table.rows[0][2], '-$12.50');
+
+  const semiTable = parseCsvTable('Date;Merchant;Total\n2026-01-05;Cafe;-4,50');
+  assert.equal(semiTable.delimiter, ';');
+  assert.equal(semiTable.rows[0][2], '-4,50');
+});
+
+test('parseFlexibleDate parses ISO, MDY, DMY, and DD-Mon-YYYY formats', () => {
+  assert.equal(parseFlexibleDate('2026-03-14', 'auto')?.dateIso, '2026-03-14');
+  assert.equal(parseFlexibleDate('03/14/2026', 'mdy')?.dateIso, '2026-03-14');
+  assert.equal(parseFlexibleDate('14/03/2026', 'dmy')?.dateIso, '2026-03-14');
+  assert.equal(parseFlexibleDate('14-Mar-2026', 'auto')?.dateIso, '2026-03-14');
+  assert.equal(parseFlexibleDate('not-a-date', 'auto'), null);
+});
+
+test('parseFlexibleAmountMinor parses US, accounting negative, European, and IDR formats', () => {
+  assert.equal(parseFlexibleAmountMinor('$1,234.56', 'USD'), 123456);
+  assert.equal(parseFlexibleAmountMinor('(45.00)', 'USD'), -4500);
+  assert.equal(parseFlexibleAmountMinor('-1.234,56', 'EUR'), -123456);
+  assert.equal(parseFlexibleAmountMinor('Rp 250.000', 'IDR'), 250000);
+  assert.equal(parseFlexibleAmountMinor('', 'USD'), null);
+});
+
+test('computeTransactionId is deterministic for idempotent deduplication', () => {
+  const a = computeTransactionId('2026-01-02', -5000, 'Coffee  Shop', 'Checking');
+  const b = computeTransactionId('2026-01-02', -5000, 'coffee shop', 'checking');
+  const c = computeTransactionId('2026-01-03', -5000, 'Coffee Shop', 'Checking');
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+});
+
+test('detectInternalTransfers pairs matching -X/+X entries within windowDays', () => {
+  const sample = createSampleBankCsv('USD');
+  const table = parseCsvTable(sample);
+  const mapping = autoDetectCsvMapping(table.headers, table.rows);
+  const { transactions, skippedRows } = mapCsvRowsToTransactions(table.rows, mapping, 'USD');
+  assert.equal(skippedRows, 0);
+  const transfers = transactions.filter((t) => t.isTransfer);
+  assert.equal(transfers.length, 2);
+  assert.equal(transfers[0].transferPairId, transfers[1].transferPairId);
+
+  const farApart = detectInternalTransfers([
+    {
+      id: 'tx-a',
+      dateIso: '2026-01-01',
+      timestampMs: Date.UTC(2026, 0, 1),
+      description: 'Move Out',
+      amountMinor: -10000,
+      category: 'uncategorized',
+      isTransfer: false,
+      accountLabel: 'A',
+    },
+    {
+      id: 'tx-b',
+      dateIso: '2026-01-20',
+      timestampMs: Date.UTC(2026, 0, 20),
+      description: 'Move In',
+      amountMinor: 10000,
+      category: 'income',
+      isTransfer: false,
+      accountLabel: 'B',
+    },
+  ]);
+  assert.equal(farApart.some((t) => t.isTransfer), false);
+});
