@@ -544,7 +544,7 @@ test('runProductDesignAudit enforces Management Surface Purity in ManageCoursesM
     writeFile(
       dir,
       'src/components/courses/ManageCoursesModal.tsx',
-      `export const ManageCoursesModal = () => <button onClick={() => openUtilityOverlay('chess-workbench')}>Chess</button>;`
+      `export const ManageCoursesModal = () => <div data-object-kind="user-management"><button onClick={() => openUtilityOverlay('chess-workbench')}>Chess</button></div>;`
     );
     const result = runProductDesignAudit(dir);
     assert.ok(
@@ -560,7 +560,7 @@ test('runProductDesignAudit enforces direct-manipulation spatial instrument inva
     writeFile(
       dir,
       'src/components/chess/ChessBoardSvg.tsx',
-      'export const ChessBoardSvg = () => <svg className="touch-none" />;'
+      'export const ChessBoardSvg = () => <svg data-interaction-surface="direct-manipulation" className="touch-none" />;'
     );
     const result = runProductDesignAudit(dir);
     assert.ok(
@@ -568,7 +568,7 @@ test('runProductDesignAudit enforces direct-manipulation spatial instrument inva
         (m) =>
           m.includes('Direct-manipulation law regression') &&
           m.includes('ChessBoardSvg.tsx') &&
-          m.includes('data-interaction-surface="direct-manipulation"')
+          m.includes('onPointerDown')
       ),
       result.issues.join('\n')
     );

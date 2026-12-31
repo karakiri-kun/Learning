@@ -24,10 +24,10 @@ const DB_DELETE_EXPORT_RE = /export\s+(?:async\s+)?function\s+(?:delete|remove)\
 const DB_CLEAR_EXPORT_RE = /export\s+(?:async\s+)?function\s+clear\w*/;
 const LEGACY_PROFILE_PROMPT_RE = /\bbuildProfileCoachingMessages\b/;
 const DOSSIER_VALIDATOR_EXPORT_RE = /export\s+function\s+validate\w*/;
-const CHESS_BOARD_SVG_TAG_RE = /<ChessBoardSvg\b[\s\S]*?\/>/;
+const DIRECT_MANIPULATION_ATTR = 'data-interaction-surface="direct-manipulation"';
+const EXPORTED_COMPONENT_NAME_RE = /export\s+(?:const|function)\s+([A-Z]\w*)\b/g;
 const INTERACTIVE_BOARD_HANDLER_RE = /\b(?:onSquareClick|onPieceDrop)\b/;
-const CHESS_SFX_IMPORT_RE = /chessSoundEffects/;
-const CHESS_SFX_CALL_RE = /\bplayChessMoveSound\b/;
+const TACTILE_SFX_CALL_RE = /\b(?:play\w*Sound|audioChime)\b/;
 const LAB_ID_ENTRY_RE = /id:\s*['"]([a-z0-9-]+)['"]/g;
 const INTERACTIVE_LAB_RUNNER_RE = /\brunInteractiveLabE2eFlows\b/;
 const CLEAR_STORE_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*['"][^'"]*(?:Db|Store)['"]/g;
@@ -63,6 +63,26 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     exts: ['.tsx'],
     includeTests: false,
   });
+
+  // Dynamically discover all direct-manipulation instrument primitives and their step-nav capability.
+  const directManipulationPrimitives: Array<{
+    name: string;
+    supportsStepNav: boolean;
+    tagRe: RegExp;
+  }> = [];
+  for (const file of componentFiles) {
+    if (!file.content.includes(DIRECT_MANIPULATION_ATTR)) continue;
+    const supportsStepNav =
+      file.content.includes('onStepBack') || file.content.includes('onStepForward');
+    for (const m of file.content.matchAll(EXPORTED_COMPONENT_NAME_RE)) {
+      const name = m[1];
+      directManipulationPrimitives.push({
+        name,
+        supportsStepNav,
+        tagRe: new RegExp(`<${name}\\b[\\s\\S]*?\\/>`),
+      });
+    }
+  }
 
   for (const file of componentFiles) {
     // 2. Repo-Wide AI-Stream Renderer Guard (§4.8)
@@ -103,19 +123,23 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       );
     }
 
-    // 6. Repo-Wide Tactile Board SFX Check (§7.5) & Universal Board Sequence Nav Parity (§4.7) — zero legacy ratchet
-    const boardMatch = file.content.match(CHESS_BOARD_SVG_TAG_RE);
-    if (boardMatch && INTERACTIVE_BOARD_HANDLER_RE.test(boardMatch[0])) {
-      if (!CHESS_SFX_IMPORT_RE.test(file.content) || !CHESS_SFX_CALL_RE.test(file.content)) {
+    // 6. Repo-Wide Tactile Instrument SFX Check (§7.5) & Universal Sequence Nav Parity (§4.7) — dynamically discovered
+    for (const primitive of directManipulationPrimitives) {
+      const instMatch = file.content.match(primitive.tagRe);
+      if (!instMatch) continue;
+      if (INTERACTIVE_BOARD_HANDLER_RE.test(instMatch[0]) && !TACTILE_SFX_CALL_RE.test(file.content)) {
         issues.push(
-          `Tactile Audio Feedback violation (§7.5): interactive board component \`${file.relPath}\` renders \`<ChessBoardSvg\` with move handlers without importing and calling \`playChessMoveSound\` from \`chessSoundEffects\`.`
+          `Tactile Audio Feedback violation (§7.5): interactive instrument consumer \`${file.relPath}\` renders \`<${primitive.name}\` with interactive handlers without calling tactile audio feedback (\`play*Sound\` or \`audioChime\`).`
         );
       }
-    }
-    if (boardMatch && (!/\bonStepBack\b/.test(boardMatch[0]) || !/\bonStepForward\b/.test(boardMatch[0]))) {
-      issues.push(
-        `Universal Board Sequence Nav Parity violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` renders \`<ChessBoardSvg\` without wiring both \`onStepBack\` and \`onStepForward\`.`
-      );
+      if (
+        primitive.supportsStepNav &&
+        (!/\bonStepBack\b/.test(instMatch[0]) || !/\bonStepForward\b/.test(instMatch[0]))
+      ) {
+        issues.push(
+          `Universal Board Sequence Nav Parity violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` renders \`<${primitive.name}\` without wiring both \`onStepBack\` and \`onStepForward\`.`
+        );
+      }
     }
 
     // 7. Canonical Sequence Keyboard Nav Primitive (§4.7 / CODE_ARCHITECTURE §4.4) — zero legacy ratchet

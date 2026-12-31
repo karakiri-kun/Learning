@@ -201,20 +201,25 @@ test('auditAiOutputPresentationLaw rejects new *Db.ts using indexedDB without de
   });
 });
 
-test('auditAiOutputPresentationLaw rejects interactive ChessBoardSvg without playChessMoveSound', () => {
+test('auditAiOutputPresentationLaw rejects interactive direct-manipulation instrument without tactile sound', () => {
   withTempRepo((dir) => {
     seedValidCanonicalRenderer(dir);
     writeFile(
       dir,
-      'src/components/chess/SilentBoard.tsx',
-      'export const SilentBoard = () => <ChessBoardSvg fen="start" onSquareClick={() => {}} />;\n'
+      'src/components/instruments/SampleBoard.tsx',
+      'export const SampleBoard = () => <div data-interaction-surface="direct-manipulation" className="touch-none" onPointerDown={() => {}} onPointerMove={() => {}} onPointerUp={() => {}} />;\n'
+    );
+    writeFile(
+      dir,
+      'src/components/instruments/SilentBoard.tsx',
+      'export const SilentBoard = () => <SampleBoard onSquareClick={() => {}} />;\n'
     );
     const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
     assert.ok(
       issues.some(
         (m) =>
           m.includes('Tactile Audio Feedback violation') &&
-          m.includes('src/components/chess/SilentBoard.tsx')
+          m.includes('src/components/instruments/SilentBoard.tsx')
       ),
       issues.join('\n')
     );
@@ -350,20 +355,25 @@ test('auditAiOutputPresentationLaw rejects ad-hoc window or document ArrowLeft/A
   });
 });
 
-test('auditAiOutputPresentationLaw rejects ChessBoardSvg missing onStepBack or onStepForward', () => {
+test('auditAiOutputPresentationLaw rejects direct-manipulation instrument missing onStepBack or onStepForward', () => {
   withTempRepo((dir) => {
     seedValidCanonicalRenderer(dir);
     writeFile(
       dir,
-      'src/components/chess/NoStepBoard.tsx',
-      'export const NoStepBoard = () => <ChessBoardSvg fen="start" onStepBack={() => {}} />;\n'
+      'src/components/instruments/StepBoard.tsx',
+      'export const StepBoard = ({ onStepBack, onStepForward }: { onStepBack?: () => void; onStepForward?: () => void }) => { void onStepBack; void onStepForward; return <div data-interaction-surface="direct-manipulation" className="touch-none" onPointerDown={() => {}} onPointerMove={() => {}} onPointerUp={() => {}} />; };\n'
+    );
+    writeFile(
+      dir,
+      'src/components/instruments/NoStepBoard.tsx',
+      'export const NoStepBoard = () => <StepBoard onStepBack={() => {}} />;\n'
     );
     const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
     assert.ok(
       issues.some(
         (m) =>
           m.includes('Universal Board Sequence Nav Parity violation') &&
-          m.includes('src/components/chess/NoStepBoard.tsx')
+          m.includes('src/components/instruments/NoStepBoard.tsx')
       ),
       issues.join('\n')
     );

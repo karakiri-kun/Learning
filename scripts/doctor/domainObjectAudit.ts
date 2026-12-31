@@ -1,12 +1,17 @@
 import type { RepoSnapshot } from './repoSnapshot.ts';
 
 const DIRECT_MANIPULATION_ATTR = 'data-interaction-surface="direct-manipulation"';
+const USER_MANAGEMENT_KIND_ATTR = 'data-object-kind="user-management"';
 const LAB_ID_ENTRY_RE = /id:\s*['"]([a-z0-9-]+)['"]/g;
 const PAGE_STATUS_STATE_RE = /\b(?:statusMsg|errorMsg)\b/;
 
-export const REQUIRED_DIRECT_MANIPULATION_FILES = [
-  'src/components/chess/ChessBoardSvg.tsx',
+const UNIVERSAL_LAW_DOCS = [
+  'docs/APP_CONSTITUTION.md',
+  'docs/DESIGN_STANDARD.md',
+  'docs/CODE_ARCHITECTURE_STANDARD.md',
 ] as const;
+
+const FEATURE_PARTICULARISM_RE = /\b(?:chess|lozza|rustc|rust\b|ieee\s*754)\b/i;
 
 export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
@@ -59,33 +64,22 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     }
   }
 
+  // Zero-Particularism Law Guard: core law documents must govern Object Kinds, never specific features.
+  for (const relPath of UNIVERSAL_LAW_DOCS) {
+    const docFile = snapshot.getFile(relPath);
+    if (!docFile) continue;
+    const match = docFile.content.match(FEATURE_PARTICULARISM_RE);
+    if (match) {
+      issues.push(
+        `Zero-Particularism Law violation in ${relPath}: universal law documents must govern Object Kinds (Identities), never feature-specific token "${match[0]}".`
+      );
+    }
+  }
+
   const labRegistryFile = snapshot.getFile('src/utils/labRegistry.ts');
   const registeredLabIds = labRegistryFile
     ? Array.from(labRegistryFile.content.matchAll(LAB_ID_ENTRY_RE), (m) => m[1])
     : [];
-
-  const manageCoursesFile = snapshot.getFile('src/components/courses/ManageCoursesModal.tsx');
-  if (manageCoursesFile) {
-    const hasLabId = registeredLabIds.some((id) => manageCoursesFile.content.includes(id));
-    if (
-      hasLabId ||
-      manageCoursesFile.content.includes('openUtilityOverlay') ||
-      manageCoursesFile.content.includes('requestUtilityOverlay')
-    ) {
-      issues.push(
-        'Management Surface Purity violation in src/components/courses/ManageCoursesModal.tsx: Manage My Courses must manage Course enrollment only (no Interactive Lab launchers or utility overlay triggers).'
-      );
-    }
-  }
-
-  for (const relPath of REQUIRED_DIRECT_MANIPULATION_FILES) {
-    const file = snapshot.getFile(relPath);
-    if (file && !file.content.includes(DIRECT_MANIPULATION_ATTR)) {
-      issues.push(
-        `Direct-manipulation law regression: ${relPath} must declare ${DIRECT_MANIPULATION_ATTR}.`
-      );
-    }
-  }
 
   const componentFiles = snapshot.getFiles({
     dir: 'src/components',
@@ -93,6 +87,29 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     includeTests: false,
   });
 
+  // Repo-wide scan of every component declaring data-object-kind="user-management".
+  const userManagementFiles = componentFiles.filter((file) =>
+    file.content.includes(USER_MANAGEMENT_KIND_ATTR)
+  );
+  if (componentFiles.length >= 30 && userManagementFiles.length === 0) {
+    issues.push(
+      `Management Surface Purity regression: at least one component in src/components/ must declare ${USER_MANAGEMENT_KIND_ATTR}.`
+    );
+  }
+  for (const file of userManagementFiles) {
+    const hasLabId = registeredLabIds.some((id) => file.content.includes(id));
+    if (
+      hasLabId ||
+      file.content.includes('openUtilityOverlay') ||
+      file.content.includes('requestUtilityOverlay')
+    ) {
+      issues.push(
+        `Management Surface Purity violation in ${file.relPath}: components declaring ${USER_MANAGEMENT_KIND_ATTR} must manage user state/enrollment only (no Interactive Lab launchers or utility overlay triggers).`
+      );
+    }
+  }
+
+  // Universal discovery of every component declaring data-interaction-surface="direct-manipulation".
   for (const file of componentFiles) {
     if (!file.content.includes(DIRECT_MANIPULATION_ATTR)) continue;
 
