@@ -3,7 +3,7 @@ import { ArrowLeft, Trash2, Upload } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { importFromChessCom, importFromLichess } from '../../utils/chess/chessImportClient';
 import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/chessPgnParser';
-import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
+import { applyAtomicPieceDrop, applySquareSelectionClick, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
 import { completeChessDossierDrillByOpening } from '../../utils/chess/chessDossierStore';
 import { filterPuzzlesByGames } from '../../utils/chess/chessMoveTelemetry';
@@ -237,9 +237,9 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
 
   const handleClearFreeSelection = useCallback(() => setSelectedSquare(null), []);
 
-  const handleFreePieceDrop = useCallback((from: string, to: string) => {
+  const handleFreePieceDrop = useCallback((from: string, to: string, promotion: ChessPromotionPiece = 'q') => {
     if (!freeMode) return;
-    const res = applyAtomicPieceDrop(freeChessRef.current, from, to);
+    const res = applyAtomicPieceDrop(freeChessRef.current, from, to, undefined, promotion);
     setSelectedSquare(res.nextSelected);
     if (res.moved) { setFreeFen(res.moved.fen); setFreeLastMove({ from: res.moved.from, to: res.moved.to }); }
   }, [freeMode]);

@@ -1,4 +1,6 @@
-import type { Chess, Square } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
+
+export type ChessPromotionPiece = 'q' | 'r' | 'b' | 'n';
 
 export interface ChessMoveOutcome {
   from: string;
@@ -9,6 +11,20 @@ export interface ChessMoveOutcome {
 export interface ChessSelectionTransition {
   nextSelected: string | null;
   moved?: ChessMoveOutcome;
+}
+
+/**
+ * Returns true iff moving from `from` to `to` in `fen` is a legal pawn promotion.
+ */
+export function isPawnPromotionMove(fen: string, from: string, to: string): boolean {
+  try {
+    const chess = new Chess(fen);
+    return chess
+      .moves({ square: from as Square, verbose: true })
+      .some((m) => m.to === to && Boolean(m.promotion));
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -24,7 +40,8 @@ export function applySquareSelectionClick(
   chess: Chess,
   selectedSquare: string | null,
   clickedSquare: string,
-  allowedColor?: 'w' | 'b'
+  allowedColor?: 'w' | 'b',
+  promotion: ChessPromotionPiece = 'q'
 ): ChessSelectionTransition {
   const activeColor = allowedColor ?? chess.turn();
   if (chess.turn() !== activeColor) {
@@ -37,7 +54,7 @@ export function applySquareSelectionClick(
       const moved = chess.move({
         from: selectedSquare as Square,
         to: clickedSquare as Square,
-        promotion: 'q',
+        promotion,
       });
       if (moved) {
         return {
@@ -75,7 +92,8 @@ export function applyAtomicPieceDrop(
   chess: Chess,
   from: string,
   to: string,
-  allowedColor?: 'w' | 'b'
+  allowedColor?: 'w' | 'b',
+  promotion: ChessPromotionPiece = 'q'
 ): { nextSelected: null; moved?: ChessMoveOutcome } {
   const activeColor = allowedColor ?? chess.turn();
   if (chess.turn() !== activeColor || from === to) {
@@ -86,7 +104,7 @@ export function applyAtomicPieceDrop(
     const moved = chess.move({
       from: from as Square,
       to: to as Square,
-      promotion: 'q',
+      promotion,
     });
     if (moved) {
       return {

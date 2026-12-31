@@ -27,10 +27,11 @@ export async function evaluatePuzzleAttempt(params: {
   readonly hintUsed: boolean;
   readonly getEngine?: () => UciEngineClient;
 }): Promise<PuzzleAttemptOutcome> {
-  if (
-    params.playedUci.startsWith(params.puzzle.bestMoveUci.slice(0, 4)) ||
-    params.isCheckmate
-  ) {
+  const matchesBestMove =
+    params.puzzle.bestMoveUci.length === 5
+      ? params.playedUci === params.puzzle.bestMoveUci
+      : params.playedUci.startsWith(params.puzzle.bestMoveUci.slice(0, 4));
+  if (matchesBestMove || params.isCheckmate) {
     const tag = params.failedOnce
       ? 'Retry scheduled'
       : params.hintUsed

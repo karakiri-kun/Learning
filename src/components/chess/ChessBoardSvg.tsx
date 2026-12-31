@@ -1,4 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { isPawnPromotionMove, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
+import { ChessPromotionPicker } from './ChessPromotionPicker';
 
 export interface ChessBoardArrow {
   from: string;
@@ -15,7 +17,7 @@ export interface ChessBoardSvgProps {
   arrows?: readonly ChessBoardArrow[];
   interactiveColor?: 'w' | 'b';
   onSquareClick?: (square: string) => void;
-  onPieceDrop?: (from: string, to: string) => void;
+  onPieceDrop?: (from: string, to: string, promotion?: ChessPromotionPiece) => void;
   onClearSelection?: () => void;
   className?: string;
 }
@@ -99,7 +101,12 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
 }: ChessBoardSvgProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
+  const [pendingPromotion, setPendingPromotion] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const isInteractive = Boolean(onSquareClick || onPieceDrop);
+
+  useEffect(() => {
+    setPendingPromotion(null);
+  }, [fen]);
 
   const pieces = useMemo(() => parseFenPlacement(fen), [fen]);
   const legalSet = useMemo(() => new Set(legalTargets), [legalTargets]);
@@ -146,6 +153,10 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
       return;
     }
     if (selectedSquare && legalSet.has(sq)) {
+      if (onPieceDrop && isPawnPromotionMove(fen, selectedSquare, sq)) {
+        setPendingPromotion({ from: selectedSquare, to: sq, color: activeColor });
+        return;
+      }
       if (onPieceDrop) onPieceDrop(selectedSquare, sq);
       else onSquareClick?.(sq);
       return;
@@ -198,6 +209,10 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
       const pt = toSvgCoords(e.clientX, e.clientY);
       const targetSq = pt ? coordsToSquare(pt.svgX, pt.svgY, flipped) : null;
       if (targetSq && targetSq !== drag.fromSq && legalSet.has(targetSq)) {
+        if (onPieceDrop && isPawnPromotionMove(fen, drag.fromSq, targetSq)) {
+          setPendingPromotion({ from: drag.fromSq, to: targetSq, color: activeColor });
+          return;
+        }
         if (onPieceDrop) onPieceDrop(drag.fromSq, targetSq);
         else onSquareClick?.(targetSq);
       } else {
@@ -232,6 +247,7 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
   const hoverSq = dragState?.isDragging ? coordsToSquare(dragState.svgX, dragState.svgY, flipped) : null;
 
   return (
+    <div className={`relative ${className}`}>
     <svg
       ref={svgRef}
       viewBox="0 0 800 800"
@@ -242,7 +258,7 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
       onPointerMove={isInteractive ? handlePointerMove : undefined}
       onPointerUp={isInteractive ? handlePointerUpOrCancel : undefined}
       onPointerCancel={isInteractive ? handlePointerUpOrCancel : undefined}
-      className={`w-full h-auto max-w-md aspect-square select-none rounded-xl border border-subtle shadow-sm ${isInteractive ? 'touch-none' : ''} ${dragState?.isDragging ? 'cursor-grabbing' : ''} ${className}`}
+      className={`w-full h-auto max-w-md aspect-square select-none rounded-xl border border-subtle shadow-sm ${isInteractive ? 'touch-none' : ''} ${dragState?.isDragging ? 'cursor-grabbing' : ''}`}
     >
       <defs>
         <marker id="chess-arrow-head" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto">
@@ -327,5 +343,20 @@ export const ChessBoardSvg = memo(function ChessBoardSvg({
         />
       )}
     </svg>
+    {pendingPromotion && (
+      <ChessPromotionPicker
+        color={pendingPromotion.color}
+        onSelect={(piece) => {
+          const pending = pendingPromotion;
+          setPendingPromotion(null);
+          onPieceDrop?.(pending.from, pending.to, piece);
+        }}
+        onCancel={() => {
+          setPendingPromotion(null);
+          clearSelection();
+        }}
+      />
+    )}
+    </div>
   );
 });

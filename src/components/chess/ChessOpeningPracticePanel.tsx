@@ -8,6 +8,7 @@ import type {
 import {
   applyAtomicPieceDrop,
   applySquareSelectionClick,
+  type ChessPromotionPiece,
 } from '../../utils/chess/chessSelectionReducer';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import type { UciEngineClient } from '../../utils/chess/uciEngineClient';
@@ -332,9 +333,9 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
   );
 
   const handlePieceDrop = useCallback(
-    (from: string, to: string) => {
+    (from: string, to: string, promotion: ChessPromotionPiece = 'q') => {
       if (engineThinking) return;
-      const result = applyAtomicPieceDrop(chessRef.current, from, to, userTurnChar);
+      const result = applyAtomicPieceDrop(chessRef.current, from, to, userTurnChar, promotion);
       if (result.moved) {
         handleCommittedMove(result.moved);
       } else {
