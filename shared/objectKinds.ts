@@ -17,6 +17,9 @@ export const CANONICAL_OBJECT_KINDS = [
   'interactive-instrument',
   'oracle-surface',
   'user-data',
+  'persistent-storage',
+  'request',
+  'error',
   'workspace-utility',
   'user-management',
 ] as const;
@@ -25,5 +28,10 @@ export type CanonicalObjectKind = (typeof CANONICAL_OBJECT_KINDS)[number];
 
 export type StorageBackend = 'localStorage' | 'sessionStorage' | 'indexedDB';
 export type StorageCategory = 'progress' | 'preference' | 'cache' | 'governance';
+export type StorageDurability = 'persistent' | 'ephemeral';
+
+export function resolveStorageDurability(category: StorageCategory): StorageDurability {
+  return category === 'cache' ? 'ephemeral' : 'persistent';
+}
 
 export type UiTier = '1' | '2' | '3';

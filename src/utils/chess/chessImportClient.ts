@@ -78,11 +78,20 @@ export async function importFromChessCom(
           monthOffset: optionsOrMaxMonths.monthOffset ?? 0,
         };
 
-  const response = await fetch('/api/chess/import', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  let response: Response;
+  try {
+    response = await fetch('/api/chess/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      throw new Error('Chess.com import timed out. Try a smaller fetch depth or retry.');
+    }
+    throw err;
+  }
 
   const payload = (await response.json().catch(() => ({}))) as {
     error?: string;
@@ -115,10 +124,19 @@ export async function importFromLichess(
     cleanUser
   )}?max=${clamped}&pgnInJson=true&clocks=true&evals=true&opening=true${untilParam}`;
 
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: { Accept: 'application/x-ndjson' },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/x-ndjson' },
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      throw new Error('Lichess import timed out. Try a smaller fetch depth or retry.');
+    }
+    throw err;
+  }
 
   if (response.status === 404) {
     throw new Error(`Lichess user "${cleanUser}" not found.`);

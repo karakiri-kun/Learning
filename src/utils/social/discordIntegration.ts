@@ -222,6 +222,7 @@ export async function sendDiscordStudyWebhook(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
     });
     if (res.status === 204 || res.status === 200 || res.ok) return { ok: true, status: res.status };
     if (res.status === 429) {

@@ -159,6 +159,7 @@ export async function refreshSupabaseSession(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ refresh_token: raw.refreshToken }),
+        signal: AbortSignal.timeout(10_000),
       });
       if (res.status === 400 || res.status === 401 || res.status === 403) {
         writeSupabaseSession(null);
@@ -352,6 +353,7 @@ export async function consumeSupabaseOAuthHash(
       auth_code: code,
       code_verifier: verifier,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!tokenRes.ok) return null;
 
@@ -375,6 +377,7 @@ export async function consumeSupabaseOAuthHash(
         apikey: cfg.anonKey,
         Authorization: `Bearer ${data.access_token}`,
       },
+      signal: AbortSignal.timeout(10_000),
     });
     if (!userRes.ok) return null;
     userObj = (await userRes.json()) as typeof userObj;
@@ -440,6 +443,7 @@ export async function supabaseRestFetch<T>(params: {
     method: params.method ?? 'GET',
     headers,
     body: bodyStr,
+    signal: AbortSignal.timeout(10_000),
   });
   if (res.status === 401 && requireAuth) {
     const refreshed = await refreshSupabaseSession(fetchFn);
@@ -451,6 +455,7 @@ export async function supabaseRestFetch<T>(params: {
           Authorization: `Bearer ${refreshed.accessToken}`,
         },
         body: bodyStr,
+        signal: AbortSignal.timeout(10_000),
       });
     }
   }

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { UI_TIER_ATTR } from '../../shared/objectKinds.ts';
+import { UI_TIER_ATTR, resolveStorageDurability } from '../../shared/objectKinds.ts';
 import { auditDomainObjectAndManagementPurity } from './domainObjectAudit.ts';
 import { createRepoSnapshot } from './repoSnapshot.ts';
 
@@ -111,6 +111,27 @@ test('auditDomainObjectAndManagementPurity rejects hardcoded feature component p
       ),
       issues.join('\n')
     );
+  });
+});
+
+test('resolveStorageDurability classifies ephemeral caches vs persistent stores', () => {
+  assert.equal(resolveStorageDurability('cache'), 'ephemeral');
+  assert.equal(resolveStorageDurability('progress'), 'persistent');
+  assert.equal(resolveStorageDurability('preference'), 'persistent');
+  assert.equal(resolveStorageDurability('governance'), 'persistent');
+});
+
+test('auditDomainObjectAndManagementPurity requires Persistent Storage, Request, and Error in Constitution', () => {
+  withTempRepo((dir) => {
+    writeFile(
+      dir,
+      'docs/APP_CONSTITUTION.md',
+      '# App Constitution\nInteractive Lab, User Management, User Data, Universalism, Canonical Primitive Sovereignty, Data Safety.\n'
+    );
+    const issues = auditDomainObjectAndManagementPurity(createRepoSnapshot(dir));
+    assert.ok(issues.some((m) => m.includes('"Persistent Storage"')), issues.join('\n'));
+    assert.ok(issues.some((m) => m.includes('"Request"')), issues.join('\n'));
+    assert.ok(issues.some((m) => m.includes('"Error"')), issues.join('\n'));
   });
 });
 

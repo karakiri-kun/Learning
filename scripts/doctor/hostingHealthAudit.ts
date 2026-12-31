@@ -151,11 +151,12 @@ function auditDistAssetCeilings(rootDir: string) {
 function auditOutboundFetchTimeoutsAndGuards(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
   const candidateFiles = [
+    ...snapshot.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false }),
     ...snapshot.getFiles({ dir: 'worker', exts: ['.ts'], includeTests: false }),
     ...snapshot.getFiles({ dir: 'server/routes', exts: ['.ts'], includeTests: false }),
   ];
 
-  const outboundFetchCallRe = /\b(?:fetch|fetchImpl)\s*\(/;
+  const outboundFetchCallRe = /(?<![.\w$])(?:fetch|fetchImpl)\s*\(/;
   const abortTimeoutRe = /\b(?:AbortController|AbortSignal)\b/;
 
   for (const file of candidateFiles) {
