@@ -15,6 +15,7 @@ import {
 } from '../../utils/diagnostics/irtCatEngine';
 import { verifyMathProblemAnswer } from '../../utils/math/mathAnswerVerifier';
 import { fetchCourseIrtStats, type ItemIrtStat } from '../../utils/storage/supabaseCommunityClient';
+import { ModalDialog } from '../ui/ModalDialog';
 import { MathInlineText } from './MathInlineText';
 
 export interface AdaptivePlacementModalProps {
@@ -88,13 +89,10 @@ export const AdaptivePlacementModal = memo(function AdaptivePlacementModal({
     fetchCourseIrtStats(course.courseId)
       .then((stats) => { if (!cancelled) setLiveStats(stats); })
       .catch(() => { /* Smoothly falls back to normalized module-order difficulty */ });
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
       cancelled = true;
-      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [course.courseId, isOpen, onClose]);
+  }, [course.courseId, isOpen]);
 
   const catBank = useMemo(() => buildCourseCatBank(course, liveStats), [course, liveStats]);
   const liveCalibratedCount = useMemo(() => catBank.filter((i) => i.usedLiveIrt).length, [catBank]);
@@ -198,15 +196,14 @@ export const AdaptivePlacementModal = memo(function AdaptivePlacementModal({
   );
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="5-Minute Adaptive Placement Diagnostic"
-      data-testid="adaptive-placement-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="5-Minute Adaptive Placement Diagnostic"
+      testId="adaptive-placement-modal"
+      maxWidthClass="max-w-2xl"
+      panelClassName="max-h-[90vh] flex flex-col rounded-2xl border border-strong bg-surface-panel shadow-2xl overflow-hidden"
+      onClose={onClose}
     >
-      <div className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-strong bg-surface-panel shadow-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-ink-muted">
@@ -464,8 +461,7 @@ export const AdaptivePlacementModal = memo(function AdaptivePlacementModal({
             </form>
           )}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 });
 

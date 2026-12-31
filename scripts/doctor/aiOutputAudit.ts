@@ -20,16 +20,6 @@ const CANONICAL_MODAL_PRIMITIVES = new Set([
 // Ratchet: existing legacy raw `fixed inset-0` overlay components. Do NOT add new entries;
 // new modals/dialogs MUST compose `ModalDialog` or `OverlayShell`.
 const LEGACY_RAW_MODAL_OVERLAY_FILES = new Set([
-  'src/components/audio/FocusAudioDock.tsx',
-  'src/components/courses/ManageCoursesModal.tsx',
-  'src/components/CurriculumRulesModal.tsx',
-  'src/components/diagnostics/MasteryObservatoryModal.tsx',
-  'src/components/german/GermanCustomReaderModal.tsx',
-  'src/components/governance/GovernanceConsoleModal.tsx',
-  'src/components/math/AdaptivePlacementModal.tsx',
-  'src/components/math/FormulaSheetModal.tsx',
-  'src/components/math/UniversalTimedExamModal.tsx',
-  'src/components/navigation/CommandPaletteModal.tsx',
   'src/components/navigation/KeyboardShortcutsModal.tsx',
   'src/components/navigation/KnowledgeGraphModal.tsx',
   'src/components/planner/AppPlannerDrawer.tsx',

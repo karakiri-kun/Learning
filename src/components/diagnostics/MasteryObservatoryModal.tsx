@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Activity, Brain, Clock, Flame, ShieldAlert, Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
@@ -10,6 +10,7 @@ import {
 } from '../../utils/diagnostics/masteryAnalyticsEngine';
 import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 
 export interface MasteryObservatoryModalProps {
@@ -51,18 +52,6 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
     enrolledCourseIds !== undefined && enrolledCourseIds.length === 0 && !showAllCourses && !snapshotOverride
   );
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
   const snapshot = useMemo(() => {
     if (!isOpen) return null;
     return (
@@ -99,15 +88,13 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
   ];
 
   return (
-    <div
-      data-testid="mastery-observatory-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Longitudinal Mastery & Peak-Performance Observatory"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-5"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      isOpen={isOpen}
+      testId="mastery-observatory-modal"
+      ariaLabel="Longitudinal Mastery & Peak-Performance Observatory"
+      backdropClassName="z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-5"
+      bare
+      onClose={onClose}
     >
       <OverlayShell
         title="Longitudinal Mastery & Peak-Performance Observatory"
@@ -403,7 +390,7 @@ export const MasteryObservatoryModal = memo(function MasteryObservatoryModal({
           )}
         </div>
       </OverlayShell>
-    </div>
+    </ModalDialog>
   );
 });
 

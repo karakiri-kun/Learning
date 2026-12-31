@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Headphones } from 'lucide-react';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 import { SegmentedControl, type SegmentedControlOption } from '../ui/SegmentedControl';
 import { FocusAudioLocalTab } from './FocusAudioLocalTab';
@@ -63,12 +64,16 @@ export function FocusAudioDock({ isOpen, onClose, onActiveChange }: FocusAudioDo
 
   return (
     <>
-      {isOpen && (
-        <div
-          aria-hidden="true"
-          className="sm:hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px]"
-        />
-      )}
+      <ModalDialog
+        isOpen={isOpen}
+        role="presentation"
+        bare
+        backdropClassName="sm:hidden z-40 bg-black/45 backdrop-blur-[1px]"
+        onClose={onClose}
+        dismissOnEscape={false}
+      >
+        <span className="sr-only">Close audio dock</span>
+      </ModalDialog>
       <aside
         ref={dockRef}
         data-testid="focus-audio-dock"
