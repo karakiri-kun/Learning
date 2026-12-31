@@ -1,4 +1,4 @@
-import { normalizeOpeningText } from './chessPgnParser.ts';
+import { resolveChessGameOpeningName } from './chessPgnParser.ts';
 import type {
   ChessAggregateStats,
   ChessColorSplit,
@@ -178,7 +178,7 @@ export function computeChessStats(
       timeoutLosses += 1;
     }
 
-    const openingName = normalizeOpeningText(game.openingName);
+    const openingName = resolveChessGameOpeningName(game);
     const key = `${game.userColor}|${game.eco}|${openingName}`;
     let entry = openingMap.get(key);
     if (!entry) {

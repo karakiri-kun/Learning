@@ -6,6 +6,7 @@ import {
   parseChessComGames,
   parseLichessNdjson,
   parseRawPgnBatch,
+  resolveChessGameOpeningName,
 } from './chessPgnParser.ts';
 
 const SAMPLE_PGN = `[Event "Live Chess"]
@@ -118,23 +119,34 @@ test('normalizeOpeningText restores Chess.com possessives, hyphens, and strips m
   );
   assert.equal(
     normalizeOpeningText('Modern Defense with 1 d4'),
-    'Modern Defense'
+    'Modern Defense with 1.d4'
   );
   assert.equal(
     normalizeOpeningText('Modern Defense with 1.e4'),
-    'Modern Defense'
+    'Modern Defense with 1.e4'
   );
   assert.equal(
     normalizeOpeningText('Modern Defense with 1.e4 2.d4'),
-    'Modern Defense'
+    'Modern Defense with 1.e4'
   );
   assert.equal(
     normalizeOpeningText('Modern Defense with 1 e4'),
-    'Modern Defense'
+    'Modern Defense with 1.e4'
   );
   assert.equal(
     normalizeOpeningText('Modern Defense with'),
     'Modern Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Closed Sicilian Defense 3.Nf3 g6 4.Bc4 Bg7'),
+    'Closed Sicilian Defense'
+  );
+  assert.equal(
+    resolveChessGameOpeningName({
+      openingName: 'Modern Defense with',
+      pgn: '[ECOUrl "https://www.chess.com/openings/Modern-Defense-with-1-e4"]\n\n1. e4 g6 *',
+    }),
+    'Modern Defense with 1.e4'
   );
   assert.equal(
     normalizeOpeningText('Sicilian Defense against 2.c3'),
