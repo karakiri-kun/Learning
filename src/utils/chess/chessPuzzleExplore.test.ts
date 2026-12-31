@@ -5,8 +5,10 @@ import {
   applyExploreUciMove,
   branchExploreHistory,
   formatExploreLine,
+  inspectTerminalBoardState,
   isEditableKeyboardTarget,
   resolveExploreFenAtCursor,
+  resolvePuzzleBoardArrows,
   stepNextPvMove,
   type PuzzleExploreFrame,
 } from './chessPuzzleExplore.ts';
@@ -106,5 +108,40 @@ describe('chessPuzzleExplore', () => {
     assert.equal(isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: true } as unknown as EventTarget), true);
     assert.equal(isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: false } as unknown as EventTarget), false);
     assert.equal(isEditableKeyboardTarget(null), false);
+  });
+
+  it('inspectTerminalBoardState detects checkmate and resolvePuzzleBoardArrows returns [] on checkmate', () => {
+    const CHECKMATE_FEN = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+    assert.deepEqual(inspectTerminalBoardState(CHECKMATE_FEN), { isGameOver: true, label: 'Checkmate' });
+    assert.deepEqual(inspectTerminalBoardState(WHITE_FEN), { isGameOver: false, label: null });
+
+    const arrows = resolvePuzzleBoardArrows({
+      currentBoardFen: CHECKMATE_FEN,
+      puzzleFen: WHITE_FEN,
+      puzzleBestMoveUci: 'd8h4',
+      exploreMode: true,
+      exploreCursor: 1,
+      exploreBestMoveUci: 'e2e4',
+      exploreBestMoveSan: 'e4',
+      hintUsed: true,
+      solveState: 'solved',
+    });
+    assert.deepEqual(arrows, []);
+  });
+
+  it('resolvePuzzleBoardArrows never falls back to puzzle arrow when exploreCursor > 0', () => {
+    const f1 = applyExploreMove(WHITE_FEN, 'e2', 'e4')!;
+    const arrows = resolvePuzzleBoardArrows({
+      currentBoardFen: f1.fen,
+      puzzleFen: WHITE_FEN,
+      puzzleBestMoveUci: 'e2e4',
+      exploreMode: true,
+      exploreCursor: 1,
+      exploreBestMoveUci: null,
+      exploreBestMoveSan: null,
+      hintUsed: true,
+      solveState: 'solved',
+    });
+    assert.deepEqual(arrows, []);
   });
 });
