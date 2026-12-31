@@ -3,6 +3,7 @@ import { ArrowLeft, Download, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import { ModalDialog } from '../ui/ModalDialog';
 import { StatusNotice, type StatusNoticeTone } from '../ui/StatusNotice';
 import { FinanceOverviewPanel } from './FinanceOverviewPanel';
+import { FinanceLedgerPanel } from './FinanceLedgerPanel';
 import { FinanceDebtLabPanel } from './FinanceDebtLabPanel';
 import { FinanceMonteCarloPanel } from './FinanceMonteCarloPanel';
 import { FinanceStressTestPanel } from './FinanceStressTestPanel';
@@ -15,11 +16,24 @@ import { computeCashFlowMetrics } from '../../utils/finance/financeOracle';
 import { runMonteCarloForecast } from '../../utils/finance/financeMonteCarlo';
 import {
   clearFinanceData,
+  clearFinanceTransactions,
+  deleteFinanceTransaction,
   exportFinanceBackupJson,
+  loadFinanceCategoryRulesResult,
   loadFinanceProfileResult,
+  loadFinanceTransactionsResult,
+  mergeFinanceTransactions,
   parseFinanceBackupJson,
+  saveFinanceCategoryRules,
   saveFinanceProfile,
+  updateFinanceTransactionCategory,
 } from '../../utils/finance/financeStorageDb';
+import { DEFAULT_CATEGORY_RULES } from '../../utils/finance/financeCsvParser';
+import type {
+  FinanceCategoryRule,
+  FinanceTransaction,
+  FinanceTransactionCategory,
+} from '../../utils/finance/financeLedgerTypes';
 import {
   buildWorkbenchUrl,
   syncBrowserUrl,
@@ -33,6 +47,7 @@ interface FinanceWorkbenchPageProps {
 
 const TABS: readonly { id: RoutableFinanceTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'ledger', label: 'Ledger & CSV' },
   { id: 'debt', label: 'Debt Lab' },
   { id: 'forecast', label: 'Monte Carlo' },
   { id: 'stress', label: 'Stress Test' },
@@ -44,6 +59,10 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
 }: FinanceWorkbenchPageProps) {
   const [activeTab, setActiveTab] = useState<RoutableFinanceTab>(initialTab);
   const [profile, setProfile] = useState<FinanceProfile>(() => createSampleFinanceProfile('USD'));
+  const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
+  const [categoryRules, setCategoryRules] = useState<FinanceCategoryRule[]>(() => [
+    ...DEFAULT_CATEGORY_RULES,
+  ]);
   const [hydrated, setHydrated] = useState(false);
   const [realMode, setRealMode] = useState(true);
   const [notice, setNotice] = useState<{ message: string; tone: StatusNoticeTone } | null>(null);
@@ -52,10 +71,17 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
 
   useEffect(() => {
     let active = true;
-    void loadFinanceProfileResult().then(({ data, error }) => {
+    void Promise.all([
+      loadFinanceProfileResult(),
+      loadFinanceTransactionsResult(),
+      loadFinanceCategoryRulesResult(),
+    ]).then(([profRes, txRes, rulesRes]) => {
       if (!active) return;
-      if (data) setProfile(data);
-      if (error) setNotice({ message: error, tone: 'error' });
+      if (profRes.data) setProfile(profRes.data);
+      setTransactions(txRes.data);
+      if (rulesRes.data) setCategoryRules(rulesRes.data);
+      const err = profRes.error ?? txRes.error ?? rulesRes.error;
+      if (err) setNotice({ message: err, tone: 'error' });
       setHydrated(true);
     });
     return () => {
@@ -82,7 +108,7 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
   }, [profile.currency, handleProfileChange]);
 
   const handleExportBackup = useCallback(() => {
-    const json = exportFinanceBackupJson(profile);
+    const json = exportFinanceBackupJson(profile, transactions, categoryRules);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -91,7 +117,7 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
     a.click();
     URL.revokeObjectURL(url);
     setNotice({ message: 'Exported JSON backup.', tone: 'ok' });
-  }, [profile]);
+  }, [profile, transactions, categoryRules]);
 
   const handleImportFile = useCallback(
     async (e: ChangeEvent<HTMLInputElement>) => {
@@ -99,15 +125,98 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
       e.target.value = '';
       if (!file) return;
       const text = await file.text();
-      const { profile: parsed, error } = parseFinanceBackupJson(text);
+      const { profile: parsed, transactions: parsedTx, categoryRules: parsedRules, error } =
+        parseFinanceBackupJson(text);
       if (error || !parsed) {
         setNotice({ message: error ?? 'Invalid backup file.', tone: 'error' });
         return;
       }
       handleProfileChange(parsed);
+      if (parsedTx.length > 0) {
+        await mergeFinanceTransactions(parsedTx);
+        const reloaded = await loadFinanceTransactionsResult();
+        setTransactions(reloaded.data);
+      }
+      if (parsedRules.length > 0) {
+        await saveFinanceCategoryRules(parsedRules);
+        setCategoryRules(parsedRules);
+      }
       setNotice({ message: 'Restored finance profile from backup.', tone: 'ok' });
     },
     [handleProfileChange]
+  );
+
+  const handleMergeTransactions = useCallback(async (incoming: readonly FinanceTransaction[]) => {
+    const res = await mergeFinanceTransactions(incoming);
+    if (!res.error) {
+      const reloaded = await loadFinanceTransactionsResult();
+      setTransactions(reloaded.data);
+    }
+    return res;
+  }, []);
+
+  const handleUpdateTransactionCategory = useCallback(
+    (txId: string, category: FinanceTransactionCategory) => {
+      void updateFinanceTransactionCategory(txId, category).then(({ error }) => {
+        if (error) {
+          setNotice({ message: error, tone: 'error' });
+          return;
+        }
+        setTransactions((prev) =>
+          prev.map((t) =>
+            t.id === txId
+              ? {
+                  ...t,
+                  category,
+                  isTransfer: category === 'transfer',
+                  transferPairId: category === 'transfer' ? t.transferPairId : undefined,
+                }
+              : t
+          )
+        );
+      });
+    },
+    []
+  );
+
+  const handleDeleteTransaction = useCallback((txId: string) => {
+    void deleteFinanceTransaction(txId).then(({ error }) => {
+      if (error) {
+        setNotice({ message: error, tone: 'error' });
+        return;
+      }
+      setTransactions((prev) => prev.filter((t) => t.id !== txId));
+    });
+  }, []);
+
+  const handleClearLedger = useCallback(async () => {
+    const { error } = await clearFinanceTransactions();
+    if (error) {
+      setNotice({ message: error, tone: 'error' });
+      return;
+    }
+    setTransactions([]);
+    setNotice({ message: 'Cleared all ledger transactions.', tone: 'info' });
+  }, []);
+
+  const handleApplyAveragesToProfile = useCallback(
+    (averages: {
+      monthlyNetIncomeMinor: number;
+      monthlyFixedExpensesMinor: number;
+      monthlyVariableExpensesMinor: number;
+    }) => {
+      handleProfileChange({
+        ...profile,
+        monthlyNetIncomeMinor: averages.monthlyNetIncomeMinor,
+        monthlyFixedExpensesMinor: averages.monthlyFixedExpensesMinor,
+        monthlyVariableExpensesMinor: averages.monthlyVariableExpensesMinor,
+      });
+      setNotice({
+        message: 'Applied ledger monthly averages to your profile.',
+        tone: 'ok',
+      });
+    },
+    [profile, handleProfileChange]
   );
 
   const handleConfirmReset = useCallback(async () => {
@@ -118,6 +227,8 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
       return;
     }
     setProfile(createEmptyFinanceProfile(profile.currency));
+    setTransactions([]);
+    setCategoryRules([...DEFAULT_CATEGORY_RULES]);
     setNotice({ message: 'All local finance data has been cleared.', tone: 'info' });
   }, [profile.currency]);
 
@@ -236,6 +347,19 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
             metrics={metrics}
             successProbabilityPct={forecast.successProbabilityPct}
             onChange={handleProfileChange}
+          />
+        )}
+        {activeTab === 'ledger' && (
+          <FinanceLedgerPanel
+            profile={profile}
+            transactions={transactions}
+            categoryRules={categoryRules}
+            onMergeTransactions={handleMergeTransactions}
+            onUpdateCategory={handleUpdateTransactionCategory}
+            onDeleteTransaction={handleDeleteTransaction}
+            onClearLedger={handleClearLedger}
+            onApplyAveragesToProfile={handleApplyAveragesToProfile}
+            onNotify={(message, tone) => setNotice({ message, tone })}
           />
         )}
         {activeTab === 'debt' && (
