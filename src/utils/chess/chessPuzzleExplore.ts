@@ -112,3 +112,68 @@ export function resolveExploreFenAtCursor(
   const idx = Math.min(cursor, history.length) - 1;
   return history[idx]?.fen ?? puzzleFen;
 }
+
+export function inspectTerminalBoardState(
+  fen: string
+): { readonly isGameOver: boolean; readonly label: string | null } {
+  if (!fen) return { isGameOver: false, label: null };
+  try {
+    const chess = new Chess(fen);
+    if (chess.isCheckmate()) return { isGameOver: true, label: 'Checkmate' };
+    if (chess.isStalemate()) return { isGameOver: true, label: 'Stalemate' };
+    if (chess.isDraw()) return { isGameOver: true, label: 'Draw' };
+    return { isGameOver: false, label: null };
+  } catch {
+    return { isGameOver: false, label: null };
+  }
+}
+
+export function resolvePuzzleBoardArrows(params: {
+  readonly currentBoardFen: string;
+  readonly puzzleFen: string;
+  readonly puzzleBestMoveUci: string;
+  readonly exploreMode: boolean;
+  readonly exploreCursor: number;
+  readonly exploreBestMoveUci?: string | null;
+  readonly exploreBestMoveSan?: string | null;
+  readonly hintUsed: boolean;
+  readonly solveState: 'playing' | 'solved' | 'wrong';
+}): Array<{ from: string; to: string; color: string }> {
+  if (!params.currentBoardFen || inspectTerminalBoardState(params.currentBoardFen).isGameOver) {
+    return [];
+  }
+  const puzzleArrowColor =
+    params.solveState === 'solved' ? 'rgba(52, 211, 153, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+  if (params.exploreMode) {
+    if (params.exploreBestMoveUci && params.exploreBestMoveSan) {
+      return [
+        {
+          from: params.exploreBestMoveUci.slice(0, 2),
+          to: params.exploreBestMoveUci.slice(2, 4),
+          color: 'rgba(56, 189, 248, 0.85)',
+        },
+      ];
+    }
+    if (params.exploreCursor > 0) return [];
+    if (params.hintUsed || params.solveState === 'solved') {
+      return [
+        {
+          from: params.puzzleBestMoveUci.slice(0, 2),
+          to: params.puzzleBestMoveUci.slice(2, 4),
+          color: puzzleArrowColor,
+        },
+      ];
+    }
+    return [];
+  }
+  if ((params.hintUsed || params.solveState === 'solved') && params.currentBoardFen === params.puzzleFen) {
+    return [
+      {
+        from: params.puzzleBestMoveUci.slice(0, 2),
+        to: params.puzzleBestMoveUci.slice(2, 4),
+        color: puzzleArrowColor,
+      },
+    ];
+  }
+  return [];
+}

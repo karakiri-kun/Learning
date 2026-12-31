@@ -14,7 +14,15 @@ import {
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FsrsRating } from '../../types/fsrs';
 import { isAudioMuted, subscribeAudioMute, toggleAudioMuted } from '../../utils/audioChime';
-import { applyExploreMove, branchExploreHistory, resolveExploreFenAtCursor, stepNextPvMove, type PuzzleExploreFrame } from '../../utils/chess/chessPuzzleExplore';
+import {
+  applyExploreMove,
+  branchExploreHistory,
+  inspectTerminalBoardState,
+  resolveExploreFenAtCursor,
+  resolvePuzzleBoardArrows,
+  stepNextPvMove,
+  type PuzzleExploreFrame,
+} from '../../utils/chess/chessPuzzleExplore';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import {
   extractTelemetryBlunderPuzzles,
@@ -172,6 +180,11 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
       setExploreEval(null);
       return;
     }
+    const terminal = inspectTerminalBoardState(currentBoardFen);
+    if (terminal.isGameOver) {
+      setExploreEval({ label: terminal.label ?? 'Game over', bestMoveUci: null, bestMoveSan: null });
+      return;
+    }
     const reqId = ++exploreEvalReqRef.current;
     void (async () => {
       try {
@@ -322,14 +335,18 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
 
   const arrows: ChessBoardArrow[] = useMemo(() => {
     if (!activePuzzle) return [];
-    if (exploreMode && exploreEval?.bestMoveUci) {
-      return [{ from: exploreEval.bestMoveUci.slice(0, 2), to: exploreEval.bestMoveUci.slice(2, 4), color: 'rgba(56, 189, 248, 0.85)' }];
-    }
-    if (hintUsed || solveState === 'solved') {
-      return [{ from: activePuzzle.bestMoveUci.slice(0, 2), to: activePuzzle.bestMoveUci.slice(2, 4), color: solveState === 'solved' ? 'rgba(52, 211, 153, 0.85)' : 'rgba(56, 189, 248, 0.85)' }];
-    }
-    return [];
-  }, [activePuzzle, exploreMode, exploreEval, hintUsed, solveState]);
+    return resolvePuzzleBoardArrows({
+      currentBoardFen,
+      puzzleFen: activePuzzle.fen,
+      puzzleBestMoveUci: activePuzzle.bestMoveUci,
+      exploreMode,
+      exploreCursor,
+      exploreBestMoveUci: exploreEval?.bestMoveUci,
+      exploreBestMoveSan: exploreEval?.bestMoveSan,
+      hintUsed,
+      solveState,
+    });
+  }, [activePuzzle, currentBoardFen, exploreMode, exploreCursor, exploreEval, hintUsed, solveState]);
 
   if (!activePuzzle) {
     return (
