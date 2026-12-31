@@ -87,7 +87,7 @@ describe('ChessBoardSvg king threat visual cues', () => {
   });
 
   it('renders data-king-threat="check" on a check position', () => {
-    const checkFen = 'rnbqkbnr/ppppp2p/5p2/6pQ/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 3';
+    const checkFen = 'rnbqkbnr/ppppp1pp/8/5p1Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2';
     const html = renderToStaticMarkup(<ChessBoardSvg fen={checkFen} />);
     assert.ok(html.includes('data-king-threat="check"'));
     assert.ok(!html.includes('data-king-threat="checkmate"'));

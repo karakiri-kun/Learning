@@ -89,8 +89,8 @@ describe('chessSelectionReducer direct-manipulation state machine', () => {
     assert.equal(inspectKingThreat(new Chess().fen()), null);
     assert.equal(inspectKingThreat('invalid-fen'), null);
 
-    // Check position: White queen on h5 checks Black king on e8 (not mate, g6 blocks)
-    const checkFen = 'rnbqkbnr/ppppp2p/5p2/6pQ/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 3';
+    // Check position (1. e4 f5 2. Qh5+): White queen on h5 checks Black king on e8 (2...g6 blocks)
+    const checkFen = 'rnbqkbnr/ppppp1pp/8/5p1Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2';
     assert.deepEqual(inspectKingThreat(checkFen), { square: 'e8', kind: 'check' });
 
     // Fool's Mate: Black queen on h4 checkmates White king on e1
