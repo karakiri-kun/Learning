@@ -235,3 +235,19 @@ test('auditIndexedDbRegistryCompleteness catches unregistered shadow databases a
     fs.rmSync(validDir, { recursive: true, force: true });
   }
 });
+
+test('auditHostingAndServerHealth discovers data-network-dependent components and requires useNetworkStatus', () => {
+  const tempDir = createTempRepo({
+    'wrangler.jsonc': VALID_WRANGLER,
+    'worker/index.ts': VALID_WORKER_INDEX,
+    'server.ts': VALID_SERVER_HEALTH,
+    'src/hooks/useNetworkStatus.ts': `export function useNetworkStatus() { return { isOffline: false }; }`,
+    'src/components/demo/NewOnlinePanel.tsx': `export const NewOnlinePanel = () => <div data-network-dependent="true">online</div>;`,
+  });
+  try {
+    const result = auditHostingAndServerHealth(tempDir);
+    assert.ok(result.issues.some((i) => i.includes('NewOnlinePanel.tsx') && i.includes('useNetworkStatus')));
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

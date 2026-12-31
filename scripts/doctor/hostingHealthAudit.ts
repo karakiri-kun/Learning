@@ -224,27 +224,27 @@ function auditHealthProbeContract(snapshot: RepoSnapshot): string[] {
 
 function auditNetworkStatusLaw(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
+  const componentFiles = snapshot.getFiles({ dir: 'src/components', exts: ['.tsx'], includeTests: false });
+  const networkDependentFiles = componentFiles.filter((file) => {
+    const src = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    return src.includes('data-network-dependent="true"');
+  });
+
+  if (networkDependentFiles.length === 0) return issues;
+
   const hookFile = snapshot.getFile('src/hooks/useNetworkStatus.ts');
   if (!hookFile) {
-    // Only enforce on full repos where src/components/ exists (keeps synthetic minimal fixtures green).
-    if (snapshot.getFile('src/components/chess/ChessPvpPanel.tsx') || snapshot.getFile('src/components/rules/WebGpuTierPanel.tsx')) {
-      issues.push('Missing canonical connectivity hook "src/hooks/useNetworkStatus.ts".');
-    }
+    issues.push('Missing canonical connectivity hook "src/hooks/useNetworkStatus.ts".');
     return issues;
   }
   const hookSrc = snapshot.getStrippedContent(hookFile.relPath) ?? hookFile.content;
   if (!hookSrc.includes('useNetworkStatus')) {
     issues.push('src/hooks/useNetworkStatus.ts must define "useNetworkStatus".');
   }
-  for (const rel of [
-    'src/components/chess/ChessPvpPanel.tsx',
-    'src/components/rules/WebGpuTierPanel.tsx',
-  ]) {
-    const file = snapshot.getFile(rel);
-    if (!file) continue;
+  for (const file of networkDependentFiles) {
     const src = snapshot.getStrippedContent(file.relPath) ?? file.content;
     if (!src.includes('useNetworkStatus')) {
-      issues.push(`${rel} must import and use "useNetworkStatus" for offline-aware degradation.`);
+      issues.push(`${file.relPath} must import and use "useNetworkStatus" for offline-aware degradation.`);
     }
   }
   return issues;
