@@ -26,6 +26,7 @@ import {
   toggleChessDossierDrill,
   type ChessDossierRecord,
 } from '../../utils/chess/chessDossierStore';
+import { computeChessGoalPrediction } from '../../utils/chess/chessGoalPrediction';
 import {
   getChessGoalFocusLabel,
   loadChessTrainingGoal,
@@ -56,6 +57,7 @@ import { ChessCoachCard } from './ChessCoachCard';
 import { ChessDossierHistoryBar } from './ChessDossierHistoryBar';
 import { ChessDossierModalFooter } from './ChessDossierModalFooter';
 import { ChessGoalConfigurator } from './ChessGoalConfigurator';
+import { ChessGoalPredictionCard } from './ChessGoalPredictionCard';
 import { ChessMatchupComparePanel } from './ChessMatchupComparePanel';
 
 export interface ChessAnalyticsPanelProps {
@@ -109,6 +111,7 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
   const practiceTargets = useMemo(() => extractAllOpeningPracticeTargets(stats, getChessGoalFocusLabel(goal.focus)), [stats, goal.focus]);
   const moveTelemetry = useMemo(() => computeChessMoveTelemetry(scopedGames ?? allGames), [scopedGames, allGames]);
   const continuityReport = useMemo(() => auditChessGameContinuity(scopedGames ?? allGames), [scopedGames, allGames]);
+  const goalPrediction = useMemo(() => computeChessGoalPrediction({ games: scopedGames ?? allGames, goal }), [scopedGames, allGames, goal]);
   const handleGoalChange = useCallback((next: ChessTrainingGoal) => setGoal(saveChessTrainingGoal(next)), []);
   const handleDossierComplete = useCallback(
     (result: { text: string; modelLabel: string; metrics?: { ttftMs: number | null; totalMs: number; outputChars: number } }) => {
@@ -386,20 +389,11 @@ export const ChessAnalyticsPanel = memo(function ChessAnalyticsPanel({
           ) : undefined
         }
         modalFooterSlot={
-          <ChessDossierModalFooter
-            activeDossier={activeDossier}
-            primaryPlayer={primaryPlayer}
-            completedDrillCount={completedDrillCount}
-            practiceTargets={practiceTargets}
-            freshness={freshness}
-            calendarSummary={calendarSummary}
-            onClearRemainingCalendar={handleClearRemainingCalendar}
-            onToggleDrill={handleToggleDrill}
-            onPracticeOpening={onPracticeOpening}
-            onOpenPuzzles={onOpenPuzzles}
-          />
+          <ChessDossierModalFooter activeDossier={activeDossier} primaryPlayer={primaryPlayer} completedDrillCount={completedDrillCount} practiceTargets={practiceTargets} freshness={freshness} calendarSummary={calendarSummary} onClearRemainingCalendar={handleClearRemainingCalendar} onToggleDrill={handleToggleDrill} onPracticeOpening={onPracticeOpening} onOpenPuzzles={onOpenPuzzles} />
         }
       />
+
+      <ChessGoalPredictionCard prediction={goalPrediction} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <SurfaceCard className="p-3 space-y-1.5">
