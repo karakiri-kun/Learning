@@ -67,6 +67,7 @@ export async function extractTelemetryBlunderPuzzles(
         movetimeMs: 120,
       });
       if (!evalRes.bestMove) continue;
+      if (b.kind !== 'mate_in_one' && Math.abs(evalRes.cp) > 1200) continue;
 
       const parsed = parseUciMove(evalRes.bestMove);
       if (!parsed) continue;
@@ -105,6 +106,7 @@ export async function extractTelemetryBlunderPuzzles(
         openingName: b.openingName,
         createdAt: nowMs,
         fsrs: createInitialFsrsCard(nowMs),
+        source: 'game-blunder',
       });
     } catch {
       // Skip candidate if engine evaluation or move parsing fails.

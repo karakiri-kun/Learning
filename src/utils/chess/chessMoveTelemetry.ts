@@ -312,5 +312,7 @@ export function filterPuzzlesByGames(
   scopedGames: readonly ChessGameRecord[]
 ): ChessBlunderPuzzle[] {
   const gameIds = new Set(scopedGames.map((g) => g.id));
-  return puzzles.filter((p) => gameIds.has(p.gameId));
+  return puzzles.filter(
+    (p) => p.source === 'concept' || p.gameId.startsWith('concept:') || gameIds.has(p.gameId)
+  );
 }

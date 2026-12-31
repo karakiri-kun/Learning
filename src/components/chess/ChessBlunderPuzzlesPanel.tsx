@@ -1,19 +1,18 @@
 import { Chess, type Square } from 'chess.js';
 import {
-  CheckCircle2,
   Compass,
   Lightbulb,
   Loader2,
   RotateCcw,
   Search,
   SkipForward,
-  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FsrsRating } from '../../types/fsrs';
 import { isAudioMuted, subscribeAudioMute, toggleAudioMuted } from '../../utils/audioChime';
+import { buildTargetedConceptPuzzles } from '../../utils/chess/chessConceptRecommender';
 import {
   applyExploreMove,
   branchExploreHistory,
@@ -24,8 +23,8 @@ import {
   stepNextPvMove,
   type PuzzleExploreFrame,
 } from '../../utils/chess/chessPuzzleExplore';
-import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import type { ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
+import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import {
   extractTelemetryBlunderPuzzles,
   resolveNextPuzzleId,
@@ -33,11 +32,12 @@ import {
 } from '../../utils/chess/chessTelemetryPuzzles';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { formatEvalLabel, type UciEngineClient } from '../../utils/chess/uciEngineClient';
-import { formatFsrsStatusLabel, scheduleFsrsCard } from '../../utils/fsrs/fsrsEngine';
+import { scheduleFsrsCard } from '../../utils/fsrs/fsrsEngine';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessBoardSvg, type ChessBoardArrow } from './ChessBoardSvg';
 import { ChessPuzzleExploreControls, type ChessPuzzleExploreEval } from './ChessPuzzleExploreControls';
+import { ChessPuzzleQueueCard, type ChessPuzzleSourceFilter } from './ChessPuzzleQueueCard';
 
 export interface ChessBlunderPuzzlesPanelProps {
   puzzles: readonly ChessBlunderPuzzle[];
@@ -66,6 +66,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
 }: ChessBlunderPuzzlesPanelProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [sourceFilter, setSourceFilter] = useState<ChessPuzzleSourceFilter>('concept');
   const [displayFen, setDisplayFen] = useState<string | null>(null);
   const [wrongRefutationUci, setWrongRefutationUci] = useState<string | null>(null);
   const [audioMuted, setAudioMuted] = useState<boolean>(() => isAudioMuted());
@@ -84,9 +85,37 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   const [exploreCursor, setExploreCursor] = useState(0);
   const [exploreEval, setExploreEval] = useState<ChessPuzzleExploreEval | null>(null);
   const exploreEvalReqRef = useRef(0);
-  const autoScannedKeyRef = useRef<string | null>(null);
+  const autoConceptKeyRef = useRef<string | null>(null);
 
   const canScan = Boolean(scopedGames && scopedGames.length > 0 && getEngine && onPuzzlesExtracted);
+
+  const hasConceptPuzzles = useMemo(
+    () => puzzles.some((p) => p.source === 'concept'),
+    [puzzles]
+  );
+
+  const handleRefreshConcepts = useCallback(() => {
+    if (!onPuzzlesExtracted) return;
+    const existingIds = new Set(puzzles.map((p) => p.id));
+    const drills = buildTargetedConceptPuzzles({
+      games: scopedGames ?? [],
+      existingIds,
+      nowMs: Date.now(),
+      limit: 9,
+    });
+    if (drills.length > 0) {
+      void onPuzzlesExtracted(drills);
+      setSourceFilter('concept');
+    }
+  }, [onPuzzlesExtracted, puzzles, scopedGames]);
+
+  useEffect(() => {
+    if (!onPuzzlesExtracted || hasConceptPuzzles) return;
+    const key = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`;
+    if (autoConceptKeyRef.current === key) return;
+    autoConceptKeyRef.current = key;
+    handleRefreshConcepts();
+  }, [onPuzzlesExtracted, hasConceptPuzzles, scopedGames, handleRefreshConcepts]);
 
   const handleScanGames = useCallback(async () => {
     if (!scopedGames || scopedGames.length === 0 || !getEngine || !onPuzzlesExtracted || isScanning) return;
@@ -114,57 +143,55 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     }
   }, [scopedGames, getEngine, onPuzzlesExtracted, isScanning, puzzles]);
 
-  useEffect(() => {
-    if (!canScan || puzzles.length > 0 || isScanning) return;
-    const scanKey = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`;
-    if (autoScannedKeyRef.current === scanKey) return;
-    autoScannedKeyRef.current = scanKey;
-    void handleScanGames();
-  }, [canScan, puzzles.length, isScanning, scopedGames, handleScanGames]);
-
   const sortedPuzzles = useMemo(
     () => [...puzzles].sort((a, b) => a.fsrs.due - b.fsrs.due),
     [puzzles]
   );
 
+  const effectiveFilter: ChessPuzzleSourceFilter =
+    sourceFilter === 'concept' && !hasConceptPuzzles ? 'all' : sourceFilter;
+
+  const filteredPuzzles = useMemo(() => {
+    if (effectiveFilter === 'all') return sortedPuzzles;
+    if (effectiveFilter === 'concept') return sortedPuzzles.filter((p) => p.source === 'concept');
+    return sortedPuzzles.filter((p) => p.source !== 'concept');
+  }, [sortedPuzzles, effectiveFilter]);
+
   useEffect(() => subscribeAudioMute(() => setAudioMuted(isAudioMuted())), []);
 
   useEffect(() => {
-    if (sortedPuzzles.length === 0) return;
-    const resolved = resolvePinnedActivePuzzleId(sortedPuzzles, activeId);
+    if (filteredPuzzles.length === 0) return;
+    const resolved = resolvePinnedActivePuzzleId(filteredPuzzles, activeId);
     if (resolved !== activeId) {
       setActiveId(resolved);
     }
-  }, [sortedPuzzles, activeId]);
+  }, [filteredPuzzles, activeId]);
 
   const dueCount = useMemo(
-    () => sortedPuzzles.filter((p) => p.fsrs.due <= nowMs).length,
-    [sortedPuzzles, nowMs]
+    () => filteredPuzzles.filter((p) => p.fsrs.due <= nowMs).length,
+    [filteredPuzzles, nowMs]
   );
 
   const activePuzzle = useMemo(() => {
-    if (sortedPuzzles.length === 0) return null;
+    if (filteredPuzzles.length === 0) return null;
     if (activeId) {
-      const found = sortedPuzzles.find((p) => p.id === activeId);
+      const found = filteredPuzzles.find((p) => p.id === activeId);
       if (found) return found;
     }
-    return sortedPuzzles[0];
-  }, [sortedPuzzles, activeId]);
+    return filteredPuzzles[0];
+  }, [filteredPuzzles, activeId]);
 
   const resetPuzzleUi = useCallback((nextId: string | null) => {
-    setActiveId(nextId);
-    setDisplayFen(null); setWrongRefutationUci(null); setSelectedSquare(null);
+    setActiveId(nextId); setDisplayFen(null); setWrongRefutationUci(null); setSelectedSquare(null);
     setSolveState('playing'); setHintUsed(false); setFailedOnce(false); setFeedback(null); setLastMove(null);
-    setExploreMode(false);
-    setExploreHistory([]);
-    setExploreCursor(0);
-    setExploreEval(null);
-    setNowMs(Date.now());
+    setExploreMode(false); setExploreHistory([]); setExploreCursor(0); setExploreEval(null); setNowMs(Date.now());
   }, []);
 
   const currentBoardFen = useMemo(() => {
     if (!activePuzzle) return '';
-    return exploreMode ? resolveExploreFenAtCursor(activePuzzle.fen, exploreHistory, exploreCursor) : (displayFen ?? activePuzzle.fen);
+    return exploreMode
+      ? resolveExploreFenAtCursor(activePuzzle.fen, exploreHistory, exploreCursor)
+      : (displayFen ?? activePuzzle.fen);
   }, [activePuzzle, exploreMode, exploreHistory, exploreCursor, displayFen]);
 
   const currentLastMove = useMemo(() => {
@@ -206,7 +233,12 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   }, [exploreMode, getEngine, currentBoardFen]);
 
   const canStepPv = useMemo(
-    () => Boolean(activePuzzle && exploreMode && stepNextPvMove(activePuzzle.fen, activePuzzle.pv, exploreHistory.slice(0, exploreCursor)) !== null),
+    () =>
+      Boolean(
+        activePuzzle &&
+          exploreMode &&
+          stepNextPvMove(activePuzzle.fen, activePuzzle.pv, exploreHistory.slice(0, exploreCursor)) !== null
+      ),
     [activePuzzle, exploreMode, exploreHistory, exploreCursor]
   );
 
@@ -251,26 +283,17 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         if (!move) return false;
         const playedUci = `${move.from}${move.to}${move.promotion ?? ''}`;
         const outcome = await evaluatePuzzleAttempt({ puzzle: activePuzzle, moveSan: move.san, playedUci, afterFen: engine.fen(), isCheckmate: engine.isCheckmate(), failedOnce, hintUsed, getEngine });
-        setSelectedSquare(null);
-        setLastMove({ from: move.from, to: move.to });
-        setActiveId(activePuzzle.id);
-        setFeedback(outcome.feedback);
+        setSelectedSquare(null); setLastMove({ from: move.from, to: move.to }); setActiveId(activePuzzle.id); setFeedback(outcome.feedback);
         if (outcome.accepted) {
           const rating: FsrsRating = failedOnce ? 1 : hintUsed ? 2 : 3;
           const winFrame: PuzzleExploreFrame = { fen: engine.fen(), san: move.san, from: move.from, to: move.to, captured: move.captured, promotion: move.promotion };
-          setDisplayFen(engine.fen());
-          setSolveState('solved');
-          setExploreMode(true);
-          setExploreHistory([winFrame]);
-          setExploreCursor(1);
-          if (engine.isCheckmate()) { playChessMoveSound('complete'); }
+          setDisplayFen(engine.fen()); setSolveState('solved'); setExploreMode(true); setExploreHistory([winFrame]); setExploreCursor(1);
+          if (engine.isCheckmate()) playChessMoveSound('complete');
           else { playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: move.captured })); playChessMoveSound('complete'); }
           await gradeAndSave(activePuzzle, rating);
         } else {
           setDisplayFen(outcome.refutationUci ? engine.fen() : null); setWrongRefutationUci(outcome.refutationUci ?? null);
-          setSolveState('wrong');
-          setFailedOnce(true);
-          playChessMoveSound('offline');
+          setSolveState('wrong'); setFailedOnce(true); playChessMoveSound('offline');
           await gradeAndSave(activePuzzle, 1);
         }
         return true;
@@ -282,12 +305,24 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   );
 
   const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
-  const handlePieceDrop = useCallback((from: string, to: string, promotion: ChessPromotionPiece = 'q') => { if (!exploreMode && solveState === 'wrong' && displayFen !== null) { setDisplayFen(null); setWrongRefutationUci(null); } void attemptMove(from, to, promotion); }, [exploreMode, solveState, displayFen, attemptMove]);
+  const handlePieceDrop = useCallback(
+    (from: string, to: string, promotion: ChessPromotionPiece = 'q') => {
+      if (!exploreMode && solveState === 'wrong' && displayFen !== null) {
+        setDisplayFen(null);
+        setWrongRefutationUci(null);
+      }
+      void attemptMove(from, to, promotion);
+    },
+    [exploreMode, solveState, displayFen, attemptMove]
+  );
 
   const handleSquareClick = useCallback(
     async (square: string) => {
       if (!activePuzzle || (!exploreMode && solveState === 'solved')) return;
-      if (!exploreMode && solveState === 'wrong' && displayFen !== null) { setDisplayFen(null); setWrongRefutationUci(null); }
+      if (!exploreMode && solveState === 'wrong' && displayFen !== null) {
+        setDisplayFen(null);
+        setWrongRefutationUci(null);
+      }
       if (selectedSquare && selectedSquare !== square) {
         if (await attemptMove(selectedSquare, square)) return;
       }
@@ -325,13 +360,23 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     playChessMoveSound(classifyChessMoveSound({ san: frame.san, captured: frame.captured }));
   }, [exploreCursor, exploreHistory]);
 
-  const handleExploreReset = useCallback(() => { setExploreHistory([]); setExploreCursor(0); setLastMove(null); setSelectedSquare(null); }, []);
-  const handleBoardStepForward = useCallback(() => { if (!exploreMode) return; if (exploreCursor < exploreHistory.length) handleStepForward(); else if (canStepPv) handleStepPv(); }, [exploreMode, exploreCursor, exploreHistory.length, handleStepForward, canStepPv, handleStepPv]);
+  const handleExploreReset = useCallback(() => {
+    setExploreHistory([]);
+    setExploreCursor(0);
+    setLastMove(null);
+    setSelectedSquare(null);
+  }, []);
+
+  const handleBoardStepForward = useCallback(() => {
+    if (!exploreMode) return;
+    if (exploreCursor < exploreHistory.length) handleStepForward();
+    else if (canStepPv) handleStepPv();
+  }, [exploreMode, exploreCursor, exploreHistory.length, handleStepForward, canStepPv, handleStepPv]);
 
   const handleNext = useCallback(() => {
-    const nextId = resolveNextPuzzleId(sortedPuzzles, activePuzzle?.id ?? null);
+    const nextId = resolveNextPuzzleId(filteredPuzzles, activePuzzle?.id ?? null);
     if (nextId) resetPuzzleUi(nextId);
-  }, [sortedPuzzles, activePuzzle, resetPuzzleUi]);
+  }, [filteredPuzzles, activePuzzle, resetPuzzleUi]);
 
   const arrows: ChessBoardArrow[] = useMemo(() => {
     if (!activePuzzle) return [];
@@ -343,7 +388,9 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
       exploreCursor,
       exploreBestMoveUci: exploreEval?.bestMoveUci,
       exploreBestMoveSan: exploreEval?.bestMoveSan,
-      hintUsed, solveState, wrongRefutationUci,
+      hintUsed,
+      solveState,
+      wrongRefutationUci,
     });
   }, [activePuzzle, currentBoardFen, exploreMode, exploreCursor, exploreEval, hintUsed, solveState, wrongRefutationUci]);
 
@@ -351,28 +398,29 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
     return (
       <SurfaceCard className="p-6 text-center space-y-3">
         {isScanning ? (
-          <>
-            <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-ink-primary">
-              <Loader2 className="w-4 h-4 animate-spin text-sky-400" aria-hidden="true" />
-              <span>Scanning your imported games with Lozza{scanProgress ? ` (${scanProgress.done}/${scanProgress.total})` : '...'}</span>
-            </div>
-            <p className="text-xs text-ink-muted leading-relaxed max-w-md mx-auto">
-              Verifying deterministic blunder candidates from your imported games to build personal FSRS-6 puzzles.
-            </p>
-          </>
+          <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-ink-primary">
+            <Loader2 className="w-4 h-4 animate-spin text-sky-400" aria-hidden="true" />
+            <span>Scanning your imported games with Lozza{scanProgress ? ` (${scanProgress.done}/${scanProgress.total})` : '...'}</span>
+          </div>
         ) : (
           <>
-            <h3 className="text-sm font-semibold text-ink-primary">No Blunder Puzzles Yet</h3>
+            <h3 className="text-sm font-semibold text-ink-primary">No Puzzles in This View</h3>
             <p className="text-xs text-ink-muted leading-relaxed max-w-md mx-auto">
-              {scanStatus ?? 'Analyze one of your imported games in Board & Replay, or scan your imported games with Lozza to turn blunders into personal FSRS-6 puzzles.'}
+              {scanStatus ?? 'Refresh concept drills for instant telemetry-matched tactics, or scan your imported games for blunders.'}
             </p>
             <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
-              {canScan && (
-                <Button variant="primary" size="sm" onClick={() => void handleScanGames()}>
-                  <Search className="w-3.5 h-3.5" aria-hidden="true" /><span>Scan Games for Puzzles</span>
+              {onPuzzlesExtracted && (
+                <Button variant="primary" size="sm" onClick={handleRefreshConcepts}>
+                  <span>Load Concept Drills</span>
                 </Button>
               )}
-              <Button variant="secondary" size="sm" onClick={onJumpToBoard}>Open Board &amp; Replay</Button>
+              {canScan && (
+                <Button variant="secondary" size="sm" onClick={() => void handleScanGames()}>
+                  <Search className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Scan Games for Blunders</span>
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={onJumpToBoard}>Open Board &amp; Replay</Button>
             </div>
           </>
         )}
@@ -409,90 +457,27 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         )}
       </div>
 
-      <SurfaceCard className="p-4 space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-xs font-semibold text-ink-primary">Find the Best Move</h3>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-strong bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-ink-primary">
-                <span className={`w-2 h-2 rounded-sm border border-strong ${activePuzzle.sideToMove === 'w' ? 'bg-ink-primary' : 'bg-surface-base'}`} aria-hidden="true" />
-                {activePuzzle.sideToMove === 'w' ? 'White to play' : 'Black to play'}
-              </span>
-            </div>
-            <div className="text-[11px] text-ink-muted">{activePuzzle.openingName} · You played {activePuzzle.playedMoveSan}</div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {canScan && (
-              <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" disabled={isScanning} onClick={() => void handleScanGames()}>
-                {isScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Search className="w-3.5 h-3.5" aria-hidden="true" />}
-                <span>{isScanning && scanProgress ? `Scanning ${scanProgress.done}/${scanProgress.total}` : 'Scan Games for Puzzles'}</span>
-              </Button>
-            )}
-            <span className="font-mono text-[11px] tabular-nums text-ink-muted">{dueCount}/{sortedPuzzles.length} due</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-ink-secondary">
-          <span>Before {formatEvalLabel(activePuzzle.evalBeforeCp, null)}</span>
-          <span className="text-rose-400">-{activePuzzle.winDropPct.toFixed(0)}% win</span>
-          <span className="text-ink-muted">{formatFsrsStatusLabel(activePuzzle.fsrs, nowMs)}</span>
-        </div>
-
-        {feedback && (
-          <div
-            className={`rounded-lg border px-3 py-2 text-xs flex items-start gap-2 ${
-              solveState === 'solved'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : solveState === 'wrong'
-                  ? 'border-rose-500/30 bg-rose-500/10 text-rose-300'
-                  : 'border-sky-500/30 bg-sky-500/10 text-sky-200'
-            }`}
-          >
-            {solveState === 'solved' && <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />}
-            <span>{feedback}</span>
-          </div>
-        )}
-
-        <div className="pt-2 border-t border-subtle space-y-1.5">
-          <div className="text-[11px] font-medium text-ink-muted">Personal Queue</div>
-          <ul className="space-y-1 max-h-48 overflow-y-auto">
-            {sortedPuzzles.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => resetPuzzleUi(p.id)}
-                  className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs text-left cursor-pointer ${
-                    p.id === activePuzzle.id ? 'bg-surface-elevated text-ink-primary font-medium' : 'text-ink-secondary hover:bg-surface-elevated/40'
-                  }`}
-                >
-                  <span className="truncate">{p.sideToMove === 'w' ? 'W' : 'B'} · played {p.playedMoveSan}</span>
-                  <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink-muted">{formatFsrsStatusLabel(p.fsrs, nowMs)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {(onResetPuzzles || onDeletePuzzle || onClearPuzzles) && (
-            <div className="pt-2 border-t border-subtle flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {onResetPuzzles && (
-                  <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" onClick={() => { void onResetPuzzles(); resetPuzzleUi(activePuzzle.id); }}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span>Reset All</span></Button>
-                )}
-                {onDeletePuzzle && (
-                  <Button variant="ghost" size="sm" className="text-ink-muted hover:text-tone-error" onClick={() => { const next = resolveNextPuzzleId(sortedPuzzles, activePuzzle.id); void onDeletePuzzle(activePuzzle.id); resetPuzzleUi(next === activePuzzle.id ? null : next); }}><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Delete</span></Button>
-                )}
-              </div>
-              {onClearPuzzles && (confirmingClear ? (
-                <div className="flex items-center gap-1.5">
-                  <Button variant="ghost" size="sm" className="text-tone-error hover:text-tone-error" onClick={() => { autoScannedKeyRef.current = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`; setConfirmingClear(false); resetPuzzleUi(null); void onClearPuzzles(); }}><span>Confirm Clear</span></Button>
-                  <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" onClick={() => setConfirmingClear(false)}><span>Cancel</span></Button>
-                </div>
-              ) : (
-                <Button variant="ghost" size="sm" className="text-ink-muted hover:text-tone-error" onClick={() => setConfirmingClear(true)}><span>Clear Queue</span></Button>
-              ))}
-            </div>
-          )}
-        </div>
-      </SurfaceCard>
+      <ChessPuzzleQueueCard
+        activePuzzle={activePuzzle}
+        filteredPuzzles={filteredPuzzles}
+        sourceFilter={effectiveFilter}
+        onSourceFilterChange={setSourceFilter}
+        dueCount={dueCount}
+        nowMs={nowMs}
+        solveState={solveState}
+        feedback={feedback}
+        canScan={canScan}
+        isScanning={isScanning}
+        scanProgress={scanProgress}
+        onScanGames={() => void handleScanGames()}
+        onRefreshConcepts={handleRefreshConcepts}
+        onSelectPuzzle={resetPuzzleUi}
+        confirmingClear={confirmingClear}
+        onSetConfirmingClear={setConfirmingClear}
+        onResetPuzzles={onResetPuzzles ? () => { void onResetPuzzles(); resetPuzzleUi(activePuzzle.id); } : undefined}
+        onDeletePuzzle={onDeletePuzzle ? () => { const next = resolveNextPuzzleId(filteredPuzzles, activePuzzle.id); void onDeletePuzzle(activePuzzle.id); resetPuzzleUi(next === activePuzzle.id ? null : next); } : undefined}
+        onClearPuzzles={onClearPuzzles ? () => { autoConceptKeyRef.current = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`; setConfirmingClear(false); resetPuzzleUi(null); void onClearPuzzles(); } : undefined}
+      />
     </div>
   );
 });
