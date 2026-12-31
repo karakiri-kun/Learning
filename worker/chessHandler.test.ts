@@ -120,3 +120,43 @@ test('handleChessImport caps results to maxGames newest-first and stops fetching
     [300, 200]
   );
 });
+
+test('handleChessImport supports maxGames up to 500, maxMonths up to 24, and monthOffset pagination', async () => {
+  const archives = Array.from({ length: 30 }, (_, i) => {
+    const year = 2024 + Math.floor(i / 12);
+    const month = String((i % 12) + 1).padStart(2, '0');
+    return `https://api.chess.com/pub/player/carlsen/games/${year}/${month}`;
+  });
+  const fetchedArchiveUrls: string[] = [];
+  const fakeFetch = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith('/games/archives')) {
+      return new Response(JSON.stringify({ archives }), { status: 200 });
+    }
+    fetchedArchiveUrls.push(url);
+    return new Response(
+      JSON.stringify({
+        games: [{ url: `${url}/1`, end_time: fetchedArchiveUrls.length, white: { username: 'carlsen' } }],
+      }),
+      { status: 200 }
+    );
+  };
+
+  const res = await handleChessImport(
+    makeRequest({ platform: 'chesscom', username: 'carlsen', maxMonths: 24, maxGames: 500, monthOffset: 2 }),
+    fakeFetch
+  );
+  assert.equal(res.status, 200);
+  const json = (await res.json()) as {
+    monthsFetched: number;
+    totalArchives: number;
+    hasMoreArchives: boolean;
+    games: unknown[];
+  };
+  assert.equal(json.totalArchives, 30);
+  assert.equal(json.monthsFetched, 24);
+  assert.equal(json.hasMoreArchives, true);
+  assert.equal(json.games.length, 24);
+  assert.equal(fetchedArchiveUrls[0], archives[27]);
+  assert.equal(fetchedArchiveUrls[23], archives[4]);
+});

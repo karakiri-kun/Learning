@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import { ArrowLeft, Trash2, Upload } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { importFromChessCom, importFromLichess } from '../../utils/chess/chessImportClient';
+import { CHESS_IMPORT_DEPTH_OPTIONS, importFromChessCom, importFromLichess, type ChessImportDepth } from '../../utils/chess/chessImportClient';
 import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/chessPgnParser';
 import { applyAtomicPieceDrop, applySquareSelectionClick, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
@@ -57,6 +57,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   useEffect(() => () => { engineRef.current?.dispose(); engineRef.current = null; }, []);
   const [chessComUser, setChessComUser] = useState('');
   const [lichessUser, setLichessUser] = useState('');
+  const [importDepth, setImportDepth] = useState<ChessImportDepth>(100);
   const [flipped, setFlipped] = useState(initialPrefs.flipped);
   const [pgnPaste, setPgnPaste] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -131,22 +132,23 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const currentFrame = replayFrames[safeFrameIdx] ?? null;
 
   const mergeAndPersist = useCallback(async (incoming: ChessGameRecord[], label: string) => {
-    if (incoming.length === 0) {
-      setStatusMsg(`No valid games found from ${label}.`);
-      return;
-    }
+    if (incoming.length === 0) { setStatusMsg(`No valid games found from ${label}.`); return; }
+    const beforeIds = new Set(games.map((g) => g.id));
+    const addedCount = incoming.filter((g) => !beforeIds.has(g.id)).length;
     await upsertChessGames(incoming);
     const updated = await loadChessGames();
     setGames(updated);
-    setStatusMsg(`Imported ${incoming.length} games from ${label}.`);
-  }, []);
+    setStatusMsg(addedCount > 0
+      ? `Added ${addedCount} new game${addedCount === 1 ? '' : 's'} from ${label} (${updated.length} total saved).`
+      : `Synced ${incoming.length} game${incoming.length === 1 ? '' : 's'} from ${label} (0 new — all already saved; ${updated.length} total).`);
+  }, [games]);
 
   const handleChessComSync = useCallback(async () => {
     setErrorMsg(null);
     setStatusMsg(null);
     setIsBusy(true);
     try {
-      const imported = await importFromChessCom(chessComUser, 2);
+      const imported = await importFromChessCom(chessComUser, { maxGames: importDepth });
       await mergeAndPersist(imported, 'Chess.com');
       if (imported.length > 0) setChessComUser('');
     } catch (err) {
@@ -154,14 +156,14 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     } finally {
       setIsBusy(false);
     }
-  }, [chessComUser, mergeAndPersist]);
+  }, [chessComUser, importDepth, mergeAndPersist]);
 
   const handleLichessSync = useCallback(async () => {
     setErrorMsg(null);
     setStatusMsg(null);
     setIsBusy(true);
     try {
-      const imported = await importFromLichess(lichessUser, 50);
+      const imported = await importFromLichess(lichessUser, importDepth);
       await mergeAndPersist(imported, 'Lichess');
       if (imported.length > 0) setLichessUser('');
     } catch (err) {
@@ -169,7 +171,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     } finally {
       setIsBusy(false);
     }
-  }, [lichessUser, mergeAndPersist]);
+  }, [lichessUser, importDepth, mergeAndPersist]);
 
   const handleParsePaste = useCallback(async () => {
     setErrorMsg(null);
@@ -341,6 +343,9 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
           {tab === 'import' && (
             <div className="space-y-4">
               {isOffline && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">Offline — reconnect to sync Chess.com or Lichess. Local PGN paste, Analytics, Board, and Lozza work offline.</div>}
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                <span>Fetch depth:</span>{CHESS_IMPORT_DEPTH_OPTIONS.map((d) => (<button key={d} type="button" data-testid={`chess-import-depth-${d}`} onClick={() => setImportDepth(d)} className={`px-2 py-0.5 rounded font-mono tabular-nums cursor-pointer ${importDepth === d ? 'bg-surface-elevated text-ink-primary' : 'text-ink-muted hover:text-ink-primary'}`}>{d}</button>))}<span>games · merges with saved history</span>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <SurfaceCard className="p-4 space-y-2">
                   <h3 className="text-xs font-semibold text-ink-primary">Chess.com Sync</h3>
