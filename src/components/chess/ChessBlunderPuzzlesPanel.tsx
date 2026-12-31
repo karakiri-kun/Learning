@@ -257,7 +257,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         setFeedback(outcome.feedback);
         if (outcome.accepted) {
           const rating: FsrsRating = failedOnce ? 1 : hintUsed ? 2 : 3;
-          const winFrame: PuzzleExploreFrame = { fen: engine.fen(), san: move.san, from: move.from, to: move.to, captured: move.captured };
+          const winFrame: PuzzleExploreFrame = { fen: engine.fen(), san: move.san, from: move.from, to: move.to, captured: move.captured, promotion: move.promotion };
           setDisplayFen(engine.fen());
           setSolveState('solved');
           setExploreMode(true);

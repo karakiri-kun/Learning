@@ -328,4 +328,23 @@ describe('chessPuzzleExplore', () => {
     });
     assert.equal(wrongPromo.accepted, false);
   });
+
+  it('applyExploreMove preserves promotion and stepNextPvMove enforces 5-char promotion UCI', () => {
+    const promoFen = '7k/P7/8/8/8/8/8/K7 w - - 0 1';
+    const pv = ['a7a8q', 'h8g7'];
+
+    const queenFrame = applyExploreMove(promoFen, 'a7', 'a8', 'q');
+    assert.ok(queenFrame);
+    assert.equal(queenFrame.promotion, 'q');
+
+    const knightFrame = applyExploreMove(promoFen, 'a7', 'a8', 'n');
+    assert.ok(knightFrame);
+    assert.equal(knightFrame.promotion, 'n');
+
+    const nextAfterQueen = stepNextPvMove(promoFen, pv, [queenFrame]);
+    assert.ok(nextAfterQueen);
+    assert.equal(nextAfterQueen.san, 'Kg7');
+
+    assert.equal(stepNextPvMove(promoFen, pv, [knightFrame]), null);
+  });
 });
