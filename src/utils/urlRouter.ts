@@ -12,12 +12,14 @@ export type RoutableMathTab = 'home' | 'today' | 'cram' | 'roadmap' | 'bank' | '
 export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
 export type RoutableChessTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
 export type RoutableChessAnalyticsSubTab = 'profile' | 'compare';
+export type RoutableFinanceTab = 'overview' | 'debt' | 'forecast' | 'stress';
 
 export interface WorkbenchUrlRoute {
   labId?: InteractiveLabId;
   chessRoomCode?: string;
   chessTab?: RoutableChessTab;
   chessSubTab?: RoutableChessAnalyticsSubTab;
+  financeTab?: RoutableFinanceTab;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -33,6 +35,7 @@ const VALID_MATH_TABS = new Set<string>(['home', 'today', 'cram', 'roadmap', 'ba
 const VALID_CRAM_SUB_TABS = new Set<string>(['spine', 'tree', 'mock']);
 const VALID_CHESS_TABS = new Set<string>(['import', 'analytics', 'board', 'puzzles', 'pvp']);
 const VALID_CHESS_SUB_TABS = new Set<string>(['profile', 'compare']);
+const VALID_FINANCE_TABS = new Set<string>(['overview', 'debt', 'forecast', 'stress']);
 
 function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boolean {
   return isCatalogMathCourseId(courseId) && getMathModuleIdSet(courseId).has(moduleId);
@@ -68,6 +71,22 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
       if (rawSub && VALID_CHESS_SUB_TABS.has(rawSub)) {
         route.chessSubTab = rawSub as RoutableChessAnalyticsSubTab;
       }
+    }
+    return route;
+  }
+
+  if (segments[0] === 'labs' && segments[1] === 'finance') {
+    route.labId = 'finance-workbench';
+    if (search) {
+      const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+      const rawTab = params.get('tab')?.trim().toLowerCase();
+      if (rawTab && VALID_FINANCE_TABS.has(rawTab)) {
+        route.financeTab = rawTab as RoutableFinanceTab;
+      } else {
+        route.financeTab = 'overview';
+      }
+    } else {
+      route.financeTab = 'overview';
     }
     return route;
   }
@@ -145,6 +164,7 @@ export function buildWorkbenchUrl(params: {
   chessRoomCode?: string;
   chessTab?: RoutableChessTab;
   chessSubTab?: RoutableChessAnalyticsSubTab;
+  financeTab?: RoutableFinanceTab;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -154,7 +174,15 @@ export function buildWorkbenchUrl(params: {
   view?: 'lesson';
   itemId?: string;
 }): string {
-  const { labId, chessRoomCode, chessTab, chessSubTab, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  const { labId, chessRoomCode, chessTab, chessSubTab, financeTab, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  if (labId === 'finance-workbench') {
+    const query = new URLSearchParams();
+    if (financeTab && financeTab !== 'overview' && VALID_FINANCE_TABS.has(financeTab)) {
+      query.set('tab', financeTab);
+    }
+    const qs = query.toString();
+    return qs ? `/labs/finance?${qs}` : '/labs/finance';
+  }
   if (labId === 'chess-workbench') {
     const query = new URLSearchParams();
     if (chessTab && chessTab !== 'import' && VALID_CHESS_TABS.has(chessTab)) {

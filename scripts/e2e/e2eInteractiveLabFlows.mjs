@@ -1,6 +1,6 @@
 /**
  * E2E Interactive Lab Surface Parity Flows (`docs/DEVELOPMENT_STANDARD.md` §5).
- * Covers registered lab: 'chess-workbench' (/labs/chess).
+ * Covers registered labs: 'chess-workbench' (/labs/chess), 'finance-workbench' (/labs/finance).
  */
 import assert from 'node:assert/strict';
 import { BASE_URL, pw, pwEval } from './e2eHelpers.mjs';
@@ -93,4 +93,22 @@ export async function runInteractiveLabE2eFlows() {
   assert.equal(clickedPuzzles, true, 'Expected Puzzles tab button');
   const puzzlesAlive = pwEval(`() => document.body.innerText.trim().length > 0`);
   assert.equal(puzzlesAlive, true, 'Expected Puzzles tab to mount cleanly');
+
+  // Registered lab: 'finance-workbench'
+  pw('goto', `${BASE_URL}/labs/finance`);
+  assert.ok(
+    waitForText('Personal Finance Lab', 10000),
+    'Expected Personal Finance Lab heading on /labs/finance'
+  );
+  for (const label of ['Debt Lab', 'Monte Carlo', 'Stress Test', 'Overview']) {
+    const clicked = pwEval(`() => {
+      const btn = Array.from(document.querySelectorAll('button')).find((b) =>
+        (b.textContent || '').trim() === ${JSON.stringify(label)}
+      );
+      if (!btn) return false;
+      btn.click();
+      return true;
+    }`);
+    assert.equal(clicked, true, `Expected ${label} tab button in Personal Finance Lab`);
+  }
 }
