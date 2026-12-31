@@ -134,6 +134,15 @@ export interface ChessGameAnalysis {
   inaccuracies: number;
 }
 
+export type ChessConceptTheme =
+  | 'hanging-piece'
+  | 'mate-in-one'
+  | 'back-rank'
+  | 'fork'
+  | 'pin-skewer'
+  | 'king-safety'
+  | 'opening-tactic';
+
 export interface ChessBlunderPuzzle {
   id: string;
   gameId: string;
@@ -149,6 +158,11 @@ export interface ChessBlunderPuzzle {
   openingName: string;
   createdAt: number;
   fsrs: CompactFsrsCard;
+  source?: 'concept' | 'game-blunder';
+  conceptKey?: ChessConceptTheme;
+  conceptTitle?: string;
+  whyForYou?: string;
+  conceptTip?: string;
 }
 
 export type EngineDifficultyId = 'club' | 'intermediate' | 'strong' | 'max';
