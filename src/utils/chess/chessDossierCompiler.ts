@@ -9,10 +9,12 @@ import type { EngineVerifiedOpeningLine } from './chessDossierEngine.ts';
 import type { ChessDossierRecord } from './chessDossierStore.ts';
 import { getChessGoalFocusLabel, type ChessTrainingGoal } from './chessGoals.ts';
 import type { ChessMoveTelemetry } from './chessMoveTelemetry.ts';
-import type { ChessAggregateStats } from './chessTypes.ts';
+import { auditChessGameContinuity } from './chessStratumHonesty.ts';
+import type { ChessAggregateStats, ChessGameRecord } from './chessTypes.ts';
 
 export interface CompiledDossierInput {
   readonly stats: ChessAggregateStats;
+  readonly games?: readonly ChessGameRecord[];
   readonly moveTelemetry?: ChessMoveTelemetry | null;
   readonly engineLines?: readonly EngineVerifiedOpeningLine[];
   readonly goal?: ChessTrainingGoal;
@@ -321,6 +323,10 @@ export function buildDeterministicDossierPlan(
     `Record: ${stats.wins}W / ${stats.draws}D / ${stats.losses}L across ${stats.totalGames} games (${stats.winRatePct}% win rate).`,
     `Color split: White ${stats.white.winRatePct}% (${stats.white.games} games) vs Black ${stats.black.winRatePct}% (${stats.black.games} games).`,
   ];
+  const continuity = input.games ? auditChessGameContinuity(input.games) : null;
+  if (continuity && !continuity.isContinuous && continuity.summary) {
+    summaryFacts.push(`Data continuity caveat: ${continuity.summary}`);
+  }
 
   const whiteLine = engineLines.find((l) => l.color === 'white');
   const blackLine = engineLines.find((l) => l.color === 'black');
