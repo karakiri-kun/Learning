@@ -290,4 +290,42 @@ describe('chessPuzzleExplore', () => {
     assert.equal(outcome.isAlternateWin, false);
     assert.equal(called, false);
   });
+
+  it('evaluatePuzzleAttempt distinguishes underpromotion bestMoveUci from queen promotion', async () => {
+    const promoPuzzle = {
+      id: 'p-promo',
+      fen: '7k/P7/8/8/8/8/8/K7 w - - 0 1',
+      sideToMove: 'w',
+      bestMoveUci: 'a7a8n',
+      bestMoveSan: 'a8=N',
+      playedMoveSan: 'Kb1',
+      openingName: 'Endgame',
+      evalBeforeCp: 500,
+      winDropPct: 30,
+      pv: ['a7a8n'],
+      fsrs: { due: 0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 0, reps: 0, lapses: 0, state: 0, last_review: null },
+    } as unknown as ChessBlunderPuzzle;
+
+    const exact = await evaluatePuzzleAttempt({
+      puzzle: promoPuzzle,
+      moveSan: 'a8=N',
+      playedUci: 'a7a8n',
+      afterFen: 'N6k/8/8/8/8/8/8/K7 b - - 0 1',
+      isCheckmate: false,
+      failedOnce: false,
+      hintUsed: false,
+    });
+    assert.equal(exact.accepted, true);
+
+    const wrongPromo = await evaluatePuzzleAttempt({
+      puzzle: promoPuzzle,
+      moveSan: 'a8=Q',
+      playedUci: 'a7a8q',
+      afterFen: 'Q6k/8/8/8/8/8/8/K7 b - - 0 1',
+      isCheckmate: false,
+      failedOnce: false,
+      hintUsed: false,
+    });
+    assert.equal(wrongPromo.accepted, false);
+  });
 });

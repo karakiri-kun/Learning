@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import {
   applyAtomicPieceDrop,
   applySquareSelectionClick,
+  isPawnPromotionMove,
 } from './chessSelectionReducer';
 
 describe('chessSelectionReducer direct-manipulation state machine', () => {
@@ -64,5 +65,22 @@ describe('chessSelectionReducer direct-manipulation state machine', () => {
     assert.equal(res.nextSelected, null);
     assert.equal(res.moved, undefined);
     assert.equal(chess.fen(), initialFen);
+  });
+
+  it('isPawnPromotionMove detects White and Black pawn promotions only', () => {
+    const whitePromoFen = '7k/P7/8/8/8/8/8/K7 w - - 0 1';
+    const blackPromoFen = '7k/8/8/8/8/8/7p/K7 b - - 0 1';
+    assert.equal(isPawnPromotionMove(whitePromoFen, 'a7', 'a8'), true);
+    assert.equal(isPawnPromotionMove(blackPromoFen, 'h2', 'h1'), true);
+    assert.equal(isPawnPromotionMove(whitePromoFen, 'a1', 'a2'), false);
+    assert.equal(isPawnPromotionMove(new Chess().fen(), 'e2', 'e4'), false);
+  });
+
+  it('applyAtomicPieceDrop promotes to requested underpromotion piece', () => {
+    const chess = new Chess('7k/P7/8/8/8/8/8/K7 w - - 0 1');
+    const res = applyAtomicPieceDrop(chess, 'a7', 'a8', 'w', 'n');
+    assert.equal(res.nextSelected, null);
+    assert.ok(res.moved);
+    assert.equal(chess.get('a8')?.type, 'n');
   });
 });

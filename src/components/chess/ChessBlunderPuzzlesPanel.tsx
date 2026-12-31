@@ -25,6 +25,7 @@ import {
   type PuzzleExploreFrame,
 } from '../../utils/chess/chessPuzzleExplore';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
+import type { ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import {
   extractTelemetryBlunderPuzzles,
   resolveNextPuzzleId,
@@ -230,10 +231,10 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   );
 
   const attemptMove = useCallback(
-    async (from: string, to: string): Promise<boolean> => {
+    async (from: string, to: string, promotion: ChessPromotionPiece = 'q'): Promise<boolean> => {
       if (!activePuzzle) return false;
       if (exploreMode) {
-        const frame = applyExploreMove(currentBoardFen, from, to);
+        const frame = applyExploreMove(currentBoardFen, from, to, promotion);
         if (!frame) return false;
         const branched = branchExploreHistory(exploreHistory, exploreCursor, frame);
         setExploreHistory(branched.history);
@@ -246,7 +247,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
       if (solveState === 'solved') return false;
       const engine = new Chess(activePuzzle.fen);
       try {
-        const move = engine.move({ from: from as Square, to: to as Square, promotion: 'q' });
+        const move = engine.move({ from: from as Square, to: to as Square, promotion });
         if (!move) return false;
         const playedUci = `${move.from}${move.to}${move.promotion ?? ''}`;
         const outcome = await evaluatePuzzleAttempt({ puzzle: activePuzzle, moveSan: move.san, playedUci, afterFen: engine.fen(), isCheckmate: engine.isCheckmate(), failedOnce, hintUsed, getEngine });
@@ -281,7 +282,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   );
 
   const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
-  const handlePieceDrop = useCallback((from: string, to: string) => { if (!exploreMode && solveState === 'wrong' && displayFen !== null) { setDisplayFen(null); setWrongRefutationUci(null); } void attemptMove(from, to); }, [exploreMode, solveState, displayFen, attemptMove]);
+  const handlePieceDrop = useCallback((from: string, to: string, promotion: ChessPromotionPiece = 'q') => { if (!exploreMode && solveState === 'wrong' && displayFen !== null) { setDisplayFen(null); setWrongRefutationUci(null); } void attemptMove(from, to, promotion); }, [exploreMode, solveState, displayFen, attemptMove]);
 
   const handleSquareClick = useCallback(
     async (square: string) => {

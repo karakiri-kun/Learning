@@ -14,7 +14,7 @@ import {
   analyzeGameWithEngine,
   extractBlunderPuzzlesFromAnalysis,
 } from '../../utils/chess/chessAnalysisEngine';
-import { applyAtomicPieceDrop, applySquareSelectionClick } from '../../utils/chess/chessSelectionReducer';
+import { applyAtomicPieceDrop, applySquareSelectionClick, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import { loadChessAnalysis, saveChessAnalysis } from '../../utils/chess/chessStorageDb';
 import {
@@ -68,7 +68,7 @@ export interface ChessBoardReplayPanelProps {
   onResetFreeBoard: () => void;
   onSquareClick: (square: string) => void;
   onClearSelection: () => void;
-  onFreePieceDrop: (from: string, to: string) => void;
+  onFreePieceDrop: (from: string, to: string, promotion?: ChessPromotionPiece) => void;
 }
 
 export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
@@ -250,17 +250,17 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
 
   const handleClearSelection = useCallback(() => { if (vsEngine) setEngineSelected(null); else onClearSelection(); }, [vsEngine, onClearSelection]);
 
-  const handlePieceDrop = useCallback((from: string, to: string) => {
+  const handlePieceDrop = useCallback((from: string, to: string, promotion: ChessPromotionPiece = 'q') => {
     if (vsEngine) {
       const chess = engineGameRef.current;
       const myTurn = userSide === 'white' ? 'w' : 'b';
       if (engineThinking || chess.isGameOver() || chess.turn() !== myTurn) return;
-      const res = applyAtomicPieceDrop(chess, from, to, myTurn);
+      const res = applyAtomicPieceDrop(chess, from, to, myTurn, promotion);
       setEngineSelected(res.nextSelected);
       if (res.moved) { const last = chess.history({ verbose: true }).pop(); playChessMoveSound(classifyChessMoveSound(last ?? {})); setEngineFen(res.moved.fen); setEngineLastMove({ from: res.moved.from, to: res.moved.to }); void requestEngineReply(); }
       return;
     }
-    onFreePieceDrop(from, to);
+    onFreePieceDrop(from, to, promotion);
   }, [vsEngine, userSide, engineThinking, requestEngineReply, onFreePieceDrop]);
 
   const effectiveFreeMode = !vsEngine && (freeMode || !activeGame);
