@@ -41,7 +41,7 @@ Cloudflare Workers (`worker/index.ts`) and the local Express runtime (`server/ro
 
 Client persistence remains local-first, auditable, and safe to evict selectively:
 
-1. **Central Storage Registry (`src/utils/storageRegistry.ts`)**: Persisted `localStorage` and `sessionStorage` keys are cataloged by backend, category (`progress`, `preference`, `cache`, `governance`), and owner module in `src/utils/storageRegistry.ts`.
+1. **Central Storage Registry (`src/utils/storageRegistry.ts`)**: All browser persistence backends (`localStorage`, `sessionStorage`, and `indexedDB`) are governed by declared Object Identity (`key`, `backend`, `category`, `owner`) in `src/utils/storageRegistry.ts` — zero unregistered shadow keys or databases (enforced by Doctor Check `[19]`).
 2. **Safe Cache Eviction**: Non-essential `cache` keys may be cleared by `clearNonEssentialStorageCaches()` without ever touching learner `progress` or `preference` keys.
 3. **Versioned Migrations**: Any schema change to persisted learner snapshots must bump schema versions with deterministic merge/migration coverage in `src/utils/cloudSyncMerge.ts`.
 

@@ -51,7 +51,7 @@ Duplicate pedagogy surfaces fragment mental models and dilute mastery tracking.
 1. **Canonical Surfaces**: Each learning workflow has one canonical home (e.g., FSRS Review Queue & Surgical Drill for spaced retrieval; Course Study Stage for concept instruction and practice; Release Notes for version updates).
 2. **No Disconnected Trivia Modals**: Standalone MCQ trivia modals disconnected from course progression, enrollment, and verified mastery state are forbidden.
 3. **Single Root Utility Host**: Global utility overlays mount lazily through one shared bus and host rather than duplicating modal state across views.
-4. **Canonical Domain Objects**: Distinguish **Courses** (linear syllabus curricula with explicit enrollment), **Interactive Labs** (standalone oracle-backed practice instruments), **Workspace Utilities** (cross-cutting tools scoped to enrolled courses), and **User Management Surfaces** (state configuration/toggling only — never mixed with unrelated feature launchers).
+4. **Canonical Domain Objects**: Distinguish **Courses** (linear syllabus curricula with explicit enrollment), **Interactive Labs** (standalone oracle-backed practice instruments), **Workspace Utilities** (cross-cutting tools scoped to enrolled courses), **User Management Surfaces** (state configuration/toggling only — never mixed with unrelated feature launchers), and **User Data** (`progress`, `preference`, `cache`, `governance` across any browser or cloud backend) as a first-class recognized Object Kind whose declared identity automatically binds all persistence and data-safety laws.
 5. **Universalism & Canonical Primitive Sovereignty**: Every shared interactive capability, persistence CRUD lifecycle, input contract, modal shell, and feedback notice MUST live in one canonical primitive consumed repo-wide rather than forked per surface; legacy exceptions are strictly temporary and must shrink monotonically to zero.
 
 ---
@@ -62,7 +62,7 @@ Mastery claims must be backed by deterministic verification and remain usable of
 
 1. **Deterministic Oracles**: Code execution and compiler diagnostics come from live `rustc`; symbolic/numeric math grading comes from `safeMathEvaluator` and hardware IEEE 754 checks; spaced repetition scheduling comes from `FSRS-6`.
 2. **AI as Coach Only**: Optional AI coaching (on-device WebGPU, local Ollama, or rate-limited edge Workers AI — Gemma 4 family) is strictly a Socratic coach and hint assistant — never an unverified grading oracle and never a hard dependency for offline study.
-3. **Local-First Persistence**: Progress, FSRS decks, and study plans work offline by default, with cloud sync treated as an optional merge layer.
+3. **Local-First Persistence & Data Safety**: Every `User Data` object MUST declare its identity in the central storage registry (zero shadow stores), fail loudly on storage read/write errors (never silently returning empty), gate bulk wipes behind explicit confirmation, and migrate legacy records safely forward. Progress, FSRS decks, and study plans work offline by default, with cloud sync treated as an optional merge layer.
 
 ---
 

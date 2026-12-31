@@ -297,8 +297,44 @@ export function auditEdgeAiHandlerLaw(snapshot: RepoSnapshot): string[] {
   return issues;
 }
 
+export function auditIndexedDbRegistryCompleteness(snapshot: RepoSnapshot): string[] {
+  const registryFile = snapshot.getFile('src/utils/storageRegistry.ts');
+  if (!registryFile) return [];
+
+  const registeredDbs = new Set<string>();
+  const registryEntryRe = /key:\s*['"]([^'"]+)['"][^}]*backend:\s*['"]indexedDB['"]/g;
+  for (const match of registryFile.content.matchAll(registryEntryRe)) {
+    registeredDbs.add(match[1]);
+  }
+
+  const issues: string[] = [];
+  const srcFiles = snapshot.getFiles({ dir: 'src', exts: ['.ts', '.tsx'], includeTests: false });
+  const openCallRe = /\bindexedDB\.open\(\s*(?:['"]([^'"]+)['"]|([A-Za-z_$][A-Za-z0-9_$]*))/g;
+
+  for (const file of srcFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    for (const match of stripped.matchAll(openCallRe)) {
+      let dbName = match[1];
+      if (!dbName && match[2]) {
+        const ident = match[2];
+        const constRe = new RegExp(`\\bconst\\s+${ident}\\s*=\\s*['"]([^'"]+)['"]`);
+        const constMatch = constRe.exec(stripped);
+        dbName = constMatch?.[1];
+      }
+      if (!dbName) continue;
+      if (!registeredDbs.has(dbName)) {
+        issues.push(
+          `Zero-Shadow Storage violation (PLATFORM_RUNTIME_STANDARD §4.1): IndexedDB database "${dbName}" in ${file.relPath} is not registered in src/utils/storageRegistry.ts with backend: 'indexedDB'.`
+        );
+      }
+    }
+  }
+
+  return issues;
+}
+
 /**
- * Runs all Hosting, Deployment, Server Health, Network Connectivity & Worker Disposal checks for Doctor Check [19].
+ * Runs all Hosting, Deployment, Server Health, Network Connectivity, Worker Disposal & IndexedDB Registry checks for Doctor Check [19].
  */
 export function auditHostingAndServerHealth(
   rootDir: string,
@@ -312,6 +348,7 @@ export function auditHostingAndServerHealth(
   const networkIssues = auditNetworkStatusLaw(snap);
   const workerIssues = auditWorkerMemoryDisposal(snap);
   const edgeAiIssues = auditEdgeAiHandlerLaw(snap);
+  const indexedDbIssues = auditIndexedDbRegistryCompleteness(snap);
 
   return {
     issues: [
@@ -322,6 +359,7 @@ export function auditHostingAndServerHealth(
       ...networkIssues,
       ...workerIssues,
       ...edgeAiIssues,
+      ...indexedDbIssues,
     ],
     checkedDistFiles: dist.checkedDistFiles,
     maxAssetBytes: dist.maxAssetBytes,
