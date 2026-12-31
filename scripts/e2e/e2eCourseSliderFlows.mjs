@@ -190,7 +190,7 @@ export async function runCourseSliderE2eFlows() {
       }, 2500));
       const stepBtn = Array.from(lab.querySelectorAll('button')).find((b) => /Show Step Matrix/i.test(b.textContent || ''));
       stepBtn?.click();
-      const cell = await waitFor(() => lab.querySelector('input[type="number"][aria-label="Row 1 Column 1"]'), 2500);
+      const cell = await waitFor(() => lab.querySelector('input[aria-label="Row 1 Column 1"]'), 2500);
       if (!cell) return { ok: false, toggled, reason: 'missing Row 1 Column 1 number input' };
       const beforeEdit = observableSnapshot(lab);
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;

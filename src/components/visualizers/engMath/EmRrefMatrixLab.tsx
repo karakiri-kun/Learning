@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from 'react';
+import { NumericDraftInput } from '../../ui/NumericDraftInput';
 
 interface EmRrefMatrixLabProps {
   onSendToAnswer?: (value: string) => void;
@@ -190,15 +191,12 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
             {displayMat.map((row, rIdx) => (
               <div key={rIdx} className="grid grid-cols-[1fr_1fr_1fr_auto_1fr] gap-1.5 items-center">
                 {[0, 1, 2].map((cIdx) => (
-                  <input
+                  <NumericDraftInput
                     key={cIdx}
-                    type="number"
                     disabled={showRref}
                     aria-label={`Row ${rIdx + 1} Column ${cIdx + 1}`}
                     value={Number(fmtCell(row[cIdx]))}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      if (!Number.isFinite(val)) return;
+                    onCommit={(val) => {
                       setMat((prev) => {
                         const next = cloneRows(prev);
                         next[rIdx][cIdx] = val;
@@ -209,14 +207,11 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
                   />
                 ))}
                 <span className="text-ink-muted px-1">|</span>
-                <input
-                  type="number"
+                <NumericDraftInput
                   disabled={showRref}
                   aria-label={`Row ${rIdx + 1} RHS`}
                   value={Number(fmtCell(row[3]))}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    if (!Number.isFinite(val)) return;
+                  onCommit={(val) => {
                     setMat((prev) => {
                       const next = cloneRows(prev);
                       next[rIdx][3] = val;

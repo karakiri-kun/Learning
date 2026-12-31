@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { Check, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { NumericDraftInput } from '../../ui/NumericDraftInput';
 import type { MathCourseId } from '../../../data/courses/mathCourses';
 import { formatEvalNumber } from '../../../utils/math/safeMathEvaluator';
 import {
@@ -402,12 +403,13 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
               {matOp === 'power' && (
                 <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-ink-secondary">
                   <span>n =</span>
-                  <input
-                    type="number"
+                  <NumericDraftInput
+                    integer
                     min={1}
                     max={50}
+                    fallback={1}
                     value={matPower}
-                    onChange={(e) => setMatPower(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                    onCommit={setMatPower}
                     className="w-12 px-1.5 py-0.5 rounded bg-surface-canvas border border-strong text-center text-white"
                   />
                 </label>

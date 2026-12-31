@@ -1,5 +1,6 @@
 import { Bell } from 'lucide-react';
 import type { NotificationPreferences } from '../../types/workbench';
+import { NumericDraftInput } from '../ui/NumericDraftInput';
 
 interface NotificationPrefsSectionProps {
   notificationPrefs: NotificationPreferences;
@@ -96,16 +97,15 @@ export function NotificationPrefsSection({
           <label htmlFor="idle-reminder-mins" className="text-ink-secondary">
             Idle focus check-in after (min, 0 = off)
           </label>
-          <input
+          <NumericDraftInput
             id="idle-reminder-mins"
-            type="number"
+            integer
             min={0}
             max={30}
+            fallback={0}
             value={notificationPrefs.idleReminderMinutes}
-            onChange={(e) =>
-              onUpdateNotificationPrefs({
-                idleReminderMinutes: Math.max(0, Math.min(30, Number(e.target.value) || 0)),
-              })
+            onCommit={(idleReminderMinutes) =>
+              onUpdateNotificationPrefs({ idleReminderMinutes })
             }
             className="w-20 px-2 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
           />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarCheck2, Shield, Sparkles, Zap } from 'lucide-react';
+import { NumericDraftInput } from '../ui/NumericDraftInput';
 import type {
   EnforcementMode,
   NotificationPreferences,
@@ -202,18 +203,18 @@ export function PlanCuratorForm({
               <label htmlFor="daily-mins-input" className="text-xs text-ink-secondary">
                 Custom daily budget (minutes, up to 10h cram)
               </label>
-              <input
+              <NumericDraftInput
                 id="daily-mins-input"
-                type="number"
+                integer
                 min={15}
                 max={MAX_DAILY_STUDY_MINUTES}
-                step={5}
+                fallback={30}
                 value={draft.dailyMinutes}
-                onChange={(e) =>
+                onCommit={(dailyMinutes) =>
                   setDraft((p) => ({
                     ...p,
                     pacePreset: 'custom',
-                    dailyMinutes: Math.max(15, Math.min(MAX_DAILY_STUDY_MINUTES, Number(e.target.value) || 30)),
+                    dailyMinutes,
                   }))
                 }
                 className="w-24 px-2.5 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded focus:outline-none focus:border-[var(--course-accent)]"
@@ -281,16 +282,16 @@ export function PlanCuratorForm({
           </label>
           <label className="space-y-1 block">
             <span className="text-xs text-ink-muted">Focus Block (min)</span>
-            <input
-              type="number"
+            <NumericDraftInput
+              integer
               min={15}
               max={90}
-              step={5}
+              fallback={25}
               value={draft.focusBlockMinutes}
-              onChange={(e) =>
+              onCommit={(focusBlockMinutes) =>
                 setDraft((p) => ({
                   ...p,
-                  focusBlockMinutes: Math.max(15, Math.min(90, Number(e.target.value) || 25)),
+                  focusBlockMinutes,
                 }))
               }
               className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"
@@ -298,16 +299,16 @@ export function PlanCuratorForm({
           </label>
           <label className="space-y-1 block">
             <span className="text-xs text-ink-muted">Break (min)</span>
-            <input
-              type="number"
+            <NumericDraftInput
+              integer
               min={3}
               max={20}
-              step={1}
+              fallback={5}
               value={draft.breakMinutes}
-              onChange={(e) =>
+              onCommit={(breakMinutes) =>
                 setDraft((p) => ({
                   ...p,
-                  breakMinutes: Math.max(3, Math.min(20, Number(e.target.value) || 5)),
+                  breakMinutes,
                 }))
               }
               className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded"

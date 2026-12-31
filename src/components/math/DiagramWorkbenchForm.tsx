@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { Cpu, RotateCcw } from 'lucide-react';
+import { NumericDraftInput } from '../ui/NumericDraftInput';
 import {
   getDefaultDiagramValues,
   parseDiagramValues,
@@ -191,18 +192,13 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
                     <MathInlineText text={param.label} />
                   </label>
                   <div className="inline-flex items-center gap-1 font-mono">
-                    <input
+                    <NumericDraftInput
                       id={`diag-${param.id}`}
                       data-testid={`diagram-num-${param.id}`}
-                      type="number"
                       min={param.min}
                       max={param.max}
-                      step={param.step}
                       value={numVal}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        if (Number.isFinite(v)) updateParam(param.id, v);
-                      }}
+                      onCommit={(v) => updateParam(param.id, v)}
                       className="w-20 px-2 py-0.5 rounded bg-black/40 border border-white/[0.12] text-right text-xs text-white tabular-nums"
                     />
                     {param.unit && <span className="text-[11px] text-ink-muted">{param.unit}</span>}

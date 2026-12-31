@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { GitBranch, Play, RotateCcw, StepForward } from 'lucide-react';
+import { NumericDraftInput } from '../ui/NumericDraftInput';
 import {
   getDefaultFlowchartPayload,
   parseFlowchartPayload,
@@ -401,17 +402,12 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                   {slot.editableThreshold && threshVal !== null && (
                     <label className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-secondary">
                       <span>{slot.editableThreshold.label}:</span>
-                      <input
-                        type="number"
+                      <NumericDraftInput
                         data-testid={`flowchart-thresh-${slot.id}`}
                         min={slot.editableThreshold.min}
                         max={slot.editableThreshold.max}
-                        step={slot.editableThreshold.step}
                         value={threshVal}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          if (Number.isFinite(v)) updateThreshold(slot.id, v);
-                        }}
+                        onCommit={(v) => updateThreshold(slot.id, v)}
                         className="w-20 px-2 py-0.5 rounded bg-black/40 border border-white/[0.12] text-right text-white tabular-nums"
                       />
                     </label>
