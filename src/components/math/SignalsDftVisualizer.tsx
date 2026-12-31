@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MathProblem } from '../../types/course';
+import { NumericDraftInput } from '../ui/NumericDraftInput';
 
 const DFT_PRESETS: Array<{ label: string; seq: [number, number, number, number] }> = [
   { label: '[8,4,8,0]', seq: [8, 4, 8, 0] },
@@ -244,10 +245,9 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
             {seq.map((val, idx) => (
               <label key={idx} className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#111214] border border-[#262A34]">
                 <span className="text-[11px] text-ink-muted">x[{idx}]</span>
-                <input
-                  type="number"
+                <NumericDraftInput
                   value={val}
-                  onChange={(e) => updateSample(idx, e.target.value)}
+                  onCommit={(next) => updateSample(idx, String(next))}
                   className="w-full bg-transparent text-right text-[#ECEEF2] focus:outline-none"
                   aria-label={`DFT input sample x[${idx}]`}
                 />

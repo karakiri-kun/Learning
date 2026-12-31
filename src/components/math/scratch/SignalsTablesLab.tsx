@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Search } from 'lucide-react';
+import { NumericDraftInput } from '../../ui/NumericDraftInput';
 import { formatEvalNumber } from '../../../utils/math/safeMathEvaluator';
 import {
   computeCircularConvolution,
@@ -223,12 +224,13 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
                 <span className="text-ink-muted">Circular Conv length N</span>
                 <div className="inline-flex items-center gap-1.5">
-                  <input
-                    type="number"
+                  <NumericDraftInput
+                    integer
                     min={1}
                     max={32}
+                    fallback={1}
                     value={circN}
-                    onChange={(e) => setCircN(Math.max(1, Math.min(32, Number(e.target.value) || 1)))}
+                    onCommit={setCircN}
                     className="w-14 px-2 py-0.5 rounded bg-surface-canvas border border-strong text-center text-ink-primary"
                   />
                   {minNoAliasN > 0 && (

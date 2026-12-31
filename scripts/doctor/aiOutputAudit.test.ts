@@ -284,7 +284,7 @@ test('auditAiOutputPresentationLaw enforces zero-exception CRUD on previously le
   });
 });
 
-test('auditAiOutputPresentationLaw reports ratchet win when a legacy modal or number input file becomes clean', () => {
+test('auditAiOutputPresentationLaw reports ratchet win when a legacy modal becomes clean and enforces zero-exception type="number" ban', () => {
   withTempRepo((dir) => {
     seedValidCanonicalRenderer(dir);
     writeFile(
@@ -295,7 +295,7 @@ test('auditAiOutputPresentationLaw reports ratchet win when a legacy modal or nu
     writeFile(
       dir,
       'src/components/math/DesignWorkbenchForm.tsx',
-      'export const DesignWorkbenchForm = () => <input inputMode="numeric" />;\n'
+      'export const DesignWorkbenchForm = () => <input type="number" />;\n'
     );
     const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
     assert.ok(
@@ -309,7 +309,7 @@ test('auditAiOutputPresentationLaw reports ratchet win when a legacy modal or nu
     assert.ok(
       issues.some(
         (m) =>
-          m.includes('Ratchet win ready') &&
+          m.includes('Universal Draft-Commit Semantics violation') &&
           m.includes('src/components/math/DesignWorkbenchForm.tsx')
       ),
       issues.join('\n')

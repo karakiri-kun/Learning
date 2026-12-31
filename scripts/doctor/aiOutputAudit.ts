@@ -42,20 +42,6 @@ const LEGACY_RAW_MODAL_OVERLAY_FILES = new Set([
   'src/components/social/StudyGroupsModal.tsx',
 ]);
 
-// Ratchet: existing legacy `type="number"` input components. Do NOT add new entries;
-// new numeric inputs MUST use `inputMode="numeric"` with draft-commit semantics (§4.6).
-const LEGACY_NUMBER_INPUT_FILES = new Set([
-  'src/components/math/scratch/ScratchTablesLab.tsx',
-  'src/components/math/scratch/SignalsTablesLab.tsx',
-  'src/components/math/DesignWorkbenchForm.tsx',
-  'src/components/math/DiagramWorkbenchForm.tsx',
-  'src/components/math/FlowchartBuilderForm.tsx',
-  'src/components/math/SignalsDftVisualizer.tsx',
-  'src/components/planner/NotificationPrefsSection.tsx',
-  'src/components/planner/PlanCuratorForm.tsx',
-  'src/components/visualizers/engMath/EmRrefMatrixLab.tsx',
-]);
-
 const COLLECTION_STORE_OPS_RE = /\b(?:list\w*|slice\(\s*0\s*,|\.filter\()/;
 const STORE_DELETE_EXPORT_RE = /export\s+function\s+(?:delete|remove|clear)\w*/;
 const IDB_USAGE_RE = /\b(?:indexedDB|IDBDatabase|objectStore)\b/;
@@ -124,11 +110,8 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       );
     }
 
-    // 4. Repo-Wide `type="number"` Ratchet (§4.6)
-    if (
-      !LEGACY_NUMBER_INPUT_FILES.has(file.relPath) &&
-      RAW_NUMBER_INPUT_RE.test(file.content)
-    ) {
+    // 4. Repo-Wide `type="number"` Ban (§4.6) — zero exceptions
+    if (RAW_NUMBER_INPUT_RE.test(file.content)) {
       issues.push(
         `Universal Draft-Commit Semantics violation (§4.6): \`${file.relPath}\` must use \`inputMode="numeric"\` and never introduce new \`type="number"\` inputs.`
       );
@@ -178,18 +161,6 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     } else if (!snapFile && isFullComponentScan) {
       issues.push(
         `Ratchet win ready: \`${legacyPath}\` no longer has raw \`fixed inset-0\`; remove it from LEGACY_RAW_MODAL_OVERLAY_FILES.`
-      );
-    }
-  }
-  for (const legacyPath of LEGACY_NUMBER_INPUT_FILES) {
-    const snapFile = snapshot.getFile(legacyPath);
-    if (snapFile && !RAW_NUMBER_INPUT_RE.test(snapFile.content)) {
-      issues.push(
-        `Ratchet win ready: \`${legacyPath}\` no longer has \`type="number"\`; remove it from LEGACY_NUMBER_INPUT_FILES.`
-      );
-    } else if (!snapFile && isFullComponentScan) {
-      issues.push(
-        `Ratchet win ready: \`${legacyPath}\` no longer has \`type="number"\`; remove it from LEGACY_NUMBER_INPUT_FILES.`
       );
     }
   }
