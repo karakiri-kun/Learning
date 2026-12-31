@@ -1,10 +1,11 @@
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import { ArrowRight, CheckCircle2, Clock, Crosshair, FileText, RotateCcw, X } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseSummaryCatalog';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary, FsrsReviewQueueItem } from '../../types/fsrs';
+import { ModalDialog } from '../ui/ModalDialog';
 
 const COURSE_BY_ID = new Map(COURSE_CATALOG.map((c) => [c.id, c]));
 
@@ -36,21 +37,14 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
   onRestoreAllPaused,
 }: ReviewQueueDrawerProps) {
   const { lang, t, pick } = useLanguage();
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[1px]"
-      onClick={onClose}
+    <ModalDialog
+      isOpen={isOpen}
+      role="presentation"
+      backdropClassName="z-50 flex justify-end bg-black/55 backdrop-blur-[1px]"
+      bare
+      onClose={onClose}
     >
       <aside
         role="dialog"
@@ -266,6 +260,6 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
           )}
         </div>
       </aside>
-    </div>
+    </ModalDialog>
   );
 });

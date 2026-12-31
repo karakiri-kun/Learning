@@ -14,6 +14,7 @@ import {
   type ThinkPauseSeconds,
 } from '../../utils/retention/audioReviewSession';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 
 const COURSE_BY_ID = new Map(COURSE_CATALOG.map((c) => [c.id, c]));
@@ -269,14 +270,16 @@ export const AudioFsrsReviewModal = memo(function AudioFsrsReviewModal({
       : pick('Ready', 'Siap');
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={pick('Hands-Free Audio Commute Review', 'Ulasan Audio Bebas Genggam')}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
-      onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel={pick('Hands-Free Audio Commute Review', 'Ulasan Audio Bebas Genggam')}
+      backdropClassName="z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      bare
+      dismissOnEscape={false}
+      onClose={handleClose}
     >
-      <OverlayShell
+      <div className="w-full max-w-md max-h-[92vh]" onClick={(e) => e.stopPropagation()}>
+        <OverlayShell
         data-testid="audio-fsrs-review-modal"
         title={pick('Audio Commute Mode', 'Mode Audio Komuter')}
         icon={<Headphones className="w-4 h-4 text-sky-300" aria-hidden="true" />}
@@ -397,6 +400,7 @@ export const AudioFsrsReviewModal = memo(function AudioFsrsReviewModal({
           )}
         </div>
       </OverlayShell>
-    </div>
+      </div>
+    </ModalDialog>
   );
 });

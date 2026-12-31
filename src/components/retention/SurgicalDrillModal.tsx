@@ -23,6 +23,7 @@ import { buildProceduralSurgicalVariant } from '../../utils/math/proceduralReten
 import { useMathLabKeyboardFlow } from '../../hooks/math/useMathLabKeyboardFlow';
 import { playTactileCue } from '../../utils/audioChime';
 import { MathInlineText } from '../math/MathInlineText';
+import { ModalDialog } from '../ui/ModalDialog';
 
 interface SurgicalDrillModalProps {
   isOpen: boolean;
@@ -202,21 +203,17 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
     onEscape: onClose,
   });
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="5-Question Weak-Spot Drill"
-      data-testid="surgical-drill-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="5-Question Weak-Spot Drill"
+      testId="surgical-drill-modal"
+      backdropClassName="z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      maxWidthClass="max-w-2xl"
+      panelClassName="max-h-[88vh] flex flex-col rounded-2xl bg-surface-panel border border-strong shadow-2xl overflow-hidden"
+      dismissOnEscape={false}
+      onClose={onClose}
     >
-      <div
-        className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-surface-panel border border-strong shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -472,7 +469,6 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
             </form>
           ) : null}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 });

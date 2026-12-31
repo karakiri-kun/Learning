@@ -2,6 +2,7 @@ import { memo, useCallback, useState } from 'react';
 import { Lock, ShieldAlert, X } from 'lucide-react';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import type { LockInGuardViolation } from '../../types/workbench';
+import { ModalDialog } from '../ui/ModalDialog';
 
 interface StrictLockInModalProps {
   mode: 'violation' | 'abandon' | null;
@@ -35,20 +36,23 @@ export const StrictLockInModal = memo(function StrictLockInModal({
 
   const dialogRef = useModalFocusTrap<HTMLDivElement>(Boolean(mode), handleDismissToFocus);
 
-  if (!mode) return null;
-
   const showingExitForm = mode === 'abandon' || showBreakForm;
 
   return (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="strict-lockin-title"
-      data-testid="strict-lockin-modal"
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+    <ModalDialog
+      isOpen={Boolean(mode)}
+      testId="strict-lockin-modal"
+      backdropClassName="z-50 bg-black/70 flex items-center justify-center p-4"
+      bare
+      dismissOnBackdropClick={false}
+      dismissOnEscape={false}
+      onClose={handleDismissToFocus}
     >
-      <div className="w-full max-w-md rounded-md bg-surface-panel border border-strong shadow-2xl p-5 space-y-4">
+      <div
+        ref={dialogRef}
+        aria-labelledby="strict-lockin-title"
+        className="w-full max-w-md rounded-md bg-surface-panel border border-strong shadow-2xl p-5 space-y-4"
+      >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             {mode === 'violation' ? (
@@ -162,6 +166,6 @@ export const StrictLockInModal = memo(function StrictLockInModal({
           </div>
         )}
       </div>
-    </div>
+    </ModalDialog>
   );
 });

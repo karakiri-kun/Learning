@@ -17,21 +17,6 @@ const CANONICAL_MODAL_PRIMITIVES = new Set([
   'src/components/ui/OverlayShell.tsx',
 ]);
 
-// Ratchet: existing legacy raw `fixed inset-0` overlay components. Do NOT add new entries;
-// new modals/dialogs MUST compose `ModalDialog` or `OverlayShell`.
-const LEGACY_RAW_MODAL_OVERLAY_FILES = new Set([
-  'src/components/navigation/KeyboardShortcutsModal.tsx',
-  'src/components/navigation/KnowledgeGraphModal.tsx',
-  'src/components/planner/AppPlannerDrawer.tsx',
-  'src/components/planner/GoogleCalendarSyncCard.tsx',
-  'src/components/planner/StrictLockInModal.tsx',
-  'src/components/retention/AudioFsrsReviewModal.tsx',
-  'src/components/retention/DailyWarmupModal.tsx',
-  'src/components/retention/ReviewQueueDrawer.tsx',
-  'src/components/retention/SurgicalDrillModal.tsx',
-  'src/components/social/StudyGroupsModal.tsx',
-]);
-
 const COLLECTION_STORE_OPS_RE = /\b(?:list\w*|slice\(\s*0\s*,|\.filter\()/;
 const STORE_DELETE_EXPORT_RE = /export\s+function\s+(?:delete|remove|clear)\w*/;
 const IDB_USAGE_RE = /\b(?:indexedDB|IDBDatabase|objectStore)\b/;
@@ -89,10 +74,9 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       }
     }
 
-    // 3. Repo-Wide Canonical Modal Shell Ratchet (§4.4)
+    // 3. Repo-Wide Canonical Modal Shell Ban (§4.4) — zero exceptions outside canonical primitives
     if (
       !CANONICAL_MODAL_PRIMITIVES.has(file.relPath) &&
-      !LEGACY_RAW_MODAL_OVERLAY_FILES.has(file.relPath) &&
       RAW_MODAL_OVERLAY_RE.test(file.content)
     ) {
       issues.push(
@@ -136,21 +120,6 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     ) {
       issues.push(
         `Canonical Sequence Keyboard Nav violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` attaches an ad-hoc \`window\`/\`document\` keydown listener for ArrowLeft/ArrowRight instead of composing \`useSequenceKeyboardNav\` from \`src/hooks/useSequenceKeyboardNav.ts\`.`
-      );
-    }
-  }
-
-  // Monotonic Ratchet Discipline: detect clean or missing legacy ratchet entries
-  const isFullComponentScan = componentFiles.length >= 30;
-  for (const legacyPath of LEGACY_RAW_MODAL_OVERLAY_FILES) {
-    const snapFile = snapshot.getFile(legacyPath);
-    if (snapFile && !RAW_MODAL_OVERLAY_RE.test(snapFile.content)) {
-      issues.push(
-        `Ratchet win ready: \`${legacyPath}\` no longer has raw \`fixed inset-0\`; remove it from LEGACY_RAW_MODAL_OVERLAY_FILES.`
-      );
-    } else if (!snapFile && isFullComponentScan) {
-      issues.push(
-        `Ratchet win ready: \`${legacyPath}\` no longer has raw \`fixed inset-0\`; remove it from LEGACY_RAW_MODAL_OVERLAY_FILES.`
       );
     }
   }

@@ -11,6 +11,7 @@ import {
   type StudyGroupRecord,
 } from '../../utils/storage/supabaseCommunityClient';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 
 const DiscordIntegrationPanel = lazy(() => import('./DiscordIntegrationPanel.tsx'));
@@ -84,13 +85,6 @@ export function StudyGroupsModal({
     return () => { cancelled = true; };
   }, [isOpen, user, selectedGroupId]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
   const selectedGroup = useMemo(() => groups.find((g) => g.id === selectedGroupId) ?? null, [groups, selectedGroupId]);
 
   const rosterRows = useMemo(() => {
@@ -149,14 +143,15 @@ export function StudyGroupsModal({
   const switchTab = (tab: ModalTab) => { setErrorMsg(null); setActiveTab(tab); };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Study Groups"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Study Groups"
+      backdropClassName="z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      bare
+      onClose={onClose}
     >
-      <OverlayShell
+      <div className="w-full max-w-2xl max-h-[85vh]" onClick={(e) => e.stopPropagation()}>
+        <OverlayShell
         data-testid="study-groups-modal"
         title="Study Groups"
         icon={<Users className="w-4 h-4 text-ink-secondary" aria-hidden="true" />}
@@ -353,6 +348,7 @@ export function StudyGroupsModal({
           </div>
         )}
       </OverlayShell>
-    </div>
+      </div>
+    </ModalDialog>
   );
 }

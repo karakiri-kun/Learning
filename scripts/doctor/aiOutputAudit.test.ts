@@ -284,13 +284,13 @@ test('auditAiOutputPresentationLaw enforces zero-exception CRUD on previously le
   });
 });
 
-test('auditAiOutputPresentationLaw reports ratchet win when a legacy modal becomes clean and enforces zero-exception type="number" ban', () => {
+test('auditAiOutputPresentationLaw enforces zero-exception raw fixed inset-0 and type="number" bans', () => {
   withTempRepo((dir) => {
     seedValidCanonicalRenderer(dir);
     writeFile(
       dir,
       'src/components/social/StudyGroupsModal.tsx',
-      'export const StudyGroupsModal = () => <div className="p-4">Clean modal</div>;\n'
+      'export const StudyGroupsModal = () => <div className="fixed inset-0 z-50">Raw overlay</div>;\n'
     );
     writeFile(
       dir,
@@ -301,7 +301,7 @@ test('auditAiOutputPresentationLaw reports ratchet win when a legacy modal becom
     assert.ok(
       issues.some(
         (m) =>
-          m.includes('Ratchet win ready') &&
+          m.includes('Canonical Modal Shell violation') &&
           m.includes('src/components/social/StudyGroupsModal.tsx')
       ),
       issues.join('\n')

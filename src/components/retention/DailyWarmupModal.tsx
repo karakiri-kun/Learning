@@ -13,6 +13,7 @@ import {
 } from '../../utils/fsrs/fsrsWarmupEngine';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 
 const COURSE_BY_ID = new Map(COURSE_CATALOG.map((c) => [c.id, c]));
@@ -159,15 +160,6 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen || audioModeOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [audioModeOpen, isOpen, onClose]);
-
   const forecast = useMemo(
     () => buildSevenDayRetentionForecast(deck, effectiveNowMs, visibleCourseIds),
     [deck, effectiveNowMs, visibleCourseIds]
@@ -209,16 +201,16 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={pick('5-Minute Daily Warm-Up', 'Pemanasan Harian 5 Menit')}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel={pick('5-Minute Daily Warm-Up', 'Pemanasan Harian 5 Menit')}
+      backdropClassName="z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      bare
+      dismissOnEscape={!audioModeOpen}
+      onClose={onClose}
     >
-      <OverlayShell
+      <div className="w-full max-w-lg max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        <OverlayShell
         data-testid="daily-warmup-modal"
         title={pick('5-Minute Interleaved Warm-Up', 'Pemanasan Lintas Kursus 5 Menit')}
         icon={<Flame className="w-4 h-4 text-amber-300" aria-hidden="true" />}
@@ -361,6 +353,7 @@ export const DailyWarmupModal = memo(function DailyWarmupModal({
           )}
         </div>
       </OverlayShell>
-    </div>
+      </div>
+    </ModalDialog>
   );
 });

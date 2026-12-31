@@ -9,6 +9,7 @@ import {
 } from '../../utils/pedagogy/knowledgeGraphViewport';
 import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 import { KnowledgeGraphCanvas } from './KnowledgeGraphCanvas';
 import { KnowledgeGraphInspector, STATUS_STYLE } from './KnowledgeGraphInspector';
@@ -132,15 +133,10 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
   useEffect(() => {
     if (!isOpen) return;
     const frame = typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame(fitToView) : 0;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
-    };
-    if (typeof window !== 'undefined') window.addEventListener('keydown', onKeyDown);
     return () => {
       if (typeof cancelAnimationFrame !== 'undefined' && frame) cancelAnimationFrame(frame);
-      if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeyDown);
     };
-  }, [fitToView, isOpen, onClose]);
+  }, [fitToView, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -300,11 +296,13 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
     : null;
 
   return (
-    <div
-      role="dialog" aria-modal="true" aria-label="Interactive Cross-Course Knowledge Graph"
-      data-testid="knowledge-graph-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-sm overscroll-contain"
-      onClick={onClose}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Interactive Cross-Course Knowledge Graph"
+      testId="knowledge-graph-backdrop"
+      backdropClassName="z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-sm overscroll-contain"
+      bare
+      onClose={onClose}
     >
       <div className="w-full max-w-6xl h-[89vh]" onClick={(e) => e.stopPropagation()}>
         <OverlayShell
@@ -491,6 +489,6 @@ export const KnowledgeGraphModal = memo(function KnowledgeGraphModal({
           </div>
         </OverlayShell>
       </div>
-    </div>
+    </ModalDialog>
   );
 });
