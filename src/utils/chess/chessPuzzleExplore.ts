@@ -106,6 +106,7 @@ export interface PuzzleExploreFrame {
   readonly from: string;
   readonly to: string;
   readonly captured?: string;
+  readonly promotion?: string;
 }
 
 export function applyExploreMove(
@@ -128,6 +129,7 @@ export function applyExploreMove(
       from: moved.from,
       to: moved.to,
       captured: moved.captured,
+      promotion: moved.promotion,
     };
   } catch {
     return null;
@@ -153,9 +155,12 @@ export function stepNextPvMove(
 ): PuzzleExploreFrame | null {
   if (pv.length === 0 || history.length >= pv.length) return null;
   for (let i = 0; i < history.length; i++) {
-    const expected = pv[i]?.trim().slice(0, 4);
-    const actual = `${history[i].from}${history[i].to}`;
-    if (!expected || actual !== expected) {
+    const expected = pv[i]?.trim().toLowerCase();
+    const actual = `${history[i].from}${history[i].to}${history[i].promotion ?? ''}`.toLowerCase();
+    if (!expected) return null;
+    if (expected.length === 5) {
+      if (actual !== expected) return null;
+    } else if (!actual.startsWith(expected.slice(0, 4))) {
       return null;
     }
   }
