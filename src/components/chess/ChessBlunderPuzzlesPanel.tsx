@@ -380,19 +380,19 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           onClearSelection={handleClearSelection}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" disabled={solveState === 'solved' || exploreMode} onClick={() => { setHintUsed(true); setFeedback(`Hint: Look at the highlighted arrow (${activePuzzle.bestMoveSan}).`); }}>
+          <Button variant="ghost" size="sm" className={solveState === 'wrong' ? 'text-ink-primary' : 'text-ink-muted hover:text-ink-primary'} disabled={solveState === 'solved' || exploreMode} onClick={() => { setHintUsed(true); setFeedback(`Hint: Look at the highlighted arrow (${activePuzzle.bestMoveSan}).`); }}>
             <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" /><span>Hint</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => resetPuzzleUi(activePuzzle.id)}>
+          <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" onClick={() => resetPuzzleUi(activePuzzle.id)}>
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span>Retry</span>
           </Button>
-          <Button variant={exploreMode ? 'secondary' : 'ghost'} size="sm" onClick={() => setExploreMode((v) => !v)}>
+          <Button variant={exploreMode ? 'secondary' : 'ghost'} size="sm" className={exploreMode ? undefined : 'text-ink-muted hover:text-ink-primary'} onClick={() => setExploreMode((v) => !v)}>
             <Compass className="w-3.5 h-3.5" aria-hidden="true" /><span>{exploreMode ? 'Exploring' : 'Explore'}</span>
           </Button>
-          <Button variant={solveState === 'solved' ? 'primary' : 'ghost'} size="sm" onClick={handleNext}>
-            <SkipForward className="w-3.5 h-3.5" aria-hidden="true" /><span>Next Puzzle</span>
+          <Button variant={solveState === 'solved' ? 'primary' : 'ghost'} size="sm" className={solveState === 'solved' ? undefined : 'text-ink-muted hover:text-ink-primary'} onClick={handleNext}>
+            <SkipForward className="w-3.5 h-3.5" aria-hidden="true" /><span>{solveState === 'solved' ? 'Next Puzzle →' : 'Next Puzzle'}</span>
           </Button>
-          <Button variant="ghost" size="sm" aria-label={audioMuted ? 'Unmute move sounds' : 'Mute move sounds'} title={audioMuted ? 'Unmute move sounds' : 'Mute move sounds'} onClick={() => setAudioMuted(toggleAudioMuted())}>
+          <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" aria-label={audioMuted ? 'Unmute move sounds' : 'Mute move sounds'} title={audioMuted ? 'Unmute move sounds' : 'Mute move sounds'} onClick={() => setAudioMuted(toggleAudioMuted())}>
             {audioMuted ? <VolumeX className="w-3.5 h-3.5" aria-hidden="true" /> : <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />}
           </Button>
         </div>
@@ -403,15 +403,19 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
 
       <SurfaceCard className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="text-xs font-semibold text-ink-primary">
-              Find the Best Move ({activePuzzle.sideToMove === 'w' ? 'White' : 'Black'} to play)
-            </h3>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-semibold text-ink-primary">Find the Best Move</h3>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-strong bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-ink-primary">
+                <span className={`w-2 h-2 rounded-sm border border-strong ${activePuzzle.sideToMove === 'w' ? 'bg-zinc-100' : 'bg-zinc-900'}`} aria-hidden="true" />
+                {activePuzzle.sideToMove === 'w' ? 'White to play' : 'Black to play'}
+              </span>
+            </div>
             <div className="text-[11px] text-ink-muted">{activePuzzle.openingName} · You played {activePuzzle.playedMoveSan}</div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             {canScan && (
-              <Button variant="ghost" size="sm" disabled={isScanning} onClick={() => void handleScanGames()}>
+              <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" disabled={isScanning} onClick={() => void handleScanGames()}>
                 {isScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Search className="w-3.5 h-3.5" aria-hidden="true" />}
                 <span>{isScanning && scanProgress ? `Scanning ${scanProgress.done}/${scanProgress.total}` : 'Scan Games for Puzzles'}</span>
               </Button>
@@ -463,13 +467,13 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
             <div className="pt-2 border-t border-subtle flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 {onResetPuzzles && (
-                  <Button variant="ghost" size="sm" onClick={() => { void onResetPuzzles(); resetPuzzleUi(activePuzzle.id); }}>
+                  <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" onClick={() => { void onResetPuzzles(); resetPuzzleUi(activePuzzle.id); }}>
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Reset All</span>
                   </Button>
                 )}
                 {onDeletePuzzle && (
-                  <Button variant="ghost" size="sm" onClick={() => { const next = resolveNextPuzzleId(sortedPuzzles, activePuzzle.id); void onDeletePuzzle(activePuzzle.id); resetPuzzleUi(next === activePuzzle.id ? null : next); }}>
+                  <Button variant="ghost" size="sm" className="text-ink-muted hover:text-tone-error" onClick={() => { const next = resolveNextPuzzleId(sortedPuzzles, activePuzzle.id); void onDeletePuzzle(activePuzzle.id); resetPuzzleUi(next === activePuzzle.id ? null : next); }}>
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Delete</span>
                   </Button>
@@ -477,13 +481,13 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
               </div>
               {onClearPuzzles && (confirmingClear ? (
                 <div className="flex items-center gap-1.5">
-                  <Button variant="ghost" size="sm" className="text-rose-400 hover:text-rose-300" onClick={() => { autoScannedKeyRef.current = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`; setConfirmingClear(false); resetPuzzleUi(null); void onClearPuzzles(); }}>
+                  <Button variant="ghost" size="sm" className="text-tone-error hover:text-tone-error" onClick={() => { autoScannedKeyRef.current = `${scopedGames?.length ?? 0}:${scopedGames?.[0]?.id ?? ''}`; setConfirmingClear(false); resetPuzzleUi(null); void onClearPuzzles(); }}>
                     <span>Confirm Clear</span>
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setConfirmingClear(false)}><span>Cancel</span></Button>
+                  <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" onClick={() => setConfirmingClear(false)}><span>Cancel</span></Button>
                 </div>
               ) : (
-                <Button variant="ghost" size="sm" className="text-ink-muted hover:text-rose-400" onClick={() => setConfirmingClear(true)}>
+                <Button variant="ghost" size="sm" className="text-ink-muted hover:text-tone-error" onClick={() => setConfirmingClear(true)}>
                   <span>Clear Queue</span>
                 </Button>
               ))}
