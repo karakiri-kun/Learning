@@ -1,15 +1,8 @@
 import { Chess, type Square } from 'chess.js';
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, RotateCcw, RefreshCw, Undo2 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  ChessOpeningPracticeMode,
-  ChessOpeningPracticeTarget,
-} from '../../utils/chess/chessOpeningPractice';
-import {
-  applyAtomicPieceDrop,
-  applySquareSelectionClick,
-  type ChessPromotionPiece,
-} from '../../utils/chess/chessSelectionReducer';
+import type { ChessOpeningPracticeMode, ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningPractice';
+import { applyAtomicPieceDrop, applySquareSelectionClick, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import type { UciEngineClient } from '../../utils/chess/uciEngineClient';
 import { Button } from '../ui/Button';
@@ -319,31 +312,17 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
     return moves.map((m) => m.to);
   }, [selectedSquare, fen]);
 
-  const handleSquareClick = useCallback(
-    (square: string) => {
-      if (engineThinking) return;
-      const result = applySquareSelectionClick(chessRef.current, selectedSquare, square, userTurnChar);
-      if (result.moved) {
-        handleCommittedMove(result.moved);
-      } else {
-        setSelectedSquare(result.nextSelected);
-      }
-    },
-    [engineThinking, handleCommittedMove, selectedSquare, userTurnChar]
-  );
+  const handleSquareClick = useCallback((square: string) => {
+    if (engineThinking) return;
+    const result = applySquareSelectionClick(chessRef.current, selectedSquare, square, userTurnChar);
+    if (result.moved) handleCommittedMove(result.moved); else setSelectedSquare(result.nextSelected);
+  }, [engineThinking, handleCommittedMove, selectedSquare, userTurnChar]);
 
-  const handlePieceDrop = useCallback(
-    (from: string, to: string, promotion: ChessPromotionPiece = 'q') => {
-      if (engineThinking) return;
-      const result = applyAtomicPieceDrop(chessRef.current, from, to, userTurnChar, promotion);
-      if (result.moved) {
-        handleCommittedMove(result.moved);
-      } else {
-        setSelectedSquare(result.nextSelected);
-      }
-    },
-    [engineThinking, handleCommittedMove, userTurnChar]
-  );
+  const handlePieceDrop = useCallback((from: string, to: string, promotion: ChessPromotionPiece = 'q') => {
+    if (engineThinking) return;
+    const result = applyAtomicPieceDrop(chessRef.current, from, to, userTurnChar, promotion);
+    if (result.moved) handleCommittedMove(result.moved); else setSelectedSquare(result.nextSelected);
+  }, [engineThinking, handleCommittedMove, userTurnChar]);
 
   const hintArrows = useMemo<ChessBoardArrow[]>(() => {
     if (!showHint || mode !== 'guided-line' || isOffLine || lineCompleted) return [];

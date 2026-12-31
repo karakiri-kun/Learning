@@ -110,13 +110,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
 
   const chessInstance = useMemo(() => {
     const game = new Chess();
-    if (activeMatch?.fen) {
-      try {
-        game.load(activeMatch.fen);
-      } catch {
-        // Fallback to start position
-      }
-    }
+    if (activeMatch?.fen) { try { game.load(activeMatch.fen); } catch { /* Fallback */ } }
     return game;
   }, [activeMatch?.fen]);
 
@@ -125,13 +119,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
 
   const legalTargets = useMemo(() => {
     if (!isMyTurn || !selectedSquare) return [];
-    try {
-      return chessInstance
-        .moves({ square: selectedSquare as Square, verbose: true })
-        .map((m) => m.to);
-    } catch {
-      return [];
-    }
+    try { return chessInstance.moves({ square: selectedSquare as Square, verbose: true }).map((m) => m.to); } catch { return []; }
   }, [chessInstance, isMyTurn, selectedSquare]);
 
   const handleCreateRoom = useCallback(async () => {
@@ -238,17 +226,12 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
   const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
   const handlePieceDrop = useCallback((from: string, to: string, promotion: ChessPromotionPiece = 'q') => { void executeMove(from, to, promotion); }, [executeMove]);
 
-  const handleSquareClick = useCallback(
-    async (square: string) => {
-      if (!activeMatch || !isMyTurn) return;
-      if (selectedSquare && selectedSquare !== square) {
-        if (await executeMove(selectedSquare, square)) return;
-      }
-      const piece = chessInstance.get(square as Square);
-      setSelectedSquare(piece && piece.color === myColor ? square : null);
-    },
-    [activeMatch, chessInstance, isMyTurn, myColor, selectedSquare, executeMove]
-  );
+  const handleSquareClick = useCallback(async (square: string) => {
+    if (!activeMatch || !isMyTurn) return;
+    if (selectedSquare && selectedSquare !== square && (await executeMove(selectedSquare, square))) return;
+    const piece = chessInstance.get(square as Square);
+    setSelectedSquare(piece && piece.color === myColor ? square : null);
+  }, [activeMatch, chessInstance, isMyTurn, myColor, selectedSquare, executeMove]);
 
   const handleResignOrAbort = useCallback(async () => {
     if (!activeMatch) return;
