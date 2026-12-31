@@ -1,7 +1,11 @@
+import {
+  INTERACTION_SURFACE_ATTR,
+  OBJECT_KIND_ATTR,
+} from '../../shared/objectKinds.ts';
 import type { RepoSnapshot } from './repoSnapshot.ts';
 
-const DIRECT_MANIPULATION_ATTR = 'data-interaction-surface="direct-manipulation"';
-const USER_MANAGEMENT_KIND_ATTR = 'data-object-kind="user-management"';
+const DIRECT_MANIPULATION_ATTR = `${INTERACTION_SURFACE_ATTR}="direct-manipulation"`;
+const USER_MANAGEMENT_KIND_ATTR = `${OBJECT_KIND_ATTR}="user-management"`;
 const LAB_ID_ENTRY_RE = /id:\s*['"]([a-z0-9-]+)['"]/g;
 const PAGE_STATUS_STATE_RE = /\b(?:statusMsg|errorMsg)\b/;
 
@@ -9,9 +13,82 @@ const UNIVERSAL_LAW_DOCS = [
   'docs/APP_CONSTITUTION.md',
   'docs/DESIGN_STANDARD.md',
   'docs/CODE_ARCHITECTURE_STANDARD.md',
+  'docs/LAYOUT_STANDARD.md',
+  'docs/STYLING_STANDARD.md',
+] as const;
+
+const UNIVERSAL_ENFORCER_MODULES = [
+  'scripts/doctor/aiOutputAudit.ts',
+  'scripts/doctor/domainObjectAudit.ts',
+  'scripts/doctor/hostingHealthAudit.ts',
+] as const;
+
+const RATCHET_AUDIT_MODULES = [
+  ...UNIVERSAL_ENFORCER_MODULES,
+  'scripts/doctor/productDesignAudit.ts',
 ] as const;
 
 const FEATURE_PARTICULARISM_RE = /\b(?:chess|lozza|rustc|rust\b|ieee\s*754)\b/i;
+const FEATURE_COMPONENT_PATH_RE =
+  /\bsrc\/components\/(?!ui\/)[a-zA-Z0-9_-]+\/[A-Za-z0-9_.-]+\.tsx\b/;
+const LEGACY_RATCHET_SET_RE = /\bconst\s+LEGACY_[A-Z0-9_]+\s*=\s*new\s+Set\b/;
+const ALLOWLIST_RATCHET_SET_RE = /\bconst\s+[A-Z0-9_]*ALLOWLIST\s*=\s*new\s+Set\b/;
+
+/**
+ * Meta-audit: core law documents must govern Object Kinds, never specific features or paths.
+ */
+function auditUniversalLawDocs(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  for (const relPath of UNIVERSAL_LAW_DOCS) {
+    const docFile = snapshot.getFile(relPath);
+    if (!docFile) continue;
+    const tokenMatch = docFile.content.match(FEATURE_PARTICULARISM_RE);
+    if (tokenMatch) {
+      issues.push(
+        `Zero-Particularism Law violation in ${relPath}: universal law documents must govern Object Kinds (Identities), never feature-specific token "${tokenMatch[0]}".`
+      );
+    }
+    const pathMatch = docFile.content.match(FEATURE_COMPONENT_PATH_RE);
+    if (pathMatch) {
+      issues.push(
+        `Zero-Particularism Law violation in ${relPath}: universal law documents must not cite feature-specific component path "${pathMatch[0]}".`
+      );
+    }
+  }
+  return issues;
+}
+
+/**
+ * Doctor-Audits-Doctor meta-audit: enforcers must bind to Object Kinds / ui/* primitives,
+ * with zero new legacy or allowlist ratchet Sets.
+ */
+function auditEnforcerUniversalismAndRatchets(snapshot: RepoSnapshot): string[] {
+  const issues: string[] = [];
+  for (const relPath of UNIVERSAL_ENFORCER_MODULES) {
+    const modFile = snapshot.getFile(relPath);
+    if (!modFile) continue;
+    const stripped = snapshot.getStrippedContent(relPath) ?? modFile.content;
+    const pathMatch = stripped.match(FEATURE_COMPONENT_PATH_RE);
+    if (pathMatch) {
+      issues.push(
+        `Doctor-Audits-Doctor violation in ${relPath}: universal enforcers must not hardcode feature component path "${pathMatch[0]}".`
+      );
+    }
+  }
+  for (const relPath of RATCHET_AUDIT_MODULES) {
+    const modFile = snapshot.getFile(relPath);
+    if (!modFile) continue;
+    const stripped = snapshot.getStrippedContent(relPath) ?? modFile.content;
+    const ratchetMatch =
+      stripped.match(LEGACY_RATCHET_SET_RE) ?? stripped.match(ALLOWLIST_RATCHET_SET_RE);
+    if (ratchetMatch) {
+      issues.push(
+        `Zero-New-Ratchet Lock violation in ${relPath}: legacy/allowlist exemption Set "${ratchetMatch[0]}" is forbidden.`
+      );
+    }
+  }
+  return issues;
+}
 
 export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
@@ -64,17 +141,10 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     }
   }
 
-  // Zero-Particularism Law Guard: core law documents must govern Object Kinds, never specific features.
-  for (const relPath of UNIVERSAL_LAW_DOCS) {
-    const docFile = snapshot.getFile(relPath);
-    if (!docFile) continue;
-    const match = docFile.content.match(FEATURE_PARTICULARISM_RE);
-    if (match) {
-      issues.push(
-        `Zero-Particularism Law violation in ${relPath}: universal law documents must govern Object Kinds (Identities), never feature-specific token "${match[0]}".`
-      );
-    }
-  }
+  issues.push(
+    ...auditUniversalLawDocs(snapshot),
+    ...auditEnforcerUniversalismAndRatchets(snapshot)
+  );
 
   const labRegistryFile = snapshot.getFile('src/utils/labRegistry.ts');
   const registeredLabIds = labRegistryFile
