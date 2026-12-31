@@ -98,6 +98,17 @@ export function writeStoredRecentAttempts(attempts: readonly CloudProblemAttempt
   }
 }
 
+export function clearStoredCloudSyncLocalData(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(CUSTOM_PROBLEMS_KEY);
+    window.localStorage.removeItem(DELETED_CUSTOM_IDS_KEY);
+    window.localStorage.removeItem(RECENT_ATTEMPTS_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 /**
  * Builds normalized per-course Firestore progress documents for Rust and all 4 pure-math courses.
  */

@@ -149,6 +149,50 @@ export async function loadLocalFirstRecord<T>(
   });
 }
 
+export async function deleteLocalFirstRecord(
+  namespace: LocalFirstNamespace,
+  recordKey: string
+): Promise<void> {
+  const dirtyKey = makeDirtyKey(namespace, recordKey);
+  memoryRecords.delete(dirtyKey);
+  memoryOutbox.delete(dirtyKey);
+
+  const db = await openLocalFirstDb();
+  if (!db) return;
+  return new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction([RECORDS_STORE, OUTBOX_STORE], 'readwrite');
+      tx.objectStore(RECORDS_STORE).delete(dirtyKey);
+      tx.objectStore(OUTBOX_STORE).delete(dirtyKey);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function clearLocalFirstOutbox(): Promise<void> {
+  memoryRecords.clear();
+  memoryOutbox.clear();
+
+  const db = await openLocalFirstDb();
+  if (!db) return;
+  return new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction([RECORDS_STORE, OUTBOX_STORE], 'readwrite');
+      tx.objectStore(RECORDS_STORE).clear();
+      tx.objectStore(OUTBOX_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 export function resetLocalFirstOutboxForTest(): void {
   memoryOutbox.clear();
   memoryRecords.clear();

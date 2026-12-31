@@ -200,3 +200,39 @@ export async function putPersistentExecEntry(
 ): Promise<void> {
   await putPersistentExecBatch([entry]);
 }
+
+export async function deletePersistentExecEntry(key: string): Promise<void> {
+  if (!key) return;
+  const db = await openExecCacheDb();
+  if (!db) return;
+
+  return new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+export async function clearPersistentExecCache(): Promise<void> {
+  sessionWritesSincePrune = 0;
+  const db = await openExecCacheDb();
+  if (!db) return;
+
+  return new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
