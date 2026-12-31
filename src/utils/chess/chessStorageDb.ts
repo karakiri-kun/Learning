@@ -21,8 +21,11 @@ function hasIndexedDb(): boolean {
   return typeof indexedDB !== 'undefined';
 }
 
+let dbPromise: Promise<IDBDatabase> | null = null;
+
 function openChessDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -36,30 +39,63 @@ function openChessDb(): Promise<IDBDatabase> {
         db.createObjectStore(STORE_PUZZLES, { keyPath: 'id' });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error('Failed to open Chess IndexedDB'));
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onblocked = () => {
+      dbPromise = null;
+      reject(new Error('Chess IndexedDB open blocked by another tab'));
+    };
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error ?? new Error('Failed to open Chess IndexedDB'));
+    };
   });
+  return dbPromise;
 }
 
-export async function loadChessGames(): Promise<ChessGameRecord[]> {
+export async function loadChessGamesResult(): Promise<{
+  games: ChessGameRecord[];
+  error: string | null;
+}> {
   if (!hasIndexedDb()) {
-    return Array.from(memoryGames.values()).sort((a, b) => b.playedAt - a.playedAt);
+    return {
+      games: Array.from(memoryGames.values()).sort((a, b) => b.playedAt - a.playedAt),
+      error: null,
+    };
   }
   try {
     const db = await openChessDb();
-    return await new Promise<ChessGameRecord[]>((resolve, reject) => {
+    const list = await new Promise<ChessGameRecord[]>((resolve, reject) => {
       const tx = db.transaction(STORE_GAMES, 'readonly');
       const store = tx.objectStore(STORE_GAMES);
       const req = store.getAll();
       req.onsuccess = () => {
-        const list = (req.result as ChessGameRecord[]) ?? [];
-        resolve(list.sort((a, b) => b.playedAt - a.playedAt));
+        const rows = (req.result as ChessGameRecord[]) ?? [];
+        resolve(rows.sort((a, b) => b.playedAt - a.playedAt));
       };
       req.onerror = () => reject(req.error ?? new Error('Failed to read Chess games'));
     });
+    return { games: list, error: null };
   } catch {
-    return Array.from(memoryGames.values()).sort((a, b) => b.playedAt - a.playedAt);
+    return {
+      games: Array.from(memoryGames.values()).sort((a, b) => b.playedAt - a.playedAt),
+      error:
+        'Could not read local game storage (IndexedDB). Your saved games were not deleted — reload or check browser storage permissions.',
+    };
   }
+}
+
+export async function loadChessGames(): Promise<ChessGameRecord[]> {
+  return loadChessGamesResult().then((r) => r.games);
 }
 
 export async function upsertChessGames(games: readonly ChessGameRecord[]): Promise<number> {

@@ -7,7 +7,7 @@ import { applyAtomicPieceDrop, applySquareSelectionClick, type ChessPromotionPie
 import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
 import { completeChessDossierDrillByOpening } from '../../utils/chess/chessDossierStore';
 import { filterPuzzlesByGames } from '../../utils/chess/chessMoveTelemetry';
-import { clearChessGames, clearChessPuzzles, deleteChessPuzzle, loadChessGames, loadChessPrefs, loadChessPuzzles, resetChessPuzzlesProgress, saveChessPrefs, upsertChessGames, upsertChessPuzzles } from '../../utils/chess/chessStorageDb';
+import { clearChessGames, clearChessPuzzles, deleteChessPuzzle, loadChessGames, loadChessGamesResult, loadChessPrefs, loadChessPuzzles, resetChessPuzzlesProgress, saveChessPrefs, upsertChessGames, upsertChessPuzzles } from '../../utils/chess/chessStorageDb';
 import type { ChessOpeningPracticeTarget } from '../../utils/chess/chessOpeningPractice';
 import type { ChessBlunderPuzzle, ChessGameRecord } from '../../utils/chess/chessTypes';
 import { UciEngineClient } from '../../utils/chess/uciEngineClient';
@@ -44,6 +44,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   const [tab, setTab] = useState<RoutableChessTab>(initialRoomCode ? 'pvp' : (parsedUrl.chessTab ?? 'import'));
   useEffect(() => { const cur = parseWorkbenchUrl(window.location.pathname, window.location.search); syncBrowserUrl(buildWorkbenchUrl({ labId: 'chess-workbench', chessTab: tab, chessSubTab: tab === 'analytics' ? cur.chessSubTab : undefined, chessRoomCode: tab === 'pvp' ? cur.chessRoomCode : undefined }), 'replace'); }, [tab]);
   const [games, setGames] = useState<ChessGameRecord[]>([]);
+  const [isHydratingGames, setIsHydratingGames] = useState(true);
+  const [confirmingClearGames, setConfirmingClearGames] = useState(false);
   const [activePlayerFilter, setActivePlayerFilter] = useState<string | null>(null);
   const [primaryPlayer, setPrimaryPlayer] = useState<string | null>(initialPrefs.primaryPlayer ?? null);
   const hasUserSelectedFilterRef = useRef(false);
@@ -76,7 +78,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
 
   useEffect(() => {
     let active = true;
-    loadChessGames().then((loaded) => { if (active) setGames(loaded); });
+    loadChessGamesResult().then((res) => { if (!active) return; setGames(res.games); if (res.error) setErrorMsg(res.error); }).finally(() => { if (active) setIsHydratingGames(false); });
     loadChessPuzzles().then((loaded) => { if (active) setPuzzles(loaded); });
     return () => { active = false; };
   }, []);
@@ -392,12 +394,18 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                   >
                     Import PGN
                   </Button>
-                  {games.length > 0 && (
-                    <Button variant="ghost" size="sm" onClick={handleClearGames}>
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Clear Saved</span>
+                  {games.length > 0 && (confirmingClearGames ? (
+                    <div className="flex items-center gap-1.5">
+                      <Button variant="ghost" size="sm" className="text-tone-error" onClick={() => { setConfirmingClearGames(false); void handleClearGames(); }}>
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Confirm Clear ({games.length})</span>
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setConfirmingClearGames(false)}>Cancel</Button>
+                    </div>
+                  ) : (
+                    <Button variant="ghost" size="sm" onClick={() => setConfirmingClearGames(true)}>
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /><span>Clear Saved</span>
                     </Button>
-                  )}
+                  ))}
                 </div>
               </SurfaceCard>
 
@@ -414,19 +422,14 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
             </div>
           )}
 
-          {tab === 'analytics' && (
+          {tab === 'analytics' && (isHydratingGames && games.length === 0 ? (
+            <SurfaceCard className="p-6 text-center text-xs text-ink-muted">Loading saved games from local storage...</SurfaceCard>
+          ) : (
             <div className="space-y-4">
-              <ChessPlayerFilterBar
-                players={distinctPlayers}
-                totalGames={games.length}
-                activePlayer={effectivePlayerFilter}
-                primaryPlayer={primaryPlayer}
-                onSelectPlayer={handleSelectPlayer}
-                onSetPrimaryPlayer={handleSetPrimaryPlayer}
-              />
+              <ChessPlayerFilterBar players={distinctPlayers} totalGames={games.length} activePlayer={effectivePlayerFilter} primaryPlayer={primaryPlayer} onSelectPlayer={handleSelectPlayer} onSetPrimaryPlayer={handleSetPrimaryPlayer} />
               <ChessAnalyticsPanel stats={stats} puzzles={scopedPuzzles} scopedGames={scopedGames} allGames={games} distinctPlayers={distinctPlayers} primaryPlayer={primaryPlayer} getEngine={getEngine} onPracticeOpening={(t) => { setPracticeTarget(t); setTab('board'); }} onOpenPuzzles={() => setTab('puzzles')} />
             </div>
-          )}
+          ))}
 
           {tab === 'board' && practiceTarget ? (
             <ChessOpeningPracticePanel

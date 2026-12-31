@@ -30,6 +30,11 @@ const CHESS_SFX_IMPORT_RE = /chessSoundEffects/;
 const CHESS_SFX_CALL_RE = /\bplayChessMoveSound\b/;
 const LAB_ID_ENTRY_RE = /id:\s*['"]([a-z0-9-]+)['"]/g;
 const INTERACTIVE_LAB_RUNNER_RE = /\brunInteractiveLabE2eFlows\b/;
+const CLEAR_STORE_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*['"][^'"]*(?:Db|Store)['"]/g;
+const CLEAR_IDENT_RE = /\b(clear[A-Z]\w*)\b/g;
+const CONFIRM_GUARD_RE = /\bconfirm(?:ing|Clear|Delete|Reset)?\b/i;
+const IDB_OPEN_RE = /\bindexedDB\.open\s*\(/;
+const DB_PROMISE_CACHE_RE = /\bdbPromise\b/;
 
 export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
   const issues: string[] = [];
@@ -122,6 +127,30 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
         `Canonical Sequence Keyboard Nav violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` attaches an ad-hoc \`window\`/\`document\` keydown listener for ArrowLeft/ArrowRight instead of composing \`useSequenceKeyboardNav\` from \`src/hooks/useSequenceKeyboardNav.ts\`.`
       );
     }
+
+    // 8. Bulk Destructive Persistence Confirmation Guard (§4.8) — zero ratchet
+    for (const importMatch of file.content.matchAll(CLEAR_STORE_IMPORT_RE)) {
+      const clearNames = Array.from(importMatch[1].matchAll(CLEAR_IDENT_RE), (m) => m[1]);
+      for (const fnName of clearNames) {
+        if (new RegExp(`\\b${fnName}\\s*\\(`).test(file.content)) {
+          const hasLocalGuard =
+            CONFIRM_GUARD_RE.test(file.content) || /\bwindow\.confirm\b/.test(file.content);
+          const hasDelegatedGuard =
+            /\bonClear\w*\s*=/.test(file.content) &&
+            componentFiles.some(
+              (other) =>
+                other.relPath !== file.relPath &&
+                file.content.includes(`<${other.relPath.split('/').pop()!.replace(/\.tsx$/, '')}`) &&
+                CONFIRM_GUARD_RE.test(other.content)
+            );
+          if (!hasLocalGuard && !hasDelegatedGuard) {
+            issues.push(
+              `Bulk Destructive Confirmation violation (§4.8): \`${file.relPath}\` invokes \`${fnName}()\` without an explicit confirmation guard (\`confirming...\` or \`window.confirm\`).`
+            );
+          }
+        }
+      }
+    }
   }
 
   const utilFiles = snapshot.getFiles({
@@ -150,6 +179,17 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
     ) {
       issues.push(
         `Persisted Artifact Lifecycle violation (§4.8): \`${file.relPath}\` uses IndexedDB without exporting both a delete/remove and a clear function.`
+      );
+    }
+
+    // 9. IndexedDB Connection Pooling Guard (§4.8) — zero ratchet
+    if (
+      file.relPath.endsWith('Db.ts') &&
+      IDB_OPEN_RE.test(file.content) &&
+      !DB_PROMISE_CACHE_RE.test(file.content)
+    ) {
+      issues.push(
+        `IndexedDB Connection Pooling violation (§4.8): \`${file.relPath}\` calls \`indexedDB.open(\` without caching the connection promise (\`dbPromise\`).`
       );
     }
 

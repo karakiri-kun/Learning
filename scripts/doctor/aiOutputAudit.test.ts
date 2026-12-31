@@ -369,3 +369,61 @@ test('auditAiOutputPresentationLaw rejects ChessBoardSvg missing onStepBack or o
     );
   });
 });
+
+test('auditAiOutputPresentationLaw enforces Bulk Destructive Confirmation Guard (§4.8)', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/components/notes/UnsafeClearPanel.tsx',
+      "import { clearAllNotes } from '../../utils/notes/notesDb';\nexport const UnsafeClearPanel = () => <button onClick={() => clearAllNotes()}>Clear</button>;\n"
+    );
+    writeFile(
+      dir,
+      'src/components/notes/SafeClearPanel.tsx',
+      "import { clearAllNotes } from '../../utils/notes/notesDb';\nexport const SafeClearPanel = () => { const confirmingClear = true; return <button onClick={() => confirmingClear && clearAllNotes()}>Confirm Clear</button>; };\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Bulk Destructive Confirmation violation (§4.8)') &&
+          m.includes('src/components/notes/UnsafeClearPanel.tsx')
+      ),
+      issues.join('\n')
+    );
+    assert.ok(
+      !issues.some((m) => m.includes('src/components/notes/SafeClearPanel.tsx')),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw enforces IndexedDB Connection Pooling Guard (§4.8)', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/utils/notes/unpooledDb.ts',
+      "export async function open() { return indexedDB.open('n', 1); }\nexport async function deleteNote() {}\nexport async function clearNotes() {}\n"
+    );
+    writeFile(
+      dir,
+      'src/utils/notes/pooledDb.ts',
+      "let dbPromise: Promise<IDBDatabase> | null = null;\nexport async function open() { dbPromise ??= Promise.resolve(indexedDB.open('n', 1) as unknown as IDBDatabase); return dbPromise; }\nexport async function deleteNote() {}\nexport async function clearNotes() {}\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('IndexedDB Connection Pooling violation (§4.8)') &&
+          m.includes('src/utils/notes/unpooledDb.ts')
+      ),
+      issues.join('\n')
+    );
+    assert.ok(
+      !issues.some((m) => m.includes('src/utils/notes/pooledDb.ts')),
+      issues.join('\n')
+    );
+  });
+});
