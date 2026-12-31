@@ -451,12 +451,12 @@ test('runProductDesignAudit bans md:col-span-6, resolveBentoColumnSpans, and Cou
     writeFile(
       dir,
       'src/components/math/CourseTopicsBentoGrid.tsx',
-      'export const CourseTopicsBentoGrid = () => <div className="md:col-span-6">{resolveBentoColumnSpans(4)}</div>;'
+      'export const CourseTopicsBentoGrid = () => <div data-ui-tier="2" className="md:col-span-6">{resolveBentoColumnSpans(4)}</div>;'
     );
     writeFile(
       dir,
       'src/components/code/RustCourseLobbyView.tsx',
-      'export const RustCourseLobbyView = () => <div className="md:col-span-6" />;'
+      'export const RustCourseLobbyView = () => <div data-ui-tier="2" className="md:col-span-6" />;'
     );
     writeFile(
       dir,
@@ -531,10 +531,8 @@ test('runProductDesignAudit enforces Three-Tier Law Contract and Tier-3 Signal-F
       inverted.issues.some((m) => m.includes('MathFoundationsStage.tsx: <LessonDiscoveryBar> must render before <LabComponent>')),
       inverted.issues.join('\n')
     );
-    assert.ok(
-      inverted.issues.some((m) => m.includes('MathTopicLessonStage.tsx: <LessonDiscoveryBar> must render before <HeroIeee754Stage> and <MathVisualizerWidget>')),
-      inverted.issues.join('\n')
-    );
+    assert.ok(inverted.issues.some((m) => m.includes('MathTopicLessonStage.tsx: <LessonDiscoveryBar> must render before <HeroIeee754Stage>')), inverted.issues.join('\n'));
+    assert.ok(inverted.issues.some((m) => m.includes('MathTopicLessonStage.tsx: <LessonDiscoveryBar> must render before <MathVisualizerWidget>')), inverted.issues.join('\n'));
   });
 });
 

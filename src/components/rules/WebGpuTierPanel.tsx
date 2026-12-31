@@ -110,6 +110,7 @@ export const WebGpuTierPanel = memo(function WebGpuTierPanel({
   return (
     <div
       data-testid="webgpu-readiness-panel"
+      data-network-dependent="true"
       className="rounded-lg bg-surface-panel border border-subtle p-3 space-y-2.5"
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">

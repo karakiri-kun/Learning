@@ -275,7 +275,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
 
   if (!myUid) {
     return (
-      <SurfaceCard className="p-6 text-center space-y-2">
+      <SurfaceCard data-network-dependent="true" className="p-6 text-center space-y-2">
         <Users className="w-7 h-7 mx-auto text-ink-muted" aria-hidden="true" />
         <h3 className="text-sm font-semibold text-ink-primary">Sign in to Spar with Friends</h3>
         {initialRoomCode ? (
@@ -300,7 +300,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
     const opponentName = myColor === 'w' ? activeMatch.black_name ?? 'Waiting for opponent…' : activeMatch.white_name;
 
     return (
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,360px)_1fr] gap-4 items-start">
+      <div data-network-dependent="true" className="grid grid-cols-1 md:grid-cols-[minmax(0,360px)_1fr] gap-4 items-start">
         <div className="space-y-2">
           <ChessBoardSvg
             fen={viewFrame ? viewFrame.fen : activeMatch.fen}
@@ -406,7 +406,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
   }
 
   return (
-    <div className="space-y-4">
+    <div data-network-dependent="true" className="space-y-4">
       {isOffline && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">Offline — Spar (PvP) requires an internet connection.</div>}
       {isBusy && initialRoomCode && (
         <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">

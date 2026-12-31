@@ -358,32 +358,32 @@ export function auditAppConstitution(snapshot: RepoSnapshot): {
     }
   }
 
-  const unifiedGridTargets = [
-    'src/components/home/HomeCourseBentoGrid.tsx',
-    'src/components/math/CourseTopicsBentoGrid.tsx',
-    'src/components/code/RustCourseLobbyView.tsx',
-  ] as const;
+  const componentFiles = snapshot.getFiles({ dir: 'src/components', exts: ['.tsx'], includeTests: false });
 
-  for (const relPath of unifiedGridTargets) {
-    const targetFile = snapshot.getFile(relPath);
-    if (!targetFile) continue;
-    if (targetFile.content.includes('md:col-span-6')) {
+  for (const targetFile of componentFiles) {
+    const content = targetFile.content;
+    const isTier1Or2Grid =
+      content.includes('data-ui-tier="1"') ||
+      content.includes('data-ui-tier="2"') ||
+      content.includes('SymmetricalCardGrid') ||
+      content.includes('bento-grid');
+    if (isTier1Or2Grid) {
+      if (content.includes('md:col-span-6')) {
+        issues.push(
+          `Layout Standard §2 anti-stretch violation in ${targetFile.relPath}: banned "md:col-span-6" found on a Tier-1/Tier-2 grid.`
+        );
+      }
+      if (content.includes('resolveBentoColumnSpans')) {
+        issues.push(
+          `Layout Standard §2 anti-stretch violation in ${targetFile.relPath}: banned "resolveBentoColumnSpans" found on a Tier-1/Tier-2 grid.`
+        );
+      }
+    }
+    if (content.includes('CourseTopicHeroCard')) {
       issues.push(
-        `Layout Standard §2 anti-stretch violation in ${relPath}: banned "md:col-span-6" found on a Tier-1/Tier-2 grid.`
+        `Layout Standard §2 anti-hero-hijack violation in ${targetFile.relPath}: CourseTopicHeroCard is banned; render all topics in CourseTopicsBentoGrid.`
       );
     }
-    if (targetFile.content.includes('resolveBentoColumnSpans')) {
-      issues.push(
-        `Layout Standard §2 anti-stretch violation in ${relPath}: banned "resolveBentoColumnSpans" found on a Tier-1/Tier-2 grid.`
-      );
-    }
-  }
-
-  const mathPaneFile = snapshot.getFile('src/components/math/MathCoursePane.tsx');
-  if (mathPaneFile && mathPaneFile.content.includes('CourseTopicHeroCard')) {
-    issues.push(
-      'Layout Standard §2 anti-hero-hijack violation in src/components/math/MathCoursePane.tsx: CourseTopicHeroCard is banned; render all topics in CourseTopicsBentoGrid.'
-    );
   }
 
   // Domain Object Taxonomy & Management Surface Purity Guard
@@ -421,21 +421,19 @@ export function auditThreeTierContract(snapshot: RepoSnapshot): string[] {
       issues.push(`Three-Tier Law Contract violation in ${relPath}: missing required ${expected} attribute.`);
     }
   }
-  const foundations = snapshot.getFile('src/components/math/MathFoundationsStage.tsx');
-  if (foundations) {
-    const barIdx = foundations.content.indexOf('<LessonDiscoveryBar');
-    const labIdx = foundations.content.indexOf('<LabComponent');
-    if (barIdx < 0 || labIdx < 0 || barIdx >= labIdx) {
-      issues.push('Tier-3 Signal-First violation in src/components/math/MathFoundationsStage.tsx: <LessonDiscoveryBar> must render before <LabComponent>.');
+  const componentFiles = snapshot.getFiles({ dir: 'src/components', exts: ['.tsx'], includeTests: false });
+  const instrumentTags = ['<LabComponent', '<HeroIeee754Stage', '<MathVisualizerWidget'] as const;
+  for (const file of componentFiles) {
+    if (file.relPath.endsWith('Page.tsx') && !/data-ui-tier=["'][^"']+["']/.test(file.content)) {
+      issues.push(`Three-Tier Law Contract violation in ${file.relPath}: routed *Page.tsx must declare data-ui-tier="...".`);
     }
-  }
-  const topicStage = snapshot.getFile('src/components/math/MathTopicLessonStage.tsx');
-  if (topicStage) {
-    const barIdx = topicStage.content.indexOf('<LessonDiscoveryBar');
-    const ieeeIdx = topicStage.content.indexOf('<HeroIeee754Stage');
-    const vizIdx = topicStage.content.indexOf('<MathVisualizerWidget');
-    if (barIdx < 0 || ieeeIdx < 0 || vizIdx < 0 || barIdx >= ieeeIdx || barIdx >= vizIdx) {
-      issues.push('Tier-3 Signal-First violation in src/components/math/MathTopicLessonStage.tsx: <LessonDiscoveryBar> must render before <HeroIeee754Stage> and <MathVisualizerWidget>.');
+    const barIdx = file.content.indexOf('<LessonDiscoveryBar');
+    if (barIdx < 0) continue;
+    for (const tag of instrumentTags) {
+      const idx = file.content.indexOf(tag);
+      if (idx >= 0 && barIdx >= idx) {
+        issues.push(`Tier-3 Signal-First violation in ${file.relPath}: <LessonDiscoveryBar> must render before ${tag}>.`);
+      }
     }
   }
   return issues;
