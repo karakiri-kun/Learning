@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { UI_TIER_ATTR } from '../../shared/objectKinds.ts';
 import { auditDomainObjectAndManagementPurity } from './domainObjectAudit.ts';
 import { createRepoSnapshot } from './repoSnapshot.ts';
 
@@ -25,6 +26,7 @@ function writeFile(root: string, relPath: string, content: string): void {
 }
 
 test('auditDomainObjectAndManagementPurity passes on the live repository', () => {
+  assert.equal(UI_TIER_ATTR, 'data-ui-tier');
   const issues = auditDomainObjectAndManagementPurity(createRepoSnapshot(REPO_ROOT));
   assert.deepEqual(issues, [], issues.join('\n'));
 });
@@ -68,6 +70,63 @@ test('auditDomainObjectAndManagementPurity blocks user-management surfaces from 
         (m) =>
           m.includes('Management Surface Purity violation') &&
           m.includes('src/components/settings/CustomManager.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditDomainObjectAndManagementPurity rejects feature-specific component paths in universal law docs', () => {
+  for (const docPath of ['docs/LAYOUT_STANDARD.md', 'docs/DESIGN_STANDARD.md'] as const) {
+    withTempRepo((dir) => {
+      writeFile(dir, docPath, '# Universal Law\nSee `src/components/chess/Foo.tsx`.\n');
+      const issues = auditDomainObjectAndManagementPurity(createRepoSnapshot(dir));
+      assert.ok(
+        issues.some(
+          (m) =>
+            m.includes('Zero-Particularism Law violation') &&
+            m.includes(docPath) &&
+            m.includes('src/components/chess/Foo.tsx')
+        ),
+        `Expected component-path rejection for ${docPath}, got:\n${issues.join('\n')}`
+      );
+    });
+  }
+});
+
+test('auditDomainObjectAndManagementPurity rejects hardcoded feature component paths in universal enforcers', () => {
+  withTempRepo((dir) => {
+    writeFile(
+      dir,
+      'scripts/doctor/aiOutputAudit.ts',
+      "export const BAD_TARGET = 'src/components/chess/Foo.tsx';\n"
+    );
+    const issues = auditDomainObjectAndManagementPurity(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Doctor-Audits-Doctor violation') &&
+          m.includes('scripts/doctor/aiOutputAudit.ts') &&
+          m.includes('src/components/chess/Foo.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditDomainObjectAndManagementPurity rejects legacy exemption ratchet Sets in Doctor audits', () => {
+  withTempRepo((dir) => {
+    writeFile(
+      dir,
+      'scripts/doctor/aiOutputAudit.ts',
+      "const LEGACY_FOO_FILES = new Set(['a.tsx']);\nexport { LEGACY_FOO_FILES };\n"
+    );
+    const issues = auditDomainObjectAndManagementPurity(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Zero-New-Ratchet Lock violation') &&
+          m.includes('scripts/doctor/aiOutputAudit.ts')
       ),
       issues.join('\n')
     );

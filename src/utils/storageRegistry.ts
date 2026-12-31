@@ -7,8 +7,9 @@
  * manifest with zero heavy runtime imports.
  */
 
-export type StorageBackend = 'localStorage' | 'sessionStorage' | 'indexedDB';
-export type StorageCategory = 'progress' | 'preference' | 'cache' | 'governance';
+import type { StorageBackend, StorageCategory } from '../../shared/objectKinds';
+
+export type { StorageBackend, StorageCategory };
 
 export interface StorageKeyDescriptor {
   readonly key: string;

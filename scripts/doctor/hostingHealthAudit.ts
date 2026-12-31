@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { NETWORK_DEPENDENT_ATTR } from '../../shared/objectKinds.ts';
 import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
 
 export const HOSTING_MAX_SINGLE_ASSET_BYTES = 10 * 1024 * 1024;
@@ -227,7 +228,7 @@ function auditNetworkStatusLaw(snapshot: RepoSnapshot): string[] {
   const componentFiles = snapshot.getFiles({ dir: 'src/components', exts: ['.tsx'], includeTests: false });
   const networkDependentFiles = componentFiles.filter((file) => {
     const src = snapshot.getStrippedContent(file.relPath) ?? file.content;
-    return src.includes('data-network-dependent="true"');
+    return src.includes(`${NETWORK_DEPENDENT_ATTR}="true"`);
   });
 
   if (networkDependentFiles.length === 0) return issues;
