@@ -21,6 +21,14 @@ function hasIndexedDb(): boolean {
   return typeof indexedDB !== 'undefined';
 }
 
+let persistRequested = false;
+
+function requestDurableStorage(): void {
+  if (persistRequested || typeof navigator === 'undefined') return;
+  persistRequested = true;
+  void navigator.storage?.persist?.().catch(() => {});
+}
+
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openChessDb(): Promise<IDBDatabase> {
@@ -104,20 +112,18 @@ export async function upsertChessGames(games: readonly ChessGameRecord[]): Promi
     memoryGames.set(game.id, game);
   }
   if (!hasIndexedDb()) return games.length;
-  try {
-    const db = await openChessDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_GAMES, 'readwrite');
-      const store = tx.objectStore(STORE_GAMES);
-      for (const game of games) {
-        store.put(game);
-      }
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess games'));
-    });
-  } catch {
-    // Already persisted to in-memory fallback
-  }
+  requestDurableStorage();
+  const db = await openChessDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_GAMES, 'readwrite');
+    const store = tx.objectStore(STORE_GAMES);
+    for (const game of games) {
+      store.put(game);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess games to IndexedDB'));
+    tx.onabort = () => reject(tx.error ?? new Error('Chess games IndexedDB write aborted'));
+  });
   return games.length;
 }
 
@@ -140,17 +146,15 @@ export async function clearChessGames(): Promise<void> {
 export async function saveChessAnalysis(analysis: ChessGameAnalysis): Promise<void> {
   memoryAnalyses.set(analysis.gameId, analysis);
   if (!hasIndexedDb()) return;
-  try {
-    const db = await openChessDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_ANALYSES, 'readwrite');
-      tx.objectStore(STORE_ANALYSES).put(analysis);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess analysis'));
-    });
-  } catch {
-    // Already persisted in memory fallback
-  }
+  requestDurableStorage();
+  const db = await openChessDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_ANALYSES, 'readwrite');
+    tx.objectStore(STORE_ANALYSES).put(analysis);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess analysis to IndexedDB'));
+    tx.onabort = () => reject(tx.error ?? new Error('Chess analysis IndexedDB write aborted'));
+  });
 }
 
 export async function loadChessAnalysis(gameId: string): Promise<ChessGameAnalysis | null> {
@@ -196,20 +200,18 @@ export async function upsertChessPuzzles(puzzles: readonly ChessBlunderPuzzle[])
     memoryPuzzles.set(puzzle.id, puzzle);
   }
   if (!hasIndexedDb()) return puzzles.length;
-  try {
-    const db = await openChessDb();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_PUZZLES, 'readwrite');
-      const store = tx.objectStore(STORE_PUZZLES);
-      for (const puzzle of puzzles) {
-        store.put(puzzle);
-      }
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess puzzles'));
-    });
-  } catch {
-    // Already persisted in memory fallback
-  }
+  requestDurableStorage();
+  const db = await openChessDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_PUZZLES, 'readwrite');
+    const store = tx.objectStore(STORE_PUZZLES);
+    for (const puzzle of puzzles) {
+      store.put(puzzle);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error('Failed to save Chess puzzles to IndexedDB'));
+    tx.onabort = () => reject(tx.error ?? new Error('Chess puzzles IndexedDB write aborted'));
+  });
   return puzzles.length;
 }
 

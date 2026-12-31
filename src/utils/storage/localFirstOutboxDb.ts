@@ -32,6 +32,13 @@ const OUTBOX_STORE = 'outbox';
 const memoryOutbox = new Map<string, OutboxDirtyEntry>();
 const memoryRecords = new Map<string, StoredLocalRecord>();
 let dbPromise: Promise<IDBDatabase | null> | null = null;
+let persistRequested = false;
+
+function requestDurableStorage(): void {
+  if (persistRequested || typeof navigator === 'undefined') return;
+  persistRequested = true;
+  void navigator.storage?.persist?.().catch(() => {});
+}
 
 function openLocalFirstDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -77,6 +84,7 @@ export function mirrorLocalFirstRecord(
 
   memoryRecords.set(dirtyKey, record);
   memoryOutbox.set(dirtyKey, entry);
+  requestDurableStorage();
 
   void openLocalFirstDb().then((db) => {
     if (!db) return;
@@ -84,8 +92,14 @@ export function mirrorLocalFirstRecord(
       const tx = db.transaction([RECORDS_STORE, OUTBOX_STORE], 'readwrite');
       tx.objectStore(RECORDS_STORE).put(record);
       tx.objectStore(OUTBOX_STORE).put(entry);
-    } catch {
-      // Ignore quota / private-mode IndexedDB errors
+      tx.onerror = () => {
+        console.warn('[localFirstOutboxDb] IndexedDB mirror failed:', tx.error?.message ?? 'write failed');
+      };
+      tx.onabort = () => {
+        console.warn('[localFirstOutboxDb] IndexedDB mirror failed:', tx.error?.message ?? 'write aborted');
+      };
+    } catch (err) {
+      console.warn('[localFirstOutboxDb] IndexedDB mirror failed:', err instanceof Error ? err.message : err);
     }
   });
 }

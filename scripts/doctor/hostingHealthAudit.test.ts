@@ -8,6 +8,7 @@ import {
   auditEdgeAiHandlerLaw,
   auditHostingAndServerHealth,
   auditIndexedDbRegistryCompleteness,
+  auditProgressIndexedDbDurability,
 } from './hostingHealthAudit.ts';
 import { createRepoSnapshot } from './repoSnapshot.ts';
 
@@ -249,5 +250,79 @@ test('auditHostingAndServerHealth discovers data-network-dependent components an
     assert.ok(result.issues.some((i) => i.includes('NewOnlinePanel.tsx') && i.includes('useNetworkStatus')));
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('auditProgressIndexedDbDurability enforces persist, tx.onabort, and non-silent catches', () => {
+  const registry = `
+    export const STORAGE_REGISTRY = [
+      { key: 'user-progress-db', backend: 'indexedDB', category: 'progress', owner: 'testDb' },
+    ] as const;
+  `;
+  const missingPersistDir = createTempRepo({
+    'src/utils/storageRegistry.ts': registry,
+    'src/utils/badPersistDb.ts': `
+      const DB_NAME = 'user-progress-db';
+      export async function save(v: unknown) {
+        const db = await indexedDB.open(DB_NAME, 1);
+        const tx = db.transaction('s', 'readwrite');
+        tx.objectStore('s').put(v);
+        tx.onabort = () => {};
+      }
+    `,
+  });
+  const missingAbortDir = createTempRepo({
+    'src/utils/storageRegistry.ts': registry,
+    'src/utils/badAbortDb.ts': `
+      const DB_NAME = 'user-progress-db';
+      export async function save(v: unknown) {
+        void navigator.storage?.persist?.();
+        const db = await indexedDB.open(DB_NAME, 1);
+        const tx = db.transaction('s', 'readwrite');
+        tx.objectStore('s').put(v);
+      }
+    `,
+  });
+  const silentCatchDir = createTempRepo({
+    'src/utils/storageRegistry.ts': registry,
+    'src/utils/badCatchDb.ts': `
+      const DB_NAME = 'user-progress-db';
+      export async function save(v: unknown) {
+        void navigator.storage?.persist?.();
+        try {
+          const db = await indexedDB.open(DB_NAME, 1);
+          const tx = db.transaction('s', 'readwrite');
+          tx.objectStore('s').put(v);
+          tx.onabort = () => {};
+        } catch {
+          // swallowed
+        }
+      }
+    `,
+  });
+  const validDir = createTempRepo({
+    'src/utils/storageRegistry.ts': registry,
+    'src/utils/goodDb.ts': `
+      const DB_NAME = 'user-progress-db';
+      export async function save(v: unknown) {
+        void navigator.storage?.persist?.();
+        const db = await indexedDB.open(DB_NAME, 1);
+        const tx = db.transaction('s', 'readwrite');
+        tx.objectStore('s').put(v);
+        tx.onerror = () => {};
+        tx.onabort = () => {};
+      }
+    `,
+  });
+  try {
+    assert.ok(auditProgressIndexedDbDurability(createRepoSnapshot(missingPersistDir)).some((i) => i.includes('navigator.storage?.persist')));
+    assert.ok(auditProgressIndexedDbDurability(createRepoSnapshot(missingAbortDir)).some((i) => i.includes('tx.onabort')));
+    assert.ok(auditProgressIndexedDbDurability(createRepoSnapshot(silentCatchDir)).some((i) => i.includes('empty catch block')));
+    assert.deepEqual(auditProgressIndexedDbDurability(createRepoSnapshot(validDir)), []);
+  } finally {
+    fs.rmSync(missingPersistDir, { recursive: true, force: true });
+    fs.rmSync(missingAbortDir, { recursive: true, force: true });
+    fs.rmSync(silentCatchDir, { recursive: true, force: true });
+    fs.rmSync(validDir, { recursive: true, force: true });
   }
 });
