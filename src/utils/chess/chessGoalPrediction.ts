@@ -219,3 +219,20 @@ export function computeChessGoalPrediction(params: {
     excludedGapJumps,
   };
 }
+
+export function formatGoalPredictionSummary(prediction: ChessGoalPredictionResult): string | null {
+  if (!prediction.predictable) {
+    return prediction.reason ? `Goal forecast: ${prediction.reason}` : null;
+  }
+  const stratum = prediction.stratum ?? 'rated';
+  if (prediction.alreadyMet) {
+    return `Goal forecast (${stratum}, n=${prediction.sampleGames}): Target rating ${prediction.targetRating} already reached (currently ${prediction.currentRating}).`;
+  }
+  const driftVal = prediction.driftPerGame ?? 0;
+  const driftStr = `${driftVal >= 0 ? '+' : ''}${driftVal}`;
+  const timeline =
+    prediction.estimatedWeeks !== null
+      ? `~${prediction.estimatedWeeks} weeks at current pace`
+      : 'current trend is flat/negative';
+  return `Goal forecast (${prediction.horizonWeeks}-week, ${stratum}, n=${prediction.sampleGames}, ${prediction.confidence} confidence): ${prediction.probabilityPct}% chance to reach ${prediction.targetRating} from ${prediction.currentRating} (+${prediction.ratingGap} Elo; ${timeline}; drift ${driftStr} Elo/game, volatility ±${prediction.volatilityPerGame}, pace ~${prediction.gamesPerWeek} games/wk).`;
+}

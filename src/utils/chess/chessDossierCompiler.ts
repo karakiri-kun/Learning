@@ -8,6 +8,7 @@ import type { LocalChatMessage } from '../ai/localLlmClient.ts';
 import type { EngineVerifiedOpeningLine } from './chessDossierEngine.ts';
 import type { ChessDossierRecord } from './chessDossierStore.ts';
 import { getChessGoalFocusLabel, type ChessTrainingGoal } from './chessGoals.ts';
+import { computeChessGoalPrediction, formatGoalPredictionSummary } from './chessGoalPrediction.ts';
 import type { ChessMoveTelemetry } from './chessMoveTelemetry.ts';
 import { auditChessGameContinuity } from './chessStratumHonesty.ts';
 import type { ChessAggregateStats, ChessGameRecord } from './chessTypes.ts';
@@ -326,6 +327,12 @@ export function buildDeterministicDossierPlan(
   const continuity = input.games ? auditChessGameContinuity(input.games) : null;
   if (continuity && !continuity.isContinuous && continuity.summary) {
     summaryFacts.push(`Data continuity caveat: ${continuity.summary}`);
+  }
+  if (input.games && input.goal) {
+    const goalPrediction = computeChessGoalPrediction({ games: input.games, goal: input.goal });
+    if (goalPrediction.predictable && goalPrediction.probabilityPct !== null) allowedPercentages.add(goalPrediction.probabilityPct);
+    const forecastLine = formatGoalPredictionSummary(goalPrediction);
+    if (forecastLine) summaryFacts.push(forecastLine);
   }
 
   const whiteLine = engineLines.find((l) => l.color === 'white');
