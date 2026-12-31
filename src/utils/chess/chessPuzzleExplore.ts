@@ -6,6 +6,93 @@
 
 import { Chess, type Square } from 'chess.js';
 import { formatNumberedPvLine } from './chessDossierCompiler.ts';
+import type { ChessBlunderPuzzle } from './chessTypes.ts';
+import { formatEvalLabel, type UciEngineClient } from './uciEngineClient.ts';
+
+export interface PuzzleAttemptOutcome {
+  readonly accepted: boolean;
+  readonly isAlternateWin: boolean;
+  readonly feedback: string;
+  readonly refutationSan: string | null;
+}
+
+export async function evaluatePuzzleAttempt(params: {
+  readonly puzzle: ChessBlunderPuzzle;
+  readonly moveSan: string;
+  readonly playedUci: string;
+  readonly afterFen: string;
+  readonly isCheckmate: boolean;
+  readonly failedOnce: boolean;
+  readonly hintUsed: boolean;
+  readonly getEngine?: () => UciEngineClient;
+}): Promise<PuzzleAttemptOutcome> {
+  if (
+    params.playedUci.startsWith(params.puzzle.bestMoveUci.slice(0, 4)) ||
+    params.isCheckmate
+  ) {
+    const tag = params.failedOnce
+      ? 'Retry scheduled'
+      : params.hintUsed
+        ? 'Hard · hint used'
+        : 'Good · scheduled with FSRS-6';
+    return {
+      accepted: true,
+      isAlternateWin: false,
+      refutationSan: null,
+      feedback: `Best move found: ${params.moveSan}! (${tag})`,
+    };
+  }
+
+  if (params.getEngine) {
+    try {
+      const res = await params.getEngine().evaluatePosition(params.afterFen, {
+        depth: 8,
+        movetimeMs: 120,
+      });
+      const refutationSan = res.bestMove
+        ? (applyExploreUciMove(params.afterFen, res.bestMove)?.san ?? null)
+        : null;
+      const sign = params.puzzle.sideToMove === 'w' ? 1 : -1;
+      const moverMate = res.mate !== null ? res.mate * sign : null;
+      const moverCpAfter = res.cp * sign;
+      const moverCpBefore = params.puzzle.evalBeforeCp * sign;
+      const cpDrop = moverCpBefore - moverCpAfter;
+      const isForcedMateForMover = moverMate !== null && moverMate > 0;
+      const isEquivalentWin =
+        isForcedMateForMover || (cpDrop <= 80 && moverCpAfter >= 150);
+
+      if (isEquivalentWin) {
+        return {
+          accepted: true,
+          isAlternateWin: true,
+          refutationSan: null,
+          feedback: `Strong move! ${params.moveSan} also wins (${formatEvalLabel(res.cp, res.mate)}). Engine's #1 was ${params.puzzle.bestMoveSan}.`,
+        };
+      }
+
+      const beforeLabel = formatEvalLabel(params.puzzle.evalBeforeCp, null);
+      const afterLabel = formatEvalLabel(res.cp, res.mate);
+      const whyPart = refutationSan
+        ? `allows ${refutationSan} (eval ${beforeLabel} → ${afterLabel})`
+        : `drops advantage (eval ${beforeLabel} → ${afterLabel})`;
+      return {
+        accepted: false,
+        isAlternateWin: false,
+        refutationSan,
+        feedback: `Not quite — ${params.moveSan} ${whyPart}. Try again or show hint.`,
+      };
+    } catch {
+      // Fall through to generic offline/error message
+    }
+  }
+
+  return {
+    accepted: false,
+    isAlternateWin: false,
+    refutationSan: null,
+    feedback: `Not quite — ${params.moveSan} misses the best continuation. Try again or show hint.`,
+  };
+}
 
 export interface PuzzleExploreFrame {
   readonly fen: string;

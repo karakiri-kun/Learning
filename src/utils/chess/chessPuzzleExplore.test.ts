@@ -4,6 +4,7 @@ import {
   applyExploreMove,
   applyExploreUciMove,
   branchExploreHistory,
+  evaluatePuzzleAttempt,
   formatExploreLine,
   inspectTerminalBoardState,
   isEditableKeyboardTarget,
@@ -12,6 +13,8 @@ import {
   stepNextPvMove,
   type PuzzleExploreFrame,
 } from './chessPuzzleExplore.ts';
+import type { ChessBlunderPuzzle } from './chessTypes.ts';
+import type { UciEngineClient } from './uciEngineClient.ts';
 
 describe('chessPuzzleExplore', () => {
   const WHITE_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -143,5 +146,131 @@ describe('chessPuzzleExplore', () => {
       solveState: 'solved',
     });
     assert.deepEqual(arrows, []);
+  });
+
+  it('evaluatePuzzleAttempt returns causal refutation feedback on wrong move', async () => {
+    const puzzle = {
+      id: 'p1',
+      fen: '6k1/5ppp/8/8/8/8/5PPP/4K3 w - - 0 1',
+      sideToMove: 'w',
+      bestMoveUci: 'e1e2',
+      bestMoveSan: 'Ke2',
+      playedMoveSan: 'Kd1',
+      openingName: 'Endgame',
+      evalBeforeCp: 200,
+      winDropPct: 25,
+      pv: ['e1e2'],
+      fsrs: { due: 0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 0, reps: 0, lapses: 0, state: 0, last_review: null },
+    } as unknown as ChessBlunderPuzzle;
+    const mockEngine = {
+      evaluatePosition: async () => ({
+        cp: -150,
+        mate: null,
+        bestMove: 'e1d2',
+        depth: 8,
+        pv: ['e1d2'],
+      }),
+    } as unknown as UciEngineClient;
+
+    const outcome = await evaluatePuzzleAttempt({
+      puzzle,
+      moveSan: 'Ke1',
+      playedUci: 'd1e1',
+      afterFen: '6k1/5ppp/8/8/8/8/5PPP/4K3 w - - 0 1',
+      isCheckmate: false,
+      failedOnce: false,
+      hintUsed: false,
+      getEngine: () => mockEngine,
+    });
+    assert.equal(outcome.accepted, false);
+    assert.equal(outcome.isAlternateWin, false);
+    assert.equal(outcome.refutationSan, 'Kd2');
+    assert.match(outcome.feedback, /allows Kd2/);
+    assert.match(outcome.feedback, /eval/);
+  });
+
+  it('evaluatePuzzleAttempt accepts alternate winning move (forced mate or equivalent advantage)', async () => {
+    const blackPuzzle = {
+      id: 'p2',
+      fen: BLACK_FEN,
+      sideToMove: 'b',
+      bestMoveUci: 'g7g6',
+      bestMoveSan: 'g6',
+      playedMoveSan: 'h6',
+      openingName: 'Endgame',
+      evalBeforeCp: -820,
+      winDropPct: 30,
+      pv: ['g7g6'],
+      fsrs: { due: 0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 0, reps: 0, lapses: 0, state: 0, last_review: null },
+    } as unknown as ChessBlunderPuzzle;
+
+    const mateEngine = {
+      evaluatePosition: async () => ({ cp: -9999, mate: -2, bestMove: null, depth: 8, pv: [] }),
+    } as unknown as UciEngineClient;
+    const mateOutcome = await evaluatePuzzleAttempt({
+      puzzle: blackPuzzle,
+      moveSan: 'g5',
+      playedUci: 'g7g5',
+      afterFen: BLACK_FEN,
+      isCheckmate: false,
+      failedOnce: false,
+      hintUsed: false,
+      getEngine: () => mateEngine,
+    });
+    assert.equal(mateOutcome.accepted, true);
+    assert.equal(mateOutcome.isAlternateWin, true);
+
+    const cpEngine = {
+      evaluatePosition: async () => ({ cp: -800, mate: null, bestMove: null, depth: 8, pv: [] }),
+    } as unknown as UciEngineClient;
+    const cpOutcome = await evaluatePuzzleAttempt({
+      puzzle: blackPuzzle,
+      moveSan: 'f6',
+      playedUci: 'f7f6',
+      afterFen: BLACK_FEN,
+      isCheckmate: false,
+      failedOnce: false,
+      hintUsed: false,
+      getEngine: () => cpEngine,
+    });
+    assert.equal(cpOutcome.accepted, true);
+    assert.equal(cpOutcome.isAlternateWin, true);
+  });
+
+  it('evaluatePuzzleAttempt accepts exact bestMoveUci without calling getEngine', async () => {
+    let called = false;
+    const puzzle = {
+      id: 'p3',
+      fen: WHITE_FEN,
+      sideToMove: 'w',
+      bestMoveUci: 'e2e4',
+      bestMoveSan: 'e4',
+      playedMoveSan: 'a3',
+      openingName: 'Opening',
+      evalBeforeCp: 50,
+      winDropPct: 20,
+      pv: ['e2e4'],
+      fsrs: { due: 0, stability: 1, difficulty: 5, elapsed_days: 0, scheduled_days: 0, reps: 0, lapses: 0, state: 0, last_review: null },
+    } as unknown as ChessBlunderPuzzle;
+    const mockEngine = {
+      evaluatePosition: async () => {
+        called = true;
+        return { cp: 0, mate: null, bestMove: null, depth: 8, pv: [] };
+      },
+    } as unknown as UciEngineClient;
+
+    const outcome = await evaluatePuzzleAttempt({
+      puzzle,
+      moveSan: 'e4',
+      playedUci: 'e2e4',
+      afterFen: WHITE_FEN,
+      isCheckmate: false,
+      failedOnce: false,
+      hintUsed: false,
+      getEngine: () => mockEngine,
+    });
+    assert.equal(outcome.accepted, true);
+    assert.equal(outcome.isAlternateWin, false);
+    assert.equal(called, false);
   });
 });
