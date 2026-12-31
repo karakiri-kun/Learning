@@ -114,23 +114,35 @@ export function normalizeOpeningText(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 
-  // Strip trailing move-number clauses (dotted like `1.e4`, `3...g6` or space-separated
-  // Chess.com slug moves like `with 1 e4`, `with 1.e4 2.d4`) and any trailing dangling
-  // connectors/prepositions or punctuation left behind.
-  const TRAILING_MOVE_CLAUSE_RE =
-    /\s+\d+(?:\.{1,3}|\s+)[A-Za-z0-9+#=O-]+(?:\s+.*)?$/;
-  const TRAILING_CONNECTOR_RE =
-    /\s+(?:with|against|vs\.?|and|or|in|on|of|for|to|by|from|after|before)\s*$/i;
-  const TRAILING_PUNCT_RE = /[\s:–—/-]+$/;
+  // Normalize space-separated `with <N> <SAN>` (e.g. from Chess.com ECOUrl slugs)
+  // into `with <N>.<SAN>` so it can be preserved as a variation name.
+  base = base.replace(/\bwith\s+(\d+)\s+([A-Za-z0-9+#=O-]+)/i, 'with $1.$2');
 
-  let prev = '';
-  while (base !== prev) {
-    prev = base;
-    base = base
-      .replace(TRAILING_MOVE_CLAUSE_RE, '')
-      .replace(TRAILING_CONNECTOR_RE, '')
-      .replace(TRAILING_PUNCT_RE, '')
-      .trim();
+  // Preserve a single `with <N>.<SAN>` / `with <N>...<SAN>` variation specifier
+  // while stripping any extra trailing move sequence after it.
+  const WITH_MOVE_RE = /^(.*?\bwith\s+\d+\.{1,3}[A-Za-z0-9+#=O-]+)(?:\s+.*)?$/i;
+  const withMoveMatch = WITH_MOVE_RE.exec(base);
+  if (withMoveMatch) {
+    base = withMoveMatch[1].trim();
+  } else {
+    // Strip trailing unintroduced move-number clauses (dotted like `1.e4`, `3...g6`
+    // or space-separated) and any trailing dangling connectors/prepositions or
+    // punctuation left behind.
+    const TRAILING_MOVE_CLAUSE_RE =
+      /\s+\d+(?:\.{1,3}|\s+)[A-Za-z0-9+#=O-]+(?:\s+.*)?$/;
+    const TRAILING_CONNECTOR_RE =
+      /\s+(?:with|against|vs\.?|and|or|in|on|of|for|to|by|from|after|before)\s*$/i;
+    const TRAILING_PUNCT_RE = /[\s:–—/-]+$/;
+
+    let prev = '';
+    while (base !== prev) {
+      prev = base;
+      base = base
+        .replace(TRAILING_MOVE_CLAUSE_RE, '')
+        .replace(TRAILING_CONNECTOR_RE, '')
+        .replace(TRAILING_PUNCT_RE, '')
+        .trim();
+    }
   }
 
   return applyCanonicalOpeningTokens(base).replace(/\s+/g, ' ').trim();
@@ -140,6 +152,19 @@ function extractOpeningFromEcoUrl(ecoUrl: string | undefined): string {
   if (!ecoUrl) return '';
   const tail = ecoUrl.split('/').pop() ?? '';
   return normalizeOpeningText(tail.replace(/-/g, ' '));
+}
+
+const ECO_URL_HEADER_RE = /\[ECOUrl\s+"([^"]+)"\]/i;
+
+export function resolveChessGameOpeningName(
+  game: Pick<ChessGameRecord, 'openingName' | 'pgn'>
+): string {
+  const ecoUrlMatch = game.pgn ? ECO_URL_HEADER_RE.exec(game.pgn) : null;
+  if (ecoUrlMatch) {
+    const fromEcoUrl = extractOpeningFromEcoUrl(ecoUrlMatch[1]);
+    if (fromEcoUrl) return fromEcoUrl;
+  }
+  return normalizeOpeningText(game.openingName);
 }
 
 function buildGameId(source: ChessImportSource, url: string | undefined, white: string, black: string, date: string, moveCount: number): string {
