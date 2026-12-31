@@ -150,7 +150,7 @@ export const ManageCoursesModal = memo(function ManageCoursesModal({
           data-testid="manage-courses-modal"
           className="max-h-[78vh]"
         >
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div data-object-kind="user-management" className="flex-1 overflow-y-auto p-4 space-y-4">
             <p className="text-xs text-ink-secondary leading-relaxed">
               {pick(
                 'Enrolled courses appear on Home, Knowledge Graph, Mastery Observatory, and Study Planner. Removing a course keeps all saved progress.',
