@@ -10,7 +10,8 @@ import {
 import { parseDossierDrills } from './chessDossierStore.ts';
 import type { EngineVerifiedOpeningLine } from './chessDossierEngine.ts';
 import type { ChessMoveTelemetry } from './chessMoveTelemetry.ts';
-import type { ChessAggregateStats } from './chessTypes.ts';
+import type { ChessAggregateStats, ChessGameRecord } from './chessTypes.ts';
+import { computeChessGoalPrediction } from './chessGoalPrediction.ts';
 
 function makeStats(): ChessAggregateStats {
   return {
@@ -308,4 +309,43 @@ test('compiled drills are objective-first with dynamic pace ceiling and valid pa
 
   const parsedTotal = drills.reduce((sum, d) => sum + (d.timeEstimate?.weeklyMinutes ?? 0), 0);
   assert.equal(parsedTotal, plan.totalDrillMinutes);
+});
+
+test('buildDeterministicDossierPlan injects deterministic goal forecast into summaryFacts and allowedPercentages', () => {
+  const games: ChessGameRecord[] = [980, 985, 988, 992, 995, 998, 1002, 1006, 1010, 1015].map((rating, i) => ({
+    id: `g-${i}`,
+    source: 'lichess',
+    playedAt: 1_700_000_000 + i * 86_400,
+    dateLabel: '2026.01.01',
+    timeClass: 'rapid',
+    rated: true,
+    userColor: 'white',
+    whiteName: 'Hero',
+    whiteRating: rating,
+    blackName: 'Opponent',
+    blackRating: rating,
+    result: 'win',
+    pgnResult: '1-0',
+    eco: 'C50',
+    openingName: 'Italian Game',
+    terminationRaw: 'Normal',
+    terminationKind: 'checkmate',
+    moveCount: 30,
+    sans: [],
+    clocksSec: [],
+    evalsCp: [],
+    lowClockHit: false,
+    pgn: '',
+  }));
+  const goal = { focus: 'climb-rating' as const, targetRating: 1100, weeklyHours: 5 as const, customNote: '' };
+  const expected = computeChessGoalPrediction({ games, goal });
+  const plan = buildDeterministicDossierPlan({ stats: makeStats(), games, goal });
+  const forecastFact = plan.summaryFacts.find((f) => f.startsWith('Goal forecast ('));
+
+  assert.ok(forecastFact, 'Expected summaryFacts to contain Goal forecast (');
+  assert.ok(forecastFact.includes(`${expected.probabilityPct}%`));
+  assert.ok(forecastFact.includes(`drift +${expected.driftPerGame} Elo/game`));
+  assert.ok(forecastFact.includes(`volatility ±${expected.volatilityPerGame}`));
+  assert.ok(forecastFact.includes(`pace ~${expected.gamesPerWeek} games/wk`));
+  assert.ok(expected.probabilityPct !== null && plan.allowedPercentages.has(expected.probabilityPct));
 });

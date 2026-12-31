@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { computeChessGoalPrediction } from './chessGoalPrediction.ts';
+import { computeChessGoalPrediction, formatGoalPredictionSummary } from './chessGoalPrediction.ts';
 import type { ChessTrainingGoal } from './chessGoals.ts';
 import type { ChessGameRecord } from './chessTypes.ts';
 
@@ -109,4 +109,29 @@ test('excludes >= 45 Elo gap jumps and isolates strata (does not pool blitz + ra
   assert.equal(result.currentRating, 1095);
   assert.equal(result.excludedGapJumps, 1);
   assert.ok((result.driftPerGame ?? 0) < 10);
+});
+
+test('formatGoalPredictionSummary formats predictable, already-met, and unpredictable cases', () => {
+  const unpredictable = computeChessGoalPrediction({
+    games: Array.from({ length: 4 }, (_, i) => makeGame(i, 1000 + i)),
+    goal: baseGoal,
+  });
+  assert.match(formatGoalPredictionSummary(unpredictable) ?? '', /^Goal forecast: Need at least 8 rated games/i);
+
+  const alreadyMet = computeChessGoalPrediction({
+    games: Array.from({ length: 10 }, (_, i) => makeGame(i, 1110 + i)),
+    goal: baseGoal,
+  });
+  assert.equal(
+    formatGoalPredictionSummary(alreadyMet),
+    'Goal forecast (rapid, n=10): Target rating 1100 already reached (currently 1119).'
+  );
+
+  const predictable = computeChessGoalPrediction({
+    games: [980, 985, 988, 992, 995, 998, 1002, 1006, 1010, 1015].map((r, i) => makeGame(i, r)),
+    goal: baseGoal,
+  });
+  const summary = formatGoalPredictionSummary(predictable) ?? '';
+  assert.match(summary, /^Goal forecast \(12-week, rapid, n=10, low confidence\): \d+% chance to reach 1100 from 1015 \(\+85 Elo;/);
+  assert.match(summary, /drift \+[\d.]+ Elo\/game, volatility ±[\d.]+, pace ~\d+ games\/wk\)\.$/);
 });
