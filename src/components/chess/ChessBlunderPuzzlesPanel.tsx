@@ -66,6 +66,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [displayFen, setDisplayFen] = useState<string | null>(null);
+  const [wrongRefutationUci, setWrongRefutationUci] = useState<string | null>(null);
   const [audioMuted, setAudioMuted] = useState<boolean>(() => isAudioMuted());
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [solveState, setSolveState] = useState<SolveState>('playing');
@@ -151,13 +152,8 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
 
   const resetPuzzleUi = useCallback((nextId: string | null) => {
     setActiveId(nextId);
-    setDisplayFen(null);
-    setSelectedSquare(null);
-    setSolveState('playing');
-    setHintUsed(false);
-    setFailedOnce(false);
-    setFeedback(null);
-    setLastMove(null);
+    setDisplayFen(null); setWrongRefutationUci(null); setSelectedSquare(null);
+    setSolveState('playing'); setHintUsed(false); setFailedOnce(false); setFeedback(null); setLastMove(null);
     setExploreMode(false);
     setExploreHistory([]);
     setExploreCursor(0);
@@ -216,7 +212,8 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   const legalTargets = useMemo(() => {
     if (!activePuzzle || !selectedSquare || (!exploreMode && solveState === 'solved')) return [];
     try {
-      return new Chess(currentBoardFen).moves({ square: selectedSquare as Square, verbose: true }).map((m) => m.to);
+      const fen = !exploreMode && solveState === 'wrong' ? activePuzzle.fen : currentBoardFen;
+      return new Chess(fen).moves({ square: selectedSquare as Square, verbose: true }).map((m) => m.to);
     } catch {
       return [];
     }
@@ -269,7 +266,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           else { playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: move.captured })); playChessMoveSound('complete'); }
           await gradeAndSave(activePuzzle, rating);
         } else {
-          setDisplayFen(null);
+          setDisplayFen(outcome.refutationUci ? engine.fen() : null); setWrongRefutationUci(outcome.refutationUci ?? null);
           setSolveState('wrong');
           setFailedOnce(true);
           playChessMoveSound('offline');
@@ -284,20 +281,21 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
   );
 
   const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
-  const handlePieceDrop = useCallback((from: string, to: string) => { void attemptMove(from, to); }, [attemptMove]);
+  const handlePieceDrop = useCallback((from: string, to: string) => { if (!exploreMode && solveState === 'wrong' && displayFen !== null) { setDisplayFen(null); setWrongRefutationUci(null); } void attemptMove(from, to); }, [exploreMode, solveState, displayFen, attemptMove]);
 
   const handleSquareClick = useCallback(
     async (square: string) => {
       if (!activePuzzle || (!exploreMode && solveState === 'solved')) return;
+      if (!exploreMode && solveState === 'wrong' && displayFen !== null) { setDisplayFen(null); setWrongRefutationUci(null); }
       if (selectedSquare && selectedSquare !== square) {
         if (await attemptMove(selectedSquare, square)) return;
       }
-      const engine = new Chess(currentBoardFen);
+      const engine = new Chess(!exploreMode && solveState === 'wrong' ? activePuzzle.fen : currentBoardFen);
       const piece = engine.get(square as Square);
       const allowedColor = exploreMode ? engine.turn() : activePuzzle.sideToMove;
       setSelectedSquare(piece && piece.color === allowedColor ? square : null);
     },
-    [activePuzzle, exploreMode, currentBoardFen, selectedSquare, solveState, attemptMove]
+    [activePuzzle, exploreMode, currentBoardFen, displayFen, selectedSquare, solveState, attemptMove]
   );
 
   const handleStepPv = useCallback(() => {
@@ -343,10 +341,9 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
       exploreCursor,
       exploreBestMoveUci: exploreEval?.bestMoveUci,
       exploreBestMoveSan: exploreEval?.bestMoveSan,
-      hintUsed,
-      solveState,
+      hintUsed, solveState, wrongRefutationUci,
     });
-  }, [activePuzzle, currentBoardFen, exploreMode, exploreCursor, exploreEval, hintUsed, solveState]);
+  }, [activePuzzle, currentBoardFen, exploreMode, exploreCursor, exploreEval, hintUsed, solveState, wrongRefutationUci]);
 
   if (!activePuzzle) {
     return (
@@ -397,7 +394,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           onClearSelection={handleClearSelection}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" className={solveState === 'wrong' ? 'text-ink-primary' : 'text-ink-muted hover:text-ink-primary'} disabled={solveState === 'solved' || exploreMode} onClick={() => { setHintUsed(true); setFeedback(`Hint: Look at the highlighted arrow (${activePuzzle.bestMoveSan}).`); }}><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" /><span>Hint</span></Button>
+          <Button variant="ghost" size="sm" className={solveState === 'wrong' ? 'text-ink-primary' : 'text-ink-muted hover:text-ink-primary'} disabled={solveState === 'solved' || exploreMode} onClick={() => { setDisplayFen(null); setWrongRefutationUci(null); setHintUsed(true); setFeedback(`Hint: Look at the highlighted arrow (${activePuzzle.bestMoveSan}).`); }}><Lightbulb className="w-3.5 h-3.5" aria-hidden="true" /><span>Hint</span></Button>
           <Button variant="ghost" size="sm" className="text-ink-muted hover:text-ink-primary" onClick={() => resetPuzzleUi(activePuzzle.id)}><RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /><span>Retry</span></Button>
           <Button variant={exploreMode ? 'secondary' : 'ghost'} size="sm" className={exploreMode ? undefined : 'text-ink-muted hover:text-ink-primary'} onClick={() => setExploreMode((v) => !v)}><Compass className="w-3.5 h-3.5" aria-hidden="true" /><span>{exploreMode ? 'Exploring' : 'Explore'}</span></Button>
           <Button variant={solveState === 'solved' ? 'primary' : 'ghost'} size="sm" className={solveState === 'solved' ? undefined : 'text-ink-muted hover:text-ink-primary'} onClick={handleNext}><SkipForward className="w-3.5 h-3.5" aria-hidden="true" /><span>{solveState === 'solved' ? 'Next Puzzle →' : 'Next Puzzle'}</span></Button>

@@ -14,6 +14,7 @@ export interface PuzzleAttemptOutcome {
   readonly isAlternateWin: boolean;
   readonly feedback: string;
   readonly refutationSan: string | null;
+  readonly refutationUci: string | null;
 }
 
 export async function evaluatePuzzleAttempt(params: {
@@ -39,6 +40,7 @@ export async function evaluatePuzzleAttempt(params: {
       accepted: true,
       isAlternateWin: false,
       refutationSan: null,
+      refutationUci: null,
       feedback: `Best move found: ${params.moveSan}! (${tag})`,
     };
   }
@@ -66,6 +68,7 @@ export async function evaluatePuzzleAttempt(params: {
           accepted: true,
           isAlternateWin: true,
           refutationSan: null,
+          refutationUci: null,
           feedback: `Strong move! ${params.moveSan} also wins (${formatEvalLabel(res.cp, res.mate)}). Engine's #1 was ${params.puzzle.bestMoveSan}.`,
         };
       }
@@ -79,6 +82,7 @@ export async function evaluatePuzzleAttempt(params: {
         accepted: false,
         isAlternateWin: false,
         refutationSan,
+        refutationUci: res.bestMove ?? null,
         feedback: `Not quite — ${params.moveSan} ${whyPart}. Try again or show hint.`,
       };
     } catch {
@@ -90,6 +94,7 @@ export async function evaluatePuzzleAttempt(params: {
     accepted: false,
     isAlternateWin: false,
     refutationSan: null,
+    refutationUci: null,
     feedback: `Not quite — ${params.moveSan} misses the best continuation. Try again or show hint.`,
   };
 }
@@ -225,9 +230,19 @@ export function resolvePuzzleBoardArrows(params: {
   readonly exploreBestMoveSan?: string | null;
   readonly hintUsed: boolean;
   readonly solveState: 'playing' | 'solved' | 'wrong';
+  readonly wrongRefutationUci?: string | null;
 }): Array<{ from: string; to: string; color: string }> {
   if (!params.currentBoardFen || inspectTerminalBoardState(params.currentBoardFen).isGameOver) {
     return [];
+  }
+  if (!params.exploreMode && params.solveState === 'wrong' && params.wrongRefutationUci && params.wrongRefutationUci.length >= 4) {
+    return [
+      {
+        from: params.wrongRefutationUci.slice(0, 2),
+        to: params.wrongRefutationUci.slice(2, 4),
+        color: 'rgba(248, 113, 113, 0.92)',
+      },
+    ];
   }
   const puzzleArrowColor =
     params.solveState === 'solved' ? 'rgba(52, 211, 153, 0.85)' : 'rgba(56, 189, 248, 0.85)';

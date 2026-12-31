@@ -185,8 +185,25 @@ describe('chessPuzzleExplore', () => {
     assert.equal(outcome.accepted, false);
     assert.equal(outcome.isAlternateWin, false);
     assert.equal(outcome.refutationSan, 'Kd2');
+    assert.equal(outcome.refutationUci, 'e1d2');
     assert.match(outcome.feedback, /allows Kd2/);
     assert.match(outcome.feedback, /eval/);
+  });
+
+  it('resolvePuzzleBoardArrows renders crimson refutation arrow on wrong move', () => {
+    const arrows = resolvePuzzleBoardArrows({
+      currentBoardFen: WHITE_FEN,
+      puzzleFen: WHITE_FEN,
+      puzzleBestMoveUci: 'e2e4',
+      exploreMode: false,
+      exploreCursor: 0,
+      hintUsed: false,
+      solveState: 'wrong',
+      wrongRefutationUci: 'd3b1',
+    });
+    assert.deepEqual(arrows, [
+      { from: 'd3', to: 'b1', color: 'rgba(248, 113, 113, 0.92)' },
+    ]);
   });
 
   it('evaluatePuzzleAttempt accepts alternate winning move (forced mate or equivalent advantage)', async () => {
