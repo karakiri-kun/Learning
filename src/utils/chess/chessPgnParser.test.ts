@@ -118,7 +118,31 @@ test('normalizeOpeningText restores Chess.com possessives, hyphens, and strips m
   );
   assert.equal(
     normalizeOpeningText('Modern Defense with 1 d4'),
-    'Modern Defense with 1.d4'
+    'Modern Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Modern Defense with 1.e4'),
+    'Modern Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Modern Defense with 1.e4 2.d4'),
+    'Modern Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Modern Defense with 1 e4'),
+    'Modern Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Modern Defense with'),
+    'Modern Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Sicilian Defense against 2.c3'),
+    'Sicilian Defense'
+  );
+  assert.equal(
+    normalizeOpeningText('Sicilian Defense:'),
+    'Sicilian Defense'
   );
   assert.equal(
     normalizeOpeningText('Queens Gambit Declined O O O'),

@@ -107,14 +107,32 @@ export function normalizeOpeningText(raw: string): string {
   } catch {
     decoded = raw;
   }
-  const base = decoded
+  let base = decoded
     .replace(/&#39;|&#x27;|&apos;/gi, "'")
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
     .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\s+\d+\.{1,3}[A-Za-z0-9+#=O-]+(?:\s+.*)?$/, '')
-    .replace(/\bwith\s+(\d+)\s+([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8])\b/g, 'with $1.$2');
+    .trim();
+
+  // Strip trailing move-number clauses (dotted like `1.e4`, `3...g6` or space-separated
+  // Chess.com slug moves like `with 1 e4`, `with 1.e4 2.d4`) and any trailing dangling
+  // connectors/prepositions or punctuation left behind.
+  const TRAILING_MOVE_CLAUSE_RE =
+    /\s+\d+(?:\.{1,3}|\s+)[A-Za-z0-9+#=O-]+(?:\s+.*)?$/;
+  const TRAILING_CONNECTOR_RE =
+    /\s+(?:with|against|vs\.?|and|or|in|on|of|for|to|by|from|after|before)\s*$/i;
+  const TRAILING_PUNCT_RE = /[\s:–—/-]+$/;
+
+  let prev = '';
+  while (base !== prev) {
+    prev = base;
+    base = base
+      .replace(TRAILING_MOVE_CLAUSE_RE, '')
+      .replace(TRAILING_CONNECTOR_RE, '')
+      .replace(TRAILING_PUNCT_RE, '')
+      .trim();
+  }
+
   return applyCanonicalOpeningTokens(base).replace(/\s+/g, ' ').trim();
 }
 
