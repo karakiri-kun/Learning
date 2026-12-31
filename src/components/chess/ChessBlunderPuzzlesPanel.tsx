@@ -17,6 +17,7 @@ import { isAudioMuted, subscribeAudioMute, toggleAudioMuted } from '../../utils/
 import {
   applyExploreMove,
   branchExploreHistory,
+  evaluatePuzzleAttempt,
   inspectTerminalBoardState,
   resolveExploreFenAtCursor,
   resolvePuzzleBoardArrows,
@@ -251,11 +252,12 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         const move = engine.move({ from: from as Square, to: to as Square, promotion: 'q' });
         if (!move) return false;
         const playedUci = `${move.from}${move.to}${move.promotion ?? ''}`;
-        const isCorrect = playedUci.startsWith(activePuzzle.bestMoveUci.slice(0, 4)) || engine.isCheckmate();
+        const outcome = await evaluatePuzzleAttempt({ puzzle: activePuzzle, moveSan: move.san, playedUci, afterFen: engine.fen(), isCheckmate: engine.isCheckmate(), failedOnce, hintUsed, getEngine });
         setSelectedSquare(null);
         setLastMove({ from: move.from, to: move.to });
         setActiveId(activePuzzle.id);
-        if (isCorrect) {
+        setFeedback(outcome.feedback);
+        if (outcome.accepted) {
           const rating: FsrsRating = failedOnce ? 1 : hintUsed ? 2 : 3;
           const winFrame: PuzzleExploreFrame = { fen: engine.fen(), san: move.san, from: move.from, to: move.to, captured: move.captured };
           setDisplayFen(engine.fen());
@@ -263,7 +265,6 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           setExploreMode(true);
           setExploreHistory([winFrame]);
           setExploreCursor(1);
-          setFeedback(`Best move found: ${activePuzzle.bestMoveSan}! (${failedOnce ? 'Retry scheduled' : hintUsed ? 'Hard · hint used' : 'Good · scheduled with FSRS-6'})`);
           if (engine.isCheckmate()) { playChessMoveSound('complete'); }
           else { playChessMoveSound(classifyChessMoveSound({ san: move.san, captured: move.captured })); playChessMoveSound('complete'); }
           await gradeAndSave(activePuzzle, rating);
@@ -271,7 +272,6 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
           setDisplayFen(null);
           setSolveState('wrong');
           setFailedOnce(true);
-          setFeedback(`Not quite — ${move.san} misses the tactic. Try again or show hint.`);
           playChessMoveSound('offline');
           await gradeAndSave(activePuzzle, 1);
         }
@@ -280,7 +280,7 @@ export const ChessBlunderPuzzlesPanel = memo(function ChessBlunderPuzzlesPanel({
         return false;
       }
     },
-    [activePuzzle, exploreMode, currentBoardFen, exploreHistory, exploreCursor, solveState, failedOnce, hintUsed, gradeAndSave]
+    [activePuzzle, exploreMode, currentBoardFen, exploreHistory, exploreCursor, solveState, failedOnce, hintUsed, getEngine, gradeAndSave]
   );
 
   const handleClearSelection = useCallback(() => setSelectedSquare(null), []);
