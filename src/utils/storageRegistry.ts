@@ -125,6 +125,7 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
 
   // IndexedDB databases
   { key: 'rbw-chess-db', backend: 'indexedDB', category: 'progress', owner: 'chessStorageDb' },
+  { key: 'rbw-finance-db', backend: 'indexedDB', category: 'progress', owner: 'financeStorageDb' },
   { key: 'rbw-exec-cache-v1', backend: 'indexedDB', category: 'cache', owner: 'execCacheDb' },
   { key: 'rbw-local-first-v1', backend: 'indexedDB', category: 'progress', owner: 'localFirstOutboxDb' },
   { key: 'mastery_workbench_restore_points_v1', backend: 'indexedDB', category: 'governance', owner: 'restorePointDb' },

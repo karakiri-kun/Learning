@@ -39,6 +39,11 @@ const ChessWorkbenchPage = lazy(() =>
     default: m.ChessWorkbenchPage,
   }))
 );
+const FinanceWorkbenchPage = lazy(() =>
+  import('../finance/FinanceWorkbenchPage').then((m) => ({
+    default: m.FinanceWorkbenchPage,
+  }))
+);
 
 interface WorkbenchMainStageProps {
   isHomeView: boolean;
@@ -121,6 +126,16 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
       <PaneErrorBoundary paneName="Chess Mastery Workbench">
         <Suspense fallback={<WorkspaceSkeleton />}>
           <ChessWorkbenchPage initialRoomCode={initialChessRoomCode} onBackHome={onCloseLab} />
+        </Suspense>
+      </PaneErrorBoundary>
+    );
+  }
+
+  if (activeLabId === 'finance-workbench') {
+    return (
+      <PaneErrorBoundary paneName="Personal Finance Lab">
+        <Suspense fallback={<WorkspaceSkeleton />}>
+          <FinanceWorkbenchPage onBackHome={onCloseLab} />
         </Suspense>
       </PaneErrorBoundary>
     );

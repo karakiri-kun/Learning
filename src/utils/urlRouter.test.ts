@@ -295,6 +295,12 @@ test('urlRouter preserves recognized deep-link query params losslessly on round-
       search: '?tab=cram&sub=tree',
       expected: '/course/probability?tab=cram&sub=tree',
     },
+    { path: '/labs/finance', search: '', expected: '/labs/finance' },
+    { path: '/labs/finance', search: '?tab=debt', expected: '/labs/finance?tab=debt' },
+    { path: '/labs/finance', search: '?tab=forecast', expected: '/labs/finance?tab=forecast' },
+    { path: '/labs/finance', search: '?tab=stress', expected: '/labs/finance?tab=stress' },
+    { path: '/labs/finance', search: '?tab=overview', expected: '/labs/finance' },
+    { path: '/labs/finance', search: '?tab=bogus', expected: '/labs/finance' },
   ];
 
   for (const { path, search, expected } of cases) {
