@@ -1,0 +1,151 @@
+import type { LocalChatMessage } from '../ai/localLlmClient.ts';
+import type { FinanceLedgerAnalytics } from './financeLedgerAnalytics.ts';
+import type { MonteCarloForecastResult } from './financeMonteCarlo.ts';
+import {
+  compareDebtStrategies,
+  computeCashFlowMetrics,
+  computeFeeDragComparison,
+} from './financeOracle.ts';
+import { formatMinorUnits, type FinanceProfile } from './financeTypes.ts';
+
+export interface FinanceDossierInput {
+  readonly profile: FinanceProfile;
+  readonly monteCarlo: MonteCarloForecastResult;
+  readonly ledgerAnalytics: FinanceLedgerAnalytics | null;
+  readonly extraMonthlyDebtMinor?: number;
+}
+
+/**
+ * Compiles a 100% deterministic Markdown financial dossier from all oracle modules.
+ * Works completely offline with zero AI dependency.
+ */
+export function compileDeterministicFinanceDossier(input: FinanceDossierInput): string {
+  const { profile, monteCarlo, ledgerAnalytics } = input;
+  const currency = profile.currency;
+  const fmt = (minor: number) => formatMinorUnits(minor, currency);
+
+  const metrics = computeCashFlowMetrics(profile);
+  const extraDebtMinor =
+    input.extraMonthlyDebtMinor ?? Math.max(0, metrics.monthlySurplusMinor);
+  const debtComparison = compareDebtStrategies(profile.debts, extraDebtMinor);
+  const feeDrag = computeFeeDragComparison(profile, 1.0);
+  const highestApr = profile.debts.reduce((max, d) => Math.max(max, d.aprPct), 0);
+
+  const lines: string[] = [
+    '# Personal Finance Deterministic Brief',
+    '',
+    '> **Educational Simulation Notice:** Deterministic mathematical simulation for financial literacy — not licensed financial, tax, or investment advice.',
+    '',
+    '## 1. Cash Flow & Emergency Runway',
+    `- **Monthly Net Income:** ${fmt(profile.monthlyNetIncomeMinor)}`,
+    `- **Fixed Burn:** ${fmt(profile.monthlyFixedExpensesMinor)} / month`,
+    `- **Variable Burn:** ${fmt(profile.monthlyVariableExpensesMinor)} / month`,
+    `- **Monthly Surplus:** ${fmt(metrics.monthlySurplusMinor)} (**Savings Rate:** ${metrics.savingsRatePct.toFixed(1)}%)`,
+    `- **Debt-to-Income (Minimums):** ${metrics.debtToIncomePct.toFixed(1)}%`,
+    `- **Normal Runway:** ${metrics.normalRunwayMonths.toFixed(1)} months · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months`,
+    `- **Net Worth:** ${fmt(metrics.netWorthMinor)} (Liquid: ${fmt(profile.liquidCashMinor)}, Invested: ${fmt(profile.investedAssetsMinor)}, Debt: ${fmt(metrics.totalDebtMinor)})`,
+    '',
+    '## 2. Debt Payoff Oracle (Avalanche vs. Snowball)',
+  ];
+
+  if (profile.debts.length === 0) {
+    lines.push('- No active debt accounts recorded.');
+  } else {
+    lines.push(
+      `- **Total Debt Balance:** ${fmt(metrics.totalDebtMinor)} across ${profile.debts.length} account(s)`,
+      `- **Highest APR:** ${highestApr.toFixed(1)}%`,
+      `- **Avalanche Interest Saved vs. Snowball:** ${fmt(Math.max(0, debtComparison.interestSavedMinor))}`,
+      `- **Months Saved (Avalanche vs. Snowball):** ${debtComparison.monthsSaved}`,
+      `- **Projected Debt-Free Horizon (Avalanche):** ${
+        debtComparison.avalanche.monthsToDebtFree !== null
+          ? `${debtComparison.avalanche.monthsToDebtFree} months`
+          : 'Capped (>600 months)'
+      }`
+    );
+  }
+
+  lines.push(
+    '',
+    '## 3. Monte Carlo Goal Forecast',
+    `- **Simulation Paths:** ${monteCarlo.pathsCount.toLocaleString()} (${monteCarlo.realMode ? 'Real / Inflation-Adjusted' : 'Nominal'} mode)`,
+    `- **Target Goal:** ${fmt(profile.goalTargetMinor)} in **${profile.goalHorizonYears} years**`,
+    `- **Success Probability:** ${monteCarlo.successProbabilityPct.toFixed(1)}%`,
+    `- **Terminal Wealth Percentiles:** P10 ${fmt(monteCarlo.p10TerminalMinor)} · P50 ${fmt(monteCarlo.medianTerminalMinor)} · P90 ${fmt(monteCarlo.p90TerminalMinor)}`,
+    `- **Shortfall at Median (P50):** ${fmt(monteCarlo.shortfallAtP50Minor)}`,
+    '',
+    '## 4. Fee Drag Analysis',
+    `- **Your Portfolio Fee:** ${feeDrag.lowFeePct.toFixed(2)}% vs. **1.00% High-Fee Benchmark**`,
+    `- **Real Wealth Lost to 1.00% Fee:** ${fmt(feeDrag.feeDragRealMinor)} (${feeDrag.feeDragPctOfWealth.toFixed(1)}% of terminal real wealth)`,
+    '',
+    '## 5. Ledger & Temporal Continuity'
+  );
+
+  if (!ledgerAnalytics || ledgerAnalytics.totalTransactions === 0) {
+    lines.push('- No imported ledger transactions yet. Import a bank/card CSV in the **Ledger & CSV** tab to verify actual burn.');
+  } else {
+    const gapCount = ledgerAnalytics.continuityReport.gaps.length;
+    const statusLabel = ledgerAnalytics.continuityReport.isContinuous
+      ? 'Continuous'
+      : ledgerAnalytics.continuityReport.summary ?? `${gapCount} gap(s) detected`;
+    lines.push(
+      `- **Imported Transactions:** ${ledgerAnalytics.totalTransactions} (${ledgerAnalytics.transferCount} internal transfers excluded)`,
+      `- **Months Covered:** ${ledgerAnalytics.monthCount}`,
+      `- **Temporal Continuity:** ${statusLabel} (${gapCount} gap(s))`
+    );
+  }
+
+  return lines.join('\n');
+}
+
+/**
+ * Builds tightly constrained system + user messages for the Oracle-gated Gemma coach.
+ * Gemma NEVER performs arithmetic and NEVER recommends specific tickers or licensed advice.
+ */
+export function buildFinanceCoachPrompt(deterministicSummary: string): LocalChatMessage[] {
+  const systemPrompt = [
+    'You are a Socratic Personal Finance Literacy Coach inside an educational simulation lab.',
+    'STRICT ANTI-HALLUCINATION & NON-ADVICE RULES:',
+    '1. NEVER invent, recalculate, round, or alter any currency figure, percentage, or month count not explicitly present in the Deterministic Brief.',
+    '2. NEVER recommend specific stocks, ETFs, crypto tickers, banks, credit cards, or licensed tax/legal filings.',
+    '3. Frame every insight purely as a mathematical lever (e.g., increasing monthly surplus, applying Avalanche priority to the highest-APR balance, building emergency runway to 6 months, or keeping annual fees low).',
+    '4. Output concise Markdown with: (a) 2 Key Mathematical Observations, (b) 3 Prioritized Socratic Action Levers, and (c) 1 Reflection Question for the learner.',
+  ].join('\n');
+
+  const userPrompt = [
+    'Review the following oracle-verified Deterministic Brief and provide a grounded Socratic coaching plan. Do not add any numbers that are not in the brief.',
+    '',
+    deterministicSummary,
+  ].join('\n');
+
+  return [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: userPrompt },
+  ];
+}
+
+const FORBIDDEN_ADVICE_PATTERNS: readonly RegExp[] = [
+  /\b(buy|sell|short)\s+(this|the)?\s*(stock|etf|crypto|bitcoin|eth|ticker)\b/i,
+  /\bguaranteed\s+returns?\b/i,
+  /\bfinancial\s+advice\b/i,
+];
+
+/**
+ * Deterministic post-generation validator (Oracle-Ownership Law §6.6).
+ * Flags any output that violates non-advice guardrails or is empty.
+ */
+export function validateFinanceCoachOutput(text: string): {
+  readonly ok: boolean;
+  readonly issues: readonly string[];
+} {
+  const issues: string[] = [];
+  if (!text.trim()) {
+    issues.push('Coach output is empty.');
+    return { ok: false, issues };
+  }
+  for (const pattern of FORBIDDEN_ADVICE_PATTERNS) {
+    if (pattern.test(text)) {
+      issues.push(`Coach output matched restricted advice pattern: ${pattern.source}`);
+    }
+  }
+  return { ok: issues.length === 0, issues };
+}
