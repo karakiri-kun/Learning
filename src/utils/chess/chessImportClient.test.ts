@@ -12,7 +12,7 @@ function makeGame(
 ): ChessGameRecord {
   return {
     pgn: '',
-    result: '1-0',
+    result: 'win',
     outcome: 'win',
     timeControl: '600',
     timeClass: 'rapid',
