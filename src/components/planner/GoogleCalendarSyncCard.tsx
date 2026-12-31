@@ -16,6 +16,7 @@ import {
 import { formatMinutesAsDuration } from '../../utils/studyPlannerEngine';
 import { useGoogleCalendarSlice } from '../../context/WorkbenchContext';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
+import { ModalDialog } from '../ui/ModalDialog';
 
 type ConfirmAction = 'sync' | 'remove' | null;
 
@@ -213,16 +214,20 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
       </section>
 
       {/* Mandatory Explicit Confirmation Modal before modifying user's Google Calendar */}
-      {confirmAction && (
+      <ModalDialog
+        isOpen={Boolean(confirmAction)}
+        testId="google-calendar-confirm-modal"
+        backdropClassName="z-50 bg-black/70 flex items-center justify-center p-4"
+        bare
+        dismissOnBackdropClick={false}
+        dismissOnEscape={false}
+        onClose={handleCloseConfirm}
+      >
         <div
           ref={confirmModalRef}
-          role="dialog"
-          aria-modal="true"
           aria-labelledby="gcal-confirm-title"
-          data-testid="google-calendar-confirm-modal"
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          className="w-full max-w-md rounded-md bg-surface-panel border border-strong shadow-2xl p-5 space-y-4"
         >
-          <div className="w-full max-w-md rounded-md bg-surface-panel border border-strong shadow-2xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <h2 id="gcal-confirm-title" className="text-sm font-semibold text-ink-primary">
@@ -278,8 +283,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </ModalDialog>
     </>
   );
 });

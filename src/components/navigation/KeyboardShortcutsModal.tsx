@@ -1,5 +1,6 @@
-import { Fragment, memo, useEffect } from 'react';
+import { Fragment, memo } from 'react';
 import { Keyboard } from 'lucide-react';
+import { ModalDialog } from '../ui/ModalDialog';
 import { OverlayShell } from '../ui/OverlayShell';
 import {
   GLOBAL_SHORTCUT_GROUPS,
@@ -33,28 +34,14 @@ export const KeyboardShortcutsModal = memo(function KeyboardShortcutsModal({
   isOpen,
   onClose,
 }: KeyboardShortcutsModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onEscape);
-    return () => window.removeEventListener('keydown', onEscape);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Keyboard Shortcuts"
-      data-testid="keyboard-shortcuts-backdrop"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-14 sm:pt-20 backdrop-blur-sm"
-      onClick={onClose}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Keyboard Shortcuts"
+      testId="keyboard-shortcuts-backdrop"
+      backdropClassName="z-50 flex items-start justify-center bg-black/70 px-4 pt-14 sm:pt-20 backdrop-blur-sm"
+      bare
+      onClose={onClose}
     >
       <div className="w-full max-w-2xl" onClick={(event) => event.stopPropagation()}>
         <OverlayShell
@@ -111,6 +98,6 @@ export const KeyboardShortcutsModal = memo(function KeyboardShortcutsModal({
           </div>
         </OverlayShell>
       </div>
-    </div>
+    </ModalDialog>
   );
 });

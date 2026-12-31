@@ -5,6 +5,7 @@ import { useCourseHubState } from '../../context/courseHubContext';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { getLocalizedCourseText } from '../../utils/i18n';
+import { ModalDialog } from '../ui/ModalDialog';
 import { DrawerSkeleton } from '../ui/WorkspaceSkeleton';
 
 const StudyPlannerView = lazy(() =>
@@ -28,15 +29,15 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
     '[data-testid="close-app-planner-drawer-btn"]'
   );
 
-  if (!isPlannerDrawerOpen) return null;
-
   return (
-    <div
-      data-testid="app-planner-drawer-backdrop"
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[1px]"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) closePlannerDrawer();
-      }}
+    <ModalDialog
+      isOpen={isPlannerDrawerOpen}
+      role="presentation"
+      testId="app-planner-drawer-backdrop"
+      backdropClassName="z-50 flex justify-end bg-black/60 backdrop-blur-[1px]"
+      bare
+      dismissOnEscape={false}
+      onClose={closePlannerDrawer}
     >
       <aside
         ref={drawerRef}
@@ -45,6 +46,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
         aria-modal="true"
         aria-label={pick('Study Plan and Focus Timer', 'Rencana Belajar dan Timer Fokus')}
         data-testid="app-planner-drawer"
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl h-full bg-surface-panel border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
       >
         <div className="h-11 px-5 border-b border-white/[0.07] bg-surface-panel flex items-center justify-between gap-3 shrink-0">
@@ -81,6 +83,6 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
           </Suspense>
         </div>
       </aside>
-    </div>
+    </ModalDialog>
   );
 });
