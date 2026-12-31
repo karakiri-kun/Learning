@@ -52,6 +52,7 @@ Duplicate pedagogy surfaces fragment mental models and dilute mastery tracking.
 2. **No Disconnected Trivia Modals**: Standalone MCQ trivia modals disconnected from course progression, enrollment, and verified mastery state are forbidden.
 3. **Single Root Utility Host**: Global utility overlays mount lazily through one shared bus and host rather than duplicating modal state across views.
 4. **Canonical Domain Objects**: Distinguish **Courses** (linear syllabus curricula with explicit enrollment), **Interactive Labs** (standalone oracle-backed practice instruments), **Workspace Utilities** (cross-cutting tools scoped to enrolled courses), and **User Management Surfaces** (state configuration/toggling only — never mixed with unrelated feature launchers).
+5. **Universalism & Canonical Primitive Sovereignty**: Every shared interactive capability, persistence CRUD lifecycle, input contract, modal shell, and feedback notice MUST live in one canonical primitive consumed repo-wide rather than forked per surface; legacy exceptions are strictly temporary and must shrink monotonically to zero.
 
 ---
 
@@ -71,7 +72,7 @@ Design principles that are not checked in CI decay over time.
 
 1. **Executable Constitution**: This document is registered in `ALLOWED_REPO_DOCS` and checked for conciseness (`<= 220` lines) and real path truth by Doctor Check `[9]` (`scripts/doctor/docsStandardAudit.ts`).
 2. **Structural Invariants**: All 7 Articles, primary-CTA ceilings, affordance honesty, copy coherence, Home header utility action budgets, and the Three-Tier Law Contract (all 3 Tiers defined in `docs/DESIGN_STANDARD.md` and `docs/LAYOUT_STANDARD.md`, declared via `data-ui-tier` in primary views, and Signal-First Tier-3 reading order) are mechanically enforced by Doctor Check `[18]` (`scripts/doctor/productDesignAudit.ts`).
-3. **Binding Reference**: `docs/APP_CONSTITUTION.md` binds every engineering and product standard to a live check in `scripts/curriculum-doctor.mjs`, and `AGENTS.md` directs agents to abide by the Constitution and Standards. Any constitutional amendment requires updating both this document and its corresponding automated audit.
+3. **Binding Reference**: `docs/APP_CONSTITUTION.md` binds every engineering and product standard to a live check in `scripts/curriculum-doctor.mjs`, and `AGENTS.md` directs agents to abide by the Constitution and Standards. All constitutional laws and binding standards must be universal (never particular to a single feature) and mechanically enforced repo-wide with monotonic ratchet discipline. Any constitutional amendment requires updating both this document and its corresponding automated audit.
 
 ---
 

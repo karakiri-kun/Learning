@@ -251,6 +251,26 @@ export function computeRestorePointDiff(
   return badges;
 }
 
+export async function clearRestorePoints(): Promise<void> {
+  memoryStore.clear();
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(FALLBACK_STORAGE_KEY);
+    } catch { /* ignore storage errors */ }
+  }
+  const db = await openRestorePointDb();
+  if (!db) return;
+  return new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch { resolve(); }
+  });
+}
+
 export function resetRestorePointsForTest(): void {
   memoryStore.clear();
   lastCreatedAt = 0;

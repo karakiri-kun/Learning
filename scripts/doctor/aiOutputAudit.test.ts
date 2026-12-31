@@ -250,3 +250,122 @@ test('auditAiOutputPresentationLaw rejects registered lab missing from E2E suite
     );
   });
 });
+
+test('auditAiOutputPresentationLaw enforces zero-exception CRUD on previously legacy Store and Db files', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/utils/cloudSyncLocalStore.ts',
+      "export function listItems() { return JSON.parse(localStorage.getItem('x') || '[]').slice(0, 5); }\n"
+    );
+    writeFile(
+      dir,
+      'src/utils/execCacheDb.ts',
+      "export async function putExec() { return indexedDB.open('exec', 1); }\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Persisted Artifact Lifecycle violation') &&
+          m.includes('src/utils/cloudSyncLocalStore.ts')
+      ),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Persisted Artifact Lifecycle violation') &&
+          m.includes('src/utils/execCacheDb.ts')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw reports ratchet win when a legacy modal or number input file becomes clean', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/components/social/StudyGroupsModal.tsx',
+      'export const StudyGroupsModal = () => <div className="p-4">Clean modal</div>;\n'
+    );
+    writeFile(
+      dir,
+      'src/components/math/DesignWorkbenchForm.tsx',
+      'export const DesignWorkbenchForm = () => <input inputMode="numeric" />;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Ratchet win ready') &&
+          m.includes('src/components/social/StudyGroupsModal.tsx')
+      ),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Ratchet win ready') &&
+          m.includes('src/components/math/DesignWorkbenchForm.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw rejects ad-hoc window or document ArrowLeft/ArrowRight keydown listeners', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/components/chess/WindowKeyNav.tsx',
+      "window.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') {} });\n"
+    );
+    writeFile(
+      dir,
+      'src/components/chess/DocumentKeyNav.tsx',
+      "document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') {} });\n"
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Canonical Sequence Keyboard Nav violation') &&
+          m.includes('src/components/chess/WindowKeyNav.tsx')
+      ),
+      issues.join('\n')
+    );
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Canonical Sequence Keyboard Nav violation') &&
+          m.includes('src/components/chess/DocumentKeyNav.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});
+
+test('auditAiOutputPresentationLaw rejects ChessBoardSvg missing onStepBack or onStepForward', () => {
+  withTempRepo((dir) => {
+    seedValidCanonicalRenderer(dir);
+    writeFile(
+      dir,
+      'src/components/chess/NoStepBoard.tsx',
+      'export const NoStepBoard = () => <ChessBoardSvg fen="start" onStepBack={() => {}} />;\n'
+    );
+    const issues = auditAiOutputPresentationLaw(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some(
+        (m) =>
+          m.includes('Universal Board Sequence Nav Parity violation') &&
+          m.includes('src/components/chess/NoStepBoard.tsx')
+      ),
+      issues.join('\n')
+    );
+  });
+});

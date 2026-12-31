@@ -56,20 +56,6 @@ const LEGACY_NUMBER_INPUT_FILES = new Set([
   'src/components/visualizers/engMath/EmRrefMatrixLab.tsx',
 ]);
 
-// Ratchet: existing legacy collection `*Store.ts` files without explicit delete/remove/clear exports.
-// Do NOT add new entries; new persisted collection stores MUST expose CRUD lifecycle exports (§4.8).
-const LEGACY_WRITE_ONLY_STORE_FILES = new Set([
-  'src/utils/cloudSyncLocalStore.ts',
-]);
-
-// Ratchet: existing legacy `*Db.ts` files without both delete/remove and clear exports.
-// Do NOT add new entries; new persisted IndexedDB modules MUST expose delete and clear exports (§4.8).
-const LEGACY_WRITE_ONLY_DB_FILES = new Set([
-  'src/utils/execCacheDb.ts',
-  'src/utils/storage/localFirstOutboxDb.ts',
-  'src/utils/storage/restorePointDb.ts',
-]);
-
 const COLLECTION_STORE_OPS_RE = /\b(?:list\w*|slice\(\s*0\s*,|\.filter\()/;
 const STORE_DELETE_EXPORT_RE = /export\s+function\s+(?:delete|remove|clear)\w*/;
 const IDB_USAGE_RE = /\b(?:indexedDB|IDBDatabase|objectStore)\b/;
@@ -172,11 +158,38 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
 
     // 7. Canonical Sequence Keyboard Nav Primitive (§4.7 / CODE_ARCHITECTURE §4.4) — zero legacy ratchet
     if (
-      /window\.addEventListener\(\s*['"]keydown['"]/.test(file.content) &&
+      /(?:window|document)\.addEventListener\(\s*['"]keydown['"]/.test(file.content) &&
       /['"]Arrow(?:Left|Right)['"]/.test(file.content)
     ) {
       issues.push(
-        `Canonical Sequence Keyboard Nav violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` attaches an ad-hoc \`window\` keydown listener for ArrowLeft/ArrowRight instead of composing \`useSequenceKeyboardNav\` from \`src/hooks/useSequenceKeyboardNav.ts\`.`
+        `Canonical Sequence Keyboard Nav violation (§4.7 / CODE_ARCHITECTURE §4.4): \`${file.relPath}\` attaches an ad-hoc \`window\`/\`document\` keydown listener for ArrowLeft/ArrowRight instead of composing \`useSequenceKeyboardNav\` from \`src/hooks/useSequenceKeyboardNav.ts\`.`
+      );
+    }
+  }
+
+  // Monotonic Ratchet Discipline: detect clean or missing legacy ratchet entries
+  const isFullComponentScan = componentFiles.length >= 30;
+  for (const legacyPath of LEGACY_RAW_MODAL_OVERLAY_FILES) {
+    const snapFile = snapshot.getFile(legacyPath);
+    if (snapFile && !RAW_MODAL_OVERLAY_RE.test(snapFile.content)) {
+      issues.push(
+        `Ratchet win ready: \`${legacyPath}\` no longer has raw \`fixed inset-0\`; remove it from LEGACY_RAW_MODAL_OVERLAY_FILES.`
+      );
+    } else if (!snapFile && isFullComponentScan) {
+      issues.push(
+        `Ratchet win ready: \`${legacyPath}\` no longer has raw \`fixed inset-0\`; remove it from LEGACY_RAW_MODAL_OVERLAY_FILES.`
+      );
+    }
+  }
+  for (const legacyPath of LEGACY_NUMBER_INPUT_FILES) {
+    const snapFile = snapshot.getFile(legacyPath);
+    if (snapFile && !RAW_NUMBER_INPUT_RE.test(snapFile.content)) {
+      issues.push(
+        `Ratchet win ready: \`${legacyPath}\` no longer has \`type="number"\`; remove it from LEGACY_NUMBER_INPUT_FILES.`
+      );
+    } else if (!snapFile && isFullComponentScan) {
+      issues.push(
+        `Ratchet win ready: \`${legacyPath}\` no longer has \`type="number"\`; remove it from LEGACY_NUMBER_INPUT_FILES.`
       );
     }
   }
@@ -188,10 +201,9 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
   });
 
   for (const file of utilFiles) {
-    // 6. Persisted Artifact Lifecycle (CRUD) Repo-Wide (§4.8)
+    // 6. Persisted Artifact Lifecycle (CRUD) Repo-Wide (§4.8) — zero exceptions
     if (
       file.relPath.endsWith('Store.ts') &&
-      !LEGACY_WRITE_ONLY_STORE_FILES.has(file.relPath) &&
       file.content.includes('localStorage') &&
       COLLECTION_STORE_OPS_RE.test(file.content) &&
       !STORE_DELETE_EXPORT_RE.test(file.content)
@@ -203,7 +215,6 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
 
     if (
       file.relPath.endsWith('Db.ts') &&
-      !LEGACY_WRITE_ONLY_DB_FILES.has(file.relPath) &&
       IDB_USAGE_RE.test(file.content) &&
       (!DB_DELETE_EXPORT_RE.test(file.content) || !DB_CLEAR_EXPORT_RE.test(file.content))
     ) {
