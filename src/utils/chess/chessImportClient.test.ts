@@ -11,14 +11,21 @@ function makeGame(
   overrides: Partial<ChessGameRecord> & Pick<ChessGameRecord, 'id' | 'source' | 'userColor' | 'whiteName' | 'blackName' | 'playedAt'>
 ): ChessGameRecord {
   return {
-    pgn: '',
-    result: 'win',
-    outcome: 'win',
+    dateLabel: '2026.01.01',
     timeControl: '600',
     timeClass: 'rapid',
+    result: 'win',
+    pgnResult: '1-0',
     eco: 'B00',
     openingName: 'Test Opening',
+    terminationRaw: 'Won by checkmate',
+    terminationKind: 'checkmate',
     moveCount: 20,
+    sans: [],
+    clocksSec: [],
+    evalsCp: [],
+    lowClockHit: false,
+    pgn: '',
     ...overrides,
   };
 }
