@@ -314,7 +314,7 @@ export function auditIndexedDbRegistryCompleteness(snapshot: RepoSnapshot): stri
   for (const file of srcFiles) {
     const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
     for (const match of stripped.matchAll(openCallRe)) {
-      let dbName = match[1];
+      let dbName: string | undefined = match[1];
       if (!dbName && match[2]) {
         const ident = match[2];
         const constRe = new RegExp(`\\bconst\\s+${ident}\\s*=\\s*['"]([^'"]+)['"]`);
