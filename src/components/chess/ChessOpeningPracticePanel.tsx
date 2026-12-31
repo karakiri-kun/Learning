@@ -5,6 +5,7 @@ import type { ChessOpeningPracticeMode, ChessOpeningPracticeTarget } from '../..
 import { applyAtomicPieceDrop, applySquareSelectionClick, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
 import type { UciEngineClient } from '../../utils/chess/uciEngineClient';
+import { stepSequenceCursor } from '../../utils/sequenceHistory';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessBoardSvg, type ChessBoardArrow } from './ChessBoardSvg';
@@ -53,6 +54,8 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
   const [reps, setReps] = useState(0);
   const [fen, setFen] = useState(() => new Chess().fen());
   const [playedSans, setPlayedSans] = useState<string[]>([]);
+  const [playedFrames, setPlayedFrames] = useState<Array<{ fen: string; from: string; to: string }>>(() => [{ fen: new Chess().fen(), from: '', to: '' }]);
+  const [viewCursor, setViewCursor] = useState<number | null>(null);
   const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
   const [statusText, setStatusText] = useState<string>('Make your first move.');
@@ -124,6 +127,8 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
             const updatedFen = chessRef.current.fen();
             setFen(updatedFen);
             setPlayedSans((prev) => [...prev, mv.san]);
+            setPlayedFrames((prev) => [...prev, { fen: updatedFen, from: mv.from, to: mv.to }]);
+            setViewCursor(null);
             setLastMove({ from: mv.from, to: mv.to });
             setEvalCp(res.cp);
             setEvalMate(res.mate);
@@ -156,6 +161,10 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       const nextFen = next.fen();
       setFen(nextFen);
       setPlayedSans(sans);
+      const frames: Array<{ fen: string; from: string; to: string }> = [{ fen: new Chess().fen(), from: '', to: '' }];
+      const walk = new Chess();
+      for (const s of sans) { const m = walk.move(s); if (m) frames.push({ fen: walk.fen(), from: m.from, to: m.to }); }
+      setPlayedFrames(frames); setViewCursor(null);
       setLastMove(mvLast);
       setSelectedSquare(null);
       setIsOffLine(false);
@@ -208,9 +217,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       if (!mv) return;
       playChessMoveSound(classifyChessMoveSound(mv));
       const updatedFen = chessRef.current.fen();
-      setFen(updatedFen);
-      setPlayedSans((prev) => [...prev, mv.san]);
-      setLastMove({ from: mv.from, to: mv.to });
+    setFen(updatedFen); setPlayedSans((prev) => [...prev, mv.san]); setPlayedFrames((prev) => [...prev, { fen: updatedFen, from: mv.from, to: mv.to }]); setViewCursor(null); setLastMove({ from: mv.from, to: mv.to });
       refreshEval(updatedFen);
       if (playedSans.length + 1 >= target.targetLineSans.length) {
         setLineCompleted(true);
@@ -246,9 +253,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
       const lastMv = history[history.length - 1];
       const san = lastMv?.san ?? `${moved.from}${moved.to}`;
       const updatedFen = moved.fen;
-      setFen(updatedFen);
-      setPlayedSans((prev) => [...prev, san]);
-      setLastMove({ from: moved.from, to: moved.to });
+      setFen(updatedFen); setPlayedSans((prev) => [...prev, san]); setPlayedFrames((prev) => [...prev, { fen: updatedFen, from: moved.from, to: moved.to }]); setViewCursor(null); setLastMove({ from: moved.from, to: moved.to });
       setSelectedSquare(null);
       refreshEval(updatedFen);
 
@@ -301,6 +306,8 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
     if (!undone) return;
     setFen(chess.fen());
     setPlayedSans((prev) => prev.slice(0, -1));
+    setPlayedFrames((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+    setViewCursor(null);
     setIsOffLine(false);
     setSelectedSquare(null);
     setStatusText('Move undone. Try the book move.');
@@ -339,6 +346,10 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
     }
   }, [playEngineReply, userTurnChar]);
 
+  const isReviewing = viewCursor !== null && viewCursor < playedFrames.length - 1;
+  const viewFrame = isReviewing ? playedFrames[viewCursor] : null;
+  const handleStepBack = useCallback(() => { if (playedFrames.length <= 1) return; setViewCursor((c) => stepSequenceCursor(c ?? playedFrames.length - 1, -1, playedFrames.length)); }, [playedFrames.length]);
+  const handleStepForward = useCallback(() => { if (viewCursor === null) return; const next = stepSequenceCursor(viewCursor, 1, playedFrames.length); setViewCursor(next >= playedFrames.length - 1 ? null : next); }, [viewCursor, playedFrames.length]);
   const goalMet = reps >= TARGET_REPS;
   const repPct = Math.min(100, Math.round((reps / TARGET_REPS) * 100));
 
@@ -421,16 +432,11 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
             />
             <div className="flex-1">
               <ChessBoardSvg
-                fen={fen}
-                flipped={flipped}
-                lastMove={lastMove}
-                selectedSquare={selectedSquare}
-                legalTargets={legalTargets}
-                arrows={hintArrows}
-                interactiveColor={userTurnChar}
-                onSquareClick={handleSquareClick}
-                onPieceDrop={handlePieceDrop}
-                onClearSelection={() => setSelectedSquare(null)}
+                fen={viewFrame ? viewFrame.fen : fen} flipped={flipped}
+                lastMove={viewFrame ? (viewFrame.from && viewFrame.to ? { from: viewFrame.from, to: viewFrame.to } : null) : lastMove}
+                selectedSquare={isReviewing ? null : selectedSquare} legalTargets={isReviewing ? [] : legalTargets} arrows={isReviewing ? [] : hintArrows}
+                interactiveColor={userTurnChar} onSquareClick={isReviewing ? undefined : handleSquareClick} onPieceDrop={isReviewing ? undefined : handlePieceDrop}
+                onClearSelection={() => setSelectedSquare(null)} onStepBack={handleStepBack} onStepForward={handleStepForward}
               />
             </div>
           </div>

@@ -5,6 +5,8 @@ import { buildChessInviteLink, ChessRealtimeChannel, convertMatchToChessGameReco
 export { buildChessInviteLink };
 import type { ChessGameRecord } from '../../utils/chess/chessTypes';
 import { classifyChessMoveSound, playChessMoveSound } from '../../utils/chess/chessSoundEffects';
+import { computeGameReplayFrames } from '../../utils/chess/chessPgnParser';
+import { stepSequenceCursor } from '../../utils/sequenceHistory';
 import type { ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { useCloudAccountState } from '../../context/WorkbenchContext';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
@@ -40,6 +42,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
   const [matches, setMatches] = useState<ChessMatchRow[]>([]);
   const [activeMatch, setActiveMatch] = useState<ChessMatchRow | null>(null);
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
+  const [viewCursor, setViewCursor] = useState<number | null>(null);
   const [copiedState, setCopiedState] = useState<'none' | 'link' | 'code'>('none');
   const [isLive, setIsLive] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -116,6 +119,12 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
 
   const myColor: 'w' | 'b' = activeMatch && myUid === activeMatch.black_uid ? 'b' : 'w';
   const isMyTurn = activeMatch?.status === 'active' && chessInstance.turn() === myColor;
+  const matchFrames = useMemo(() => (activeMatch?.pgn ? computeGameReplayFrames(activeMatch.pgn) : []), [activeMatch?.pgn]);
+  useEffect(() => { setViewCursor(null); }, [activeMatch?.id, activeMatch?.move_count]);
+  const isReviewing = viewCursor !== null && viewCursor < matchFrames.length - 1;
+  const viewFrame = isReviewing ? matchFrames[viewCursor] : null;
+  const handleStepBack = useCallback(() => { if (matchFrames.length <= 1) return; setViewCursor((c) => stepSequenceCursor(c ?? matchFrames.length - 1, -1, matchFrames.length)); }, [matchFrames.length]);
+  const handleStepForward = useCallback(() => { if (viewCursor === null) return; const next = stepSequenceCursor(viewCursor, 1, matchFrames.length); setViewCursor(next >= matchFrames.length - 1 ? null : next); }, [viewCursor, matchFrames.length]);
 
   const legalTargets = useMemo(() => {
     if (!isMyTurn || !selectedSquare) return [];
@@ -294,14 +303,17 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,360px)_1fr] gap-4 items-start">
         <div className="space-y-2">
           <ChessBoardSvg
-            fen={activeMatch.fen}
+            fen={viewFrame ? viewFrame.fen : activeMatch.fen}
             flipped={myColor === 'b'}
-            selectedSquare={selectedSquare}
-            legalTargets={legalTargets}
+            lastMove={viewFrame && viewFrame.from && viewFrame.to ? { from: viewFrame.from, to: viewFrame.to } : null}
+            selectedSquare={isReviewing ? null : selectedSquare}
+            legalTargets={isReviewing ? [] : legalTargets}
             interactiveColor={myColor}
-            onSquareClick={isMyTurn && activeMatch.status === 'active' ? handleSquareClick : undefined}
-            onPieceDrop={isMyTurn && activeMatch.status === 'active' ? handlePieceDrop : undefined}
+            onSquareClick={!isReviewing && isMyTurn && activeMatch.status === 'active' ? handleSquareClick : undefined}
+            onPieceDrop={!isReviewing && isMyTurn && activeMatch.status === 'active' ? handlePieceDrop : undefined}
             onClearSelection={handleClearSelection}
+            onStepBack={handleStepBack}
+            onStepForward={handleStepForward}
           />
           <div className="flex items-center justify-between text-xs text-ink-muted px-1">
             <span>
