@@ -21,6 +21,37 @@ export function resolveChessComMaxMonths(maxGames: number): number {
   return 24;
 }
 
+export function extractSavedSyncUsernames(
+  games: readonly ChessGameRecord[],
+  source: 'chesscom' | 'lichess',
+  maxCount = 6
+): string[] {
+  if (maxCount <= 0) return [];
+  const buckets = new Map<string, { display: string; count: number; latestPlayedAt: number }>();
+
+  for (const game of games) {
+    if (game.source !== source) continue;
+    const rawName = (game.userColor === 'white' ? game.whiteName : game.blackName).trim();
+    if (!rawName) continue;
+    const key = rawName.toLowerCase();
+    const playedAt = typeof game.playedAt === 'number' && Number.isFinite(game.playedAt) ? game.playedAt : 0;
+    const existing = buckets.get(key);
+    if (existing) {
+      existing.count += 1;
+      if (playedAt > existing.latestPlayedAt) {
+        existing.latestPlayedAt = playedAt;
+      }
+    } else {
+      buckets.set(key, { display: rawName, count: 1, latestPlayedAt: playedAt });
+    }
+  }
+
+  return Array.from(buckets.values())
+    .sort((a, b) => b.count - a.count || b.latestPlayedAt - a.latestPlayedAt)
+    .slice(0, maxCount)
+    .map((entry) => entry.display);
+}
+
 export async function importFromChessCom(
   username: string,
   optionsOrMaxMonths: number | ChessComImportOptions = 2

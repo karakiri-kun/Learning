@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import { ArrowLeft, Trash2, Upload } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CHESS_IMPORT_DEPTH_OPTIONS, importFromChessCom, importFromLichess, type ChessImportDepth } from '../../utils/chess/chessImportClient';
+import { extractSavedSyncUsernames, importFromChessCom, importFromLichess, type ChessImportDepth } from '../../utils/chess/chessImportClient';
 import { computeGameReplayFrames, parseRawPgnBatch } from '../../utils/chess/chessPgnParser';
 import { applyAtomicPieceDrop, applySquareSelectionClick, type ChessPromotionPiece } from '../../utils/chess/chessSelectionReducer';
 import { computeChessStats, extractDistinctChessPlayers, filterGamesByPlayer, resolveDefaultChessPlayerFilter } from '../../utils/chess/chessStatsEngine';
@@ -15,13 +15,13 @@ import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { branchSequence, stepSequenceCursor } from '../../utils/sequenceHistory';
 import { readPendingChessRoom } from '../../utils/labRegistry';
 import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableChessTab } from '../../utils/urlRouter';
-import { ActionInputRow } from '../ui/ActionInputRow';
 import { Button } from '../ui/Button';
 import { StatusNotice } from '../ui/StatusNotice';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
 import { ChessBlunderPuzzlesPanel } from './ChessBlunderPuzzlesPanel';
 import { ChessBoardReplayPanel } from './ChessBoardReplayPanel';
+import { ChessImportSyncSection } from './ChessImportSyncSection';
 import { ChessOpeningPracticePanel } from './ChessOpeningPracticePanel';
 import { ChessPlayerFilterBar } from './ChessPlayerFilterBar';
 import { ChessPvpPanel } from './ChessPvpPanel';
@@ -86,6 +86,8 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   }, [chessComUser, lichessUser, flipped, primaryPlayer]);
 
   const distinctPlayers = useMemo(() => extractDistinctChessPlayers(games), [games]);
+  const savedChessComUsers = useMemo(() => extractSavedSyncUsernames(games, 'chesscom'), [games]);
+  const savedLichessUsers = useMemo(() => extractSavedSyncUsernames(games, 'lichess'), [games]);
   useEffect(() => {
     if (hasUserSelectedFilterRef.current || distinctPlayers.length === 0) return;
     const resolved = resolveDefaultChessPlayerFilter(distinctPlayers, primaryPlayer);
@@ -143,14 +145,15 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
       : `Synced ${incoming.length} game${incoming.length === 1 ? '' : 's'} from ${label} (0 new — all already saved; ${updated.length} total).`);
   }, [games]);
 
-  const handleChessComSync = useCallback(async () => {
+  const handleChessComSync = useCallback(async (usernameOverride?: string) => {
+    const targetUser = (usernameOverride ?? chessComUser).trim();
     setErrorMsg(null);
     setStatusMsg(null);
     setIsBusy(true);
     try {
-      const imported = await importFromChessCom(chessComUser, { maxGames: importDepth });
+      const imported = await importFromChessCom(targetUser, { maxGames: importDepth });
       await mergeAndPersist(imported, 'Chess.com');
-      if (imported.length > 0) setChessComUser('');
+      if (imported.length > 0 && !usernameOverride) setChessComUser('');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Chess.com sync failed.');
     } finally {
@@ -158,14 +161,15 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
     }
   }, [chessComUser, importDepth, mergeAndPersist]);
 
-  const handleLichessSync = useCallback(async () => {
+  const handleLichessSync = useCallback(async (usernameOverride?: string) => {
+    const targetUser = (usernameOverride ?? lichessUser).trim();
     setErrorMsg(null);
     setStatusMsg(null);
     setIsBusy(true);
     try {
-      const imported = await importFromLichess(lichessUser, importDepth);
+      const imported = await importFromLichess(targetUser, importDepth);
       await mergeAndPersist(imported, 'Lichess');
-      if (imported.length > 0) setLichessUser('');
+      if (imported.length > 0 && !usernameOverride) setLichessUser('');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Lichess sync failed.');
     } finally {
@@ -343,36 +347,20 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
           {tab === 'import' && (
             <div className="space-y-4">
               {isOffline && <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">Offline — reconnect to sync Chess.com or Lichess. Local PGN paste, Analytics, Board, and Lozza work offline.</div>}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-                <span>Fetch depth:</span>{CHESS_IMPORT_DEPTH_OPTIONS.map((d) => (<button key={d} type="button" data-testid={`chess-import-depth-${d}`} onClick={() => setImportDepth(d)} className={`px-2 py-0.5 rounded font-mono tabular-nums cursor-pointer ${importDepth === d ? 'bg-surface-elevated text-ink-primary' : 'text-ink-muted hover:text-ink-primary'}`}>{d}</button>))}<span>games · merges with saved history</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <SurfaceCard className="p-4 space-y-2">
-                  <h3 className="text-xs font-semibold text-ink-primary">Chess.com Sync</h3>
-                  <ActionInputRow
-                    value={chessComUser}
-                    onChange={setChessComUser}
-                    onSubmit={handleChessComSync}
-                    placeholder="Username (e.g. hikaru)"
-                    submitLabel="Sync"
-                    disabled={isBusy || isOffline}
-                    inputAriaLabel="Chess.com username"
-                  />
-                </SurfaceCard>
-
-                <SurfaceCard className="p-4 space-y-2">
-                  <h3 className="text-xs font-semibold text-ink-primary">Lichess Sync</h3>
-                  <ActionInputRow
-                    value={lichessUser}
-                    onChange={setLichessUser}
-                    onSubmit={handleLichessSync}
-                    placeholder="Username (e.g. drnykterstein)"
-                    submitLabel="Sync"
-                    disabled={isBusy || isOffline}
-                    inputAriaLabel="Lichess username"
-                  />
-                </SurfaceCard>
-              </div>
+              <ChessImportSyncSection
+                importDepth={importDepth}
+                onChangeDepth={setImportDepth}
+                chessComUser={chessComUser}
+                onChangeChessComUser={setChessComUser}
+                onSyncChessCom={handleChessComSync}
+                savedChessComUsers={savedChessComUsers}
+                lichessUser={lichessUser}
+                onChangeLichessUser={setLichessUser}
+                onSyncLichess={handleLichessSync}
+                savedLichessUsers={savedLichessUsers}
+                isBusy={isBusy}
+                isOffline={isOffline}
+              />
 
               <SurfaceCard className="p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
