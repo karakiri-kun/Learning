@@ -213,24 +213,29 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
                 ))}
             </select>
 
-            <NumericDraftInput
-              value={amountMajor}
-              min={0}
-              integer
-              onCommit={setAmountMajor}
-              className={`${FIELD_CLASS} w-32`}
-              aria-label="Amount (Rp)"
-            />
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 focus-within:border-brand-accent">
+              <span className="text-[11px] text-ink-muted shrink-0">Amount Rp</span>
+              <NumericDraftInput
+                value={amountMajor}
+                min={0}
+                integer
+                onCommit={setAmountMajor}
+                className="w-24 bg-transparent text-xs text-ink-primary focus:outline-none font-mono tabular-nums"
+                aria-label="Amount (Rp)"
+              />
+            </label>
 
-            <NumericDraftInput
-              value={feeMajor}
-              min={0}
-              integer
-              onCommit={setFeeMajor}
-              placeholder="Admin fee"
-              className={`${FIELD_CLASS} w-28`}
-              aria-label="Fee (Rp)"
-            />
+            <label className="inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 focus-within:border-brand-accent">
+              <span className="text-[11px] text-ink-muted shrink-0">Admin Fee Rp</span>
+              <NumericDraftInput
+                value={feeMajor}
+                min={0}
+                integer
+                onCommit={setFeeMajor}
+                className="w-20 bg-transparent text-xs text-ink-primary focus:outline-none font-mono tabular-nums"
+                aria-label="Fee (Rp)"
+              />
+            </label>
 
             <input
               type="text"
@@ -255,14 +260,17 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
         )
       ) : (
         <>
-          <NumericDraftInput
-            value={amountMajor}
-            min={0}
-            integer
-            onCommit={setAmountMajor}
-            className={`${FIELD_CLASS} w-32`}
-            aria-label="Amount (Rp)"
-          />
+          <label className="inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 focus-within:border-brand-accent">
+            <span className="text-[11px] text-ink-muted shrink-0">Amount Rp</span>
+            <NumericDraftInput
+              value={amountMajor}
+              min={0}
+              integer
+              onCommit={setAmountMajor}
+              className="w-24 bg-transparent text-xs text-ink-primary focus:outline-none font-mono tabular-nums"
+              aria-label="Amount (Rp)"
+            />
+          </label>
 
           <select
             value={category}
