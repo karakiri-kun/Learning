@@ -1,3 +1,6 @@
+import { createEmptyFinanceProfile } from './financeSampleProfiles.ts';
+export { createEmptyFinanceProfile, createSampleFinanceProfile } from './financeSampleProfiles.ts';
+
 export type FinanceCurrencyCode = 'IDR';
 
 export interface FinanceCurrencyMeta {
@@ -132,17 +135,33 @@ export type FinanceGoalCategory =
 
 export type FinanceGoalPriority = 'essential' | 'high' | 'normal';
 
+export type FinanceGoalTargetKind =
+  | 'fixed_amount'
+  | 'runway_months'
+  | 'debt_free'
+  | 'savings_rate_pct';
+
 export interface FinanceGoal {
   id: string;
   name: string;
   category: FinanceGoalCategory;
   priority: FinanceGoalPriority;
+  targetKind: FinanceGoalTargetKind;
   targetMinor: number;
+  targetRunwayMonths?: number;
+  targetSavingsRatePct?: number;
   currentSavedMinor: number;
   monthlyContributionMinor: number;
   targetMonths: number;
   linkedAccountId?: string;
 }
+
+const VALID_GOAL_TARGET_KINDS: ReadonlySet<string> = new Set([
+  'fixed_amount',
+  'runway_months',
+  'debt_free',
+  'savings_rate_pct',
+]);
 
 const VALID_GOAL_CATEGORIES: ReadonlySet<string> = new Set([
   'emergency',
@@ -343,11 +362,39 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
             const priority: FinanceGoalPriority = VALID_GOAL_PRIORITIES.has(g.priority)
               ? g.priority
               : 'normal';
+            const targetKind: FinanceGoalTargetKind =
+              typeof g.targetKind === 'string' && VALID_GOAL_TARGET_KINDS.has(g.targetKind)
+                ? (g.targetKind as FinanceGoalTargetKind)
+                : 'fixed_amount';
             const linkedAccountId =
               typeof g.linkedAccountId === 'string' && g.linkedAccountId.trim()
                 ? g.linkedAccountId.trim()
                 : undefined;
-            const targetMinor = Math.max(1, safeNonNegMinor(g.targetMinor));
+            const targetMinor =
+              targetKind === 'fixed_amount'
+                ? Math.max(1, safeNonNegMinor(g.targetMinor))
+                : safeNonNegMinor(g.targetMinor);
+            const targetRunwayMonths =
+              targetKind === 'runway_months'
+                ? clampInt(
+                    typeof g.targetRunwayMonths === 'number' && Number.isFinite(g.targetRunwayMonths)
+                      ? g.targetRunwayMonths
+                      : 6,
+                    1,
+                    60
+                  )
+                : undefined;
+            const targetSavingsRatePct =
+              targetKind === 'savings_rate_pct'
+                ? clampInt(
+                    typeof g.targetSavingsRatePct === 'number' &&
+                      Number.isFinite(g.targetSavingsRatePct)
+                      ? g.targetSavingsRatePct
+                      : 20,
+                    1,
+                    95
+                  )
+                : undefined;
             const targetMonths = clampInt(
               typeof g.targetMonths === 'number' && Number.isFinite(g.targetMonths)
                 ? g.targetMonths
@@ -360,7 +407,10 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
               name: g.name.trim(),
               category,
               priority,
+              targetKind,
               targetMinor,
+              ...(targetRunwayMonths !== undefined ? { targetRunwayMonths } : {}),
+              ...(targetSavingsRatePct !== undefined ? { targetSavingsRatePct } : {}),
               currentSavedMinor: safeNonNegMinor(g.currentSavedMinor),
               monthlyContributionMinor: safeNonNegMinor(g.monthlyContributionMinor),
               targetMonths,
@@ -387,106 +437,4 @@ export function isEmptyFinanceProfile(profile: FinanceProfile): boolean {
     profile.debts.length === 0 &&
     profile.goals.length === 0
   );
-}
-
-export function createSampleFinanceProfile(): FinanceProfile {
-  return {
-    version: 1,
-    currency: 'IDR',
-    incomeMode: 'monthly',
-    dailyIncomeMinor: 0,
-    workingDaysPerMonth: 22,
-    weeklyIncomeMinor: 0,
-    irregularFloorMinor: 0,
-    irregularTypicalMinor: 0,
-    irregularPeakMinor: 0,
-    monthlyNetIncomeMinor: 15_000_000,
-    monthlyFixedExpensesMinor: 6_500_000,
-    monthlyVariableExpensesMinor: 3_500_000,
-    liquidCashMinor: 40_000_000,
-    investedAssetsMinor: 120_000_000,
-    monthlyInvestContributionMinor: 3_000_000,
-    expectedAnnualReturnPct: 8.0,
-    annualVolatilityPct: 14.0,
-    annualInflationPct: 3.5,
-    annualFeePct: 0.25,
-    goalTargetMinor: 1_000_000_000,
-    goalHorizonYears: 10,
-    accounts: [
-      { id: 'acc-sample-bca', name: 'BCA Tabungan', type: 'bank', balanceMinor: 30_000_000, isLiquid: true },
-      { id: 'acc-sample-gopay', name: 'GoPay / E-Wallet', type: 'ewallet', balanceMinor: 5_000_000, isLiquid: true },
-      { id: 'acc-sample-cash', name: 'Tunai / Dompet', type: 'cash', balanceMinor: 5_000_000, isLiquid: true },
-      { id: 'acc-sample-bibit', name: 'Bibit RDPU & SBN', type: 'investment', balanceMinor: 120_000_000, isLiquid: false },
-    ],
-    debts: [
-      {
-        id: 'debt-sample-card',
-        name: 'Kartu Kredit (21% APR)',
-        balanceMinor: 18_000_000,
-        aprPct: 21.0,
-        minPaymentMinor: 900_000,
-      },
-      {
-        id: 'debt-sample-auto',
-        name: 'Cicilan Kendaraan (11% APR)',
-        balanceMinor: 45_000_000,
-        aprPct: 11.0,
-        minPaymentMinor: 1_650_000,
-      },
-    ],
-    goals: [
-      {
-        id: 'goal-sample-emergency',
-        name: 'Dana Darurat 6 Bulan',
-        category: 'emergency',
-        priority: 'essential',
-        targetMinor: 60_000_000,
-        currentSavedMinor: 0,
-        monthlyContributionMinor: 2_000_000,
-        targetMonths: 18,
-        linkedAccountId: 'acc-sample-bca',
-      },
-      {
-        id: 'goal-sample-home',
-        name: 'DP Rumah',
-        category: 'home',
-        priority: 'high',
-        targetMinor: 250_000_000,
-        currentSavedMinor: 40_000_000,
-        monthlyContributionMinor: 3_000_000,
-        targetMonths: 36,
-      },
-    ],
-    updatedAtIso: new Date().toISOString(),
-  };
-}
-
-export function createEmptyFinanceProfile(): FinanceProfile {
-  return {
-    version: 1,
-    currency: 'IDR',
-    incomeMode: 'monthly',
-    dailyIncomeMinor: 0,
-    workingDaysPerMonth: 22,
-    weeklyIncomeMinor: 0,
-    irregularFloorMinor: 0,
-    irregularTypicalMinor: 0,
-    irregularPeakMinor: 0,
-    monthlyNetIncomeMinor: 0,
-    monthlyFixedExpensesMinor: 0,
-    monthlyVariableExpensesMinor: 0,
-    liquidCashMinor: 0,
-    investedAssetsMinor: 0,
-    monthlyInvestContributionMinor: 0,
-    expectedAnnualReturnPct: 8.0,
-    annualVolatilityPct: 14.0,
-    annualInflationPct: 3.5,
-    annualFeePct: 0.25,
-    goalTargetMinor: 0,
-    goalHorizonYears: 10,
-    accounts: [],
-    debts: [],
-    goals: [],
-    updatedAtIso: new Date().toISOString(),
-  };
 }

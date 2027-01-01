@@ -421,6 +421,8 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
             <FinanceGoalsPanel
               profile={effectiveProfile}
               monthlySurplusMinor={metrics.monthlySurplusMinor}
+              metrics={metrics}
+              variableConfidence={variableEstimate?.confidence}
               onChange={handleProfileChange}
             />
           )}
