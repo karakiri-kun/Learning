@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  createEmptyFinanceProfile,
+  createSampleFinanceProfile,
+  isEmptyFinanceProfile,
+  normalizeFinanceProfile,
+  syncProfileBalancesFromAccounts,
+} from './financeTypes.ts';
+
+test('syncProfileBalancesFromAccounts sums liquid and investment accounts separately', () => {
+  const base = createEmptyFinanceProfile();
+  const next = syncProfileBalancesFromAccounts({
+    ...base,
+    accounts: [
+      { id: '1', name: 'BCA', type: 'bank', balanceMinor: 25_000_000, isLiquid: true },
+      { id: '2', name: 'GoPay', type: 'ewallet', balanceMinor: 3_500_000, isLiquid: true },
+      { id: '3', name: 'Tunai', type: 'cash', balanceMinor: 1_500_000, isLiquid: true },
+      { id: '4', name: 'Bibit RDPU', type: 'investment', balanceMinor: 80_000_000, isLiquid: false },
+    ],
+  });
+
+  assert.equal(next.liquidCashMinor, 30_000_000);
+  assert.equal(next.investedAssetsMinor, 80_000_000);
+});
+
+test('syncProfileBalancesFromAccounts preserves manual balances when accounts is empty', () => {
+  const base = {
+    ...createEmptyFinanceProfile(),
+    liquidCashMinor: 12_000_000,
+    investedAssetsMinor: 50_000_000,
+    accounts: [],
+  };
+  const next = syncProfileBalancesFromAccounts(base);
+
+  assert.equal(next.liquidCashMinor, 12_000_000);
+  assert.equal(next.investedAssetsMinor, 50_000_000);
+});
+
+test('normalizeFinanceProfile migrates legacy profiles missing accounts cleanly', () => {
+  const legacy = {
+    version: 1 as const,
+    currency: 'IDR' as const,
+    liquidCashMinor: 10_000_000,
+    investedAssetsMinor: 20_000_000,
+  };
+  const normalized = normalizeFinanceProfile(legacy);
+
+  assert.deepEqual(normalized.accounts, []);
+  assert.equal(normalized.liquidCashMinor, 10_000_000);
+  assert.equal(normalized.investedAssetsMinor, 20_000_000);
+});
+
+test('sample profile accounts match sample liquid and invested totals', () => {
+  const sample = createSampleFinanceProfile();
+  const synced = syncProfileBalancesFromAccounts(sample);
+
+  assert.ok(sample.accounts.length >= 4);
+  assert.equal(synced.liquidCashMinor, sample.liquidCashMinor);
+  assert.equal(synced.investedAssetsMinor, sample.investedAssetsMinor);
+});
+
+test('isEmptyFinanceProfile returns false when accounts exist', () => {
+  const base = createEmptyFinanceProfile();
+  assert.equal(isEmptyFinanceProfile(base), true);
+  assert.equal(
+    isEmptyFinanceProfile({
+      ...base,
+      accounts: [{ id: 'a1', name: 'BCA', type: 'bank', balanceMinor: 0, isLiquid: true }],
+    }),
+    false
+  );
+});

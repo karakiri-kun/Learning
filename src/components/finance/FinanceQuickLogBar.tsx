@@ -2,7 +2,7 @@ import { memo, useCallback, useState, type KeyboardEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { majorToMinor } from '../../utils/finance/financeTypes';
+import { majorToMinor, type FinanceAccount } from '../../utils/finance/financeTypes';
 import type {
   FinanceTransaction,
   FinanceTransactionCategory,
@@ -31,6 +31,7 @@ const INCOME_CATEGORIES: readonly { value: FinanceTransactionCategory; label: st
 ];
 
 interface FinanceQuickLogBarProps {
+  accounts?: readonly FinanceAccount[];
   onQuickLogTransaction: (tx: FinanceTransaction) => void;
 }
 
@@ -38,12 +39,23 @@ const FIELD_CLASS =
   'rounded-lg border border-subtle bg-surface-canvas px-3 py-1.5 text-xs text-ink-primary focus:border-brand-accent focus:outline-none';
 
 export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
+  accounts = [],
   onQuickLogTransaction,
 }: FinanceQuickLogBarProps) {
   const [kind, setKind] = useState<QuickLogKind>('expense');
   const [amountMajor, setAmountMajor] = useState<number>(0);
   const [category, setCategory] = useState<FinanceTransactionCategory>('food');
+  const [selectedAccount, setSelectedAccount] = useState<string>('');
   const [note, setNote] = useState('');
+
+  const defaultAccountName =
+    accounts.find((a) => a.isLiquid)?.name ?? accounts[0]?.name ?? '';
+  const activeAccountLabel =
+    selectedAccount && accounts.some((a) => a.name === selectedAccount)
+      ? selectedAccount
+      : selectedAccount === 'Unassigned'
+        ? 'Unassigned'
+        : defaultAccountName || 'Quick Log';
 
   const handleKindChange = useCallback((next: QuickLogKind) => {
     setKind(next);
@@ -73,13 +85,13 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
       amountMinor: kind === 'income' ? absMinor : -absMinor,
       category,
       isTransfer: false,
-      accountLabel: 'Quick Log',
+      accountLabel: activeAccountLabel,
     };
 
     onQuickLogTransaction(tx);
     setAmountMajor(0);
     setNote('');
-  }, [amountMajor, category, kind, note, onQuickLogTransaction]);
+  }, [activeAccountLabel, amountMajor, category, kind, note, onQuickLogTransaction]);
 
   const handleNoteKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
@@ -127,6 +139,22 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
           </option>
         ))}
       </select>
+
+      {accounts.length > 0 && (
+        <select
+          value={selectedAccount || defaultAccountName}
+          onChange={(e) => setSelectedAccount(e.target.value)}
+          aria-label="Account"
+          className={`${FIELD_CLASS} min-w-[130px]`}
+        >
+          {accounts.map((acc) => (
+            <option key={acc.id} value={acc.name}>
+              {acc.name}
+            </option>
+          ))}
+          <option value="Unassigned">Unassigned</option>
+        </select>
+      )}
 
       <input
         type="text"

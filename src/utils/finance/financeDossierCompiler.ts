@@ -72,7 +72,17 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
   }
 
   lines.push(
-    `- **Net Worth:** ${fmt(metrics.netWorthMinor)} (Liquid: ${fmt(profile.liquidCashMinor)}, Invested: ${fmt(profile.investedAssetsMinor)}, Debt: ${fmt(metrics.totalDebtMinor)})`,
+    `- **Net Worth:** ${fmt(metrics.netWorthMinor)} (Liquid: ${fmt(profile.liquidCashMinor)}, Invested: ${fmt(profile.investedAssetsMinor)}, Debt: ${fmt(metrics.totalDebtMinor)})`
+  );
+
+  if (profile.accounts.length > 0) {
+    lines.push('', '### Account Balances');
+    for (const acc of profile.accounts) {
+      lines.push(`- **${acc.name}** (${acc.type}): ${fmt(acc.balanceMinor)}`);
+    }
+  }
+
+  lines.push(
     '',
     '## 2. Debt Payoff Oracle (Avalanche vs. Snowball)',
   );
