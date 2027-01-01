@@ -100,6 +100,20 @@ export async function runInteractiveLabE2eFlows() {
     waitForText('Personal Finance Lab', 10000),
     'Expected Personal Finance Lab heading on /labs/finance'
   );
+  const financeScrollState = pwEval(`() => {
+    const main = document.querySelector('[data-testid="finance-workbench-page"] main');
+    if (!main) return { ok: false, reason: 'missing-main' };
+    const cs = getComputedStyle(main);
+    return {
+      ok: cs.overflowY === 'auto' || cs.overflowY === 'scroll',
+      overflowY: cs.overflowY,
+    };
+  }`);
+  assert.equal(
+    financeScrollState?.ok,
+    true,
+    `Expected finance-workbench main container to be vertically scrollable, got: ${JSON.stringify(financeScrollState)}`
+  );
   for (const label of ['Debt Lab', 'Monte Carlo', 'Stress Test', 'Overview']) {
     const clicked = pwEval(`() => {
       const btn = Array.from(document.querySelectorAll('button')).find((b) =>

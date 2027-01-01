@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { ArrowLeft, Download, RotateCcw, Sparkles, Upload } from 'lucide-react';
+import { ArrowLeft, Download, RotateCcw, Upload } from 'lucide-react';
 import { ModalDialog } from '../ui/ModalDialog';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { StatusNotice, type StatusNoticeTone } from '../ui/StatusNotice';
@@ -257,160 +257,148 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
   );
 
   return (
-    <div
+    <section
       data-object-kind="interactive-lab"
-      data-ui-tier="1"
+      data-ui-tier="3"
       data-testid="finance-workbench-page"
-      className="min-h-screen bg-surface-canvas text-ink-primary flex flex-col"
+      className="h-full flex flex-col min-h-0 overflow-hidden bg-surface-canvas text-ink-primary"
     >
       {/* Topbar */}
-      <header className="sticky top-0 z-20 border-b border-subtle bg-surface-panel/95 backdrop-blur-sm px-4 py-3">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onBackHome}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-subtle px-2.5 py-1.5 text-xs text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              Home
-            </button>
-            <div>
-              <h1 className="text-sm font-semibold text-ink-primary">Personal Finance Lab</h1>
-              <p className="text-[11px] text-ink-muted">
-                Local-first deterministic oracle · {hydrated ? 'Ready' : 'Loading...'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              Load Sample
-            </button>
-            <button
-              type="button"
-              onClick={handleExportBackup}
-              className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-              Export
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2.5 py-1.5 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-              Import
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json"
-              onChange={handleImportFile}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => setResetModalOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 px-2.5 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              Reset Data
-            </button>
-          </div>
+      <header className="h-12 shrink-0 border-b border-subtle bg-surface-panel/60 px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-subtle px-2.5 py-1 text-xs text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Home</span>
+          </button>
+          <span className="h-4 w-px bg-subtle shrink-0" aria-hidden="true" />
+          <h1 className="text-sm font-semibold text-ink-primary truncate">Personal Finance Lab</h1>
         </div>
 
-        {/* Tabs */}
-        <div className="max-w-6xl mx-auto mt-3">
-          <SegmentedControl
-            options={TABS.map((t) => ({
-              value: t.id,
-              label: t.label,
-              testId: `finance-tab-${t.id}`,
-            }))}
-            value={activeTab}
-            onChange={handleTabChange}
-            ariaLabel="Finance Lab sections"
-            size="md"
-            className="overflow-x-auto max-w-full"
+        <SegmentedControl
+          options={TABS.map((t) => ({
+            value: t.id,
+            label: t.label,
+            testId: `finance-tab-${t.id}`,
+          }))}
+          value={activeTab}
+          onChange={handleTabChange}
+          ariaLabel="Finance Lab sections"
+          size="sm"
+          className="overflow-x-auto max-w-full"
+        />
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            title="Export JSON backup"
+            className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2 py-1 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">Export</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Import JSON backup"
+            className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2 py-1 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">Import</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json"
+            onChange={handleImportFile}
+            className="hidden"
           />
+          <button
+            type="button"
+            onClick={() => setResetModalOpen(true)}
+            title="Reset local finance data"
+            className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 px-2 py-1 text-xs text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden xl:inline">Reset</span>
+          </button>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-6xl w-full mx-auto px-4 py-5 space-y-4 flex-1">
-        {notice && (
-          <StatusNotice
-            message={notice.message}
-            tone={notice.tone}
-            onDismiss={() => setNotice(null)}
-          />
-        )}
+      {/* Main Scroll Content */}
+      <main className="flex-1 min-h-0 overflow-y-auto">
+        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 pb-12 space-y-4">
+          {notice && (
+            <StatusNotice
+              message={notice.message}
+              tone={notice.tone}
+              onDismiss={() => setNotice(null)}
+            />
+          )}
 
-        <div className="rounded-lg border border-subtle bg-surface-panel/60 px-3 py-2 text-[11px] text-ink-muted">
-          Educational Simulation Notice: Deterministic mathematical simulation for financial literacy — not licensed financial, tax, or investment advice.
+          {activeTab === 'overview' && (
+            <FinanceOverviewPanel
+              profile={profile}
+              metrics={metrics}
+              successProbabilityPct={forecast.successProbabilityPct}
+              hydrated={hydrated}
+              isEmpty={isEmptyFinanceProfile(profile)}
+              isSampleData={isSampleData}
+              onLoadSample={handleLoadSample}
+              onOpenLedger={() => handleTabChange('ledger')}
+              onChange={handleProfileChange}
+            />
+          )}
+          {activeTab === 'ledger' && (
+            <FinanceLedgerPanel
+              profile={profile}
+              transactions={transactions}
+              categoryRules={categoryRules}
+              onMergeTransactions={handleMergeTransactions}
+              onUpdateCategory={handleUpdateTransactionCategory}
+              onDeleteTransaction={handleDeleteTransaction}
+              onClearLedger={handleClearLedger}
+              onApplyAveragesToProfile={handleApplyAveragesToProfile}
+              onNotify={(message, tone) => setNotice({ message, tone })}
+            />
+          )}
+          {activeTab === 'debt' && (
+            <FinanceDebtLabPanel profile={profile} onChange={handleProfileChange} />
+          )}
+          {activeTab === 'forecast' && (
+            <FinanceMonteCarloPanel
+              profile={profile}
+              forecast={forecast}
+              realMode={realMode}
+              onToggleRealMode={setRealMode}
+              onChange={handleProfileChange}
+            />
+          )}
+          {activeTab === 'stress' && <FinanceStressTestPanel profile={profile} />}
+          {activeTab === 'drills' && (
+            <FinanceDrillsPanel
+              profile={profile}
+              metrics={metrics}
+              monteCarlo={forecast}
+              ledgerAnalytics={ledgerAnalytics}
+            />
+          )}
+          {activeTab === 'dossier' && (
+            <FinanceDossierPanel
+              profile={profile}
+              monteCarlo={forecast}
+              ledgerAnalytics={ledgerAnalytics}
+            />
+          )}
+
+          <footer className="pt-2 text-[11px] text-ink-muted">
+            Educational Simulation Notice: Deterministic mathematical simulation for financial literacy — not licensed financial, tax, or investment advice.
+          </footer>
         </div>
-
-        {activeTab === 'overview' && (
-          <FinanceOverviewPanel
-            profile={profile}
-            metrics={metrics}
-            successProbabilityPct={forecast.successProbabilityPct}
-            hydrated={hydrated}
-            isEmpty={isEmptyFinanceProfile(profile)}
-            isSampleData={isSampleData}
-            onLoadSample={handleLoadSample}
-            onOpenLedger={() => handleTabChange('ledger')}
-            onChange={handleProfileChange}
-          />
-        )}
-        {activeTab === 'ledger' && (
-          <FinanceLedgerPanel
-            profile={profile}
-            transactions={transactions}
-            categoryRules={categoryRules}
-            onMergeTransactions={handleMergeTransactions}
-            onUpdateCategory={handleUpdateTransactionCategory}
-            onDeleteTransaction={handleDeleteTransaction}
-            onClearLedger={handleClearLedger}
-            onApplyAveragesToProfile={handleApplyAveragesToProfile}
-            onNotify={(message, tone) => setNotice({ message, tone })}
-          />
-        )}
-        {activeTab === 'debt' && (
-          <FinanceDebtLabPanel profile={profile} onChange={handleProfileChange} />
-        )}
-        {activeTab === 'forecast' && (
-          <FinanceMonteCarloPanel
-            profile={profile}
-            forecast={forecast}
-            realMode={realMode}
-            onToggleRealMode={setRealMode}
-            onChange={handleProfileChange}
-          />
-        )}
-        {activeTab === 'stress' && <FinanceStressTestPanel profile={profile} />}
-        {activeTab === 'drills' && (
-          <FinanceDrillsPanel
-            profile={profile}
-            metrics={metrics}
-            monteCarlo={forecast}
-            ledgerAnalytics={ledgerAnalytics}
-          />
-        )}
-        {activeTab === 'dossier' && (
-          <FinanceDossierPanel
-            profile={profile}
-            monteCarlo={forecast}
-            ledgerAnalytics={ledgerAnalytics}
-          />
-        )}
       </main>
 
       <ModalDialog
@@ -443,6 +431,6 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
           </div>
         </div>
       </ModalDialog>
-    </div>
+    </section>
   );
 });

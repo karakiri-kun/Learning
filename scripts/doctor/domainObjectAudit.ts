@@ -201,6 +201,25 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
         `Canonical Tab Header Sovereignty violation in ${file.relPath}: Interactive Lab renders a hand-rolled <nav> tab bar without importing SegmentedControl from ../ui/SegmentedControl.`
       );
     }
+    if (/\bmin-h-screen\b/.test(stripped)) {
+      issues.push(
+        `Viewport-Fit & Scroll Reachability violation in ${file.relPath}: Interactive Lab must NOT use "min-h-screen" inside the fixed h-full shell.`
+      );
+    }
+    if (!file.content.includes('data-ui-tier="3"')) {
+      issues.push(
+        `Viewport-Fit & Scroll Reachability violation in ${file.relPath}: Interactive Lab must declare data-ui-tier="3".`
+      );
+    }
+    if (
+      !file.content.includes('h-full') ||
+      !file.content.includes('min-h-0') ||
+      !file.content.includes('overflow-y-auto')
+    ) {
+      issues.push(
+        `Viewport-Fit & Scroll Reachability violation in ${file.relPath}: Interactive Lab must include "h-full", "min-h-0", and "overflow-y-auto" for unclipped scrolling.`
+      );
+    }
   }
 
   // Universal discovery of every component declaring data-interaction-surface="direct-manipulation".

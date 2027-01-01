@@ -72,3 +72,13 @@ Layout invariants are verified against real rendered DOM geometry in `scripts/e2
 |---|---|---|
 | **Desktop** | `1280x800` | `0` enrolled (onboarding), `1` enrolled (single-card anti-stretch + collapsed catalog), `3+` enrolled (full grid + collapsed catalog) |
 | **Mobile** | `390x844` | `0` enrolled, `1` enrolled, `3+` enrolled (zero horizontal overflow, readable tap targets, clean vertical stacking) |
+
+---
+
+## 7. Viewport-Fit, Scroll Reachability & Unclipped Readability
+
+Because the application shell locks `#root` to `height: 100%; overflow: hidden`, every routed `Interactive Lab` (`data-object-kind="interactive-lab"`, `data-ui-tier="3"`) MUST:
+
+1. **Shell-Safe Root Height**: Bind its root container to `h-full min-h-0 overflow-hidden flex flex-col` (NEVER `min-h-screen`, which overflows the fixed shell and clips bottom content dead with zero scrollbar).
+2. **Delegated Vertical Scroll Container**: Delegate vertical scrolling to its primary content container (`flex-1 min-h-0 overflow-y-auto`) with generous bottom clearance (`pb-10` or `pb-12`) so bottom borders, inputs, and action buttons are always reachable and never clipped.
+3. **Compact Single-Row Header & One Action, One Control**: Use a compact single-row top header (`h-12` / single band) and obey One Action, One Control (no duplicate visible triggers in the same viewport) so primary controls fit cleanly above the fold on `1280x800` and mobile viewports.
