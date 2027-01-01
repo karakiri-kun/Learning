@@ -92,6 +92,27 @@ function safeNonNegMinor(n: unknown): number {
   return Math.max(0, Math.round(n));
 }
 
+export type FinanceAccountType = 'bank' | 'ewallet' | 'cash' | 'investment';
+
+export interface FinanceAccount {
+  id: string;
+  name: string;
+  type: FinanceAccountType;
+  balanceMinor: number;
+  isLiquid: boolean;
+}
+
+const VALID_ACCOUNT_TYPES: ReadonlySet<string> = new Set([
+  'bank',
+  'ewallet',
+  'cash',
+  'investment',
+]);
+
+export function isLiquidAccountType(type: FinanceAccountType): boolean {
+  return type !== 'investment';
+}
+
 export interface FinanceDebtAccount {
   id: string;
   name: string;
@@ -122,8 +143,35 @@ export interface FinanceProfile {
   annualFeePct: number;
   goalTargetMinor: number;
   goalHorizonYears: number;
+  accounts: FinanceAccount[];
   debts: FinanceDebtAccount[];
   updatedAtIso: string;
+}
+
+/**
+ * Syncs `liquidCashMinor` and `investedAssetsMinor` from `profile.accounts`
+ * when at least one account exists. When `accounts` is empty, manual balances
+ * are preserved untouched for backward compatibility.
+ */
+export function syncProfileBalancesFromAccounts(profile: FinanceProfile): FinanceProfile {
+  if (!profile.accounts || profile.accounts.length === 0) {
+    return profile;
+  }
+  let liquid = 0;
+  let invested = 0;
+  for (const acc of profile.accounts) {
+    const safeBalance = safeNonNegMinor(acc.balanceMinor);
+    if (acc.isLiquid) {
+      liquid += safeBalance;
+    } else {
+      invested += safeBalance;
+    }
+  }
+  return {
+    ...profile,
+    liquidCashMinor: liquid,
+    investedAssetsMinor: invested,
+  };
 }
 
 /**
@@ -206,6 +254,20 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
         ? Math.max(0, Math.round(raw.goalHorizonYears))
         : base.goalHorizonYears,
     debts: Array.isArray(raw.debts) ? raw.debts : [],
+    accounts: Array.isArray(raw.accounts)
+      ? raw.accounts
+          .filter((a): a is FinanceAccount => Boolean(a && typeof a === 'object' && typeof a.name === 'string' && a.name.trim()))
+          .map((a) => {
+            const type: FinanceAccountType = VALID_ACCOUNT_TYPES.has(a.type) ? a.type : 'bank';
+            return {
+              id: typeof a.id === 'string' && a.id.trim() ? a.id : `acc-${Date.now()}`,
+              name: a.name.trim(),
+              type,
+              balanceMinor: safeNonNegMinor(a.balanceMinor),
+              isLiquid: typeof a.isLiquid === 'boolean' ? a.isLiquid : isLiquidAccountType(type),
+            };
+          })
+      : [],
     updatedAtIso:
       typeof raw.updatedAtIso === 'string' && raw.updatedAtIso.trim()
         ? raw.updatedAtIso
@@ -220,6 +282,7 @@ export function isEmptyFinanceProfile(profile: FinanceProfile): boolean {
     profile.monthlyVariableExpensesMinor === 0 &&
     profile.liquidCashMinor === 0 &&
     profile.investedAssetsMinor === 0 &&
+    profile.accounts.length === 0 &&
     profile.debts.length === 0
   );
 }
@@ -247,6 +310,12 @@ export function createSampleFinanceProfile(): FinanceProfile {
     annualFeePct: 0.25,
     goalTargetMinor: 1_000_000_000,
     goalHorizonYears: 10,
+    accounts: [
+      { id: 'acc-sample-bca', name: 'BCA Tabungan', type: 'bank', balanceMinor: 30_000_000, isLiquid: true },
+      { id: 'acc-sample-gopay', name: 'GoPay / E-Wallet', type: 'ewallet', balanceMinor: 5_000_000, isLiquid: true },
+      { id: 'acc-sample-cash', name: 'Tunai / Dompet', type: 'cash', balanceMinor: 5_000_000, isLiquid: true },
+      { id: 'acc-sample-bibit', name: 'Bibit RDPU & SBN', type: 'investment', balanceMinor: 120_000_000, isLiquid: false },
+    ],
     debts: [
       {
         id: 'debt-sample-card',
@@ -290,6 +359,7 @@ export function createEmptyFinanceProfile(): FinanceProfile {
     annualFeePct: 0.25,
     goalTargetMinor: 0,
     goalHorizonYears: 10,
+    accounts: [],
     debts: [],
     updatedAtIso: new Date().toISOString(),
   };

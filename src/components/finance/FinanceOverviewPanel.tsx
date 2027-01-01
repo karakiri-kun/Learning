@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Sparkles, Upload } from 'lucide-react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { FinanceAccountsCard } from './FinanceAccountsCard';
 import { FinanceIncomeModeFields } from './FinanceIncomeModeFields';
 import { FinanceQuickLogBar } from './FinanceQuickLogBar';
 import type {
@@ -83,7 +84,10 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
   return (
     <div className="space-y-6" data-testid="finance-overview-panel">
       {onQuickLogTransaction && (
-        <FinanceQuickLogBar onQuickLogTransaction={onQuickLogTransaction} />
+        <FinanceQuickLogBar
+          accounts={profile.accounts}
+          onQuickLogTransaction={onQuickLogTransaction}
+        />
       )}
       {isSampleData && (
         <div
@@ -309,29 +313,59 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
             )}
           </div>
 
-          <label className="space-y-1.5 text-xs">
-            <span className="text-ink-muted">Liquid Cash ({currency})</span>
-            <NumericDraftInput
-              value={minorToMajor(profile.liquidCashMinor, currency)}
-              min={0}
-              integer
-              onCommit={(v) => updateMinor('liquidCashMinor', v)}
-              className={INPUT_CLASS}
-              aria-label="Liquid Cash"
-            />
-          </label>
+          {profile.accounts.length > 0 ? (
+            <div className="space-y-1.5 text-xs" data-testid="liquid-cash-derived-box">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Liquid Cash ({currency})</span>
+                <span className="text-[11px] text-ink-muted">
+                  Derived from {profile.accounts.length}{' '}
+                  {profile.accounts.length === 1 ? 'account' : 'accounts'}
+                </span>
+              </div>
+              <div className="w-full rounded-lg border border-subtle bg-surface-canvas/70 px-3 py-2 text-sm font-semibold text-ink-primary">
+                {formatMinorUnits(profile.liquidCashMinor, currency)}
+              </div>
+            </div>
+          ) : (
+            <label className="space-y-1.5 text-xs">
+              <span className="text-ink-muted">Liquid Cash ({currency})</span>
+              <NumericDraftInput
+                value={minorToMajor(profile.liquidCashMinor, currency)}
+                min={0}
+                integer
+                onCommit={(v) => updateMinor('liquidCashMinor', v)}
+                className={INPUT_CLASS}
+                aria-label="Liquid Cash"
+              />
+            </label>
+          )}
 
-          <label className="space-y-1.5 text-xs">
-            <span className="text-ink-muted">Invested Assets ({currency})</span>
-            <NumericDraftInput
-              value={minorToMajor(profile.investedAssetsMinor, currency)}
-              min={0}
-              integer
-              onCommit={(v) => updateMinor('investedAssetsMinor', v)}
-              className={INPUT_CLASS}
-              aria-label="Invested Assets"
-            />
-          </label>
+          {profile.accounts.length > 0 ? (
+            <div className="space-y-1.5 text-xs" data-testid="invested-assets-derived-box">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-ink-muted">Invested Assets ({currency})</span>
+                <span className="text-[11px] text-ink-muted">
+                  Derived from {profile.accounts.length}{' '}
+                  {profile.accounts.length === 1 ? 'account' : 'accounts'}
+                </span>
+              </div>
+              <div className="w-full rounded-lg border border-subtle bg-surface-canvas/70 px-3 py-2 text-sm font-semibold text-ink-primary">
+                {formatMinorUnits(profile.investedAssetsMinor, currency)}
+              </div>
+            </div>
+          ) : (
+            <label className="space-y-1.5 text-xs">
+              <span className="text-ink-muted">Invested Assets ({currency})</span>
+              <NumericDraftInput
+                value={minorToMajor(profile.investedAssetsMinor, currency)}
+                min={0}
+                integer
+                onCommit={(v) => updateMinor('investedAssetsMinor', v)}
+                className={INPUT_CLASS}
+                aria-label="Invested Assets"
+              />
+            </label>
+          )}
 
           <label className="space-y-1.5 text-xs">
             <span className="text-ink-muted">Monthly Invest Contribution ({currency})</span>
@@ -367,6 +401,8 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           </span>
         </div>
       </div>
+
+      <FinanceAccountsCard profile={profile} onChange={onChange} />
     </div>
   );
 });
