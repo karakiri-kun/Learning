@@ -17,18 +17,18 @@ const KIND_OPTIONS: readonly { value: QuickLogKind; label: string; testId: strin
 ];
 
 const EXPENSE_CATEGORIES: readonly { value: FinanceTransactionCategory; label: string }[] = [
-  { value: 'food', label: 'Food / Makan' },
+  { value: 'food', label: 'Food & Dining' },
   { value: 'transport', label: 'Transport' },
-  { value: 'discretionary', label: 'Discretionary / Belanja' },
+  { value: 'discretionary', label: 'Shopping & Lifestyle' },
   { value: 'uncategorized', label: 'Uncategorized' },
-  { value: 'housing', label: 'Housing / Kos' },
-  { value: 'utilities', label: 'Utilities / Tagihan' },
-  { value: 'healthcare', label: 'Healthcare / Kesehatan' },
-  { value: 'debt_payment', label: 'Debt Payment / Cicilan' },
+  { value: 'housing', label: 'Housing & Rent' },
+  { value: 'utilities', label: 'Utilities & Bills' },
+  { value: 'healthcare', label: 'Healthcare' },
+  { value: 'debt_payment', label: 'Debt Payment' },
 ];
 
 const INCOME_CATEGORIES: readonly { value: FinanceTransactionCategory; label: string }[] = [
-  { value: 'income', label: 'Income / Pemasukan' },
+  { value: 'income', label: 'Income' },
 ];
 
 interface FinanceQuickLogBarProps {
@@ -299,7 +299,7 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
             onChange={(e) => setNote(e.target.value)}
             onKeyDown={handleNoteKeyDown}
             placeholder={
-              kind === 'income' ? 'Pembayaran proyek' : 'Makan siang / GoFood'
+              kind === 'income' ? 'e.g., Client invoice / Freelance payout' : 'e.g., Lunch / Delivery'
             }
             aria-label="Note"
             className={`${FIELD_CLASS} flex-1 min-w-[180px]`}

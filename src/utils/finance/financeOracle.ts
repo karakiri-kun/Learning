@@ -18,6 +18,7 @@ export interface CashFlowMetrics {
   austerityRunwayMonths: number;
   netCashOutMonths: number | null;
   recommendedRunwayMonths: number;
+  runwayTargetSource: 'goal' | 'recommended';
   floorSurplusMinor: number | null;
   incomeSpreadPct: number | null;
   totalDebtMinor: number;
@@ -124,8 +125,16 @@ export function computeCashFlowMetrics(profile: FinanceProfile): CashFlowMetrics
     monthlySurplusMinor < 0 && liquid > 0
       ? Math.round((liquid / Math.abs(monthlySurplusMinor)) * 10) / 10
       : null;
-  const recommendedRunwayMonths =
+  const defaultRecommendedRunwayMonths =
     profile.incomeMode === 'irregular' || profile.incomeMode === 'daily' ? 9 : 6;
+  const activeRunwayGoalMonths = (profile.goals ?? [])
+    .filter((g) => g.targetKind === 'runway_months' && (g.targetRunwayMonths ?? 0) > 0)
+    .map((g) => g.targetRunwayMonths as number);
+  const explicitRunwayGoalMonths =
+    activeRunwayGoalMonths.length > 0 ? Math.max(...activeRunwayGoalMonths) : null;
+  const recommendedRunwayMonths = explicitRunwayGoalMonths ?? defaultRecommendedRunwayMonths;
+  const runwayTargetSource: 'goal' | 'recommended' =
+    explicitRunwayGoalMonths !== null ? 'goal' : 'recommended';
   const floorSurplusMinor =
     profile.incomeMode === 'irregular'
       ? Math.max(0, safeMinor(profile.irregularFloorMinor)) - totalMonthlyExpensesMinor
@@ -154,6 +163,7 @@ export function computeCashFlowMetrics(profile: FinanceProfile): CashFlowMetrics
     austerityRunwayMonths,
     netCashOutMonths,
     recommendedRunwayMonths,
+    runwayTargetSource,
     floorSurplusMinor,
     incomeSpreadPct,
     totalDebtMinor,

@@ -23,7 +23,7 @@ import {
   parseFinanceBackupJson,
 } from './financeStorageDb.ts';
 
-test('currency minor-unit conversions and formatting handle 0-decimal IDR with Indonesian compact suffixes', () => {
+test('currency minor-unit conversions and formatting handle 0-decimal IDR with English compact suffixes', () => {
   assert.equal(majorToMinor(5000000, 'IDR'), 5000000);
   assert.equal(minorToMajor(5000000, 'IDR'), 5000000);
 
@@ -31,8 +31,10 @@ test('currency minor-unit conversions and formatting handle 0-decimal IDR with I
   assert.ok(idrFormatted.includes('5.000.000') || idrFormatted.includes('5,000,000'));
   assert.ok(!idrFormatted.includes(',00'));
 
-  assert.equal(formatMinorUnits(12_500_000, 'IDR', { compact: true }), 'Rp 12,5 jt');
-  assert.equal(formatMinorUnits(1_200_000_000, 'IDR', { compact: true }), 'Rp 1,2 M');
+  assert.equal(formatMinorUnits(235_800, 'IDR', { compact: true }), 'Rp 235.8K');
+  assert.equal(formatMinorUnits(12_500_000, 'IDR', { compact: true }), 'Rp 12.5M');
+  assert.equal(formatMinorUnits(1_200_000_000, 'IDR', { compact: true }), 'Rp 1.2B');
+  assert.equal(formatMinorUnits(2_500_000_000_000, 'IDR', { compact: true }), 'Rp 2.5T');
 });
 
 test('computeCashFlowMetrics computes surplus, savings rate, runways, and net worth accurately', () => {
@@ -214,4 +216,40 @@ test('normalizeFinanceProfile hydrates legacy v1 profiles without income cadence
   assert.equal(hydrated.irregularTypicalMinor, 0);
   assert.equal(hydrated.irregularPeakMinor, 0);
   assert.equal(resolveEffectiveMonthlyIncomeMinor(hydrated), 12_000_000);
+});
+
+test('computeCashFlowMetrics honors explicit runway_months goals over default target', () => {
+  const base = createEmptyFinanceProfile();
+  const goal12Mo = {
+    id: 'g-runway-12',
+    name: '12-Month Emergency Fund',
+    category: 'emergency' as const,
+    priority: 'essential' as const,
+    targetKind: 'runway_months' as const,
+    targetMinor: 0,
+    targetRunwayMonths: 12,
+    currentSavedMinor: 0,
+    monthlyContributionMinor: 0,
+    targetMonths: 0,
+  };
+
+  const fixedDefault = computeCashFlowMetrics({ ...base, incomeMode: 'monthly' });
+  assert.equal(fixedDefault.recommendedRunwayMonths, 6);
+  assert.equal(fixedDefault.runwayTargetSource, 'recommended');
+
+  const fixedWithGoal = computeCashFlowMetrics({
+    ...base,
+    incomeMode: 'monthly',
+    goals: [goal12Mo],
+  });
+  assert.equal(fixedWithGoal.recommendedRunwayMonths, 12);
+  assert.equal(fixedWithGoal.runwayTargetSource, 'goal');
+
+  const irregularWithGoal = computeCashFlowMetrics({
+    ...base,
+    incomeMode: 'irregular',
+    goals: [goal12Mo],
+  });
+  assert.equal(irregularWithGoal.recommendedRunwayMonths, 12);
+  assert.equal(irregularWithGoal.runwayTargetSource, 'goal');
 });

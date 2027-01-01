@@ -59,10 +59,10 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
     `- **Effective Monthly Income:** ${fmt(metrics.effectiveMonthlyIncomeMinor)}`,
     `- **Fixed Burn:** ${fmt(profile.monthlyFixedExpensesMinor)} / month`,
     `- **Variable Burn:** ${fmt(profile.monthlyVariableExpensesMinor)} / month`,
-    `- **Daily Burn:** ${fmt(metrics.dailyBurnMinor)}/hari`,
+    `- **Daily Burn:** ${fmt(metrics.dailyBurnMinor)}/day`,
     `- **Monthly Surplus:** ${fmt(metrics.monthlySurplusMinor)} (**Savings Rate:** ${savingsRateLabel})`,
     `- **Debt-to-Income (Minimums):** ${dtiLabel}`,
-    `- **Normal Runway:** ${normalRunwayLabel} · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months · **Recommended Runway:** ${metrics.recommendedRunwayMonths} months`,
+    `- **Normal Runway:** ${normalRunwayLabel} · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months · **${metrics.runwayTargetSource === 'goal' ? 'Goal Runway Target' : 'Recommended Runway'}:** ${metrics.recommendedRunwayMonths} months`,
   ];
 
   if (metrics.netCashOutMonths !== null) {

@@ -23,6 +23,7 @@ function makeMetrics(overrides?: Partial<CashFlowMetrics>): CashFlowMetrics {
     austerityRunwayMonths: 6,
     netCashOutMonths: null,
     recommendedRunwayMonths: 6,
+    runwayTargetSource: 'recommended',
     floorSurplusMinor: null,
     incomeSpreadPct: null,
     totalDebtMinor: 18_000_000,
