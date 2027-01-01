@@ -189,17 +189,14 @@ export interface FinanceProfile {
 }
 
 /**
- * Syncs `liquidCashMinor` and `investedAssetsMinor` from `profile.accounts`
- * when at least one account exists. When `accounts` is empty, manual balances
- * are preserved untouched for backward compatibility.
+ * Always derives `liquidCashMinor` and `investedAssetsMinor` directly from `profile.accounts`
+ * (0 when `accounts` is empty), making Financial Accounts the single source of truth.
  */
 export function syncProfileBalancesFromAccounts(profile: FinanceProfile): FinanceProfile {
-  if (!profile.accounts || profile.accounts.length === 0) {
-    return profile;
-  }
   let liquid = 0;
   let invested = 0;
-  for (const acc of profile.accounts) {
+  const accounts = Array.isArray(profile.accounts) ? profile.accounts : [];
+  for (const acc of accounts) {
     const safeBalance = safeNonNegMinor(acc.balanceMinor);
     if (acc.isLiquid) {
       liquid += safeBalance;
@@ -256,7 +253,46 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
       ? raw.workingDaysPerMonth
       : 22;
 
-  return {
+  const liquidCashMinor = safeNonNegMinor(raw.liquidCashMinor);
+  const investedAssetsMinor = safeNonNegMinor(raw.investedAssetsMinor);
+
+  const accounts: FinanceAccount[] = Array.isArray(raw.accounts)
+    ? raw.accounts
+        .filter((a): a is FinanceAccount => Boolean(a && typeof a === 'object' && typeof a.name === 'string' && a.name.trim()))
+        .map((a) => {
+          const type: FinanceAccountType = VALID_ACCOUNT_TYPES.has(a.type) ? a.type : 'bank';
+          return {
+            id: typeof a.id === 'string' && a.id.trim() ? a.id : `acc-${Date.now()}`,
+            name: a.name.trim(),
+            type,
+            balanceMinor: safeNonNegMinor(a.balanceMinor),
+            isLiquid: typeof a.isLiquid === 'boolean' ? a.isLiquid : isLiquidAccountType(type),
+          };
+        })
+    : [];
+
+  if (accounts.length === 0 && (liquidCashMinor > 0 || investedAssetsMinor > 0)) {
+    if (liquidCashMinor > 0) {
+      accounts.push({
+        id: 'acc-migrated-liquid',
+        name: 'Main Cash / Bank',
+        type: 'bank',
+        balanceMinor: liquidCashMinor,
+        isLiquid: true,
+      });
+    }
+    if (investedAssetsMinor > 0) {
+      accounts.push({
+        id: 'acc-migrated-invest',
+        name: 'Main Investments',
+        type: 'investment',
+        balanceMinor: investedAssetsMinor,
+        isLiquid: false,
+      });
+    }
+  }
+
+  return syncProfileBalancesFromAccounts({
     version: 1,
     currency: normalizeFinanceCurrency(raw.currency),
     incomeMode,
@@ -269,8 +305,8 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
     monthlyNetIncomeMinor: safeNonNegMinor(raw.monthlyNetIncomeMinor),
     monthlyFixedExpensesMinor: safeNonNegMinor(raw.monthlyFixedExpensesMinor),
     monthlyVariableExpensesMinor: safeNonNegMinor(raw.monthlyVariableExpensesMinor),
-    liquidCashMinor: safeNonNegMinor(raw.liquidCashMinor),
-    investedAssetsMinor: safeNonNegMinor(raw.investedAssetsMinor),
+    liquidCashMinor,
+    investedAssetsMinor,
     monthlyInvestContributionMinor: safeNonNegMinor(raw.monthlyInvestContributionMinor),
     expectedAnnualReturnPct:
       typeof raw.expectedAnnualReturnPct === 'number' && Number.isFinite(raw.expectedAnnualReturnPct)
@@ -332,25 +368,12 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
             };
           })
       : [],
-    accounts: Array.isArray(raw.accounts)
-      ? raw.accounts
-          .filter((a): a is FinanceAccount => Boolean(a && typeof a === 'object' && typeof a.name === 'string' && a.name.trim()))
-          .map((a) => {
-            const type: FinanceAccountType = VALID_ACCOUNT_TYPES.has(a.type) ? a.type : 'bank';
-            return {
-              id: typeof a.id === 'string' && a.id.trim() ? a.id : `acc-${Date.now()}`,
-              name: a.name.trim(),
-              type,
-              balanceMinor: safeNonNegMinor(a.balanceMinor),
-              isLiquid: typeof a.isLiquid === 'boolean' ? a.isLiquid : isLiquidAccountType(type),
-            };
-          })
-      : [],
+    accounts,
     updatedAtIso:
       typeof raw.updatedAtIso === 'string' && raw.updatedAtIso.trim()
         ? raw.updatedAtIso
         : base.updatedAtIso,
-  };
+  });
 }
 
 export function isEmptyFinanceProfile(profile: FinanceProfile): boolean {

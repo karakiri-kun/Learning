@@ -24,7 +24,7 @@ test('syncProfileBalancesFromAccounts sums liquid and investment accounts separa
   assert.equal(next.investedAssetsMinor, 80_000_000);
 });
 
-test('syncProfileBalancesFromAccounts preserves manual balances when accounts is empty', () => {
+test('syncProfileBalancesFromAccounts zeroes balances when accounts is empty', () => {
   const base = {
     ...createEmptyFinanceProfile(),
     liquidCashMinor: 12_000_000,
@@ -33,11 +33,11 @@ test('syncProfileBalancesFromAccounts preserves manual balances when accounts is
   };
   const next = syncProfileBalancesFromAccounts(base);
 
-  assert.equal(next.liquidCashMinor, 12_000_000);
-  assert.equal(next.investedAssetsMinor, 50_000_000);
+  assert.equal(next.liquidCashMinor, 0);
+  assert.equal(next.investedAssetsMinor, 0);
 });
 
-test('normalizeFinanceProfile migrates legacy profiles missing accounts cleanly', () => {
+test('normalizeFinanceProfile migrates legacy balances into starter accounts with zero loss', () => {
   const legacy = {
     version: 1 as const,
     currency: 'IDR' as const,
@@ -46,9 +46,43 @@ test('normalizeFinanceProfile migrates legacy profiles missing accounts cleanly'
   };
   const normalized = normalizeFinanceProfile(legacy);
 
-  assert.deepEqual(normalized.accounts, []);
+  assert.deepEqual(normalized.accounts, [
+    {
+      id: 'acc-migrated-liquid',
+      name: 'Main Cash / Bank',
+      type: 'bank',
+      balanceMinor: 10_000_000,
+      isLiquid: true,
+    },
+    {
+      id: 'acc-migrated-invest',
+      name: 'Main Investments',
+      type: 'investment',
+      balanceMinor: 20_000_000,
+      isLiquid: false,
+    },
+  ]);
   assert.equal(normalized.liquidCashMinor, 10_000_000);
   assert.equal(normalized.investedAssetsMinor, 20_000_000);
+});
+
+test('normalizeFinanceProfile migrates liquid-only legacy balance into Main Cash / Bank', () => {
+  const normalized = normalizeFinanceProfile({
+    liquidCashMinor: 252825,
+    accounts: [],
+  });
+
+  assert.deepEqual(normalized.accounts, [
+    {
+      id: 'acc-migrated-liquid',
+      name: 'Main Cash / Bank',
+      type: 'bank',
+      balanceMinor: 252825,
+      isLiquid: true,
+    },
+  ]);
+  assert.equal(normalized.liquidCashMinor, 252825);
+  assert.equal(normalized.investedAssetsMinor, 0);
 });
 
 test('sample profile accounts match sample liquid and invested totals', () => {
