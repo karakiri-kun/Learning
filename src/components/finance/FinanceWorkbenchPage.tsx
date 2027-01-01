@@ -8,7 +8,6 @@ import { FinanceLedgerPanel } from './FinanceLedgerPanel';
 import { FinanceDebtLabPanel } from './FinanceDebtLabPanel';
 import { FinanceMonteCarloPanel } from './FinanceMonteCarloPanel';
 import { FinanceStressTestPanel } from './FinanceStressTestPanel';
-import { FinanceDrillsPanel } from './FinanceDrillsPanel';
 import { FinanceDossierPanel } from './FinanceDossierPanel';
 import { computeLedgerAnalytics } from '../../utils/finance/financeLedgerAnalytics';
 import { applyEmpiricalEstimatesToProfile } from '../../utils/finance/financeEmpiricalEstimator';
@@ -63,7 +62,6 @@ const TABS: readonly { id: RoutableFinanceTab; label: string }[] = [
   { id: 'debt', label: 'Debt Lab' },
   { id: 'forecast', label: 'Monte Carlo' },
   { id: 'stress', label: 'Stress Test' },
-  { id: 'drills', label: 'Drills' },
   { id: 'dossier', label: 'Dossier' },
 ];
 
@@ -415,14 +413,6 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
             />
           )}
           {activeTab === 'stress' && <FinanceStressTestPanel profile={effectiveProfile} />}
-          {activeTab === 'drills' && (
-            <FinanceDrillsPanel
-              profile={effectiveProfile}
-              metrics={metrics}
-              monteCarlo={forecast}
-              ledgerAnalytics={ledgerAnalytics}
-            />
-          )}
           {activeTab === 'dossier' && (
             <FinanceDossierPanel
               profile={effectiveProfile}
