@@ -21,7 +21,7 @@ import {
   syncBrowserUrl,
 } from '../utils/urlRouter';
 import type { CourseId, MathCourseProgress } from '../types/course';
-import type { InteractiveLabId } from '../utils/labRegistry';
+import { getInteractiveLabById, type InteractiveLabId } from '../utils/labRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
 
 interface UseWorkbenchUrlSyncParams {
@@ -154,6 +154,7 @@ export function useWorkbenchUrlSync({
           pendingPopstateUrlRef.current = null;
           const cb = callbacksRef.current;
           const parsedPop = parseWorkbenchUrl(window.location.pathname, window.location.search);
+          if (parsedPop.labId) return;
           const activeMathMod = resolveActiveMathModuleId(
             cb.activeCourseId,
             cb.mathProgressByCourse
@@ -194,19 +195,22 @@ export function useWorkbenchUrlSync({
       if (activeCourseId !== pendingHydrateCourseIdRef.current) return;
       pendingHydrateCourseIdRef.current = null;
     }
-    if (activeLabId === 'chess-workbench') {
+    if (activeLabId) {
       const currentParsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      const isSameLab = currentParsed.labId === activeLabId;
       const targetUrl = buildWorkbenchUrl({
-        labId: 'chess-workbench',
-        chessRoomCode: currentParsed.chessRoomCode,
-        chessTab: currentParsed.chessTab,
-        chessSubTab: currentParsed.chessSubTab,
+        labId: activeLabId,
+        chessRoomCode: isSameLab ? currentParsed.chessRoomCode : undefined,
+        chessTab: isSameLab ? currentParsed.chessTab : undefined,
+        chessSubTab: isSameLab ? currentParsed.chessSubTab : undefined,
+        financeTab: isSameLab ? currentParsed.financeTab : undefined,
       });
       if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
         syncBrowserUrl(targetUrl, 'push');
       }
-      if (!/^\[\d{2}:\d{2}/.test(document.title)) {
-        document.title = 'Chess Mastery Workbench | Mastery Workbench';
+      const labDescriptor = getInteractiveLabById(activeLabId);
+      if (!/^\[\d{2}:\d{2}/.test(document.title) && labDescriptor) {
+        document.title = `${labDescriptor.title} | Mastery Workbench`;
       }
       return;
     }

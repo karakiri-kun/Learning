@@ -10,6 +10,7 @@ const INTERACTIVE_LAB_KIND_ATTR = `${OBJECT_KIND_ATTR}="interactive-lab"`;
 const LAB_ID_ENTRY_RE = /id:\s*['"]([a-z0-9-]+)['"]/g;
 const PAGE_STATUS_STATE_RE = /\b(?:statusMsg|errorMsg)\b/;
 const SAMPLE_STATE_INIT_RE = /\buseState\s*(?:<[^>]*>)?\s*\([^)]*(?:createSample|SAMPLE_)/;
+const HARDCODED_ACTIVE_LAB_RE = /\bactiveLabId\s*===?\s*['"][^'"]+['"]/;
 
 const UNIVERSAL_LAW_DOCS = [
   'docs/APP_CONSTITUTION.md',
@@ -256,6 +257,21 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
           `Ephemeral Feedback Notice Law regression: ${pageFile.relPath} must import and use StatusNotice for statusMsg and errorMsg.`
         );
       }
+    }
+  }
+
+  const hookFiles = snapshot.getFiles({
+    dir: 'src/hooks',
+    exts: ['.ts', '.tsx'],
+    includeTests: false,
+  });
+  for (const file of hookFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    const match = stripped.match(HARDCODED_ACTIVE_LAB_RE);
+    if (match) {
+      issues.push(
+        `Universal Interactive Lab Routing violation in ${file.relPath}: shell hooks must handle InteractiveLabId universally via labRegistry.ts, never hardcode "${match[0]}".`
+      );
     }
   }
 

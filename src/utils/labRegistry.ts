@@ -27,6 +27,12 @@ export const INTERACTIVE_LABS: readonly InteractiveLabDescriptor[] = [
 
 export const OPEN_LAB_EVENT = 'rbw:open-lab';
 
+export function getInteractiveLabById(
+  labId: InteractiveLabId
+): InteractiveLabDescriptor | undefined {
+  return INTERACTIVE_LABS.find((lab) => lab.id === labId);
+}
+
 export function openInteractiveLab(labId: InteractiveLabId): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<InteractiveLabId>(OPEN_LAB_EVENT, { detail: labId }));

@@ -7,7 +7,7 @@ import type { LeftPaneTab } from '../LessonPane';
 import type { MathLaunchIntent } from '../../hooks/useCourseHub';
 import type { ActiveTopicMode } from '../../utils/topicFocusMode';
 import type { InteractiveLabId } from '../../utils/labRegistry';
-import type { RoutableMathTab } from '../../utils/urlRouter';
+import { parseWorkbenchUrl, type RoutableMathTab } from '../../utils/urlRouter';
 
 const HomeDashboardView = lazy(() =>
   import('../home/HomeDashboardView').then((m) => ({
@@ -135,7 +135,14 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     return (
       <PaneErrorBoundary paneName="Personal Finance Lab">
         <Suspense fallback={<WorkspaceSkeleton />}>
-          <FinanceWorkbenchPage onBackHome={onCloseLab} />
+          <FinanceWorkbenchPage
+            initialTab={
+              typeof window !== 'undefined'
+                ? parseWorkbenchUrl(window.location.pathname, window.location.search).financeTab
+                : undefined
+            }
+            onBackHome={onCloseLab}
+          />
         </Suspense>
       </PaneErrorBoundary>
     );
