@@ -3,6 +3,12 @@ import { Sparkles, Upload } from 'lucide-react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { FinanceIncomeModeFields } from './FinanceIncomeModeFields';
+import { FinanceQuickLogBar } from './FinanceQuickLogBar';
+import type {
+  EmpiricalIrregularIncomeEstimate,
+  EmpiricalVariableExpenseEstimate,
+} from '../../utils/finance/financeEmpiricalEstimator';
+import type { FinanceTransaction } from '../../utils/finance/financeLedgerTypes';
 import {
   formatMinorUnits,
   majorToMinor,
@@ -31,6 +37,9 @@ interface FinanceOverviewPanelProps {
   hydrated?: boolean;
   isEmpty?: boolean;
   isSampleData?: boolean;
+  variableEstimate?: EmpiricalVariableExpenseEstimate;
+  irregularIncomeEstimate?: EmpiricalIrregularIncomeEstimate;
+  onQuickLogTransaction?: (tx: FinanceTransaction) => void;
   onLoadSample?: () => void;
   onOpenLedger?: () => void;
   onChange: (next: FinanceProfile) => void;
@@ -46,6 +55,9 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
   hydrated = true,
   isEmpty = false,
   isSampleData = false,
+  variableEstimate,
+  irregularIncomeEstimate,
+  onQuickLogTransaction,
   onLoadSample,
   onOpenLedger,
   onChange,
@@ -60,9 +72,19 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
   const hasGoal = profile.goalTargetMinor > 0;
   const isCashBurnMode = profile.incomeMode === 'none' && hasExpenses;
   const hasIncome = metrics.effectiveMonthlyIncomeMinor > 0;
+  const isVarCalibrated = variableEstimate?.confidence === 'calibrated';
+  const isVarUnobserved = !variableEstimate || variableEstimate.confidence === 'unobserved';
+  const uncertaintyNote = isVarUnobserved
+    ? 'Fixed-only · variable unobserved'
+    : !isVarCalibrated && variableEstimate
+      ? `Uncertain · ${variableEstimate.entryCount} variable ${variableEstimate.entryCount === 1 ? 'entry' : 'entries'}`
+      : null;
 
   return (
     <div className="space-y-6" data-testid="finance-overview-panel">
+      {onQuickLogTransaction && (
+        <FinanceQuickLogBar onQuickLogTransaction={onQuickLogTransaction} />
+      )}
       {isSampleData && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-300"
@@ -139,6 +161,9 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
               ? `Daily burn: ${formatMinorUnits(metrics.dailyBurnMinor, currency)}/hari`
               : `Savings rate: ${metrics.savingsRatePct === null ? '—' : `${metrics.savingsRatePct}%`}`}
           </div>
+          {uncertaintyNote && (
+            <div className="mt-1 text-[11px] text-tone-warn">{uncertaintyNote}</div>
+          )}
         </div>
 
         <div className="rounded-xl border border-subtle bg-surface-panel p-4">
@@ -159,6 +184,9 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
               ? `Net cash-out: ${metrics.netCashOutMonths} mo`
               : `Target buffer: ${metrics.recommendedRunwayMonths} mo`}
           </div>
+          {uncertaintyNote && (
+            <div className="mt-1 text-[11px] text-tone-warn">{uncertaintyNote}</div>
+          )}
         </div>
 
         <div className="rounded-xl border border-subtle bg-surface-panel p-4">
@@ -232,6 +260,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
             profile={profile}
             metrics={metrics}
             inputClass={INPUT_CLASS}
+            irregularIncomeEstimate={irregularIncomeEstimate}
             onChange={onChange}
           />
         </div>
@@ -248,16 +277,36 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
             />
           </label>
 
-          <label className="space-y-1.5 text-xs">
-            <span className="text-ink-muted">Variable Expenses / mo ({currency})</span>
-            <NumericDraftInput
-              value={minorToMajor(profile.monthlyVariableExpensesMinor, currency)}
-              min={0}
-              onCommit={(v) => updateMinor('monthlyVariableExpensesMinor', v)}
-              className={INPUT_CLASS}
-              aria-label="Monthly Variable Expenses"
-            />
-          </label>
+          <div
+            className="space-y-1.5 text-xs"
+            data-testid="variable-expenses-empirical-box"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-ink-muted">Variable Expenses / mo ({currency})</span>
+              <span
+                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                  isVarCalibrated
+                    ? 'border-tone-ok/30 bg-tone-ok/15 text-tone-ok'
+                    : 'border-tone-warn/30 bg-tone-warn/15 text-tone-warn'
+                }`}
+              >
+                {isVarUnobserved
+                  ? 'Uncertain · Unobserved'
+                  : variableEstimate.label}
+              </span>
+            </div>
+            <div className="w-full rounded-lg border border-subtle bg-surface-canvas/70 px-3 py-2 text-sm font-semibold text-ink-primary">
+              {isVarUnobserved
+                ? '—'
+                : formatMinorUnits(variableEstimate.estimatedMonthlyMinor, currency)}
+            </div>
+            {variableEstimate && variableEstimate.monthsObserved >= 2 && (
+              <div className="text-[11px] text-ink-muted">
+                Range: {formatMinorUnits(variableEstimate.minMonthlyMinor, currency)} –{' '}
+                {formatMinorUnits(variableEstimate.maxMonthlyMinor, currency)}/mo
+              </div>
+            )}
+          </div>
 
           <label className="space-y-1.5 text-xs">
             <span className="text-ink-muted">Liquid Cash ({currency})</span>

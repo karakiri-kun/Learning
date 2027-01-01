@@ -1,4 +1,8 @@
 import type { LocalChatMessage } from '../ai/localLlmClient.ts';
+import type {
+  EmpiricalIrregularIncomeEstimate,
+  EmpiricalVariableExpenseEstimate,
+} from './financeEmpiricalEstimator.ts';
 import type { FinanceLedgerAnalytics } from './financeLedgerAnalytics.ts';
 import type { MonteCarloForecastResult } from './financeMonteCarlo.ts';
 import {
@@ -13,6 +17,8 @@ export interface FinanceDossierInput {
   readonly monteCarlo: MonteCarloForecastResult;
   readonly ledgerAnalytics: FinanceLedgerAnalytics | null;
   readonly extraMonthlyDebtMinor?: number;
+  readonly variableEstimate?: EmpiricalVariableExpenseEstimate;
+  readonly irregularIncomeEstimate?: EmpiricalIrregularIncomeEstimate;
 }
 
 /**
@@ -115,6 +121,30 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
       `- **Months Covered:** ${ledgerAnalytics.monthCount}`,
       `- **Temporal Continuity:** ${statusLabel} (${gapCount} gap(s))`
     );
+  }
+
+  if (input.variableEstimate || input.irregularIncomeEstimate) {
+    lines.push('', '## 6. Statistical Confidence & Uncertainty');
+    if (input.variableEstimate) {
+      const v = input.variableEstimate;
+      lines.push(
+        `- **Variable Expenses Confidence:** ${v.confidence} (${v.label})`,
+        v.confidence === 'unobserved'
+          ? '- **Caution:** Variable expenses are unobserved; surplus and runway figures reflect fixed expenses only.'
+          : v.confidence === 'low'
+            ? `- **Caution:** Low sample size for variable expenses (${v.entryCount} entries across ${v.monthsObserved} month(s)); range ${fmt(v.minMonthlyMinor)} – ${fmt(v.maxMonthlyMinor)}/mo.`
+            : `- **Observed Variable Range:** ${fmt(v.minMonthlyMinor)} – ${fmt(v.maxMonthlyMinor)}/mo`
+      );
+    }
+    if (profile.incomeMode === 'irregular' && input.irregularIncomeEstimate) {
+      const inc = input.irregularIncomeEstimate;
+      lines.push(
+        `- **Irregular Income Confidence:** ${inc.confidence} (${inc.label})`,
+        inc.confidence === 'calibrated'
+          ? `- **Observed Income Bounds:** Floor ${fmt(inc.floorMonthlyMinor)} · Typical ${fmt(inc.typicalMonthlyMinor)} · Peak ${fmt(inc.peakMonthlyMinor)}`
+          : '- **Caution:** Irregular income bounds are unobserved or low-sample; treat projections as provisional until 3+ months are logged.'
+      );
+    }
   }
 
   return lines.join('\n');

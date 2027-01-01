@@ -11,6 +11,7 @@ import { FinanceStressTestPanel } from './FinanceStressTestPanel';
 import { FinanceDrillsPanel } from './FinanceDrillsPanel';
 import { FinanceDossierPanel } from './FinanceDossierPanel';
 import { computeLedgerAnalytics } from '../../utils/finance/financeLedgerAnalytics';
+import { applyEmpiricalEstimatesToProfile } from '../../utils/finance/financeEmpiricalEstimator';
 import {
   createEmptyFinanceProfile,
   createSampleFinanceProfile,
@@ -33,7 +34,13 @@ import {
   saveFinanceProfile,
   updateFinanceTransactionCategory,
 } from '../../utils/finance/financeStorageDb';
-import { DEFAULT_CATEGORY_RULES } from '../../utils/finance/financeCsvParser';
+import {
+  DEFAULT_CATEGORY_RULES,
+  autoDetectCsvMapping,
+  createSampleBankCsv,
+  mapCsvRowsToTransactions,
+  parseCsvTable,
+} from '../../utils/finance/financeCsvParser';
 import type {
   FinanceCategoryRule,
   FinanceTransaction,
@@ -117,7 +124,24 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
     void saveFinanceProfile(sample).then(({ error }) => {
       if (error) setNotice({ message: error, tone: 'error' });
     });
-    setNotice({ message: 'Loaded sample Indonesian Rupiah profile.', tone: 'ok' });
+    const table = parseCsvTable(createSampleBankCsv('IDR'));
+    const mapping = autoDetectCsvMapping(table.headers, table.rows);
+    const { transactions: sampleTxs } = mapCsvRowsToTransactions(table.rows, mapping, 'IDR', categoryRules);
+    void mergeFinanceTransactions(sampleTxs).then(async ({ error }) => {
+      if (!error) setTransactions((await loadFinanceTransactionsResult()).data);
+    });
+    setNotice({ message: 'Loaded sample IDR profile & 4-month bank ledger.', tone: 'ok' });
+  }, [categoryRules]);
+
+  const handleQuickLogTransaction = useCallback((tx: FinanceTransaction) => {
+    void mergeFinanceTransactions([tx]).then(({ error }) => {
+      if (error) {
+        setNotice({ message: error, tone: 'error' });
+        return;
+      }
+      setTransactions((prev) => [tx, ...prev]);
+      setNotice({ message: `Logged ${tx.description}.`, tone: 'ok' });
+    });
   }, []);
 
   const handleExportBackup = useCallback(() => {
@@ -251,10 +275,14 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
     setNotice({ message: 'All local finance data has been cleared.', tone: 'info' });
   }, []);
 
-  const metrics = useMemo(() => computeCashFlowMetrics(profile), [profile]);
+  const { effectiveProfile, variableEstimate, irregularIncomeEstimate } = useMemo(
+    () => applyEmpiricalEstimatesToProfile(profile, transactions),
+    [profile, transactions]
+  );
+  const metrics = useMemo(() => computeCashFlowMetrics(effectiveProfile), [effectiveProfile]);
   const forecast = useMemo(
-    () => runMonteCarloForecast(profile, { pathsCount: 5000, seed: 20260401, realMode }),
-    [profile, realMode]
+    () => runMonteCarloForecast(effectiveProfile, { pathsCount: 5000, seed: 20260401, realMode }),
+    [effectiveProfile, realMode]
   );
   const ledgerAnalytics = useMemo(
     () => (transactions.length > 0 ? computeLedgerAnalytics(transactions) : null),
@@ -347,12 +375,15 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
 
           {activeTab === 'overview' && (
             <FinanceOverviewPanel
-              profile={profile}
+              profile={effectiveProfile}
               metrics={metrics}
               successProbabilityPct={forecast.successProbabilityPct}
               hydrated={hydrated}
               isEmpty={isEmptyFinanceProfile(profile)}
               isSampleData={isSampleData}
+              variableEstimate={variableEstimate}
+              irregularIncomeEstimate={irregularIncomeEstimate}
+              onQuickLogTransaction={handleQuickLogTransaction}
               onLoadSample={handleLoadSample}
               onOpenLedger={() => handleTabChange('ledger')}
               onChange={handleProfileChange}
@@ -360,7 +391,7 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
           )}
           {activeTab === 'ledger' && (
             <FinanceLedgerPanel
-              profile={profile}
+              profile={effectiveProfile}
               transactions={transactions}
               categoryRules={categoryRules}
               onMergeTransactions={handleMergeTransactions}
@@ -372,21 +403,21 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
             />
           )}
           {activeTab === 'debt' && (
-            <FinanceDebtLabPanel profile={profile} onChange={handleProfileChange} />
+            <FinanceDebtLabPanel profile={effectiveProfile} onChange={handleProfileChange} />
           )}
           {activeTab === 'forecast' && (
             <FinanceMonteCarloPanel
-              profile={profile}
+              profile={effectiveProfile}
               forecast={forecast}
               realMode={realMode}
               onToggleRealMode={setRealMode}
               onChange={handleProfileChange}
             />
           )}
-          {activeTab === 'stress' && <FinanceStressTestPanel profile={profile} />}
+          {activeTab === 'stress' && <FinanceStressTestPanel profile={effectiveProfile} />}
           {activeTab === 'drills' && (
             <FinanceDrillsPanel
-              profile={profile}
+              profile={effectiveProfile}
               metrics={metrics}
               monteCarlo={forecast}
               ledgerAnalytics={ledgerAnalytics}
@@ -394,9 +425,11 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
           )}
           {activeTab === 'dossier' && (
             <FinanceDossierPanel
-              profile={profile}
+              profile={effectiveProfile}
               monteCarlo={forecast}
               ledgerAnalytics={ledgerAnalytics}
+              variableEstimate={variableEstimate}
+              irregularIncomeEstimate={irregularIncomeEstimate}
             />
           )}
 

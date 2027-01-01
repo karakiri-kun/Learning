@@ -1,0 +1,140 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  applyEmpiricalEstimatesToProfile,
+  estimateIrregularIncome,
+  estimateVariableExpenses,
+} from './financeEmpiricalEstimator.ts';
+import type { FinanceTransaction } from './financeLedgerTypes.ts';
+import { createEmptyFinanceProfile } from './financeTypes.ts';
+
+function makeTx(overrides: Partial<FinanceTransaction> & { id: string; dateIso: string; amountMinor: number }): FinanceTransaction {
+  return {
+    timestampMs: Date.parse(`${overrides.dateIso}T12:00:00Z`),
+    description: overrides.description ?? 'Test tx',
+    category: overrides.category ?? 'food',
+    isTransfer: overrides.isTransfer ?? false,
+    accountLabel: overrides.accountLabel ?? 'Main',
+    ...overrides,
+  };
+}
+
+test('estimateVariableExpenses returns unobserved when no variable transactions exist', () => {
+  const res = estimateVariableExpenses([]);
+  assert.equal(res.confidence, 'unobserved');
+  assert.equal(res.estimatedMonthlyMinor, 0);
+  assert.equal(res.minMonthlyMinor, 0);
+  assert.equal(res.maxMonthlyMinor, 0);
+  assert.equal(res.entryCount, 0);
+  assert.equal(res.monthsObserved, 0);
+  assert.equal(res.label, 'Unobserved · 0 entries');
+});
+
+test('estimateVariableExpenses excludes transfers, inflows, and fixed categories', () => {
+  const txs: FinanceTransaction[] = [
+    makeTx({ id: '1', dateIso: '2026-01-05', amountMinor: -500_000, category: 'food', isTransfer: true }),
+    makeTx({ id: '2', dateIso: '2026-01-06', amountMinor: 1_000_000, category: 'food' }),
+    makeTx({ id: '3', dateIso: '2026-01-07', amountMinor: -4_000_000, category: 'housing' }),
+    makeTx({ id: '4', dateIso: '2026-01-08', amountMinor: -600_000, category: 'utilities' }),
+  ];
+  const res = estimateVariableExpenses(txs);
+  assert.equal(res.confidence, 'unobserved');
+  assert.equal(res.entryCount, 0);
+});
+
+test('estimateVariableExpenses returns low confidence for 1 and 2 distinct months', () => {
+  const oneMonth = estimateVariableExpenses([
+    makeTx({ id: '1', dateIso: '2026-01-05', amountMinor: -200_000, category: 'food' }),
+    makeTx({ id: '2', dateIso: '2026-01-12', amountMinor: -300_000, category: 'transport' }),
+  ]);
+  assert.equal(oneMonth.confidence, 'low');
+  assert.equal(oneMonth.estimatedMonthlyMinor, 500_000);
+  assert.equal(oneMonth.minMonthlyMinor, 500_000);
+  assert.equal(oneMonth.maxMonthlyMinor, 500_000);
+  assert.equal(oneMonth.entryCount, 2);
+  assert.equal(oneMonth.monthsObserved, 1);
+  assert.equal(oneMonth.label, 'Uncertain · 2 entries (1 mo)');
+
+  const twoMonths = estimateVariableExpenses([
+    makeTx({ id: '1', dateIso: '2026-01-05', amountMinor: -400_000, category: 'food' }),
+    makeTx({ id: '2', dateIso: '2026-02-12', amountMinor: -800_000, category: 'discretionary' }),
+  ]);
+  assert.equal(twoMonths.confidence, 'low');
+  assert.equal(twoMonths.estimatedMonthlyMinor, 600_000);
+  assert.equal(twoMonths.minMonthlyMinor, 400_000);
+  assert.equal(twoMonths.maxMonthlyMinor, 800_000);
+  assert.equal(twoMonths.monthsObserved, 2);
+  assert.equal(twoMonths.label, 'Uncertain · 2 entries (2 mo)');
+});
+
+test('estimateVariableExpenses returns calibrated confidence for 3+ distinct months', () => {
+  const res = estimateVariableExpenses([
+    makeTx({ id: '1', dateIso: '2026-01-05', amountMinor: -1_000_000, category: 'food' }),
+    makeTx({ id: '2', dateIso: '2026-02-05', amountMinor: -1_500_000, category: 'transport' }),
+    makeTx({ id: '3', dateIso: '2026-03-05', amountMinor: -2_000_000, category: 'uncategorized' }),
+  ]);
+  assert.equal(res.confidence, 'calibrated');
+  assert.equal(res.estimatedMonthlyMinor, 1_500_000);
+  assert.equal(res.minMonthlyMinor, 1_000_000);
+  assert.equal(res.maxMonthlyMinor, 2_000_000);
+  assert.equal(res.monthsObserved, 3);
+  assert.equal(res.label, 'Observed · 3 months');
+});
+
+test('estimateIrregularIncome handles unobserved, low, and calibrated months', () => {
+  assert.equal(estimateIrregularIncome([]).confidence, 'unobserved');
+
+  const low = estimateIrregularIncome([
+    makeTx({ id: 'i1', dateIso: '2026-01-10', amountMinor: 4_000_000, category: 'income' }),
+    makeTx({ id: 'i2', dateIso: '2026-01-20', amountMinor: 2_000_000, category: 'income', isTransfer: true }),
+    makeTx({ id: 'i3', dateIso: '2026-02-10', amountMinor: 8_000_000, category: 'income' }),
+  ]);
+  assert.equal(low.confidence, 'low');
+  assert.equal(low.floorMonthlyMinor, 4_000_000);
+  assert.equal(low.typicalMonthlyMinor, 6_000_000);
+  assert.equal(low.peakMonthlyMinor, 8_000_000);
+  assert.equal(low.entryCount, 2);
+
+  const calibrated = estimateIrregularIncome([
+    makeTx({ id: 'c1', dateIso: '2026-01-10', amountMinor: 3_000_000, category: 'income' }),
+    makeTx({ id: 'c2', dateIso: '2026-02-10', amountMinor: 6_000_000, category: 'income' }),
+    makeTx({ id: 'c3', dateIso: '2026-03-10', amountMinor: 12_000_000, category: 'income' }),
+  ]);
+  assert.equal(calibrated.confidence, 'calibrated');
+  assert.equal(calibrated.floorMonthlyMinor, 3_000_000);
+  assert.equal(calibrated.typicalMonthlyMinor, 6_000_000);
+  assert.equal(calibrated.peakMonthlyMinor, 12_000_000);
+  assert.equal(calibrated.label, 'Observed · 3 months');
+});
+
+test('applyEmpiricalEstimatesToProfile overrides variable expenses and irregular income bounds', () => {
+  const base = {
+    ...createEmptyFinanceProfile(),
+    incomeMode: 'irregular' as const,
+    monthlyVariableExpensesMinor: 9_999_999,
+    irregularFloorMinor: 5_000_000,
+    irregularTypicalMinor: 10_000_000,
+    irregularPeakMinor: 20_000_000,
+  };
+
+  const unobserved = applyEmpiricalEstimatesToProfile(base, []);
+  assert.equal(unobserved.effectiveProfile.monthlyVariableExpensesMinor, 0);
+  assert.equal(unobserved.effectiveProfile.irregularFloorMinor, 0);
+  assert.equal(unobserved.effectiveProfile.irregularTypicalMinor, 0);
+  assert.equal(unobserved.effectiveProfile.irregularPeakMinor, 0);
+  assert.equal(unobserved.hasUncertainty, true);
+
+  const calibrated = applyEmpiricalEstimatesToProfile(base, [
+    makeTx({ id: 'v1', dateIso: '2026-01-05', amountMinor: -1_000_000, category: 'food' }),
+    makeTx({ id: 'v2', dateIso: '2026-02-05', amountMinor: -1_200_000, category: 'food' }),
+    makeTx({ id: 'v3', dateIso: '2026-03-05', amountMinor: -1_400_000, category: 'food' }),
+    makeTx({ id: 'i1', dateIso: '2026-01-02', amountMinor: 4_000_000, category: 'income' }),
+    makeTx({ id: 'i2', dateIso: '2026-02-02', amountMinor: 7_000_000, category: 'income' }),
+    makeTx({ id: 'i3', dateIso: '2026-03-02', amountMinor: 10_000_000, category: 'income' }),
+  ]);
+  assert.equal(calibrated.effectiveProfile.monthlyVariableExpensesMinor, 1_200_000);
+  assert.equal(calibrated.effectiveProfile.irregularFloorMinor, 4_000_000);
+  assert.equal(calibrated.effectiveProfile.irregularTypicalMinor, 7_000_000);
+  assert.equal(calibrated.effectiveProfile.irregularPeakMinor, 10_000_000);
+  assert.equal(calibrated.hasUncertainty, false);
+});
