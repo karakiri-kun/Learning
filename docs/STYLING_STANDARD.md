@@ -12,13 +12,15 @@ All surfaces, text, borders, status tones, and accents originate from the `@them
 - **Ink (Text)**: `text-ink-primary`, `text-ink-secondary`, `text-ink-muted` (`text-ink-*`).
 - **Borders**: `border-subtle`, `border-strong`.
 - **Semantic Status Tones**: `text-tone-ok`, `text-tone-warn`, `text-tone-error`, `text-tone-info` (`text-tone-*`).
-- **Course Accent**: `var(--course-accent)` and `var(--course-accent-fg)`.
+- **App-Shell Brand Accent**: `--brand-accent` (`text-brand-accent`, `border-brand-accent`, `bg-brand-accent` via `@theme` `--color-brand-accent: var(--brand-accent)`) as the immutable global brand and app-layer utility accent.
+- **Course Accent**: `var(--course-accent)` and `var(--course-accent-fg)` explicitly scoped to active course interiors only.
 
 ### Prohibited Styling Drift
 1. **Zero Legacy `[var(--...)]` Syntax**: Use `@theme` utilities instead of arbitrary Tailwind `[var(--...)]` brackets.
 2. **No New Raw Neutral Palettes**: Ban new raw Tailwind `slate`, `zinc`, or `gray` neutral palette classes (`bg-slate-*`, `text-zinc-*`, `border-gray-*`, etc.) in UI components; use semantic `surface-*`, `ink-*`, and `border-*` tokens instead.
 3. **No New Hardcoded Hex Colors in UI**: Ban new hardcoded `#RRGGBB` hex colors in UI components outside data visualizations, charts, and SVG diagrams.
 4. **Canvas Token Sync**: `--surface-canvas` in `src/index.css` must stay synced with `index.html` theme color and document background.
+5. **Chrome-Scope Color Sovereignty**: Global App-Shell chrome (`data-testid="app-top-shell"`) MUST use immutable semantic/brand tokens (`brand-accent`, `surface-*`, `ink-*`, `border-*`, `tone-*`), NEVER mutable domain/course-scoped `--course-accent`.
 
 ### Information-Display & Character Hygiene
 1. **Value-Driven Metric Polarity**: Status tones (`text-tone-ok`, `text-tone-warn`, `text-tone-error`, `text-ink-primary`) on KPIs and telemetry metrics MUST be derived from the metric's value and polarity (higher-is-better vs. lower-is-better), never statically hardcoded (e.g., `0%` Timeout Loss is `text-tone-ok`, never `text-amber-400`).

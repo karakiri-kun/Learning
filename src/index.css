@@ -20,6 +20,8 @@
   --color-tone-error: var(--tone-error);
   --color-tone-info: var(--tone-info);
 
+  --color-brand-accent: var(--brand-accent);
+
   --border-color-subtle: var(--border-subtle);
   --border-color-strong: var(--border-strong);
 }
@@ -42,6 +44,7 @@
     --tone-warn: #FBBF24;
     --tone-error: #FB7185;
     --tone-info: #38BDF8;
+    --brand-accent: #F59E0B;
     --course-accent: #E05A2B;
     --course-accent-fg: #FFFFFF;
   }
