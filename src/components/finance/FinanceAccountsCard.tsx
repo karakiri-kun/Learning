@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useState, type KeyboardEvent } from 'react';
 import { Plus, Trash2, Wallet } from 'lucide-react';
+import { ModalDialog } from '../ui/ModalDialog';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import {
   formatMinorUnits,
@@ -39,15 +40,19 @@ const INPUT_CLASS =
 interface FinanceAccountsCardProps {
   profile: FinanceProfile;
   onChange: (next: FinanceProfile) => void;
+  onCloseAccount?: (accountId: string, transferToAccountId: string | null) => void;
 }
 
 export const FinanceAccountsCard = memo(function FinanceAccountsCard({
   profile,
   onChange,
+  onCloseAccount,
 }: FinanceAccountsCardProps) {
   const [name, setName] = useState('');
   const [type, setType] = useState<FinanceAccountType>('bank');
   const [balanceMajor, setBalanceMajor] = useState<number>(0);
+  const [closingAccount, setClosingAccount] = useState<FinanceAccount | null>(null);
+  const [transferToId, setTransferToId] = useState<string>('');
 
   const totals = useMemo(() => {
     let liquid = 0;
@@ -69,12 +74,42 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
     [profile, onChange]
   );
 
-  const handleDelete = useCallback(
-    (id: string) => {
-      const nextAccounts = profile.accounts.filter((acc) => acc.id !== id);
-      onChange(syncProfileBalancesFromAccounts({ ...profile, accounts: nextAccounts }));
+  const openCloseModal = useCallback(
+    (acc: FinanceAccount) => {
+      const firstOther = profile.accounts.find((other) => other.id !== acc.id);
+      setClosingAccount(acc);
+      setTransferToId(acc.balanceMinor > 0 && firstOther ? firstOther.id : '');
     },
-    [profile, onChange]
+    [profile.accounts]
+  );
+
+  const handleConfirmClose = useCallback(() => {
+    if (!closingAccount) return;
+    const destId = transferToId || null;
+    if (onCloseAccount) {
+      onCloseAccount(closingAccount.id, destId);
+    } else {
+      const nextAccounts = profile.accounts.filter((acc) => acc.id !== closingAccount.id);
+      onChange(syncProfileBalancesFromAccounts({ ...profile, accounts: nextAccounts }));
+    }
+    setClosingAccount(null);
+    setTransferToId('');
+  }, [closingAccount, onChange, onCloseAccount, profile, transferToId]);
+
+  const otherAccountsForClose = useMemo(
+    () =>
+      closingAccount
+        ? profile.accounts.filter((acc) => acc.id !== closingAccount.id)
+        : [],
+    [closingAccount, profile.accounts]
+  );
+
+  const linkedGoalsCount = useMemo(
+    () =>
+      closingAccount
+        ? profile.goals.filter((g) => g.linkedAccountId === closingAccount.id).length
+        : 0,
+    [closingAccount, profile.goals]
   );
 
   const handleAdd = useCallback(() => {
@@ -166,9 +201,9 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
                 />
                 <button
                   type="button"
-                  onClick={() => handleDelete(acc.id)}
-                  title={`Delete ${acc.name}`}
-                  aria-label={`Delete ${acc.name}`}
+                  onClick={() => openCloseModal(acc)}
+                  title={`Close ${acc.name}`}
+                  aria-label={`Close ${acc.name}`}
                   className="inline-flex items-center justify-center rounded-lg border border-subtle p-1.5 text-ink-muted hover:text-rose-400 hover:border-rose-500/40 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -220,6 +255,74 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
           Add
         </button>
       </div>
+
+      <ModalDialog
+        isOpen={closingAccount !== null}
+        ariaLabel={closingAccount ? `Close Account — ${closingAccount.name}` : 'Close Account'}
+        testId="finance-close-account-modal"
+        maxWidthClass="max-w-md"
+        onClose={() => setClosingAccount(null)}
+      >
+        {closingAccount && (
+          <div className="p-5 space-y-4">
+            <h2 className="text-sm font-semibold text-ink-primary">
+              Close Account — {closingAccount.name}
+            </h2>
+            <div className="space-y-2 text-xs text-ink-secondary">
+              <p>
+                Current balance:{' '}
+                <strong className="font-mono text-ink-primary">
+                  {formatMinorUnits(closingAccount.balanceMinor, 'IDR')}
+                </strong>
+              </p>
+              {linkedGoalsCount > 0 && (
+                <p className="text-tone-warn">
+                  {linkedGoalsCount} linked Financial {linkedGoalsCount === 1 ? 'Goal' : 'Goals'}{' '}
+                  will be {transferToId ? 're-linked to the destination account.' : 'unlinked.'}
+                </p>
+              )}
+            </div>
+
+            {closingAccount.balanceMinor > 0 && otherAccountsForClose.length > 0 && (
+              <label className="block space-y-1.5 text-xs">
+                <span className="text-ink-muted">
+                  Transfer remaining {formatMinorUnits(closingAccount.balanceMinor, 'IDR')} to
+                </span>
+                <select
+                  value={transferToId}
+                  onChange={(e) => setTransferToId(e.target.value)}
+                  aria-label="Destination account for closing transfer"
+                  className={`${INPUT_CLASS} w-full`}
+                >
+                  {otherAccountsForClose.map((other) => (
+                    <option key={other.id} value={other.id}>
+                      {other.name} ({formatMinorUnits(other.balanceMinor, 'IDR')})
+                    </option>
+                  ))}
+                  <option value="">Close without transferring</option>
+                </select>
+              </label>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setClosingAccount(null)}
+                className="rounded-lg border border-subtle px-3 py-1.5 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmClose}
+                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-500 cursor-pointer"
+              >
+                Close Account
+              </button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   );
 });

@@ -12,11 +12,11 @@ import { FinanceStressTestPanel } from './FinanceStressTestPanel';
 import { FinanceDossierPanel } from './FinanceDossierPanel';
 import { computeLedgerAnalytics } from '../../utils/finance/financeLedgerAnalytics';
 import { applyEmpiricalEstimatesToProfile } from '../../utils/finance/financeEmpiricalEstimator';
+import { useFinanceAccountActions } from './useFinanceAccountActions';
 import {
   createEmptyFinanceProfile,
   createSampleFinanceProfile,
   isEmptyFinanceProfile,
-  syncProfileBalancesFromAccounts,
   type FinanceProfile,
 } from '../../utils/finance/financeTypes';
 import { computeCashFlowMetrics } from '../../utils/finance/financeOracle';
@@ -134,30 +134,16 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
     setNotice({ message: 'Loaded sample IDR profile & 4-month bank ledger.', tone: 'ok' });
   }, [categoryRules]);
 
-  const handleQuickLogTransaction = useCallback(
-    (tx: FinanceTransaction) => {
-      void mergeFinanceTransactions([tx]).then(({ error }) => {
-        if (error) {
-          setNotice({ message: error, tone: 'error' });
-          return;
-        }
-        setTransactions((prev) => [tx, ...prev]);
-        const matched = profile.accounts.some((acc) => acc.name === tx.accountLabel);
-        if (matched) {
-          const nextAccounts = profile.accounts.map((acc) =>
-            acc.name === tx.accountLabel
-              ? { ...acc, balanceMinor: Math.max(0, acc.balanceMinor + tx.amountMinor) }
-              : acc
-          );
-          handleProfileChange(
-            syncProfileBalancesFromAccounts({ ...profile, accounts: nextAccounts })
-          );
-        }
-        setNotice({ message: `Logged ${tx.description}.`, tone: 'ok' });
-      });
-    },
-    [profile, handleProfileChange]
-  );
+  const {
+    handleQuickLogTransaction,
+    handleTransferAccounts,
+    handleCloseAccount,
+  } = useFinanceAccountActions({
+    profile,
+    handleProfileChange,
+    setTransactions,
+    setNotice,
+  });
 
   const handleExportBackup = useCallback(() => {
     const json = exportFinanceBackupJson(profile, transactions, categoryRules);
@@ -399,6 +385,8 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
               variableEstimate={variableEstimate}
               irregularIncomeEstimate={irregularIncomeEstimate}
               onQuickLogTransaction={handleQuickLogTransaction}
+              onTransferAccounts={handleTransferAccounts}
+              onCloseAccount={handleCloseAccount}
               onLoadSample={handleLoadSample}
               onOpenLedger={() => handleTabChange('ledger')}
               onChange={handleProfileChange}

@@ -41,6 +41,14 @@ interface FinanceOverviewPanelProps {
   variableEstimate?: EmpiricalVariableExpenseEstimate;
   irregularIncomeEstimate?: EmpiricalIrregularIncomeEstimate;
   onQuickLogTransaction?: (tx: FinanceTransaction) => void;
+  onTransferAccounts?: (params: {
+    fromAccountId: string;
+    toAccountId: string;
+    amountMinor: number;
+    feeMinor?: number;
+    note?: string;
+  }) => void;
+  onCloseAccount?: (accountId: string, transferToAccountId: string | null) => void;
   onLoadSample?: () => void;
   onOpenLedger?: () => void;
   onChange: (next: FinanceProfile) => void;
@@ -59,6 +67,8 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
   variableEstimate,
   irregularIncomeEstimate,
   onQuickLogTransaction,
+  onTransferAccounts,
+  onCloseAccount,
   onLoadSample,
   onOpenLedger,
   onChange,
@@ -87,6 +97,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
         <FinanceQuickLogBar
           accounts={profile.accounts}
           onQuickLogTransaction={onQuickLogTransaction}
+          onTransferAccounts={onTransferAccounts}
         />
       )}
       {isSampleData && (
@@ -348,7 +359,11 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
         </div>
       </div>
 
-      <FinanceAccountsCard profile={profile} onChange={onChange} />
+      <FinanceAccountsCard
+        profile={profile}
+        onChange={onChange}
+        onCloseAccount={onCloseAccount}
+      />
     </div>
   );
 });
