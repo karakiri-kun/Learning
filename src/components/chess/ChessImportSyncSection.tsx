@@ -81,7 +81,7 @@ export const ChessImportSyncSection = memo(function ChessImportSyncSection({
                   disabled={disabled}
                   onClick={() => onSyncChessCom(name)}
                   title={`Re-sync ${name} (${importDepth} games)`}
-                  className="inline-flex items-center gap-1 rounded-full border border-subtle bg-surface-base px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1 rounded-full border border-subtle bg-surface-canvas px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>{name}</span>
@@ -111,7 +111,7 @@ export const ChessImportSyncSection = memo(function ChessImportSyncSection({
                   disabled={disabled}
                   onClick={() => onSyncLichess(name)}
                   title={`Re-sync ${name} (${importDepth} games)`}
-                  className="inline-flex items-center gap-1 rounded-full border border-subtle bg-surface-base px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1 rounded-full border border-subtle bg-surface-canvas px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>{name}</span>

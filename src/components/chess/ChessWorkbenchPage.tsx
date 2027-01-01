@@ -16,6 +16,7 @@ import { branchSequence, stepSequenceCursor } from '../../utils/sequenceHistory'
 import { readPendingChessRoom } from '../../utils/labRegistry';
 import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableChessTab } from '../../utils/urlRouter';
 import { Button } from '../ui/Button';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { StatusNotice } from '../ui/StatusNotice';
 import { SurfaceCard } from '../ui/SurfaceCard';
 import { ChessAnalyticsPanel } from './ChessAnalyticsPanel';
@@ -281,6 +282,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
   return (
     <section
       data-testid="chess-workbench-page"
+      data-object-kind="interactive-lab"
       data-ui-tier="3"
       className="h-full flex flex-col bg-surface-canvas min-h-0 overflow-hidden"
     >
@@ -301,34 +303,30 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
           </h1>
         </div>
 
-        <nav className="flex items-center gap-1.5 overflow-x-auto" aria-label="Chess Workbench Sections">
-          {([
+        <SegmentedControl
+          options={([
             ['import', 'Import & Games'],
             ['analytics', 'Analytics'],
             ['board', 'Board & Replay'],
             ['puzzles', 'Puzzles'],
             ['pvp', 'Spar (PvP)'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              data-testid={`chess-tab-${id}`}
-              onClick={() => setTab(id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                tab === id
-                  ? 'bg-surface-elevated text-ink-primary'
-                  : 'text-ink-muted hover:text-ink-primary'
-              }`}
-            >
-              {label}
-              {id === 'puzzles' && duePuzzleCount > 0 && (
-                <span className="ml-1.5 rounded-full bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-sky-300">
+          ] as const).map(([id, label]) => ({
+            value: id,
+            label,
+            testId: `chess-tab-${id}`,
+            badge:
+              id === 'puzzles' && duePuzzleCount > 0 ? (
+                <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-sky-300">
                   {duePuzzleCount}
                 </span>
-              )}
-            </button>
-          ))}
-        </nav>
+              ) : undefined,
+          }))}
+          value={tab}
+          onChange={setTab}
+          ariaLabel="Chess Workbench Sections"
+          size="md"
+          className="overflow-x-auto max-w-full"
+        />
 
         <span className="hidden sm:inline font-mono text-xs tabular-nums text-ink-muted shrink-0">
           {games.length} saved
@@ -389,7 +387,7 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
                   value={pgnPaste}
                   onChange={(e) => setPgnPaste(e.target.value)}
                   placeholder='[Event "Casual Game"] ... 1. e4 e5 2. Nf3 Nc6 *'
-                  className="w-full rounded-lg border border-subtle bg-surface-base px-2.5 py-2 text-xs font-mono text-ink-primary"
+                  className="w-full rounded-lg border border-subtle bg-surface-canvas px-2.5 py-2 text-xs font-mono text-ink-primary"
                 />
                 <div className="flex items-center justify-between">
                   <Button

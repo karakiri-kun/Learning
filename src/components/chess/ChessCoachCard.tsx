@@ -337,7 +337,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="text-xs font-semibold text-ink-primary truncate">{title}</h3>
-            <span className="shrink-0 rounded-full border border-subtle bg-surface-base/70 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+            <span className="shrink-0 rounded-full border border-subtle bg-surface-canvas/70 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
               {modelLabel}
             </span>
           </div>
@@ -412,7 +412,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-sm font-semibold text-ink-primary truncate">{title}</h2>
-                <span className="shrink-0 rounded-full border border-subtle bg-surface-base/70 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                <span className="shrink-0 rounded-full border border-subtle bg-surface-canvas/70 px-2 py-0.5 font-mono text-[11px] text-ink-muted">
                   {modelLabel}
                 </span>
               </div>
@@ -461,7 +461,7 @@ export const ChessCoachCard = memo(function ChessCoachCard({
 
           {!isStreaming && modalTopSlot}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-b border-subtle px-5 py-3 bg-surface-base/40">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 border-b border-subtle px-5 py-3 bg-surface-canvas/40">
             {documentMeta.map((entry) => (
               <div key={entry.label} className="min-w-0">
                 <div className="text-[11px] uppercase tracking-wider text-ink-muted truncate">

@@ -321,7 +321,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
       </div>
 
       <SurfaceCard className="p-3.5 space-y-3 max-h-[28rem] overflow-y-auto">
-        <div className="grid grid-cols-3 gap-1 rounded-lg border border-subtle bg-surface-base p-1" role="tablist" aria-label="Board Mode">
+        <div className="grid grid-cols-3 gap-1 rounded-lg border border-subtle bg-surface-canvas p-1" role="tablist" aria-label="Board Mode">
           {([['free', 'Free Board', false], ['engine', 'Play vs Engine', false], ['replay', 'Game Replay', !activeGame]] as const).map(([mode, label, disabled]) => (
             <button key={mode} type="button" role="tab" aria-selected={currentMode === mode} disabled={disabled} onClick={() => switchMode(mode)} className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${disabled ? 'text-ink-muted/50 cursor-not-allowed' : currentMode === mode ? 'bg-surface-elevated text-ink-primary cursor-pointer' : 'text-ink-muted hover:text-ink-primary cursor-pointer'}`}>{label}</button>
           ))}
@@ -379,7 +379,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-ink-primary">Free Practice Board</h3>
-              <span className="rounded-full bg-surface-base border border-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">{activeTurnLabel}</span>
+              <span className="rounded-full bg-surface-canvas border border-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">{activeTurnLabel}</span>
             </div>
             <p className="text-xs text-ink-muted leading-relaxed">Drag or click any piece to test lines, or switch to Play vs Engine to spar with Lozza.</p>
           </div>
@@ -419,7 +419,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
                     {progress.ply}/{progress.total}
                   </span>
                 </div>
-                <div className="h-1.5 w-full rounded-full bg-surface-base overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-surface-canvas overflow-hidden">
                   <div
                     className="h-full bg-sky-400 transition-[width] duration-150"
                     style={{
@@ -437,7 +437,7 @@ export const ChessBoardReplayPanel = memo(function ChessBoardReplayPanel({
             )}
 
             {analysis && (
-              <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-subtle bg-surface-base/60 p-2 text-center">
+              <div className="grid grid-cols-4 gap-1.5 rounded-lg border border-subtle bg-surface-canvas/60 p-2 text-center">
                 <div><div className="text-[11px] text-ink-muted">Accuracy</div><div className="font-mono text-xs font-semibold tabular-nums text-ink-primary">{analysis.playerAccuracyPct.toFixed(0)}%</div></div>
                 <div><div className="text-[11px] text-ink-muted">ACPL</div><div className="font-mono text-xs font-semibold tabular-nums text-ink-primary">{analysis.playerAcpl}</div></div>
                 <div><div className="text-[11px] text-ink-muted">Blunders</div><div className="font-mono text-xs font-semibold tabular-nums text-rose-400">{analysis.blunders}</div></div>

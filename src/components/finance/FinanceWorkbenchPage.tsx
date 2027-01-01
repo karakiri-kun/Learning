@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { ArrowLeft, Download, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import { ModalDialog } from '../ui/ModalDialog';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { StatusNotice, type StatusNoticeTone } from '../ui/StatusNotice';
 import { FinanceOverviewPanel } from './FinanceOverviewPanel';
 import { FinanceLedgerPanel } from './FinanceLedgerPanel';
@@ -326,22 +327,20 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
         </div>
 
         {/* Tabs */}
-        <nav className="max-w-6xl mx-auto mt-3 flex gap-1.5" aria-label="Finance Lab sections">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => handleTabChange(t.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                activeTab === t.id
-                  ? 'bg-accent-amber text-black'
-                  : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <div className="max-w-6xl mx-auto mt-3">
+          <SegmentedControl
+            options={TABS.map((t) => ({
+              value: t.id,
+              label: t.label,
+              testId: `finance-tab-${t.id}`,
+            }))}
+            value={activeTab}
+            onChange={handleTabChange}
+            ariaLabel="Finance Lab sections"
+            size="md"
+            className="overflow-x-auto max-w-full"
+          />
+        </div>
       </header>
 
       {/* Main Content */}

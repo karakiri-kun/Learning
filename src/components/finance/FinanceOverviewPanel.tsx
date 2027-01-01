@@ -22,7 +22,7 @@ interface FinanceOverviewPanelProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-accent-amber focus:outline-none';
+  'w-full rounded-lg border border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-accent focus:outline-none';
 
 export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
   profile,

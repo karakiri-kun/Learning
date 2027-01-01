@@ -42,7 +42,7 @@ export function FinanceCsvMapperCard({
   const transferCount = preview.transactions.filter((t) => t.isTransfer).length;
 
   return (
-    <div className="rounded-xl border border-accent-amber/40 bg-surface-panel p-4 space-y-4">
+    <div className="rounded-xl border border-brand-accent/40 bg-surface-panel p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-semibold text-ink-primary">
@@ -66,7 +66,7 @@ export function FinanceCsvMapperCard({
             type="button"
             disabled={preview.transactions.length === 0}
             onClick={() => onConfirmImport(preview.transactions, preview.skippedRows)}
-            className="inline-flex items-center gap-1 rounded-lg bg-accent-amber px-3 py-1.5 text-xs font-medium text-black hover:opacity-90 disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 cursor-pointer"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             Import {preview.transactions.length} Rows
@@ -229,7 +229,7 @@ export function FinanceCsvMapperCard({
                   <td className="px-2.5 py-1.5 text-ink-primary max-w-xs truncate">
                     {tx.description}
                     {tx.isTransfer && (
-                      <span className="ml-1.5 rounded px-1 py-0.5 text-[11px] bg-accent-amber/15 text-accent-amber">
+                      <span className="ml-1.5 rounded px-1 py-0.5 text-[11px] bg-brand-accent/15 text-brand-accent">
                         Transfer
                       </span>
                     )}

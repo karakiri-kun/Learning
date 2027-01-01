@@ -28,7 +28,7 @@ export const ChessEvalBar = memo(function ChessEvalBar({
     <div
       data-testid="chess-eval-bar"
       aria-label={`Engine evaluation ${label}`}
-      className={`relative w-7 shrink-0 self-stretch rounded-lg overflow-hidden border border-subtle bg-surface-base flex flex-col justify-between select-none ${className}`}
+      className={`relative w-7 shrink-0 self-stretch rounded-lg overflow-hidden border border-subtle bg-surface-canvas flex flex-col justify-between select-none ${className}`}
     >
       {/* Dynamic fill: White portion rises from bottom (or top when flipped) */}
       <div

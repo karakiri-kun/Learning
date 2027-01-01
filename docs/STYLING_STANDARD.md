@@ -21,6 +21,7 @@ All surfaces, text, borders, status tones, and accents originate from the `@them
 3. **No New Hardcoded Hex Colors in UI**: Ban new hardcoded `#RRGGBB` hex colors in UI components outside data visualizations, charts, and SVG diagrams.
 4. **Canvas Token Sync**: `--surface-canvas` in `src/index.css` must stay synced with `index.html` theme color and document background.
 5. **Chrome-Scope Color Sovereignty**: Global App-Shell chrome (`data-testid="app-top-shell"`) MUST use immutable semantic/brand tokens (`brand-accent`, `surface-*`, `ink-*`, `border-*`, `tone-*`), NEVER mutable domain/course-scoped `--course-accent`.
+6. **Zero Undefined Semantic Tokens**: Every semantic color utility (`surface-*`, `ink-*`, `tone-*`, `brand-*`, `accent-*`) used in `src/` MUST resolve to a declared `--color-*` token inside `@theme` in `src/index.css` (enforced by Doctor Check `[17]`).
 
 ### Information-Display & Character Hygiene
 1. **Value-Driven Metric Polarity**: Status tones (`text-tone-ok`, `text-tone-warn`, `text-tone-error`, `text-ink-primary`) on KPIs and telemetry metrics MUST be derived from the metric's value and polarity (higher-is-better vs. lower-is-better), never statically hardcoded (e.g., `0%` Timeout Loss is `text-tone-ok`, never `text-amber-400`).
@@ -86,6 +87,7 @@ Compose UI from the shared primitives before introducing custom wrappers:
 - **`src/components/ui/SurfaceCard.tsx`**: Canonical elevated/panel card container with consistent border, radius, and elevation tokens.
 - **`src/components/ui/Button.tsx`**: Canonical interactive button primitive enforcing tactile feedback, focus rings, and CTA hierarchy.
 - **`src/components/ui/OverlayShell.tsx`**: Canonical modal/sheet/dialog shell enforcing elevation, backdrop contrast, and keyboard/click-outside dismissal.
+- **`src/components/ui/SegmentedControl.tsx`**: Canonical tab header / tablist and segmented-toggle primitive (`role="tablist"` / `role="tab"`, `aria-selected`) for all section tab headers and mode toggles across `Interactive Lab` and workbench surfaces.
 
 When a shared primitive lacks a legitimate variant, extend the primitive cleanly instead of duplicating utility classes across feature components.
 

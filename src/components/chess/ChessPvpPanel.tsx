@@ -353,7 +353,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
             )}
 
             {activeMatch.status === 'waiting' && (
-              <div className="rounded-lg border border-subtle bg-surface-base px-3 py-2.5 text-xs text-ink-secondary leading-relaxed">
+              <div className="rounded-lg border border-subtle bg-surface-canvas px-3 py-2.5 text-xs text-ink-secondary leading-relaxed">
                 Share invite code{' '}
                 <span className="font-mono font-semibold text-ink-primary">
                   {activeMatch.room_code}
@@ -363,7 +363,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
             )}
 
             {activeMatch.status === 'active' && (
-              <div className="rounded-lg border border-subtle bg-surface-base px-3 py-2 text-xs text-ink-primary">
+              <div className="rounded-lg border border-subtle bg-surface-canvas px-3 py-2 text-xs text-ink-primary">
                 {isMyTurn ? 'Your turn to move.' : `Waiting for ${opponentName}…`}
               </div>
             )}
@@ -428,7 +428,7 @@ export const ChessPvpPanel = memo(function ChessPvpPanel({
           <select
             value={timeControl}
             onChange={(e) => setTimeControl(e.target.value as ChessTimeControlId)}
-            className="w-full rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs text-ink-primary"
+            className="w-full rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs text-ink-primary"
           >
             {TIME_CONTROLS.map((tc) => (
               <option key={tc.id} value={tc.id}>

@@ -17,7 +17,7 @@ interface FinanceDebtLabPanelProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs text-ink-primary focus:border-accent-amber focus:outline-none';
+  'w-full rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs text-ink-primary focus:border-brand-accent focus:outline-none';
 
 export const FinanceDebtLabPanel = memo(function FinanceDebtLabPanel({
   profile,

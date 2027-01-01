@@ -25,7 +25,7 @@ export const ChessDossierHistoryBar = memo(function ChessDossierHistoryBar({
   const targetId = activeDossierId ?? dossiers[0].id;
 
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-subtle bg-surface-base/60 px-5 py-2.5">
+    <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-subtle bg-surface-canvas/60 px-5 py-2.5">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         <span className="mr-1 shrink-0 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
           Saved Dossiers ({dossiers.length}/5)

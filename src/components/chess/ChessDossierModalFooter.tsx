@@ -110,7 +110,7 @@ export function ChessDossierModalFooter({
           return (
             <li
               key={drill.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-subtle bg-surface-base/40 px-2.5 py-2 text-xs"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-subtle bg-surface-canvas/40 px-2.5 py-2 text-xs"
             >
               <button
                 type="button"

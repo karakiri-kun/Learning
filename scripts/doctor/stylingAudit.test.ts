@@ -358,3 +358,22 @@ test('runStylingAudit flags inline <svg> elements missing explicit viewBox', () 
     assert.match(result.issues[0], /SVG viewBox regression: found 1/);
   });
 });
+
+test('runStylingAudit flags undefined semantic color utilities when @theme declares --color-* tokens', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/index.css',
+      `@theme {\n  --font-display: "Inter", sans-serif;\n  --font-sans: "Inter", sans-serif;\n  --color-brand-accent: var(--brand-accent);\n}\n:root {\n  --surface-canvas: #090B0F;\n}\nhtml { -webkit-font-smoothing: antialiased; }\nh1 { text-wrap: balance; }\np { text-wrap: pretty; }\n`
+    );
+    writeFile(
+      dir,
+      'src/components/PhantomToken.tsx',
+      'export const P = () => <button className="bg-accent-amber text-brand-accent">Go</button>;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Undefined semantic token regression in src\/components\/PhantomToken\.tsx: accent-amber/);
+  });
+});
