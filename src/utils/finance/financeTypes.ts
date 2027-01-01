@@ -398,8 +398,8 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
             const targetMonths = clampInt(
               typeof g.targetMonths === 'number' && Number.isFinite(g.targetMonths)
                 ? g.targetMonths
-                : 12,
-              1,
+                : 0,
+              0,
               600
             );
             return {

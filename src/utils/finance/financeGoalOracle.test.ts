@@ -230,3 +230,57 @@ test('evaluateFinanceGoal handles savings_rate_pct mode and excludes it from mon
   assert.equal(summary.totalTargetMinor, 15_000_000);
   assert.equal(summary.totalSavedMinor, 5_000_000);
 });
+
+test('evaluateFinanceGoal auto-derives monthly pace from surplus when monthlyContributionMinor is 0', () => {
+  const autoPaceGoal: FinanceGoal = {
+    id: 'g-auto-pace',
+    name: 'Dana Darurat',
+    category: 'emergency',
+    priority: 'essential',
+    targetKind: 'fixed_amount',
+    targetMinor: 30_000_000,
+    currentSavedMinor: 10_000_000,
+    monthlyContributionMinor: 0,
+    targetMonths: 6,
+  };
+
+  const evalResult = evaluateFinanceGoal(autoPaceGoal, [], {
+    metrics: makeMetrics({ monthlySurplusMinor: 5_000_000 }),
+  });
+
+  assert.equal(evalResult.isAutoPace, true);
+  assert.equal(evalResult.effectiveMonthlyPaceMinor, 5_000_000);
+  assert.equal(evalResult.projectedMonthsAtPace, 4);
+  assert.equal(evalResult.status, 'on_track');
+});
+
+test('evaluateFinanceGoal supports Auto ETA when targetMonths is 0', () => {
+  const autoEtaGoal: FinanceGoal = {
+    id: 'g-auto-eta',
+    name: 'Tabungan Fleksibel',
+    category: 'custom',
+    priority: 'normal',
+    targetKind: 'fixed_amount',
+    targetMinor: 20_000_000,
+    currentSavedMinor: 5_000_000,
+    monthlyContributionMinor: 0,
+    targetMonths: 0,
+  };
+
+  const onTrackEval = evaluateFinanceGoal(autoEtaGoal, [], {
+    metrics: makeMetrics({ monthlySurplusMinor: 5_000_000 }),
+  });
+  assert.equal(onTrackEval.hasDeadline, false);
+  assert.equal(onTrackEval.requiredMonthlyMinor, 0);
+  assert.equal(onTrackEval.monthlyGapMinor, 0);
+  assert.equal(onTrackEval.projectedMonthsAtPace, 3);
+  assert.equal(onTrackEval.status, 'on_track');
+
+  const stalledEval = evaluateFinanceGoal(autoEtaGoal, [], {
+    metrics: makeMetrics({ monthlySurplusMinor: 0 }),
+  });
+  assert.equal(stalledEval.hasDeadline, false);
+  assert.equal(stalledEval.requiredMonthlyMinor, 0);
+  assert.equal(stalledEval.projectedMonthsAtPace, null);
+  assert.equal(stalledEval.status, 'stalled');
+});

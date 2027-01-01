@@ -16,6 +16,9 @@ export interface FinanceGoalEvaluation {
   readonly linkedAccountName: string | null;
   readonly remainingMinor: number;
   readonly progressPct: number;
+  readonly effectiveMonthlyPaceMinor: number;
+  readonly isAutoPace: boolean;
+  readonly hasDeadline: boolean;
   readonly requiredMonthlyMinor: number;
   readonly projectedMonthsAtPace: number | null;
   readonly monthlyGapMinor: number;
@@ -41,8 +44,13 @@ export function evaluateFinanceGoal(
   context?: FinanceGoalEvalContext
 ): FinanceGoalEvaluation {
   const targetKind = goal.targetKind ?? 'fixed_amount';
-  const safeTargetMonths = Math.max(1, Math.round(goal.targetMonths));
+  const safeTargetMonths = Math.max(0, Math.round(goal.targetMonths));
+  const hasDeadline = safeTargetMonths > 0;
   const safeContributionMinor = Math.max(0, Math.round(goal.monthlyContributionMinor));
+  const isAutoPace = safeContributionMinor === 0;
+  const effectiveMonthlyPaceMinor = isAutoPace
+    ? Math.max(0, Math.round(context?.metrics?.monthlySurplusMinor ?? 0))
+    : safeContributionMinor;
   const linkedAccount = goal.linkedAccountId
     ? accounts.find((a) => a.id === goal.linkedAccountId) ?? null
     : null;
@@ -76,6 +84,9 @@ export function evaluateFinanceGoal(
         linkedAccountName,
         remainingMinor: 0,
         progressPct: 0,
+        effectiveMonthlyPaceMinor,
+        isAutoPace,
+        hasDeadline,
         requiredMonthlyMinor: 0,
         projectedMonthsAtPace: null,
         monthlyGapMinor: 0,
@@ -91,21 +102,28 @@ export function evaluateFinanceGoal(
       100,
       Math.round((effectiveSavedMinor / effectiveTargetMinor) * 1000) / 10
     );
-    const requiredMonthlyMinor =
-      remainingMinor > 0 ? Math.ceil(remainingMinor / safeTargetMonths) : 0;
+    const requiredMonthlyMinor = hasDeadline
+      ? remainingMinor > 0
+        ? Math.ceil(remainingMinor / safeTargetMonths)
+        : 0
+      : 0;
     const projectedMonthsAtPace =
       remainingMinor === 0
         ? 0
-        : safeContributionMinor > 0
-          ? Math.ceil(remainingMinor / safeContributionMinor)
+        : effectiveMonthlyPaceMinor > 0
+          ? Math.ceil(remainingMinor / effectiveMonthlyPaceMinor)
           : null;
-    const monthlyGapMinor = Math.max(0, requiredMonthlyMinor - safeContributionMinor);
+    const monthlyGapMinor = hasDeadline
+      ? Math.max(0, requiredMonthlyMinor - effectiveMonthlyPaceMinor)
+      : 0;
 
     let status: FinanceGoalStatus;
     if (remainingMinor === 0) {
       status = 'achieved';
-    } else if (safeContributionMinor <= 0) {
+    } else if (effectiveMonthlyPaceMinor <= 0) {
       status = 'stalled';
+    } else if (!hasDeadline) {
+      status = 'on_track';
     } else if (projectedMonthsAtPace !== null && projectedMonthsAtPace <= safeTargetMonths) {
       status = 'on_track';
     } else {
@@ -121,6 +139,9 @@ export function evaluateFinanceGoal(
       linkedAccountName,
       remainingMinor,
       progressPct,
+      effectiveMonthlyPaceMinor,
+      isAutoPace,
+      hasDeadline,
       requiredMonthlyMinor,
       projectedMonthsAtPace,
       monthlyGapMinor,
@@ -140,6 +161,9 @@ export function evaluateFinanceGoal(
         linkedAccountName: null,
         remainingMinor: 0,
         progressPct: 100,
+        effectiveMonthlyPaceMinor,
+        isAutoPace,
+        hasDeadline,
         requiredMonthlyMinor: 0,
         projectedMonthsAtPace: 0,
         monthlyGapMinor: 0,
@@ -149,14 +173,18 @@ export function evaluateFinanceGoal(
       };
     }
 
-    const requiredMonthlyMinor = Math.ceil(totalDebt / safeTargetMonths);
+    const requiredMonthlyMinor = hasDeadline ? Math.ceil(totalDebt / safeTargetMonths) : 0;
     const projectedMonthsAtPace =
-      safeContributionMinor > 0 ? Math.ceil(totalDebt / safeContributionMinor) : null;
-    const monthlyGapMinor = Math.max(0, requiredMonthlyMinor - safeContributionMinor);
+      effectiveMonthlyPaceMinor > 0 ? Math.ceil(totalDebt / effectiveMonthlyPaceMinor) : null;
+    const monthlyGapMinor = hasDeadline
+      ? Math.max(0, requiredMonthlyMinor - effectiveMonthlyPaceMinor)
+      : 0;
 
     let status: FinanceGoalStatus;
-    if (safeContributionMinor <= 0) {
+    if (effectiveMonthlyPaceMinor <= 0) {
       status = 'stalled';
+    } else if (!hasDeadline) {
+      status = 'on_track';
     } else if (projectedMonthsAtPace !== null && projectedMonthsAtPace <= safeTargetMonths) {
       status = 'on_track';
     } else {
@@ -170,6 +198,9 @@ export function evaluateFinanceGoal(
       linkedAccountName: null,
       remainingMinor: totalDebt,
       progressPct: 0,
+      effectiveMonthlyPaceMinor,
+      isAutoPace,
+      hasDeadline,
       requiredMonthlyMinor,
       projectedMonthsAtPace,
       monthlyGapMinor,
@@ -191,6 +222,9 @@ export function evaluateFinanceGoal(
         linkedAccountName: null,
         remainingMinor: 0,
         progressPct: 0,
+        effectiveMonthlyPaceMinor: 0,
+        isAutoPace: false,
+        hasDeadline: false,
         requiredMonthlyMinor: 0,
         projectedMonthsAtPace: null,
         monthlyGapMinor: 0,
@@ -211,6 +245,9 @@ export function evaluateFinanceGoal(
       linkedAccountName: null,
       remainingMinor: 0,
       progressPct,
+      effectiveMonthlyPaceMinor: 0,
+      isAutoPace: false,
+      hasDeadline: false,
       requiredMonthlyMinor: 0,
       projectedMonthsAtPace: null,
       monthlyGapMinor: 0,
@@ -232,23 +269,30 @@ export function evaluateFinanceGoal(
       ? Math.min(100, Math.round((effectiveSavedMinor / effectiveTargetMinor) * 1000) / 10)
       : 0;
 
-  const requiredMonthlyMinor =
-    remainingMinor > 0 ? Math.ceil(remainingMinor / safeTargetMonths) : 0;
+  const requiredMonthlyMinor = hasDeadline
+    ? remainingMinor > 0
+      ? Math.ceil(remainingMinor / safeTargetMonths)
+      : 0
+    : 0;
 
   const projectedMonthsAtPace =
     remainingMinor === 0
       ? 0
-      : safeContributionMinor > 0
-        ? Math.ceil(remainingMinor / safeContributionMinor)
+      : effectiveMonthlyPaceMinor > 0
+        ? Math.ceil(remainingMinor / effectiveMonthlyPaceMinor)
         : null;
 
-  const monthlyGapMinor = Math.max(0, requiredMonthlyMinor - safeContributionMinor);
+  const monthlyGapMinor = hasDeadline
+    ? Math.max(0, requiredMonthlyMinor - effectiveMonthlyPaceMinor)
+    : 0;
 
   let status: FinanceGoalStatus;
   if (remainingMinor === 0) {
     status = 'achieved';
-  } else if (safeContributionMinor <= 0) {
+  } else if (effectiveMonthlyPaceMinor <= 0) {
     status = 'stalled';
+  } else if (!hasDeadline) {
+    status = 'on_track';
   } else if (projectedMonthsAtPace !== null && projectedMonthsAtPace <= safeTargetMonths) {
     status = 'on_track';
   } else {
@@ -262,6 +306,9 @@ export function evaluateFinanceGoal(
     linkedAccountName: linkedAccount ? linkedAccount.name : null,
     remainingMinor,
     progressPct,
+    effectiveMonthlyPaceMinor,
+    isAutoPace,
+    hasDeadline,
     requiredMonthlyMinor,
     projectedMonthsAtPace,
     monthlyGapMinor,
