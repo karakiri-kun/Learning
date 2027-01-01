@@ -9,16 +9,16 @@ import {
 } from './financeCsvParser.ts';
 
 test('computeLedgerAnalytics excludes internal transfers from income and expense totals', () => {
-  const csv = createSampleBankCsv('USD');
+  const csv = createSampleBankCsv('IDR');
   const table = parseCsvTable(csv);
   const mapping = autoDetectCsvMapping(table.headers, table.rows);
-  const { transactions } = mapCsvRowsToTransactions(table.rows, mapping, 'USD');
+  const { transactions } = mapCsvRowsToTransactions(table.rows, mapping, 'IDR');
 
   const analytics = computeLedgerAnalytics(transactions);
   assert.equal(analytics.monthCount, 4);
   assert.equal(analytics.transferCount, 2);
-  // Monthly payroll is $5,200; internal $800 transfer must NOT inflate income
-  assert.equal(analytics.avgMonthlyIncomeMinor, 520000);
+  // Monthly salary is Rp 15.000.000; internal Rp 3.000.000 transfer must NOT inflate income
+  assert.equal(analytics.avgMonthlyIncomeMinor, 15_000_000);
   assert.ok(analytics.avgMonthlyFixedMinor > 0);
   assert.ok(analytics.avgMonthlyVariableMinor > 0);
   assert.equal(analytics.continuityReport.isContinuous, true);

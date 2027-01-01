@@ -1,11 +1,10 @@
 import { memo } from 'react';
+import { Sparkles, Upload } from 'lucide-react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import {
-  SUPPORTED_CURRENCIES,
   formatMinorUnits,
   majorToMinor,
   minorToMajor,
-  type FinanceCurrencyCode,
   type FinanceProfile,
 } from '../../utils/finance/financeTypes';
 import type { CashFlowMetrics } from '../../utils/finance/financeOracle';
@@ -14,6 +13,11 @@ interface FinanceOverviewPanelProps {
   profile: FinanceProfile;
   metrics: CashFlowMetrics;
   successProbabilityPct: number;
+  hydrated?: boolean;
+  isEmpty?: boolean;
+  isSampleData?: boolean;
+  onLoadSample?: () => void;
+  onOpenLedger?: () => void;
   onChange: (next: FinanceProfile) => void;
 }
 
@@ -24,6 +28,11 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
   profile,
   metrics,
   successProbabilityPct,
+  hydrated = true,
+  isEmpty = false,
+  isSampleData = false,
+  onLoadSample,
+  onOpenLedger,
   onChange,
 }: FinanceOverviewPanelProps) {
   const { currency } = profile;
@@ -32,34 +41,106 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
     onChange({ ...profile, [field]: majorToMinor(majorValue, currency) });
   };
 
-  const handleCurrencyChange = (nextCurrency: FinanceCurrencyCode) => {
-    onChange({ ...profile, currency: nextCurrency });
-  };
+  const hasIncome = profile.monthlyNetIncomeMinor > 0;
+  const hasExpenses = metrics.totalMonthlyExpensesMinor > 0;
+  const hasGoal = profile.goalTargetMinor > 0;
 
   return (
     <div className="space-y-6" data-testid="finance-overview-panel">
+      {isSampleData && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-300"
+          data-testid="finance-sample-banner"
+        >
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            Sample Indonesian Profile Active — edit any field or import your bank CSV to replace.
+          </span>
+        </div>
+      )}
+
+      {hydrated && isEmpty && (
+        <div
+          className="rounded-2xl border border-subtle bg-surface-panel p-5 flex flex-wrap items-center justify-between gap-4"
+          data-testid="finance-empty-onboarding"
+        >
+          <div className="space-y-1 max-w-xl">
+            <h2 className="text-sm font-semibold text-ink-primary">
+              Start with your real Rupiah numbers
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Enter your monthly income, expenses, and balances below, import a bank statement CSV in{' '}
+              <strong className="text-ink-secondary">Ledger &amp; CSV</strong>, or load an optional
+              sample Indonesian profile to explore the simulators.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {onOpenLedger && (
+              <button
+                type="button"
+                onClick={onOpenLedger}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-subtle px-3 py-1.5 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                Import CSV
+              </button>
+            )}
+            {onLoadSample && (
+              <button
+                type="button"
+                onClick={onLoadSample}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-subtle px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-elevated cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                Load Sample Profile
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-subtle bg-surface-panel p-4">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Monthly Surplus</div>
           <div
             className={`mt-1 text-xl font-semibold ${
-              metrics.monthlySurplusMinor >= 0 ? 'text-emerald-400' : 'text-rose-400'
+              !hasIncome && !hasExpenses
+                ? 'text-ink-muted'
+                : metrics.monthlySurplusMinor >= 0
+                  ? 'text-emerald-400'
+                  : 'text-rose-400'
             }`}
           >
-            {formatMinorUnits(metrics.monthlySurplusMinor, currency, { signed: true })}
+            {!hasIncome && !hasExpenses
+              ? '—'
+              : formatMinorUnits(metrics.monthlySurplusMinor, currency, { signed: true })}
           </div>
-          <div className="mt-1 text-xs text-ink-muted">Savings rate: {metrics.savingsRatePct}%</div>
+          <div className="mt-1 text-xs text-ink-muted">
+            Savings rate: {hasIncome ? `${metrics.savingsRatePct}%` : '—'}
+          </div>
         </div>
 
         <div className="rounded-xl border border-subtle bg-surface-panel p-4">
           <div className="text-[11px] uppercase tracking-wider text-ink-muted">Emergency Runway</div>
-          <div className="mt-1 text-xl font-semibold text-ink-primary">
-            {metrics.normalRunwayMonths >= 999 ? '∞' : `${metrics.normalRunwayMonths} mo`}
+          <div
+            className={`mt-1 text-xl font-semibold ${
+              hasExpenses ? 'text-ink-primary' : 'text-ink-muted'
+            }`}
+          >
+            {!hasExpenses
+              ? '—'
+              : metrics.normalRunwayMonths >= 999
+                ? '∞'
+                : `${metrics.normalRunwayMonths} mo`}
           </div>
           <div className="mt-1 text-xs text-ink-muted">
             Austerity (fixed only):{' '}
-            {metrics.austerityRunwayMonths >= 999 ? '∞' : `${metrics.austerityRunwayMonths} mo`}
+            {profile.monthlyFixedExpensesMinor <= 0
+              ? '—'
+              : metrics.austerityRunwayMonths >= 999
+                ? '∞'
+                : `${metrics.austerityRunwayMonths} mo`}
           </div>
         </div>
 
@@ -83,17 +164,20 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           </div>
           <div
             className={`mt-1 text-xl font-semibold ${
-              successProbabilityPct >= 75
-                ? 'text-emerald-400'
-                : successProbabilityPct >= 50
-                  ? 'text-amber-400'
-                  : 'text-rose-400'
+              !hasGoal
+                ? 'text-ink-muted'
+                : successProbabilityPct >= 75
+                  ? 'text-emerald-400'
+                  : successProbabilityPct >= 50
+                    ? 'text-amber-400'
+                    : 'text-rose-400'
             }`}
           >
-            {successProbabilityPct}%
+            {hasGoal ? `${successProbabilityPct}%` : '—'}
           </div>
           <div className="mt-1 text-xs text-ink-muted">
-            Target: {formatMinorUnits(profile.goalTargetMinor, currency, { compact: true })}
+            Target:{' '}
+            {hasGoal ? formatMinorUnits(profile.goalTargetMinor, currency, { compact: true }) : '—'}
           </div>
         </div>
       </div>
@@ -104,24 +188,15 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           <div>
             <h2 className="text-sm font-semibold text-ink-primary">Baseline Cash Flow & Balances</h2>
             <p className="text-xs text-ink-muted">
-              Values are stored locally in integer minor units for exact ledger arithmetic.
+              Values are stored locally as exact integer Rupiah amounts.
             </p>
           </div>
-          <label className="flex items-center gap-2 text-xs text-ink-muted">
-            <span>Currency</span>
-            <select
-              value={currency}
-              onChange={(e) => handleCurrencyChange(e.target.value as FinanceCurrencyCode)}
-              className="rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs font-medium text-ink-primary focus:border-accent-amber focus:outline-none"
-              data-testid="finance-currency-select"
-            >
-              {SUPPORTED_CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.code} — {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div
+            className="rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs font-medium text-ink-secondary"
+            data-testid="finance-currency-badge"
+          >
+            IDR · Rupiah (Rp)
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -207,7 +282,9 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           </span>
           <span>
             Debt-to-Income:{' '}
-            <strong className="text-ink-primary">{metrics.debtToIncomePct}%</strong>
+            <strong className="text-ink-primary">
+              {hasIncome ? `${metrics.debtToIncomePct}%` : '—'}
+            </strong>
           </span>
         </div>
       </div>

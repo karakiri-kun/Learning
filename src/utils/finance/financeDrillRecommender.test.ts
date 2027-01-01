@@ -22,16 +22,16 @@ test('all 12 curated finance concept drills have valid options, correctOptionId,
 });
 
 test('recommendFinanceDrills prioritizes high-APR debt, short runway, and fee drag accurately', () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   profile.annualFeePct = 0.95;
-  profile.liquidCashMinor = 300000; // $3,000 against $3,200/mo burn => <1 mo runway
+  profile.liquidCashMinor = 5_000_000; // Rp 5 jt against Rp 10 jt/mo burn => <1 mo runway
   const metrics = computeCashFlowMetrics(profile);
   const mc = runMonteCarloForecast(profile, { pathsCount: 200, seed: 42, realMode: true });
 
   const ranked = recommendFinanceDrills(profile, metrics, mc, null, []);
   const top = ranked[0];
   assert.equal(top.drill.category, 'debt_priority');
-  assert.ok(top.reason?.includes('21.9% APR'), `expected high-APR reason, got: ${top.reason}`);
+  assert.ok(top.reason?.includes('21.0% APR'), `expected high-APR reason, got: ${top.reason}`);
 
   const runwayDrill = ranked.find((r) => r.drill.category === 'emergency_runway');
   assert.ok(runwayDrill?.reason?.includes('emergency runway'));
@@ -41,7 +41,7 @@ test('recommendFinanceDrills prioritizes high-APR debt, short runway, and fee dr
 });
 
 test('recommendFinanceDrills demotes completed drills below uncompleted drills', () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   const metrics = computeCashFlowMetrics(profile);
   const mc = runMonteCarloForecast(profile, { pathsCount: 200, seed: 42, realMode: true });
 

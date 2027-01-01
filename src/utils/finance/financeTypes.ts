@@ -1,79 +1,75 @@
-export type FinanceCurrencyCode = 'USD' | 'IDR' | 'EUR' | 'GBP' | 'SGD' | 'JPY' | 'AUD' | 'CAD';
+export type FinanceCurrencyCode = 'IDR';
 
 export interface FinanceCurrencyMeta {
   readonly code: FinanceCurrencyCode;
   readonly label: string;
   readonly symbol: string;
-  readonly decimals: 0 | 2;
+  readonly decimals: 0;
   readonly locale: string;
 }
 
 export const SUPPORTED_CURRENCIES: readonly FinanceCurrencyMeta[] = [
-  { code: 'USD', label: 'US Dollar', symbol: '$', decimals: 2, locale: 'en-US' },
   { code: 'IDR', label: 'Indonesian Rupiah', symbol: 'Rp', decimals: 0, locale: 'id-ID' },
-  { code: 'EUR', label: 'Euro', symbol: '€', decimals: 2, locale: 'de-DE' },
-  { code: 'GBP', label: 'British Pound', symbol: '£', decimals: 2, locale: 'en-GB' },
-  { code: 'SGD', label: 'Singapore Dollar', symbol: 'S$', decimals: 2, locale: 'en-SG' },
-  { code: 'JPY', label: 'Japanese Yen', symbol: '¥', decimals: 0, locale: 'ja-JP' },
-  { code: 'AUD', label: 'Australian Dollar', symbol: 'A$', decimals: 2, locale: 'en-AU' },
-  { code: 'CAD', label: 'Canadian Dollar', symbol: 'C$', decimals: 2, locale: 'en-CA' },
 ] as const;
 
-const CURRENCY_MAP = new Map<FinanceCurrencyCode, FinanceCurrencyMeta>(
-  SUPPORTED_CURRENCIES.map((c) => [c.code, c])
-);
+const IDR_META: FinanceCurrencyMeta = SUPPORTED_CURRENCIES[0];
 
-export function getCurrencyMeta(code: FinanceCurrencyCode): FinanceCurrencyMeta {
-  return CURRENCY_MAP.get(code) ?? SUPPORTED_CURRENCIES[0];
+export function getCurrencyMeta(_code?: FinanceCurrencyCode): FinanceCurrencyMeta {
+  return IDR_META;
 }
 
-export function isSupportedCurrency(value: unknown): value is FinanceCurrencyCode {
-  return typeof value === 'string' && CURRENCY_MAP.has(value as FinanceCurrencyCode);
+export function normalizeFinanceCurrency(_value: unknown): FinanceCurrencyCode {
+  return 'IDR';
 }
 
 /**
- * Converts a major-unit numeric input (e.g. 1234.56 USD or 5000000 IDR)
+ * Converts a major-unit numeric input (e.g. 5000000 IDR)
  * into an exact integer minor-unit ledger value.
+ * IDR uses 0 decimal places (1 major = 1 minor).
  */
-export function majorToMinor(major: number, currency: FinanceCurrencyCode): number {
+export function majorToMinor(major: number, _currency: FinanceCurrencyCode = 'IDR'): number {
   if (!Number.isFinite(major)) return 0;
-  const { decimals } = getCurrencyMeta(currency);
-  const factor = decimals === 0 ? 1 : 100;
-  return Math.round(major * factor);
+  return Math.round(major);
 }
 
 /**
  * Converts an integer minor-unit ledger value back into major units for display/editing.
+ * IDR uses 0 decimal places (1 minor = 1 major).
  */
-export function minorToMajor(minor: number, currency: FinanceCurrencyCode): number {
+export function minorToMajor(minor: number, _currency: FinanceCurrencyCode = 'IDR'): number {
   if (!Number.isFinite(minor)) return 0;
-  const { decimals } = getCurrencyMeta(currency);
-  const factor = decimals === 0 ? 1 : 100;
-  return minor / factor;
+  return Math.round(minor);
 }
 
 /**
- * Formats an integer minor-unit amount using the currency's exact decimal precision.
+ * Formats an integer Rupiah (IDR) amount using Indonesian locale conventions.
+ * Compact mode uses `rb` (ribu), `jt` (juta), and `M` (miliar).
  */
 export function formatMinorUnits(
   minor: number,
-  currency: FinanceCurrencyCode,
+  _currency: FinanceCurrencyCode = 'IDR',
   options?: { compact?: boolean; signed?: boolean }
 ): string {
   const safeMinor = Number.isFinite(minor) ? Math.round(minor) : 0;
-  const meta = getCurrencyMeta(currency);
-  const major = minorToMajor(safeMinor, currency);
-  const formatted = new Intl.NumberFormat(meta.locale, {
-    style: 'currency',
-    currency: meta.code,
-    minimumFractionDigits: options?.compact ? 0 : meta.decimals,
-    maximumFractionDigits: options?.compact ? 1 : meta.decimals,
-    notation: options?.compact ? 'compact' : 'standard',
-  }).format(major);
-  if (options?.signed && safeMinor > 0) {
-    return `+${formatted}`;
+  const abs = Math.abs(safeMinor);
+  const signPrefix = safeMinor < 0 ? '-' : options?.signed && safeMinor > 0 ? '+' : '';
+
+  if (options?.compact) {
+    const fmtCompact = (val: number) =>
+      val.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+    if (abs >= 1_000_000_000) {
+      return `${signPrefix}Rp ${fmtCompact(abs / 1_000_000_000)} M`;
+    }
+    if (abs >= 1_000_000) {
+      return `${signPrefix}Rp ${fmtCompact(abs / 1_000_000)} jt`;
+    }
+    if (abs >= 1_000) {
+      return `${signPrefix}Rp ${fmtCompact(abs / 1_000)} rb`;
+    }
+    return `${signPrefix}Rp ${abs.toLocaleString('id-ID')}`;
   }
-  return formatted;
+
+  return `${signPrefix}Rp ${abs.toLocaleString('id-ID')}`;
 }
 
 export interface FinanceDebtAccount {
@@ -103,62 +99,67 @@ export interface FinanceProfile {
   updatedAtIso: string;
 }
 
-export function createSampleFinanceProfile(currency: FinanceCurrencyCode = 'USD'): FinanceProfile {
-  const scale = (usdMajor: number) => {
-    if (currency === 'IDR') return Math.round(usdMajor * 16_000);
-    if (currency === 'JPY') return Math.round(usdMajor * 150);
-    return majorToMinor(usdMajor, currency);
-  };
+export function isEmptyFinanceProfile(profile: FinanceProfile): boolean {
+  return (
+    profile.monthlyNetIncomeMinor === 0 &&
+    profile.monthlyFixedExpensesMinor === 0 &&
+    profile.monthlyVariableExpensesMinor === 0 &&
+    profile.liquidCashMinor === 0 &&
+    profile.investedAssetsMinor === 0 &&
+    profile.debts.length === 0
+  );
+}
 
+export function createSampleFinanceProfile(): FinanceProfile {
   return {
     version: 1,
-    currency,
-    monthlyNetIncomeMinor: scale(5200),
-    monthlyFixedExpensesMinor: scale(2100),
-    monthlyVariableExpensesMinor: scale(1100),
-    liquidCashMinor: scale(14000),
-    investedAssetsMinor: scale(35000),
-    monthlyInvestContributionMinor: scale(1000),
-    expectedAnnualReturnPct: 7.0,
-    annualVolatilityPct: 15.0,
-    annualInflationPct: 2.5,
-    annualFeePct: 0.15,
-    goalTargetMinor: scale(350000),
-    goalHorizonYears: 12,
+    currency: 'IDR',
+    monthlyNetIncomeMinor: 15_000_000,
+    monthlyFixedExpensesMinor: 6_500_000,
+    monthlyVariableExpensesMinor: 3_500_000,
+    liquidCashMinor: 40_000_000,
+    investedAssetsMinor: 120_000_000,
+    monthlyInvestContributionMinor: 3_000_000,
+    expectedAnnualReturnPct: 8.0,
+    annualVolatilityPct: 14.0,
+    annualInflationPct: 3.5,
+    annualFeePct: 0.25,
+    goalTargetMinor: 1_000_000_000,
+    goalHorizonYears: 10,
     debts: [
       {
         id: 'debt-sample-card',
-        name: 'Credit Card',
-        balanceMinor: scale(4800),
-        aprPct: 21.9,
-        minPaymentMinor: scale(150),
+        name: 'Kartu Kredit (21% APR)',
+        balanceMinor: 18_000_000,
+        aprPct: 21.0,
+        minPaymentMinor: 900_000,
       },
       {
         id: 'debt-sample-auto',
-        name: 'Auto Loan',
-        balanceMinor: scale(11500),
-        aprPct: 6.4,
-        minPaymentMinor: scale(280),
+        name: 'Cicilan Kendaraan (11% APR)',
+        balanceMinor: 45_000_000,
+        aprPct: 11.0,
+        minPaymentMinor: 1_650_000,
       },
     ],
     updatedAtIso: new Date().toISOString(),
   };
 }
 
-export function createEmptyFinanceProfile(currency: FinanceCurrencyCode = 'USD'): FinanceProfile {
+export function createEmptyFinanceProfile(): FinanceProfile {
   return {
     version: 1,
-    currency,
+    currency: 'IDR',
     monthlyNetIncomeMinor: 0,
     monthlyFixedExpensesMinor: 0,
     monthlyVariableExpensesMinor: 0,
     liquidCashMinor: 0,
     investedAssetsMinor: 0,
     monthlyInvestContributionMinor: 0,
-    expectedAnnualReturnPct: 7.0,
-    annualVolatilityPct: 15.0,
-    annualInflationPct: 2.5,
-    annualFeePct: 0.15,
+    expectedAnnualReturnPct: 8.0,
+    annualVolatilityPct: 14.0,
+    annualInflationPct: 3.5,
+    annualFeePct: 0.25,
     goalTargetMinor: 0,
     goalHorizonYears: 10,
     debts: [],
