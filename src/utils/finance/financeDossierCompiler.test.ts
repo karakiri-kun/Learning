@@ -11,7 +11,7 @@ import {
 import { clearFinanceDossiers } from './financeDossierStore.ts';
 
 test('compileDeterministicFinanceDossier includes cash flow, debt delta, Monte Carlo, fee drag, and continuity parity', () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   const monteCarlo = runMonteCarloForecast(profile, {
     pathsCount: 300,
     seed: 20260401,

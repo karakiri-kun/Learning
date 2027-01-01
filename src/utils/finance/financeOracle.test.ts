@@ -19,30 +19,27 @@ import {
   parseFinanceBackupJson,
 } from './financeStorageDb.ts';
 
-test('currency minor-unit conversions and formatting handle 0-decimal IDR and 2-decimal USD', () => {
-  assert.equal(majorToMinor(1234.56, 'USD'), 123456);
-  assert.equal(minorToMajor(123456, 'USD'), 1234.56);
+test('currency minor-unit conversions and formatting handle 0-decimal IDR with Indonesian compact suffixes', () => {
   assert.equal(majorToMinor(5000000, 'IDR'), 5000000);
   assert.equal(minorToMajor(5000000, 'IDR'), 5000000);
-  assert.equal(majorToMinor(1000, 'JPY'), 1000);
-
-  const usdFormatted = formatMinorUnits(123456, 'USD');
-  assert.ok(usdFormatted.includes('1,234.56'));
 
   const idrFormatted = formatMinorUnits(5000000, 'IDR');
   assert.ok(idrFormatted.includes('5.000.000') || idrFormatted.includes('5,000,000'));
   assert.ok(!idrFormatted.includes(',00'));
+
+  assert.equal(formatMinorUnits(12_500_000, 'IDR', { compact: true }), 'Rp 12,5 jt');
+  assert.equal(formatMinorUnits(1_200_000_000, 'IDR', { compact: true }), 'Rp 1,2 M');
 });
 
 test('computeCashFlowMetrics computes surplus, savings rate, runways, and net worth accurately', () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   const m = computeCashFlowMetrics(profile);
 
-  assert.equal(m.totalMonthlyExpensesMinor, 320000);
-  assert.equal(m.monthlySurplusMinor, 200000);
-  assert.equal(m.savingsRatePct, 38.5);
-  assert.equal(m.totalDebtMinor, 1630000);
-  assert.equal(m.netWorthMinor, 1400000 + 3500000 - 1630000);
+  assert.equal(m.totalMonthlyExpensesMinor, 10_000_000);
+  assert.equal(m.monthlySurplusMinor, 5_000_000);
+  assert.equal(m.savingsRatePct, 33.3);
+  assert.equal(m.totalDebtMinor, 63_000_000);
+  assert.equal(m.netWorthMinor, 40_000_000 + 120_000_000 - 63_000_000);
   assert.ok(m.austerityRunwayMonths > m.normalRunwayMonths);
 });
 
@@ -65,8 +62,8 @@ test('avalanche strategy pays <= snowball total interest', () => {
 });
 
 test('simulateStressTest detects exact depletion month under severe income shock', () => {
-  const profile = createSampleFinanceProfile('USD');
-  // Liquid cash $14,000; monthly expenses $3,200; 100% income drop for 12 months
+  const profile = createSampleFinanceProfile();
+  // Liquid cash Rp 40.000.000; monthly expenses Rp 10.000.000; 100% income drop for 12 months
   const severe = simulateStressTest(profile, {
     incomeDropPct: 100,
     shockDurationMonths: 12,
@@ -75,7 +72,7 @@ test('simulateStressTest detects exact depletion month under severe income shock
     horizonMonths: 24,
   });
   assert.equal(severe.survived, false);
-  // Month 4: 14000 - 4*3200 = 1200; Month 5: -2000
+  // Month 4: 40jt - 4*10jt = 0 (depleted at month 5)
   assert.equal(severe.depletionMonth, 5);
 
   const mild = simulateStressTest(profile, {
@@ -90,7 +87,7 @@ test('simulateStressTest detects exact depletion month under severe income shock
 });
 
 test('computeFeeDragComparison shows positive real fee drag at higher expense ratio', () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   const drag = computeFeeDragComparison(profile, 1.0);
   assert.ok(drag.lowFeeTerminalRealMinor > drag.highFeeTerminalRealMinor);
   assert.ok(drag.feeDragRealMinor > 0);
@@ -98,7 +95,7 @@ test('computeFeeDragComparison shows positive real fee drag at higher expense ra
 });
 
 test('finance backup export/import round-trips cleanly and rejects malformed payloads', () => {
-  const profile = createSampleFinanceProfile('IDR');
+  const profile = createSampleFinanceProfile();
   const json = exportFinanceBackupJson(profile);
   const parsed = parseFinanceBackupJson(json);
   assert.equal(parsed.error, null);
@@ -114,7 +111,7 @@ test('finance backup export/import round-trips cleanly and rejects malformed pay
 });
 
 test('deleteFinanceDebt removes the target debt and returns updated profile', async () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   const targetId = profile.debts[0].id;
   const { data, error } = await deleteFinanceDebt(profile, targetId);
   assert.equal(error, null);

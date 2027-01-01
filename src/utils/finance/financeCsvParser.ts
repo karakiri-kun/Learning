@@ -8,29 +8,30 @@ import type {
 } from './financeLedgerTypes.ts';
 
 export const DEFAULT_CATEGORY_RULES: readonly FinanceCategoryRule[] = [
-  { id: 'rule-payroll', pattern: 'payroll', category: 'income' },
-  { id: 'rule-salary', pattern: 'salary', category: 'income' },
-  { id: 'rule-direct-dep', pattern: 'direct deposit', category: 'income' },
-  { id: 'rule-rent', pattern: 'rent', category: 'housing' },
-  { id: 'rule-mortgage', pattern: 'mortgage', category: 'housing' },
-  { id: 'rule-electric', pattern: 'electric', category: 'utilities' },
-  { id: 'rule-water', pattern: 'water utility', category: 'utilities' },
-  { id: 'rule-internet', pattern: 'internet', category: 'utilities' },
-  { id: 'rule-grocery', pattern: 'grocery', category: 'food' },
-  { id: 'rule-market', pattern: 'supermarket', category: 'food' },
-  { id: 'rule-coffee', pattern: 'coffee', category: 'food' },
-  { id: 'rule-uber-eats', pattern: 'uber eats', category: 'food' },
-  { id: 'rule-restaurant', pattern: 'restaurant', category: 'food' },
-  { id: 'rule-uber', pattern: 'uber', category: 'transport' },
-  { id: 'rule-gas', pattern: 'gas station', category: 'transport' },
-  { id: 'rule-transit', pattern: 'transit', category: 'transport' },
-  { id: 'rule-loan', pattern: 'loan payment', category: 'debt_payment' },
-  { id: 'rule-credit-card', pattern: 'card payment', category: 'debt_payment' },
-  { id: 'rule-vanguard', pattern: 'vanguard', category: 'savings_invest' },
-  { id: 'rule-fidelity', pattern: 'fidelity', category: 'savings_invest' },
-  { id: 'rule-pharmacy', pattern: 'pharmacy', category: 'healthcare' },
-  { id: 'rule-clinic', pattern: 'clinic', category: 'healthcare' },
-  { id: 'rule-transfer', pattern: 'transfer', category: 'transfer' },
+  { id: 'rule-gaji', pattern: 'gaji', category: 'income' }, { id: 'rule-tunjangan', pattern: 'tunjangan', category: 'income' },
+  { id: 'rule-payroll', pattern: 'payroll', category: 'income' }, { id: 'rule-salary', pattern: 'salary', category: 'income' },
+  { id: 'rule-kos', pattern: 'kos', category: 'housing' }, { id: 'rule-kontrakan', pattern: 'kontrakan', category: 'housing' },
+  { id: 'rule-kpr', pattern: 'kpr', category: 'housing' }, { id: 'rule-sewa', pattern: 'sewa', category: 'housing' },
+  { id: 'rule-rent', pattern: 'rent', category: 'housing' }, { id: 'rule-pln', pattern: 'pln', category: 'utilities' },
+  { id: 'rule-listrik', pattern: 'listrik', category: 'utilities' }, { id: 'rule-pdam', pattern: 'pdam', category: 'utilities' },
+  { id: 'rule-indihome', pattern: 'indihome', category: 'utilities' }, { id: 'rule-biznet', pattern: 'biznet', category: 'utilities' },
+  { id: 'rule-telkomsel', pattern: 'telkomsel', category: 'utilities' }, { id: 'rule-gofood', pattern: 'gofood', category: 'food' },
+  { id: 'rule-grabfood', pattern: 'grabfood', category: 'food' }, { id: 'rule-indomaret', pattern: 'indomaret', category: 'food' },
+  { id: 'rule-alfamart', pattern: 'alfamart', category: 'food' }, { id: 'rule-superindo', pattern: 'superindo', category: 'food' },
+  { id: 'rule-warteg', pattern: 'warteg', category: 'food' }, { id: 'rule-kopi', pattern: 'kopi', category: 'food' },
+  { id: 'rule-gojek', pattern: 'gojek', category: 'transport' }, { id: 'rule-grab', pattern: 'grab', category: 'transport' },
+  { id: 'rule-pertamina', pattern: 'pertamina', category: 'transport' }, { id: 'rule-spbu', pattern: 'spbu', category: 'transport' },
+  { id: 'rule-mrt', pattern: 'mrt', category: 'transport' }, { id: 'rule-krl', pattern: 'krl', category: 'transport' },
+  { id: 'rule-tol', pattern: 'tol', category: 'transport' }, { id: 'rule-transjakarta', pattern: 'transjakarta', category: 'transport' },
+  { id: 'rule-kartu-kredit', pattern: 'kartu kredit', category: 'debt_payment' }, { id: 'rule-cicilan', pattern: 'cicilan', category: 'debt_payment' },
+  { id: 'rule-kredivo', pattern: 'kredivo', category: 'debt_payment' }, { id: 'rule-paylater', pattern: 'paylater', category: 'debt_payment' },
+  { id: 'rule-bibit', pattern: 'bibit', category: 'savings_invest' }, { id: 'rule-bareksa', pattern: 'bareksa', category: 'savings_invest' },
+  { id: 'rule-sbn', pattern: 'sbn', category: 'savings_invest' }, { id: 'rule-rdpu', pattern: 'rdpu', category: 'savings_invest' },
+  { id: 'rule-deposito', pattern: 'deposito', category: 'savings_invest' }, { id: 'rule-saham', pattern: 'saham', category: 'savings_invest' },
+  { id: 'rule-bpjs', pattern: 'bpjs', category: 'healthcare' }, { id: 'rule-halodoc', pattern: 'halodoc', category: 'healthcare' },
+  { id: 'rule-apotek', pattern: 'apotek', category: 'healthcare' }, { id: 'rule-klinik', pattern: 'klinik', category: 'healthcare' },
+  { id: 'rule-bi-fast', pattern: 'bi-fast', category: 'transfer' }, { id: 'rule-trf', pattern: 'trf', category: 'transfer' },
+  { id: 'rule-flip', pattern: 'flip', category: 'transfer' }, { id: 'rule-transfer', pattern: 'transfer', category: 'transfer' },
 ];
 
 export interface ParsedCsvTable {
@@ -290,7 +291,7 @@ export function parseFlexibleAmountMinor(
   } else if (lastDot >= 0) {
     const afterDot = cleaned.slice(lastDot + 1);
     if (decimals === 0 && afterDot.length === 3) {
-      // IDR / JPY thousands dot: 250.000
+      // IDR thousands dot: 250.000
       normalized = cleaned.replace(/\./g, '');
     } else if (afterDot.length === 3 && cleaned.split('.').length > 2) {
       normalized = cleaned.replace(/\./g, '');
@@ -448,46 +449,40 @@ export function mapCsvRowsToTransactions(
 }
 
 /**
- * Generates a realistic 4-month sample bank CSV including an internal transfer pair
- * and an optional deliberate gap month for testing temporal continuity diagnostics.
+ * Generates a realistic 4-month sample Indonesian bank statement CSV in Rupiah (IDR)
+ * including an internal transfer pair for testing transfer detection & dedupe.
  */
-export function createSampleBankCsv(currency: FinanceCurrencyCode = 'USD'): string {
-  const fmt = (usd: number) => {
-    if (currency === 'IDR') return String(Math.round(usd * 16_000));
-    if (currency === 'JPY') return String(Math.round(usd * 150));
-    return usd.toFixed(2);
-  };
-  const neg = (usd: number) => `-${fmt(usd)}`;
+export function createSampleBankCsv(_currency: FinanceCurrencyCode = 'IDR'): string {
   return [
     'Date,Description,Amount',
-    `2026-01-02,"Acme Corp Payroll Deposit",${fmt(5200)}`,
-    `2026-01-03,"Riverview Apartments Rent",${neg(1650)}`,
-    `2026-01-05,"City Electric & Water Utility",${neg(145)}`,
-    `2026-01-07,"Green Valley Supermarket Grocery",${neg(320)}`,
-    `2026-01-10,"Transfer to High-Yield Savings",${neg(800)}`,
-    `2026-01-11,"Transfer from Checking",${fmt(800)}`,
-    `2026-01-14,"Downtown Coffee Roasters",${neg(28.5)}`,
-    `2026-01-18,"Metro Transit Pass",${neg(95)}`,
-    `2026-01-22,"Auto Loan Payment",${neg(280)}`,
-    `2026-01-26,"Neighborhood Restaurant Dinner",${neg(84)}`,
-    `2026-02-02,"Acme Corp Payroll Deposit",${fmt(5200)}`,
-    `2026-02-03,"Riverview Apartments Rent",${neg(1650)}`,
-    `2026-02-06,"Fiber Internet Bill",${neg(65)}`,
-    `2026-02-09,"Green Valley Supermarket Grocery",${neg(345)}`,
-    `2026-02-15,"Uber Rideshare",${neg(42.75)}`,
-    `2026-02-20,"City Pharmacy",${neg(54)}`,
-    `2026-02-22,"Auto Loan Payment",${neg(280)}`,
-    `2026-03-02,"Acme Corp Payroll Deposit",${fmt(5200)}`,
-    `2026-03-03,"Riverview Apartments Rent",${neg(1650)}`,
-    `2026-03-05,"City Electric & Water Utility",${neg(138)}`,
-    `2026-03-11,"Green Valley Supermarket Grocery",${neg(310)}`,
-    `2026-03-16,"Uber Eats Dinner",${neg(48.2)}`,
-    `2026-03-22,"Auto Loan Payment",${neg(280)}`,
-    `2026-04-02,"Acme Corp Payroll Deposit",${fmt(5200)}`,
-    `2026-04-03,"Riverview Apartments Rent",${neg(1650)}`,
-    `2026-04-06,"Fiber Internet Bill",${neg(65)}`,
-    `2026-04-12,"Green Valley Supermarket Grocery",${neg(330)}`,
-    `2026-04-19,"Gas Station Fuel",${neg(62)}`,
-    `2026-04-22,"Auto Loan Payment",${neg(280)}`,
+    '2026-01-02,"GAJI BULANAN PT NUSANTARA",15000000',
+    '2026-01-03,"KOST / KPR BULANAN",-4500000',
+    '2026-01-05,"PLN LISTRIK & INDIHOME",-650000',
+    '2026-01-07,"SUPERINDO GROCERY",-1200000',
+    '2026-01-10,"TRANSFER TABUNGAN DANA DARURAT",-3000000',
+    '2026-01-11,"TRANSFER MASUK DARI REKENING UTAMA",3000000',
+    '2026-01-14,"GOFOOD & KOPI KENANGAN",-285000',
+    '2026-01-18,"PERTAMINA SPBU & KRL",-420000',
+    '2026-01-22,"BI-FAST TRANSFER KARTU KREDIT",-900000',
+    '2026-01-26,"BIBIT RDPU / SBN",-2000000',
+    '2026-02-02,"GAJI BULANAN PT NUSANTARA",15000000',
+    '2026-02-03,"KOST / KPR BULANAN",-4500000',
+    '2026-02-06,"PLN LISTRIK & INDIHOME",-680000',
+    '2026-02-09,"INDOMARET & SUPERINDO",-1350000',
+    '2026-02-15,"GOJEK & MRT JAKARTA",-310000',
+    '2026-02-20,"BPJS & APOTEK K24",-240000',
+    '2026-02-22,"BI-FAST TRANSFER KARTU KREDIT",-900000',
+    '2026-03-02,"GAJI BULANAN PT NUSANTARA",15000000',
+    '2026-03-03,"KOST / KPR BULANAN",-4500000',
+    '2026-03-05,"PLN LISTRIK & INDIHOME",-640000',
+    '2026-03-11,"SUPERINDO & ALFAMART",-1180000',
+    '2026-03-16,"GRABFOOD MAKAN MALAM",-265000',
+    '2026-03-22,"BI-FAST TRANSFER KARTU KREDIT",-900000',
+    '2026-04-02,"GAJI BULANAN PT NUSANTARA",15000000',
+    '2026-04-03,"KOST / KPR BULANAN",-4500000',
+    '2026-04-06,"PLN LISTRIK & INDIHOME",-660000',
+    '2026-04-12,"SUPERINDO GROCERY",-1290000',
+    '2026-04-19,"PERTAMINA SPBU & TOL",-380000',
+    '2026-04-22,"BI-FAST TRANSFER KARTU KREDIT",-900000',
   ].join('\n');
 }

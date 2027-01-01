@@ -13,6 +13,7 @@ import { computeLedgerAnalytics } from '../../utils/finance/financeLedgerAnalyti
 import {
   createEmptyFinanceProfile,
   createSampleFinanceProfile,
+  isEmptyFinanceProfile,
   type FinanceProfile,
 } from '../../utils/finance/financeTypes';
 import { computeCashFlowMetrics } from '../../utils/finance/financeOracle';
@@ -63,7 +64,8 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
   initialTab = 'overview',
 }: FinanceWorkbenchPageProps) {
   const [activeTab, setActiveTab] = useState<RoutableFinanceTab>(initialTab);
-  const [profile, setProfile] = useState<FinanceProfile>(() => createSampleFinanceProfile('USD'));
+  const [profile, setProfile] = useState<FinanceProfile>(() => createEmptyFinanceProfile());
+  const [isSampleData, setIsSampleData] = useState(false);
   const [transactions, setTransactions] = useState<FinanceTransaction[]>([]);
   const [categoryRules, setCategoryRules] = useState<FinanceCategoryRule[]>(() => [
     ...DEFAULT_CATEGORY_RULES,
@@ -100,6 +102,7 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
   }, []);
 
   const handleProfileChange = useCallback((next: FinanceProfile) => {
+    setIsSampleData(false);
     setProfile(next);
     void saveFinanceProfile(next).then(({ error }) => {
       if (error) setNotice({ message: error, tone: 'error' });
@@ -107,10 +110,14 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
   }, []);
 
   const handleLoadSample = useCallback(() => {
-    const sample = createSampleFinanceProfile(profile.currency);
-    handleProfileChange(sample);
-    setNotice({ message: 'Loaded sample financial profile.', tone: 'ok' });
-  }, [profile.currency, handleProfileChange]);
+    const sample = createSampleFinanceProfile();
+    setProfile(sample);
+    setIsSampleData(true);
+    void saveFinanceProfile(sample).then(({ error }) => {
+      if (error) setNotice({ message: error, tone: 'error' });
+    });
+    setNotice({ message: 'Loaded sample Indonesian Rupiah profile.', tone: 'ok' });
+  }, []);
 
   const handleExportBackup = useCallback(() => {
     const json = exportFinanceBackupJson(profile, transactions, categoryRules);
@@ -231,11 +238,12 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
       setNotice({ message: error, tone: 'error' });
       return;
     }
-    setProfile(createEmptyFinanceProfile(profile.currency));
+    setProfile(createEmptyFinanceProfile());
+    setIsSampleData(false);
     setTransactions([]);
     setCategoryRules([...DEFAULT_CATEGORY_RULES]);
     setNotice({ message: 'All local finance data has been cleared.', tone: 'info' });
-  }, [profile.currency]);
+  }, []);
 
   const metrics = useMemo(() => computeCashFlowMetrics(profile), [profile]);
   const forecast = useMemo(
@@ -355,6 +363,11 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
             profile={profile}
             metrics={metrics}
             successProbabilityPct={forecast.successProbabilityPct}
+            hydrated={hydrated}
+            isEmpty={isEmptyFinanceProfile(profile)}
+            isSampleData={isSampleData}
+            onLoadSample={handleLoadSample}
+            onOpenLedger={() => handleTabChange('ledger')}
             onChange={handleProfileChange}
           />
         )}

@@ -1,5 +1,5 @@
 import {
-  isSupportedCurrency,
+  normalizeFinanceCurrency,
   type FinanceDebtAccount,
   type FinanceProfile,
 } from './financeTypes.ts';
@@ -111,7 +111,7 @@ export function parseFinanceBackupJson(rawJson: string): {
       ? (obj.profile as Record<string, unknown>)
       : obj;
 
-  if (candidate.version !== 1 || !isSupportedCurrency(candidate.currency)) {
+  if (candidate.version !== 1 || typeof candidate.currency !== 'string') {
     return {
       profile: null,
       transactions: [],
@@ -119,6 +119,7 @@ export function parseFinanceBackupJson(rawJson: string): {
       error: 'Unsupported finance backup version or currency code.',
     };
   }
+  const normalizedCurrency = normalizeFinanceCurrency(candidate.currency);
   const numericFields = [
     'monthlyNetIncomeMinor',
     'monthlyFixedExpensesMinor',
@@ -185,7 +186,7 @@ export function parseFinanceBackupJson(rawJson: string): {
   return {
     profile: {
       version: 1,
-      currency: candidate.currency,
+      currency: normalizedCurrency,
       monthlyNetIncomeMinor: Math.round(candidate.monthlyNetIncomeMinor as number),
       monthlyFixedExpensesMinor: Math.round(candidate.monthlyFixedExpensesMinor as number),
       monthlyVariableExpensesMinor: Math.round(candidate.monthlyVariableExpensesMinor as number),

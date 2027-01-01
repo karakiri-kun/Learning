@@ -4,7 +4,7 @@ import { createSampleFinanceProfile } from './financeTypes.ts';
 import { runMonteCarloForecast } from './financeMonteCarlo.ts';
 
 test('runMonteCarloForecast is deterministic with a fixed seed and returns 5000 paths', () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   const r1 = runMonteCarloForecast(profile, { pathsCount: 5000, seed: 42, realMode: true });
   const r2 = runMonteCarloForecast(profile, { pathsCount: 5000, seed: 42, realMode: true });
 
@@ -18,7 +18,7 @@ test('runMonteCarloForecast is deterministic with a fixed seed and returns 5000 
 
 test('runMonteCarloForecast handles zero horizon and zero goal cleanly without NaN', () => {
   const profile = {
-    ...createSampleFinanceProfile('USD'),
+    ...createSampleFinanceProfile(),
     goalHorizonYears: 0,
     goalTargetMinor: 0,
   };
@@ -29,7 +29,7 @@ test('runMonteCarloForecast handles zero horizon and zero goal cleanly without N
 });
 
 test('real mode returns lower median terminal wealth than nominal mode when inflation > 0', () => {
-  const profile = createSampleFinanceProfile('USD');
+  const profile = createSampleFinanceProfile();
   const real = runMonteCarloForecast(profile, { pathsCount: 5000, seed: 2026, realMode: true });
   const nominal = runMonteCarloForecast(profile, { pathsCount: 5000, seed: 2026, realMode: false });
   assert.ok(real.medianTerminalMinor < nominal.medianTerminalMinor);

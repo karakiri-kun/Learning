@@ -33,12 +33,12 @@ test('parseFlexibleDate parses ISO, MDY, DMY, and DD-Mon-YYYY formats', () => {
   assert.equal(parseFlexibleDate('not-a-date', 'auto'), null);
 });
 
-test('parseFlexibleAmountMinor parses US, accounting negative, European, and IDR formats', () => {
-  assert.equal(parseFlexibleAmountMinor('$1,234.56', 'USD'), 123456);
-  assert.equal(parseFlexibleAmountMinor('(45.00)', 'USD'), -4500);
-  assert.equal(parseFlexibleAmountMinor('-1.234,56', 'EUR'), -123456);
+test('parseFlexibleAmountMinor parses IDR, accounting negative, and plain decimal formats', () => {
+  assert.equal(parseFlexibleAmountMinor('Rp 1.250.000', 'IDR'), 1250000);
   assert.equal(parseFlexibleAmountMinor('Rp 250.000', 'IDR'), 250000);
-  assert.equal(parseFlexibleAmountMinor('', 'USD'), null);
+  assert.equal(parseFlexibleAmountMinor('(450.000)', 'IDR'), -450000);
+  assert.equal(parseFlexibleAmountMinor('-1.234.567', 'IDR'), -1234567);
+  assert.equal(parseFlexibleAmountMinor('', 'IDR'), null);
 });
 
 test('computeTransactionId is deterministic for idempotent deduplication', () => {
@@ -50,10 +50,10 @@ test('computeTransactionId is deterministic for idempotent deduplication', () =>
 });
 
 test('detectInternalTransfers pairs matching -X/+X entries within windowDays', () => {
-  const sample = createSampleBankCsv('USD');
+  const sample = createSampleBankCsv('IDR');
   const table = parseCsvTable(sample);
   const mapping = autoDetectCsvMapping(table.headers, table.rows);
-  const { transactions, skippedRows } = mapCsvRowsToTransactions(table.rows, mapping, 'USD');
+  const { transactions, skippedRows } = mapCsvRowsToTransactions(table.rows, mapping, 'IDR');
   assert.equal(skippedRows, 0);
   const transfers = transactions.filter((t) => t.isTransfer);
   assert.equal(transfers.length, 2);

@@ -6,8 +6,10 @@ import type { RepoSnapshot } from './repoSnapshot.ts';
 
 const DIRECT_MANIPULATION_ATTR = `${INTERACTION_SURFACE_ATTR}="direct-manipulation"`;
 const USER_MANAGEMENT_KIND_ATTR = `${OBJECT_KIND_ATTR}="user-management"`;
+const INTERACTIVE_LAB_KIND_ATTR = `${OBJECT_KIND_ATTR}="interactive-lab"`;
 const LAB_ID_ENTRY_RE = /id:\s*['"]([a-z0-9-]+)['"]/g;
 const PAGE_STATUS_STATE_RE = /\b(?:statusMsg|errorMsg)\b/;
+const SAMPLE_STATE_INIT_RE = /\buseState\s*(?:<[^>]*>)?\s*\([^)]*(?:createSample|SAMPLE_)/;
 
 const UNIVERSAL_LAW_DOCS = [
   'docs/APP_CONSTITUTION.md',
@@ -177,6 +179,20 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     ) {
       issues.push(
         `Management Surface Purity violation in ${file.relPath}: components declaring ${USER_MANAGEMENT_KIND_ATTR} must manage user state/enrollment only (no Interactive Lab launchers or utility overlay triggers).`
+      );
+    }
+  }
+
+  // Empty-State Honesty: Interactive Labs must never silently seed useState with sample fixtures.
+  const interactiveLabFiles = componentFiles.filter((file) =>
+    file.content.includes(INTERACTIVE_LAB_KIND_ATTR)
+  );
+  for (const file of interactiveLabFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    const match = stripped.match(SAMPLE_STATE_INIT_RE);
+    if (match) {
+      issues.push(
+        `Empty-State Honesty violation in ${file.relPath}: Interactive Lab must initialize to an honest empty state, never silent sample data (${match[0].trim()}).`
       );
     }
   }
