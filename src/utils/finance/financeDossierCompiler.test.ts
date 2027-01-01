@@ -48,6 +48,7 @@ test('compileDeterministicFinanceDossier includes cash flow, debt delta, Monte C
 
   assert.ok(md.includes('Educational Simulation Notice'));
   assert.ok(md.includes('Cash Flow & Emergency Runway'));
+  assert.ok(/Normal Runway:\*\* \d+\.\d+ months \(~\d+ days\)/.test(md));
   assert.ok(md.includes('Debt Payoff Oracle'));
   assert.ok(md.includes('Avalanche Interest Saved vs. Snowball'));
   assert.ok(md.includes('Monte Carlo Goal Forecast'));
@@ -68,13 +69,28 @@ test('buildFinanceCoachPrompt enforces strict anti-hallucination and non-advice 
   const sysContent = String(messages[0].content);
   assert.ok(sysContent.includes('NEVER invent'));
   assert.ok(sysContent.includes('NEVER recommend specific stocks'));
+  assert.ok(sysContent.includes('### Executive Diagnosis'));
+  assert.ok(sysContent.includes('### Priority Action Plan'));
+  assert.ok(sysContent.includes('### Data & Risk Watchouts'));
+  assert.ok(!/Reflection\s+Question/i.test(sysContent.replace('NO reflection questions', '')));
+  assert.ok(!/\(a\)[^.\n]{3,60}\(b\)[^.\n]{3,60}\(c\)/i.test(sysContent));
 
-  const valid = validateFinanceCoachOutput('### Key Observations\n- Applying Avalanche priority saves interest.');
+  const valid = validateFinanceCoachOutput(
+    '### Executive Diagnosis\n- Runway is 0.3 months (~9 days).\n\n### Priority Action Plan\n1. Prioritize immediate cash survival.\n\n### Data & Risk Watchouts\n- Variable spending is unobserved.'
+  );
   assert.equal(valid.ok, true);
 
   const invalid = validateFinanceCoachOutput('You should buy this stock for guaranteed returns.');
   assert.equal(invalid.ok, false);
   assert.ok(invalid.issues.length > 0);
+
+  const invalidLettered = validateFinanceCoachOutput('### (B) 3 PRIORITIZED SOCRATIC ACTION LEVERS\n- Step 1');
+  assert.equal(invalidLettered.ok, false);
+  assert.ok(invalidLettered.issues.length > 0);
+
+  const invalidReflection = validateFinanceCoachOutput('### (C) 1 REFLECTION QUESTION\n- What do you think?');
+  assert.equal(invalidReflection.ok, false);
+  assert.ok(invalidReflection.issues.length > 0);
 
   assert.deepEqual(clearFinanceDossiers(), []);
 });

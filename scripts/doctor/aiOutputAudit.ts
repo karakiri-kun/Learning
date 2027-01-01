@@ -24,6 +24,9 @@ const DB_DELETE_EXPORT_RE = /export\s+(?:async\s+)?function\s+(?:delete|remove)\
 const DB_CLEAR_EXPORT_RE = /export\s+(?:async\s+)?function\s+clear\w*/;
 const LEGACY_PROFILE_PROMPT_RE = /\bbuildProfileCoachingMessages\b/;
 const DOSSIER_VALIDATOR_EXPORT_RE = /export\s+function\s+validate\w*/;
+const DOSSIER_PROMPT_BUILD_RE = /export\s+function\s+build\w*Prompt\b[\s\S]*?(?=\nexport\s+(?:function|const)\s|\nconst\s+FORBIDDEN_|$)/;
+const DOSSIER_REFLECTION_QUESTION_RE = /\bReflection\s+Question\b/i;
+const DOSSIER_LETTERED_SCAFFOLDING_RE = /\(a\)[^.\n]{3,60}\(b\)[^.\n]{3,60}\(c\)/i;
 const DIRECT_MANIPULATION_ATTR = 'data-interaction-surface="direct-manipulation"';
 const EXPORTED_COMPONENT_NAME_RE = /export\s+(?:const|function)\s+([A-Z]\w*)\b/g;
 const INTERACTIVE_BOARD_HANDLER_RE = /\b(?:onSquareClick|onPieceDrop)\b/;
@@ -217,14 +220,27 @@ export function auditAiOutputPresentationLaw(snapshot: RepoSnapshot): string[] {
       );
     }
 
-    // 7. Hard Post-Generation Validator on Dossier Compilers (§6.6)
-    if (
-      file.relPath.includes('DossierCompiler') &&
-      !DOSSIER_VALIDATOR_EXPORT_RE.test(file.content)
-    ) {
-      issues.push(
-        `Oracle-Ownership Law violation (§6.6): \`${file.relPath}\` must export a deterministic post-generation validator (\`validate...\`).`
-      );
+    // 7. Hard Post-Generation Validator & Dossier Output Contract on Dossier Compilers (§4.8 / §6.6)
+    if (file.relPath.includes('DossierCompiler')) {
+      if (!DOSSIER_VALIDATOR_EXPORT_RE.test(file.content)) {
+        issues.push(
+          `Oracle-Ownership Law violation (§6.6): \`${file.relPath}\` must export a deterministic post-generation validator (\`validate...\`).`
+        );
+      }
+      const promptMatch = file.content.match(DOSSIER_PROMPT_BUILD_RE);
+      if (promptMatch) {
+        const promptSource = promptMatch[0];
+        if (DOSSIER_REFLECTION_QUESTION_RE.test(promptSource)) {
+          issues.push(
+            `Dossier Output Contract violation (§4.8): \`${file.relPath}\` prompt builder must not ask for "Reflection Question" homework.`
+          );
+        }
+        if (DOSSIER_LETTERED_SCAFFOLDING_RE.test(promptSource)) {
+          issues.push(
+            `Dossier Output Contract violation (§4.8): \`${file.relPath}\` prompt builder must use clean fixed \`###\` headings instead of lettered \`(a)/(b)/(c)\` scaffolding.`
+          );
+        }
+      }
     }
   }
 

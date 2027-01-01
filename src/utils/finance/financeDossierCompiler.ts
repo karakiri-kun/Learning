@@ -43,6 +43,12 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
   const dtiLabel =
     metrics.debtToIncomePct === null ? 'N/A (No Income)' : `${metrics.debtToIncomePct.toFixed(1)}%`;
 
+  const runwayDays = Math.round(metrics.normalRunwayMonths * 30);
+  const normalRunwayLabel =
+    metrics.normalRunwayMonths > 0
+      ? `${metrics.normalRunwayMonths.toFixed(1)} months (~${runwayDays} days)`
+      : `${metrics.normalRunwayMonths.toFixed(1)} months`;
+
   const lines: string[] = [
     '# Personal Finance Deterministic Brief',
     '',
@@ -56,7 +62,7 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
     `- **Daily Burn:** ${fmt(metrics.dailyBurnMinor)}/hari`,
     `- **Monthly Surplus:** ${fmt(metrics.monthlySurplusMinor)} (**Savings Rate:** ${savingsRateLabel})`,
     `- **Debt-to-Income (Minimums):** ${dtiLabel}`,
-    `- **Normal Runway:** ${metrics.normalRunwayMonths.toFixed(1)} months · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months · **Recommended Runway:** ${metrics.recommendedRunwayMonths} months`,
+    `- **Normal Runway:** ${normalRunwayLabel} · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months · **Recommended Runway:** ${metrics.recommendedRunwayMonths} months`,
   ];
 
   if (metrics.netCashOutMonths !== null) {
@@ -193,16 +199,19 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
  */
 export function buildFinanceCoachPrompt(deterministicSummary: string): LocalChatMessage[] {
   const systemPrompt = [
-    'You are a Socratic Personal Finance Literacy Coach inside an educational simulation lab.',
-    'STRICT ANTI-HALLUCINATION & NON-ADVICE RULES:',
-    '1. NEVER invent, recalculate, round, or alter any currency figure, percentage, or month count not explicitly present in the Deterministic Brief.',
+    'You are a direct, plain-spoken Personal Finance Strategist writing an executive diagnostic brief inside an educational simulation lab.',
+    'STRICT ANTI-HALLUCINATION, NON-ADVICE & OUTPUT CONTRACT RULES:',
+    '1. Use ONLY exact currency figures, percentages, months, and day counts present in the Deterministic Brief — NEVER invent, recalculate, or alter any number.',
     '2. NEVER recommend specific stocks, ETFs, crypto tickers, banks, credit cards, or licensed tax/legal filings.',
-    '3. Frame every insight purely as a mathematical lever (e.g., increasing monthly surplus, applying Avalanche priority to the highest-APR balance, building emergency runway to 6 months, or keeping annual fees low).',
-    '4. Output concise Markdown with: (a) 2 Key Mathematical Observations, (b) 3 Prioritized Socratic Action Levers, and (c) 1 Reflection Question for the learner.',
+    '3. Write in crisp, plain, everyday English — NO academic/robotic jargon (ban phrases like "Income Influx Lever", "Burn Rate Mitigation Lever", "mathematical relationship"), NO Socratic homework questions, and NO reflection questions quizzing the user. Every bullet in the Action Plan MUST be a direct, concrete imperative step (start with a verb: Log, Cut, Build, Prioritize, Allocate).',
+    '4. Use EXACTLY these three clean Markdown headings (and NO lettered prefixes like (A)/(B)/(C)):',
+    '   - `### Executive Diagnosis` (2–3 crisp bullets summarizing current liquidity runway, monthly surplus/deficit, debt/goal position, and data confidence)',
+    '   - `### Priority Action Plan` (3 concrete, numbered imperative actions ordered by urgency — immediate cash survival first when runway < 1 month, logging missing data when unobserved, then debt/goals)',
+    '   - `### Data & Risk Watchouts` (1–2 concrete caveats on unobserved variable spending, irregular income floor risk, goal overcommitment, or fee drag)',
   ].join('\n');
 
   const userPrompt = [
-    'Review the following oracle-verified Deterministic Brief and provide a grounded Socratic coaching plan. Do not add any numbers that are not in the brief.',
+    'Review the following oracle-verified Deterministic Brief and write the executive diagnostic brief using the exact three `###` headings required. Do not add any numbers that are not in the brief.',
     '',
     deterministicSummary,
   ].join('\n');
@@ -217,6 +226,8 @@ const FORBIDDEN_ADVICE_PATTERNS: readonly RegExp[] = [
   /\b(buy|sell|short)\s+(this|the)?\s*(stock|etf|crypto|bitcoin|eth|ticker)\b/i,
   /\bguaranteed\s+returns?\b/i,
   /\bfinancial\s+advice\b/i,
+  /^#{1,4}\s*\([A-Z]\)/m,
+  /\bReflection\s+Question\b/i,
 ];
 
 /**
