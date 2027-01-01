@@ -191,7 +191,7 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
                 <span className="text-xs font-medium text-ink-primary truncate">{acc.name}</span>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-4 shrink-0">
                 <MorphingNumericField
                   mode="morph"
                   value={minorToMajor(acc.balanceMinor, 'IDR')}
@@ -201,15 +201,17 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
                   onCommit={(v) => handleBalanceChange(acc.id, v)}
                   ariaLabel={`Balance for ${acc.name}`}
                 />
-                <button
-                  type="button"
-                  onClick={() => openCloseModal(acc)}
-                  title={`Close ${acc.name}`}
-                  aria-label={`Close ${acc.name}`}
-                  className="inline-flex items-center justify-center rounded-lg border border-subtle p-1.5 text-ink-muted hover:text-rose-400 hover:border-rose-500/40 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                <div className="pl-3 border-l border-subtle">
+                  <button
+                    type="button"
+                    onClick={() => openCloseModal(acc)}
+                    title={`Close ${acc.name}`}
+                    aria-label={`Close ${acc.name}`}
+                    className="inline-flex items-center justify-center rounded-lg border border-subtle p-1.5 text-ink-muted hover:text-rose-400 hover:border-rose-500/40 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
