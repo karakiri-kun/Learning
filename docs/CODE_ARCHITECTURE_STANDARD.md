@@ -46,6 +46,9 @@ State hooks, context providers, and module graphs stay leak-free and dead-code-f
 2. **Zero Orphaned Files**: Every module in `src/` must remain reachable from the application or test entrypoints (`scripts/doctor/stalenessAudit.ts`).
 3. **Zero Dead i18n Keys & Circular Cycles**: Remove unused localization keys and keep the module dependency graph acyclic (`scripts/doctor/circularDependencyAudit.ts`).
 4. **Canonical Primitive Sovereignty (Universalism)**: Every shared interactive capability across the application (keyboard sequence navigation, stepped history cursors, modal shells, tactile audio, disambiguation pickers, critical-state visual signifiers) MUST live in **one** canonical primitive or hook and be consumed by every surface — never duplicated per tab or bolted onto a single view while sibling views degrade.
+   - **Cardinality-Transition Particularism (`1 → N`)**: Shared hooks, routers, and discovery surfaces MUST resolve `Object Kind` instances dynamically from their canonical registry rather than hardcoding single-instance ID comparisons.
+   - **Scalar-to-Collection Supersession**: Introducing a collection-backed `User Data` model MUST remove competing standalone scalar inputs for the same aggregate in the same PR and perform lossless read-time migration.
+   - **Primitive Promotion Supersession**: Promoting a shared component to a canonical UI primitive MUST migrate or enforce zero-ratchet retirement of hand-rolled equivalents.
 
 ---
 

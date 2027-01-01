@@ -294,5 +294,29 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     }
   }
 
+  // Cardinality-Transition (1 → N) Guard: shared hooks and Tier-1 Home discovery surfaces
+  // must resolve Interactive Lab instances dynamically from src/utils/labRegistry.ts rather
+  // than hardcoding equality/inequality comparisons against specific registered lab IDs.
+  if (registeredLabIds.length > 0) {
+    const escapedLabIds = registeredLabIds.map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const hardcodedLabIdComparisonRe = new RegExp(
+      `(?:===?|!==?)\\s*['"](?:${escapedLabIds.join('|')})['"]`
+    );
+    const homeFiles = snapshot.getFiles({
+      dir: 'src/components/home',
+      exts: ['.ts', '.tsx'],
+      includeTests: false,
+    });
+    for (const file of [...hookFiles, ...homeFiles]) {
+      const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+      const match = stripped.match(hardcodedLabIdComparisonRe);
+      if (match) {
+        issues.push(
+          `Supersession & Cardinality-Transition violation in ${file.relPath}: shared hooks and Tier-1 Home discovery components must resolve registered Interactive Lab IDs dynamically from src/utils/labRegistry.ts, never hardcode "${match[0]}".`
+        );
+      }
+    }
+  }
+
   return issues;
 }
