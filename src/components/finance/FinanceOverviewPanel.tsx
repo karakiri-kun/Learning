@@ -1,13 +1,28 @@
 import { memo } from 'react';
 import { Sparkles, Upload } from 'lucide-react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { FinanceIncomeModeFields } from './FinanceIncomeModeFields';
 import {
   formatMinorUnits,
   majorToMinor,
   minorToMajor,
+  type FinanceIncomeMode,
   type FinanceProfile,
 } from '../../utils/finance/financeTypes';
 import type { CashFlowMetrics } from '../../utils/finance/financeOracle';
+
+const INCOME_MODE_OPTIONS: readonly {
+  value: FinanceIncomeMode;
+  label: string;
+  testId: string;
+}[] = [
+  { value: 'none', label: 'None', testId: 'income-mode-none' },
+  { value: 'daily', label: 'Daily', testId: 'income-mode-daily' },
+  { value: 'weekly', label: 'Weekly', testId: 'income-mode-weekly' },
+  { value: 'monthly', label: 'Monthly', testId: 'income-mode-monthly' },
+  { value: 'irregular', label: 'Irregular', testId: 'income-mode-irregular' },
+];
 
 interface FinanceOverviewPanelProps {
   profile: FinanceProfile;
@@ -41,9 +56,10 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
     onChange({ ...profile, [field]: majorToMinor(majorValue, currency) });
   };
 
-  const hasIncome = profile.monthlyNetIncomeMinor > 0;
   const hasExpenses = metrics.totalMonthlyExpensesMinor > 0;
   const hasGoal = profile.goalTargetMinor > 0;
+  const isCashBurnMode = profile.incomeMode === 'none' && hasExpenses;
+  const hasIncome = metrics.effectiveMonthlyIncomeMinor > 0;
 
   return (
     <div className="space-y-6" data-testid="finance-overview-panel">
@@ -102,7 +118,9 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-subtle bg-surface-panel p-4">
-          <div className="text-[11px] uppercase tracking-wider text-ink-muted">Monthly Surplus</div>
+          <div className="text-[11px] uppercase tracking-wider text-ink-muted">
+            {isCashBurnMode ? 'Monthly Cash Burn' : 'Monthly Surplus'}
+          </div>
           <div
             className={`mt-1 text-xl font-semibold ${
               !hasIncome && !hasExpenses
@@ -117,7 +135,9 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
               : formatMinorUnits(metrics.monthlySurplusMinor, currency, { signed: true })}
           </div>
           <div className="mt-1 text-xs text-ink-muted">
-            Savings rate: {hasIncome ? `${metrics.savingsRatePct}%` : '—'}
+            {isCashBurnMode
+              ? `Daily burn: ${formatMinorUnits(metrics.dailyBurnMinor, currency)}/hari`
+              : `Savings rate: ${metrics.savingsRatePct === null ? '—' : `${metrics.savingsRatePct}%`}`}
           </div>
         </div>
 
@@ -135,12 +155,9 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
                 : `${metrics.normalRunwayMonths} mo`}
           </div>
           <div className="mt-1 text-xs text-ink-muted">
-            Austerity (fixed only):{' '}
-            {profile.monthlyFixedExpensesMinor <= 0
-              ? '—'
-              : metrics.austerityRunwayMonths >= 999
-                ? '∞'
-                : `${metrics.austerityRunwayMonths} mo`}
+            {isCashBurnMode && metrics.netCashOutMonths !== null
+              ? `Net cash-out: ${metrics.netCashOutMonths} mo`
+              : `Target buffer: ${metrics.recommendedRunwayMonths} mo`}
           </div>
         </div>
 
@@ -199,18 +216,27 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <label className="space-y-1.5 text-xs">
-            <span className="text-ink-muted">Monthly Net Income ({currency})</span>
-            <NumericDraftInput
-              value={minorToMajor(profile.monthlyNetIncomeMinor, currency)}
-              min={0}
-              onCommit={(v) => updateMinor('monthlyNetIncomeMinor', v)}
-              className={INPUT_CLASS}
-              aria-label="Monthly Net Income"
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-secondary">Income Pattern</span>
+            <SegmentedControl
+              options={INCOME_MODE_OPTIONS}
+              value={profile.incomeMode}
+              onChange={(incomeMode) => onChange({ ...profile, incomeMode })}
+              ariaLabel="Income Pattern"
+              size="sm"
             />
-          </label>
+          </div>
 
+          <FinanceIncomeModeFields
+            profile={profile}
+            metrics={metrics}
+            inputClass={INPUT_CLASS}
+            onChange={onChange}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <label className="space-y-1.5 text-xs">
             <span className="text-ink-muted">Fixed Expenses / mo ({currency})</span>
             <NumericDraftInput
@@ -282,8 +308,8 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           </span>
           <span>
             Debt-to-Income:{' '}
-            <strong className="text-ink-primary">
-              {hasIncome ? `${metrics.debtToIncomePct}%` : '—'}
+            <strong className={metrics.debtToIncomePct === null ? 'text-ink-muted' : 'text-ink-primary'}>
+              {metrics.debtToIncomePct === null ? '—' : `${metrics.debtToIncomePct}%`}
             </strong>
           </span>
         </div>

@@ -47,10 +47,13 @@ export function recommendFinanceDrills(
     });
   }
 
-  if (metrics.totalMonthlyExpensesMinor > 0 && metrics.normalRunwayMonths < 4) {
+  if (
+    metrics.totalMonthlyExpensesMinor > 0 &&
+    metrics.normalRunwayMonths < metrics.recommendedRunwayMonths
+  ) {
     signals.set('emergency_runway', {
       score: 90,
-      reason: `Matched to your ${metrics.normalRunwayMonths.toFixed(1)} mo emergency runway`,
+      reason: `Matched to your ${metrics.normalRunwayMonths.toFixed(1)} mo emergency runway (target: ${metrics.recommendedRunwayMonths} mo)`,
     });
   }
 
@@ -98,10 +101,11 @@ export function recommendFinanceDrills(
       });
     }
   } else if (
-    profile.monthlyNetIncomeMinor > 0 &&
-    (profile.monthlyVariableExpensesMinor / profile.monthlyNetIncomeMinor) * 100 > 40
+    metrics.effectiveMonthlyIncomeMinor > 0 &&
+    (profile.monthlyVariableExpensesMinor / metrics.effectiveMonthlyIncomeMinor) * 100 > 40
   ) {
-    const varPct = (profile.monthlyVariableExpensesMinor / profile.monthlyNetIncomeMinor) * 100;
+    const varPct =
+      (profile.monthlyVariableExpensesMinor / metrics.effectiveMonthlyIncomeMinor) * 100;
     signals.set('cashflow_leakage', {
       score: 75,
       reason: `Matched to ${varPct.toFixed(0)}% variable spend share`,

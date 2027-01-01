@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  createEmptyFinanceProfile,
   createSampleFinanceProfile,
   formatMinorUnits,
+  isEmptyFinanceProfile,
   majorToMinor,
   minorToMajor,
+  normalizeFinanceProfile,
+  resolveEffectiveMonthlyIncomeMinor,
 } from './financeTypes.ts';
 import {
   compareDebtStrategies,
@@ -117,4 +121,97 @@ test('deleteFinanceDebt removes the target debt and returns updated profile', as
   assert.equal(error, null);
   assert.equal(data.debts.length, profile.debts.length - 1);
   assert.ok(!data.debts.some((d) => d.id === targetId));
+});
+
+test('income cadence modes compute effective monthly income, zero-denominator nulls, and irregular risk metrics', () => {
+  const base = createEmptyFinanceProfile();
+  base.monthlyFixedExpensesMinor = 6_000_000;
+  base.monthlyVariableExpensesMinor = 4_000_000;
+  base.liquidCashMinor = 30_000_000;
+
+  // none: Rp 0 income, null savingsRatePct & debtToIncomePct, dailyBurn & netCashOutMonths
+  const noneProfile = { ...base, incomeMode: 'none' as const };
+  assert.equal(resolveEffectiveMonthlyIncomeMinor(noneProfile), 0);
+  const noneMetrics = computeCashFlowMetrics(noneProfile);
+  assert.equal(noneMetrics.effectiveMonthlyIncomeMinor, 0);
+  assert.equal(noneMetrics.savingsRatePct, null);
+  assert.equal(noneMetrics.debtToIncomePct, null);
+  assert.equal(noneMetrics.dailyBurnMinor, Math.round(10_000_000 / 30));
+  assert.equal(noneMetrics.netCashOutMonths, 3.0);
+  assert.equal(noneMetrics.recommendedRunwayMonths, 6);
+
+  // daily: 500k * 22 = 11jt, recommendedRunwayMonths = 9
+  const dailyProfile = {
+    ...base,
+    incomeMode: 'daily' as const,
+    dailyIncomeMinor: 500_000,
+    workingDaysPerMonth: 22,
+  };
+  assert.equal(resolveEffectiveMonthlyIncomeMinor(dailyProfile), 11_000_000);
+  const dailyMetrics = computeCashFlowMetrics(dailyProfile);
+  assert.equal(dailyMetrics.recommendedRunwayMonths, 9);
+  assert.equal(dailyMetrics.monthlySurplusMinor, 1_000_000);
+  assert.equal(dailyMetrics.floorSurplusMinor, null);
+
+  // weekly: 3jt * 52 / 12 = 13jt
+  const weeklyProfile = {
+    ...base,
+    incomeMode: 'weekly' as const,
+    weeklyIncomeMinor: 3_000_000,
+  };
+  assert.equal(resolveEffectiveMonthlyIncomeMinor(weeklyProfile), 13_000_000);
+  assert.equal(computeCashFlowMetrics(weeklyProfile).recommendedRunwayMonths, 6);
+
+  // monthly
+  const monthlyProfile = {
+    ...base,
+    incomeMode: 'monthly' as const,
+    monthlyNetIncomeMinor: 15_000_000,
+  };
+  assert.equal(resolveEffectiveMonthlyIncomeMinor(monthlyProfile), 15_000_000);
+
+  // irregular: floor 7jt, typical 12jt, peak 19jt
+  const irregularProfile = {
+    ...base,
+    incomeMode: 'irregular' as const,
+    irregularFloorMinor: 7_000_000,
+    irregularTypicalMinor: 12_000_000,
+    irregularPeakMinor: 19_000_000,
+  };
+  assert.equal(resolveEffectiveMonthlyIncomeMinor(irregularProfile), 12_000_000);
+  const irregMetrics = computeCashFlowMetrics(irregularProfile);
+  assert.equal(irregMetrics.recommendedRunwayMonths, 9);
+  assert.equal(irregMetrics.floorSurplusMinor, -3_000_000);
+  assert.equal(irregMetrics.incomeSpreadPct, 100);
+  assert.equal(isEmptyFinanceProfile({ ...createEmptyFinanceProfile(), incomeMode: 'irregular', irregularTypicalMinor: 5_000_000 }), false);
+});
+
+test('normalizeFinanceProfile hydrates legacy v1 profiles without income cadence fields cleanly', () => {
+  const legacy = {
+    version: 1 as const,
+    currency: 'IDR' as const,
+    monthlyNetIncomeMinor: 12_000_000,
+    monthlyFixedExpensesMinor: 5_000_000,
+    monthlyVariableExpensesMinor: 2_000_000,
+    liquidCashMinor: 20_000_000,
+    investedAssetsMinor: 50_000_000,
+    monthlyInvestContributionMinor: 2_000_000,
+    expectedAnnualReturnPct: 8,
+    annualVolatilityPct: 14,
+    annualInflationPct: 3.5,
+    annualFeePct: 0.25,
+    goalTargetMinor: 500_000_000,
+    goalHorizonYears: 10,
+    debts: [],
+    updatedAtIso: '2026-01-01T00:00:00.000Z',
+  };
+  const hydrated = normalizeFinanceProfile(legacy);
+  assert.equal(hydrated.incomeMode, 'monthly');
+  assert.equal(hydrated.workingDaysPerMonth, 22);
+  assert.equal(hydrated.dailyIncomeMinor, 0);
+  assert.equal(hydrated.weeklyIncomeMinor, 0);
+  assert.equal(hydrated.irregularFloorMinor, 0);
+  assert.equal(hydrated.irregularTypicalMinor, 0);
+  assert.equal(hydrated.irregularPeakMinor, 0);
+  assert.equal(resolveEffectiveMonthlyIncomeMinor(hydrated), 12_000_000);
 });

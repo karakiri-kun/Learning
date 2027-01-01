@@ -75,3 +75,47 @@ test('buildFinanceCoachPrompt enforces strict anti-hallucination and non-advice 
 
   assert.deepEqual(clearFinanceDossiers(), []);
 });
+
+test('compileDeterministicFinanceDossier reports N/A for zero-income and floor/spread metrics for irregular income', () => {
+  const noneProfile = {
+    ...createSampleFinanceProfile(),
+    incomeMode: 'none' as const,
+    monthlyNetIncomeMinor: 0,
+    liquidCashMinor: 20_000_000,
+  };
+  const noneMc = runMonteCarloForecast(noneProfile, {
+    pathsCount: 100,
+    seed: 1,
+    realMode: true,
+  });
+  const noneMd = compileDeterministicFinanceDossier({
+    profile: noneProfile,
+    monteCarlo: noneMc,
+    ledgerAnalytics: null,
+  });
+  assert.ok(noneMd.includes('**Income Pattern:** none'));
+  assert.ok(noneMd.includes('N/A (No Income)'));
+  assert.ok(noneMd.includes('Net Cash-Out Horizon'));
+
+  const irregularProfile = {
+    ...createSampleFinanceProfile(),
+    incomeMode: 'irregular' as const,
+    irregularFloorMinor: 7_000_000,
+    irregularTypicalMinor: 12_000_000,
+    irregularPeakMinor: 19_000_000,
+  };
+  const irregMc = runMonteCarloForecast(irregularProfile, {
+    pathsCount: 100,
+    seed: 1,
+    realMode: true,
+  });
+  const irregMd = compileDeterministicFinanceDossier({
+    profile: irregularProfile,
+    monteCarlo: irregMc,
+    ledgerAnalytics: null,
+  });
+  assert.ok(irregMd.includes('**Income Pattern:** irregular'));
+  assert.ok(irregMd.includes('**Recommended Runway:** 9 months'));
+  assert.ok(irregMd.includes('Slow-Month Floor Surplus/Deficit'));
+  assert.ok(irregMd.includes('**Income Spread:** 100%'));
+});

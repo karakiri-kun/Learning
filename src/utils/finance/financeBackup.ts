@@ -1,5 +1,5 @@
 import {
-  normalizeFinanceCurrency,
+  normalizeFinanceProfile,
   type FinanceDebtAccount,
   type FinanceProfile,
 } from './financeTypes.ts';
@@ -119,7 +119,6 @@ export function parseFinanceBackupJson(rawJson: string): {
       error: 'Unsupported finance backup version or currency code.',
     };
   }
-  const normalizedCurrency = normalizeFinanceCurrency(candidate.currency);
   const numericFields = [
     'monthlyNetIncomeMinor',
     'monthlyFixedExpensesMinor',
@@ -184,27 +183,10 @@ export function parseFinanceBackupJson(rawJson: string): {
   }
 
   return {
-    profile: {
-      version: 1,
-      currency: normalizedCurrency,
-      monthlyNetIncomeMinor: Math.round(candidate.monthlyNetIncomeMinor as number),
-      monthlyFixedExpensesMinor: Math.round(candidate.monthlyFixedExpensesMinor as number),
-      monthlyVariableExpensesMinor: Math.round(candidate.monthlyVariableExpensesMinor as number),
-      liquidCashMinor: Math.round(candidate.liquidCashMinor as number),
-      investedAssetsMinor: Math.round(candidate.investedAssetsMinor as number),
-      monthlyInvestContributionMinor: Math.round(candidate.monthlyInvestContributionMinor as number),
-      expectedAnnualReturnPct: candidate.expectedAnnualReturnPct as number,
-      annualVolatilityPct: candidate.annualVolatilityPct as number,
-      annualInflationPct: candidate.annualInflationPct as number,
-      annualFeePct: candidate.annualFeePct as number,
-      goalTargetMinor: Math.round(candidate.goalTargetMinor as number),
-      goalHorizonYears: Math.round(candidate.goalHorizonYears as number),
+    profile: normalizeFinanceProfile({
+      ...(candidate as Partial<FinanceProfile>),
       debts,
-      updatedAtIso:
-        typeof candidate.updatedAtIso === 'string'
-          ? candidate.updatedAtIso
-          : new Date().toISOString(),
-    },
+    }),
     transactions,
     categoryRules,
     error: null,

@@ -220,7 +220,12 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
     }) => {
       handleProfileChange({
         ...profile,
+        incomeMode: profile.incomeMode === 'irregular' ? 'irregular' : 'monthly',
         monthlyNetIncomeMinor: averages.monthlyNetIncomeMinor,
+        irregularTypicalMinor:
+          profile.incomeMode === 'irregular'
+            ? averages.monthlyNetIncomeMinor
+            : profile.irregularTypicalMinor,
         monthlyFixedExpensesMinor: averages.monthlyFixedExpensesMinor,
         monthlyVariableExpensesMinor: averages.monthlyVariableExpensesMinor,
       });
