@@ -160,7 +160,7 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
 
   return (
     <div
-      className="rounded-2xl border border-subtle bg-surface-panel px-4 py-3 flex flex-wrap items-center gap-2.5"
+      className="rounded-2xl border border-subtle bg-surface-panel px-4 py-3 flex flex-wrap items-end gap-2.5"
       data-testid="finance-quick-log-bar"
     >
       <SegmentedControl
@@ -213,27 +213,27 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
                 ))}
             </select>
 
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 focus-within:border-brand-accent">
-              <span className="text-[11px] text-ink-muted shrink-0">Amount Rp</span>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-medium text-ink-muted">Amount (IDR)</span>
               <NumericDraftInput
                 value={amountMajor}
                 min={0}
                 integer
                 onCommit={setAmountMajor}
-                className="w-24 bg-transparent text-xs text-ink-primary focus:outline-none font-mono tabular-nums"
-                aria-label="Amount (Rp)"
+                className={`${FIELD_CLASS} w-32 font-mono tabular-nums`}
+                aria-label="Amount (IDR)"
               />
             </label>
 
-            <label className="inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 focus-within:border-brand-accent">
-              <span className="text-[11px] text-ink-muted shrink-0">Admin Fee Rp</span>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-medium text-ink-muted">Admin Fee (IDR)</span>
               <NumericDraftInput
                 value={feeMajor}
                 min={0}
                 integer
                 onCommit={setFeeMajor}
-                className="w-20 bg-transparent text-xs text-ink-primary focus:outline-none font-mono tabular-nums"
-                aria-label="Fee (Rp)"
+                className={`${FIELD_CLASS} w-28 font-mono tabular-nums`}
+                aria-label="Admin Fee (IDR)"
               />
             </label>
 
@@ -260,15 +260,15 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
         )
       ) : (
         <>
-          <label className="inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 focus-within:border-brand-accent">
-            <span className="text-[11px] text-ink-muted shrink-0">Amount Rp</span>
+          <label className="flex flex-col gap-1">
+            <span className="text-[11px] font-medium text-ink-muted">Amount (IDR)</span>
             <NumericDraftInput
               value={amountMajor}
               min={0}
               integer
               onCommit={setAmountMajor}
-              className="w-24 bg-transparent text-xs text-ink-primary focus:outline-none font-mono tabular-nums"
-              aria-label="Amount (Rp)"
+              className={`${FIELD_CLASS} w-32 font-mono tabular-nums`}
+              aria-label="Amount (IDR)"
             />
           </label>
 
