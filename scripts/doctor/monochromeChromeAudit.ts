@@ -1,6 +1,9 @@
 const RESTING_CHROME_FORBIDDEN_TEXT_RE =
   /\btext-(?:tone-(?:ok|warn|error|info)|(?:sky|emerald|green|amber|yellow|rose|red|violet|purple|indigo|cyan|teal|orange|pink)-[0-9]+)\b/g;
 const TOP_SHELL_FORBIDDEN_TONE_TEXT_RE = /\btext-tone-(?:ok|warn|error|info)\b/g;
+const TAXONOMY_BADGE_MAP_RE =
+  /const\s+([A-Z0-9_]+(?:TYPE_BADGE|CATEGORY_BADGE))\b[^=]*=\s*\{[\s\S]*?\};/g;
+const TAXONOMY_BADGE_FORBIDDEN_RE = /\b(?:tone-(?:ok|warn|error|info)|brand-accent)\b/g;
 
 function extractRestingUtilityBlocks(content: string): string[] {
   const blocks: string[] = [];
@@ -38,6 +41,17 @@ export function auditMonochromeRestingChrome(
       if (forbidden.size > 0) {
         issues.push(
           `Monochrome resting chrome regression: ${file.relPath} uses non-neutral text classes (${Array.from(forbidden).sort().join(', ')}) inside data-chrome-scope="resting-utility". Use neutral ink tokens per docs/STYLING_STANDARD.md §1.`
+        );
+      }
+    }
+
+    for (const mapMatch of file.content.matchAll(TAXONOMY_BADGE_MAP_RE)) {
+      const mapName = mapMatch[1];
+      const mapBody = mapMatch[0];
+      const hits = mapBody.match(TAXONOMY_BADGE_FORBIDDEN_RE);
+      if (hits && hits.length > 0) {
+        issues.push(
+          `Monochrome taxonomy badge regression: ${file.relPath} defines ${mapName} with status/accent tokens (${Array.from(new Set(hits)).sort().join(', ')}). Use neutral structural tokens (border-subtle bg-surface-canvas text-ink-secondary) per docs/DESIGN_STANDARD.md §4.9.`
         );
       }
     }

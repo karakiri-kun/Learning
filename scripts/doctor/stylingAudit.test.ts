@@ -199,6 +199,23 @@ test('runStylingAudit flags arbitrary page container max-w-[...px] regressions',
   });
 });
 
+test('runStylingAudit flags static TYPE_BADGE maps using tone or brand-accent classes', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/EntityList.tsx',
+      `const ENTITY_TYPE_BADGE: Record<string, string> = {\n  primary: 'border-tone-ok/30 text-tone-ok',\n  special: 'border-brand-accent/30 text-brand-accent',\n};\nexport const EntityList = () => <span className={ENTITY_TYPE_BADGE.primary} />;\n`
+    );
+
+    const result = runStylingAudit(dir);
+    assert.ok(
+      result.issues.some((m) => m.includes('ENTITY_TYPE_BADGE') && m.includes('Monochrome taxonomy badge regression')),
+      result.issues.join('\n')
+    );
+  });
+});
+
 test('runStylingAudit flags missing base typography ergonomics declarations in index.css', () => {
   withTempRepo((dir) => {
     writeFile(
