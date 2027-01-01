@@ -1,5 +1,5 @@
 import { memo, useCallback, useState, type KeyboardEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { ArrowLeftRight, Plus } from 'lucide-react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { majorToMinor, type FinanceAccount } from '../../utils/finance/financeTypes';
@@ -8,11 +8,12 @@ import type {
   FinanceTransactionCategory,
 } from '../../utils/finance/financeLedgerTypes';
 
-type QuickLogKind = 'expense' | 'income';
+type QuickLogKind = 'expense' | 'income' | 'transfer';
 
 const KIND_OPTIONS: readonly { value: QuickLogKind; label: string; testId: string }[] = [
   { value: 'expense', label: 'Expense', testId: 'quick-log-expense' },
   { value: 'income', label: 'Income', testId: 'quick-log-income' },
+  { value: 'transfer', label: 'Transfer', testId: 'quick-log-transfer' },
 ];
 
 const EXPENSE_CATEGORIES: readonly { value: FinanceTransactionCategory; label: string }[] = [
@@ -33,6 +34,13 @@ const INCOME_CATEGORIES: readonly { value: FinanceTransactionCategory; label: st
 interface FinanceQuickLogBarProps {
   accounts?: readonly FinanceAccount[];
   onQuickLogTransaction: (tx: FinanceTransaction) => void;
+  onTransferAccounts?: (params: {
+    fromAccountId: string;
+    toAccountId: string;
+    amountMinor: number;
+    feeMinor?: number;
+    note?: string;
+  }) => void;
 }
 
 const FIELD_CLASS =
@@ -41,11 +49,15 @@ const FIELD_CLASS =
 export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
   accounts = [],
   onQuickLogTransaction,
+  onTransferAccounts,
 }: FinanceQuickLogBarProps) {
   const [kind, setKind] = useState<QuickLogKind>('expense');
   const [amountMajor, setAmountMajor] = useState<number>(0);
+  const [feeMajor, setFeeMajor] = useState<number>(0);
   const [category, setCategory] = useState<FinanceTransactionCategory>('food');
   const [selectedAccount, setSelectedAccount] = useState<string>('');
+  const [fromAccountId, setFromAccountId] = useState<string>('');
+  const [toAccountId, setToAccountId] = useState<string>('');
   const [note, setNote] = useState('');
 
   const defaultAccountName =
@@ -57,14 +69,41 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
         ? 'Unassigned'
         : defaultAccountName || 'Quick Log';
 
+  const activeFromId =
+    fromAccountId && accounts.some((a) => a.id === fromAccountId)
+      ? fromAccountId
+      : accounts[0]?.id ?? '';
+  const fallbackToAccount = accounts.find((a) => a.id !== activeFromId);
+  const activeToId =
+    toAccountId && toAccountId !== activeFromId && accounts.some((a) => a.id === toAccountId)
+      ? toAccountId
+      : fallbackToAccount?.id ?? '';
+
   const handleKindChange = useCallback((next: QuickLogKind) => {
     setKind(next);
-    setCategory(next === 'income' ? 'income' : 'food');
+    if (next === 'income') setCategory('income');
+    else if (next === 'expense') setCategory('food');
   }, []);
 
   const handleSubmit = useCallback(() => {
     const absMinor = majorToMinor(Math.max(0, amountMajor), 'IDR');
     if (absMinor <= 0) return;
+
+    if (kind === 'transfer') {
+      if (!onTransferAccounts || !activeFromId || !activeToId || activeFromId === activeToId) return;
+      const feeMinor = majorToMinor(Math.max(0, feeMajor), 'IDR');
+      onTransferAccounts({
+        fromAccountId: activeFromId,
+        toAccountId: activeToId,
+        amountMinor: absMinor,
+        feeMinor: feeMinor > 0 ? feeMinor : undefined,
+        note: note.trim() || undefined,
+      });
+      setAmountMajor(0);
+      setFeeMajor(0);
+      setNote('');
+      return;
+    }
 
     const now = Date.now();
     const dateIso = new Date(now).toISOString().slice(0, 10);
@@ -91,7 +130,18 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
     onQuickLogTransaction(tx);
     setAmountMajor(0);
     setNote('');
-  }, [activeAccountLabel, amountMajor, category, kind, note, onQuickLogTransaction]);
+  }, [
+    activeAccountLabel,
+    activeFromId,
+    activeToId,
+    amountMajor,
+    category,
+    feeMajor,
+    kind,
+    note,
+    onQuickLogTransaction,
+    onTransferAccounts,
+  ]);
 
   const handleNoteKeyDown = useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
@@ -104,6 +154,9 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
   );
 
   const categories = kind === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const isTransferDisabled =
+    kind === 'transfer' &&
+    (!onTransferAccounts || accounts.length < 2 || !activeFromId || !activeToId || amountMajor <= 0);
 
   return (
     <div
@@ -118,65 +171,151 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
         size="sm"
       />
 
-      <NumericDraftInput
-        value={amountMajor}
-        min={0}
-        integer
-        onCommit={setAmountMajor}
-        className={`${FIELD_CLASS} w-32`}
-        aria-label="Amount (Rp)"
-      />
+      {kind === 'transfer' ? (
+        accounts.length < 2 ? (
+          <p className="text-xs text-ink-muted" data-testid="quick-log-transfer-hint">
+            Add at least 2 accounts below to record account-to-account transfers.
+          </p>
+        ) : (
+          <>
+            <select
+              value={activeFromId}
+              onChange={(e) => {
+                const nextFrom = e.target.value;
+                setFromAccountId(nextFrom);
+                if (nextFrom === activeToId) {
+                  const other = accounts.find((a) => a.id !== nextFrom);
+                  if (other) setToAccountId(other.id);
+                }
+              }}
+              aria-label="From account"
+              className={`${FIELD_CLASS} min-w-[125px]`}
+            >
+              {accounts.map((acc) => (
+                <option key={acc.id} value={acc.id}>
+                  From: {acc.name}
+                </option>
+              ))}
+            </select>
 
-      <select
-        value={category}
-        onChange={(e) => setCategory(e.target.value as FinanceTransactionCategory)}
-        aria-label="Category"
-        className={`${FIELD_CLASS} min-w-[160px]`}
-      >
-        {categories.map((cat) => (
-          <option key={cat.value} value={cat.value}>
-            {cat.label}
-          </option>
-        ))}
-      </select>
+            <select
+              value={activeToId}
+              onChange={(e) => setToAccountId(e.target.value)}
+              aria-label="To account"
+              className={`${FIELD_CLASS} min-w-[125px]`}
+            >
+              {accounts
+                .filter((acc) => acc.id !== activeFromId)
+                .map((acc) => (
+                  <option key={acc.id} value={acc.id}>
+                    To: {acc.name}
+                  </option>
+                ))}
+            </select>
 
-      {accounts.length > 0 && (
-        <select
-          value={selectedAccount || defaultAccountName}
-          onChange={(e) => setSelectedAccount(e.target.value)}
-          aria-label="Account"
-          className={`${FIELD_CLASS} min-w-[130px]`}
-        >
-          {accounts.map((acc) => (
-            <option key={acc.id} value={acc.name}>
-              {acc.name}
-            </option>
-          ))}
-          <option value="Unassigned">Unassigned</option>
-        </select>
+            <NumericDraftInput
+              value={amountMajor}
+              min={0}
+              integer
+              onCommit={setAmountMajor}
+              className={`${FIELD_CLASS} w-32`}
+              aria-label="Amount (Rp)"
+            />
+
+            <NumericDraftInput
+              value={feeMajor}
+              min={0}
+              integer
+              onCommit={setFeeMajor}
+              placeholder="Admin fee"
+              className={`${FIELD_CLASS} w-28`}
+              aria-label="Fee (Rp)"
+            />
+
+            <input
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={handleNoteKeyDown}
+              placeholder="Note (optional)"
+              aria-label="Note"
+              className={`${FIELD_CLASS} flex-1 min-w-[140px]`}
+            />
+
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isTransferDisabled}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+              Transfer
+            </button>
+          </>
+        )
+      ) : (
+        <>
+          <NumericDraftInput
+            value={amountMajor}
+            min={0}
+            integer
+            onCommit={setAmountMajor}
+            className={`${FIELD_CLASS} w-32`}
+            aria-label="Amount (Rp)"
+          />
+
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as FinanceTransactionCategory)}
+            aria-label="Category"
+            className={`${FIELD_CLASS} min-w-[160px]`}
+          >
+            {categories.map((cat) => (
+              <option key={cat.value} value={cat.value}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
+
+          {accounts.length > 0 && (
+            <select
+              value={selectedAccount || defaultAccountName}
+              onChange={(e) => setSelectedAccount(e.target.value)}
+              aria-label="Account"
+              className={`${FIELD_CLASS} min-w-[130px]`}
+            >
+              {accounts.map((acc) => (
+                <option key={acc.id} value={acc.name}>
+                  {acc.name}
+                </option>
+              ))}
+              <option value="Unassigned">Unassigned</option>
+            </select>
+          )}
+
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={handleNoteKeyDown}
+            placeholder={
+              kind === 'income' ? 'Pembayaran proyek' : 'Makan siang / GoFood'
+            }
+            aria-label="Note"
+            className={`${FIELD_CLASS} flex-1 min-w-[180px]`}
+          />
+
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={amountMajor <= 0}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            Log
+          </button>
+        </>
       )}
-
-      <input
-        type="text"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        onKeyDown={handleNoteKeyDown}
-        placeholder={
-          kind === 'income' ? 'Pembayaran proyek' : 'Makan siang / GoFood'
-        }
-        aria-label="Note"
-        className={`${FIELD_CLASS} flex-1 min-w-[180px]`}
-      />
-
-      <button
-        type="button"
-        onClick={handleSubmit}
-        disabled={amountMajor <= 0}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
-      >
-        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-        Log
-      </button>
     </div>
   );
 });
