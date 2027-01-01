@@ -235,7 +235,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
       <div className="rounded-2xl border border-subtle bg-surface-panel p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-ink-primary">Baseline Cash Flow & Balances</h2>
+            <h2 className="text-sm font-semibold text-ink-primary">Baseline Cash Flow</h2>
             <p className="text-xs text-ink-muted">
               Values are stored locally as exact integer Rupiah amounts.
             </p>
@@ -312,60 +312,6 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
               </div>
             )}
           </div>
-
-          {profile.accounts.length > 0 ? (
-            <div className="space-y-1.5 text-xs" data-testid="liquid-cash-derived-box">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">Liquid Cash ({currency})</span>
-                <span className="text-[11px] text-ink-muted">
-                  Derived from {profile.accounts.length}{' '}
-                  {profile.accounts.length === 1 ? 'account' : 'accounts'}
-                </span>
-              </div>
-              <div className="w-full rounded-lg border border-subtle bg-surface-canvas/70 px-3 py-2 text-sm font-semibold text-ink-primary">
-                {formatMinorUnits(profile.liquidCashMinor, currency)}
-              </div>
-            </div>
-          ) : (
-            <label className="space-y-1.5 text-xs">
-              <span className="text-ink-muted">Liquid Cash ({currency})</span>
-              <NumericDraftInput
-                value={minorToMajor(profile.liquidCashMinor, currency)}
-                min={0}
-                integer
-                onCommit={(v) => updateMinor('liquidCashMinor', v)}
-                className={INPUT_CLASS}
-                aria-label="Liquid Cash"
-              />
-            </label>
-          )}
-
-          {profile.accounts.length > 0 ? (
-            <div className="space-y-1.5 text-xs" data-testid="invested-assets-derived-box">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-ink-muted">Invested Assets ({currency})</span>
-                <span className="text-[11px] text-ink-muted">
-                  Derived from {profile.accounts.length}{' '}
-                  {profile.accounts.length === 1 ? 'account' : 'accounts'}
-                </span>
-              </div>
-              <div className="w-full rounded-lg border border-subtle bg-surface-canvas/70 px-3 py-2 text-sm font-semibold text-ink-primary">
-                {formatMinorUnits(profile.investedAssetsMinor, currency)}
-              </div>
-            </div>
-          ) : (
-            <label className="space-y-1.5 text-xs">
-              <span className="text-ink-muted">Invested Assets ({currency})</span>
-              <NumericDraftInput
-                value={minorToMajor(profile.investedAssetsMinor, currency)}
-                min={0}
-                integer
-                onCommit={(v) => updateMinor('investedAssetsMinor', v)}
-                className={INPUT_CLASS}
-                aria-label="Invested Assets"
-              />
-            </label>
-          )}
 
           <label className="space-y-1.5 text-xs">
             <span className="text-ink-muted">Monthly Invest Contribution ({currency})</span>
