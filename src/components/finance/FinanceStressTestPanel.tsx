@@ -114,7 +114,7 @@ export const FinanceStressTestPanel = memo(function FinanceStressTestPanel({
         </label>
         <label className="space-y-1">
           <span className="text-ink-muted">One-Time Shock ({currency})</span>
-          <NumericDraftInput value={oneTimeShockMajor} min={0} onCommit={setOneTimeShockMajor} className={INPUT_CLASS} />
+          <NumericDraftInput value={oneTimeShockMajor} min={0} integer onCommit={setOneTimeShockMajor} className={INPUT_CLASS} />
         </label>
         <label className="space-y-1">
           <span className="text-ink-muted">Austerity Expense Cut (%)</span>

@@ -109,6 +109,7 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
       <NumericDraftInput
         value={amountMajor}
         min={0}
+        integer
         onCommit={setAmountMajor}
         className={`${FIELD_CLASS} w-32`}
         aria-label="Amount (Rp)"

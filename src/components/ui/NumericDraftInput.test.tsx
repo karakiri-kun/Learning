@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   NumericDraftInput,
+  normalizeNumericDraftString,
   parseAndClampNumericDraft,
 } from './NumericDraftInput.tsx';
 
@@ -30,6 +31,32 @@ test('parseAndClampNumericDraft clamps bounds and rounds integers', () => {
 test('parseAndClampNumericDraft supports negative decimals', () => {
   assert.equal(parseAndClampNumericDraft('-3.25', { fallback: 0 }), -3.25);
   assert.equal(parseAndClampNumericDraft('-10.5', { min: -5, max: 5, fallback: 0 }), -5);
+});
+
+test('parseAndClampNumericDraft commits emptyFallback 0 on empty clear for zero-floored fields', () => {
+  assert.equal(
+    parseAndClampNumericDraft('', { min: 0, integer: true, fallback: 5000000, emptyFallback: 0 }),
+    0
+  );
+  assert.equal(
+    parseAndClampNumericDraft('   ', { min: 0, integer: true, fallback: 5000000, emptyFallback: 0 }),
+    0
+  );
+  assert.equal(
+    parseAndClampNumericDraft('', { min: 1, integer: true, fallback: 5, emptyFallback: 5 }),
+    5
+  );
+});
+
+test('parseAndClampNumericDraft tolerates grouped thousand separators and locale decimals', () => {
+  assert.equal(normalizeNumericDraftString('10.000.000', true), '10000000');
+  assert.equal(parseAndClampNumericDraft('10.000.000', { min: 0, integer: true, fallback: 0 }), 10000000);
+  assert.equal(parseAndClampNumericDraft('10,000,000', { min: 0, integer: true, fallback: 0 }), 10000000);
+  assert.equal(parseAndClampNumericDraft('10 000 000', { min: 0, integer: true, fallback: 0 }), 10000000);
+  assert.equal(parseAndClampNumericDraft('500.000', { min: 0, integer: true, fallback: 0 }), 500000);
+  assert.equal(parseAndClampNumericDraft('1.234,50', { min: 0, integer: false, fallback: 0 }), 1234.5);
+  assert.equal(parseAndClampNumericDraft('3.5', { min: 0, integer: false, fallback: 0 }), 3.5);
+  assert.equal(parseAndClampNumericDraft('0.25', { min: 0, integer: false, fallback: 0 }), 0.25);
 });
 
 test('NumericDraftInput renders type="text" with numeric/decimal inputMode', () => {

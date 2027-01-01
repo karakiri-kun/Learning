@@ -165,6 +165,7 @@ export const FinanceDebtLabPanel = memo(function FinanceDebtLabPanel({
             <NumericDraftInput
               value={extraMonthlyMajor}
               min={0}
+              integer
               onCommit={setExtraMonthlyMajor}
               className="w-36 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs text-ink-primary"
               aria-label="Extra Monthly Payment"
@@ -199,6 +200,7 @@ export const FinanceDebtLabPanel = memo(function FinanceDebtLabPanel({
                 <NumericDraftInput
                   value={minorToMajor(d.balanceMinor, currency)}
                   min={0}
+                  integer
                   onCommit={(v) => updateDebt(d.id, { balanceMinor: majorToMinor(v, currency) })}
                   className={INPUT_CLASS}
                   aria-label={`${d.name} balance`}
@@ -214,6 +216,7 @@ export const FinanceDebtLabPanel = memo(function FinanceDebtLabPanel({
                 <NumericDraftInput
                   value={minorToMajor(d.minPaymentMinor, currency)}
                   min={0}
+                  integer
                   onCommit={(v) => updateDebt(d.id, { minPaymentMinor: majorToMinor(v, currency) })}
                   className={INPUT_CLASS}
                   aria-label={`${d.name} minimum payment`}

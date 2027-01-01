@@ -271,6 +271,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
             <NumericDraftInput
               value={minorToMajor(profile.monthlyFixedExpensesMinor, currency)}
               min={0}
+              integer
               onCommit={(v) => updateMinor('monthlyFixedExpensesMinor', v)}
               className={INPUT_CLASS}
               aria-label="Monthly Fixed Expenses"
@@ -313,6 +314,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
             <NumericDraftInput
               value={minorToMajor(profile.liquidCashMinor, currency)}
               min={0}
+              integer
               onCommit={(v) => updateMinor('liquidCashMinor', v)}
               className={INPUT_CLASS}
               aria-label="Liquid Cash"
@@ -324,6 +326,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
             <NumericDraftInput
               value={minorToMajor(profile.investedAssetsMinor, currency)}
               min={0}
+              integer
               onCommit={(v) => updateMinor('investedAssetsMinor', v)}
               className={INPUT_CLASS}
               aria-label="Invested Assets"
@@ -335,6 +338,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
             <NumericDraftInput
               value={minorToMajor(profile.monthlyInvestContributionMinor, currency)}
               min={0}
+              integer
               onCommit={(v) => updateMinor('monthlyInvestContributionMinor', v)}
               className={INPUT_CLASS}
               aria-label="Monthly Investment Contribution"
