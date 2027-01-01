@@ -12,6 +12,10 @@ import {
   saveFinanceDossier,
   type FinanceDossierRecord,
 } from '../../utils/finance/financeDossierStore';
+import type {
+  EmpiricalIrregularIncomeEstimate,
+  EmpiricalVariableExpenseEstimate,
+} from '../../utils/finance/financeEmpiricalEstimator';
 import type { FinanceLedgerAnalytics } from '../../utils/finance/financeLedgerAnalytics';
 import type { MonteCarloForecastResult } from '../../utils/finance/financeMonteCarlo';
 import type { FinanceProfile } from '../../utils/finance/financeTypes';
@@ -26,12 +30,16 @@ interface FinanceDossierPanelProps {
   profile: FinanceProfile;
   monteCarlo: MonteCarloForecastResult;
   ledgerAnalytics: FinanceLedgerAnalytics | null;
+  variableEstimate?: EmpiricalVariableExpenseEstimate;
+  irregularIncomeEstimate?: EmpiricalIrregularIncomeEstimate;
 }
 
 export const FinanceDossierPanel = memo(function FinanceDossierPanel({
   profile,
   monteCarlo,
   ledgerAnalytics,
+  variableEstimate,
+  irregularIncomeEstimate,
 }: FinanceDossierPanelProps) {
   const [savedDossiers, setSavedDossiers] = useState<FinanceDossierRecord[]>(() =>
     loadFinanceDossiers()
@@ -47,8 +55,10 @@ export const FinanceDossierPanel = memo(function FinanceDossierPanel({
         profile,
         monteCarlo,
         ledgerAnalytics,
+        variableEstimate,
+        irregularIncomeEstimate,
       }),
-    [profile, monteCarlo, ledgerAnalytics]
+    [profile, monteCarlo, ledgerAnalytics, variableEstimate, irregularIncomeEstimate]
   );
 
   const handleDownloadMarkdown = useCallback(() => {
