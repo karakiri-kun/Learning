@@ -4,6 +4,8 @@ const TOP_SHELL_FORBIDDEN_TONE_TEXT_RE = /\btext-tone-(?:ok|warn|error|info)\b/g
 const TAXONOMY_BADGE_MAP_RE =
   /const\s+([A-Z0-9_]+(?:TYPE_BADGE|CATEGORY_BADGE))\b[^=]*=\s*\{[\s\S]*?\};/g;
 const TAXONOMY_BADGE_FORBIDDEN_RE = /\b(?:tone-(?:ok|warn|error|info)|brand-accent)\b/g;
+const STATIC_KPI_EMERALD_RE =
+  /<p\b[^>]*\bclassName="([^"]*\bfont-mono\b[^"]*\btext-emerald-400\b[^"]*|[^"]*\btext-emerald-400\b[^"]*\bfont-mono\b[^"]*)"/g;
 
 function extractRestingUtilityBlocks(content: string): string[] {
   const blocks: string[] = [];
@@ -54,6 +56,12 @@ export function auditMonochromeRestingChrome(
           `Monochrome taxonomy badge regression: ${file.relPath} defines ${mapName} with status/accent tokens (${Array.from(new Set(hits)).sort().join(', ')}). Use neutral structural tokens (border-subtle bg-surface-canvas text-ink-secondary) per docs/DESIGN_STANDARD.md §4.9.`
         );
       }
+    }
+
+    for (const kpiMatch of file.content.matchAll(STATIC_KPI_EMERALD_RE)) {
+      issues.push(
+        `Static KPI polarity regression: ${file.relPath} uses hardcoded emerald text on a literal font-mono <p> KPI readout (className="${kpiMatch[1]}"). Drive polarity conditionally from the numeric value (e.g., value > 0 ? 'text-tone-ok' : 'text-ink-muted').`
+      );
     }
   }
   return issues;
