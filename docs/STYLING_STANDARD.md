@@ -95,6 +95,7 @@ Compose UI from the shared primitives before introducing custom wrappers:
 - **`src/components/ui/Button.tsx`**: Canonical interactive button primitive enforcing tactile feedback, focus rings, and CTA hierarchy.
 - **`src/components/ui/OverlayShell.tsx`**: Canonical modal/sheet/dialog shell enforcing elevation, backdrop contrast, and keyboard/click-outside dismissal.
 - **`src/components/ui/SegmentedControl.tsx`**: Canonical tab header / tablist and segmented-toggle primitive (`role="tablist"` / `role="tab"`, `aria-selected`) for all section tab headers and mode toggles across `Interactive Lab` and workbench surfaces.
+- **`src/components/ui/MorphingNumericField.tsx`**: Canonical tri-mode (`display` | `input` | `morph`) numeric readout/editor primitive displaying formatted `font-mono tabular-nums` text at rest and morphing in-place into `NumericDraftInput` on activation.
 
 When a shared primitive lacks a legitimate variant, extend the primitive cleanly instead of duplicating utility classes across feature components.
 

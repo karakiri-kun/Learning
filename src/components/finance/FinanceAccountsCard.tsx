@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useState, type KeyboardEvent } from 'react';
 import { Plus, Trash2, Wallet } from 'lucide-react';
 import { ModalDialog } from '../ui/ModalDialog';
+import { MorphingNumericField } from '../ui/MorphingNumericField';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import {
   formatMinorUnits,
@@ -191,13 +192,14 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <NumericDraftInput
+                <MorphingNumericField
+                  mode="morph"
                   value={minorToMajor(acc.balanceMinor, 'IDR')}
-                  min={0}
+                  formatDisplay={(v) => formatMinorUnits(majorToMinor(v, 'IDR'), 'IDR')}
                   integer
+                  min={0}
                   onCommit={(v) => handleBalanceChange(acc.id, v)}
-                  className={`${INPUT_CLASS} w-36 text-right`}
-                  aria-label={`${acc.name} balance`}
+                  ariaLabel={`Balance for ${acc.name}`}
                 />
                 <button
                   type="button"

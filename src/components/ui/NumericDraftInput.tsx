@@ -73,6 +73,9 @@ export interface NumericDraftInputProps {
   'data-testid'?: string;
   placeholder?: string;
   title?: string;
+  autoFocus?: boolean;
+  onDone?: () => void;
+  onCancel?: () => void;
 }
 
 export function NumericDraftInput({
@@ -90,6 +93,9 @@ export function NumericDraftInput({
   'data-testid': dataTestId,
   placeholder,
   title,
+  autoFocus,
+  onDone,
+  onCancel,
 }: NumericDraftInputProps) {
   const [draft, setDraft] = useState<string>(() => String(value));
   const isFocusedRef = useRef(false);
@@ -122,6 +128,7 @@ export function NumericDraftInput({
       data-testid={dataTestId}
       placeholder={placeholder}
       title={title}
+      autoFocus={autoFocus}
       onFocus={() => { isFocusedRef.current = true; }}
       onChange={(e) => {
         const nextRaw = e.target.value;
@@ -136,8 +143,21 @@ export function NumericDraftInput({
         if (max !== undefined && parsed > max) return;
         onCommit(parsed);
       }}
-      onBlur={(e) => { isFocusedRef.current = false; commitDraft(e.target.value); }}
-      onKeyDown={(e) => { if (e.key === 'Enter') commitDraft(draft); }}
+      onBlur={(e) => {
+        isFocusedRef.current = false;
+        commitDraft(e.target.value);
+        onDone?.();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          commitDraft(draft);
+          onDone?.();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          setDraft(String(value));
+          onCancel?.();
+        }
+      }}
     />
   );
 }
