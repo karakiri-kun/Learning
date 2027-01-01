@@ -55,6 +55,9 @@ test('compileDeterministicFinanceDossier includes cash flow, debt delta, Monte C
   assert.ok(md.includes('Fee Drag Analysis'));
   assert.ok(md.includes('Temporal Continuity'));
   assert.ok(md.includes('Imported Transactions:** 2'));
+  assert.ok(md.includes('### Financial Goals'));
+  assert.ok(md.includes('Dana Darurat 6 Bulan'));
+  assert.ok(md.includes('DP Rumah'));
 });
 
 test('buildFinanceCoachPrompt enforces strict anti-hallucination and non-advice guardrails', () => {

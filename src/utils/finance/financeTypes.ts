@@ -121,6 +121,45 @@ export interface FinanceDebtAccount {
   minPaymentMinor: number;
 }
 
+export type FinanceGoalCategory =
+  | 'emergency'
+  | 'home'
+  | 'education'
+  | 'retirement'
+  | 'vehicle'
+  | 'travel'
+  | 'custom';
+
+export type FinanceGoalPriority = 'essential' | 'high' | 'normal';
+
+export interface FinanceGoal {
+  id: string;
+  name: string;
+  category: FinanceGoalCategory;
+  priority: FinanceGoalPriority;
+  targetMinor: number;
+  currentSavedMinor: number;
+  monthlyContributionMinor: number;
+  targetMonths: number;
+  linkedAccountId?: string;
+}
+
+const VALID_GOAL_CATEGORIES: ReadonlySet<string> = new Set([
+  'emergency',
+  'home',
+  'education',
+  'retirement',
+  'vehicle',
+  'travel',
+  'custom',
+]);
+
+const VALID_GOAL_PRIORITIES: ReadonlySet<string> = new Set([
+  'essential',
+  'high',
+  'normal',
+]);
+
 export interface FinanceProfile {
   version: 1;
   currency: FinanceCurrencyCode;
@@ -145,6 +184,7 @@ export interface FinanceProfile {
   goalHorizonYears: number;
   accounts: FinanceAccount[];
   debts: FinanceDebtAccount[];
+  goals: FinanceGoal[];
   updatedAtIso: string;
 }
 
@@ -254,6 +294,44 @@ export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinancePr
         ? Math.max(0, Math.round(raw.goalHorizonYears))
         : base.goalHorizonYears,
     debts: Array.isArray(raw.debts) ? raw.debts : [],
+    goals: Array.isArray(raw.goals)
+      ? raw.goals
+          .filter(
+            (g): g is FinanceGoal =>
+              Boolean(g && typeof g === 'object' && typeof g.name === 'string' && g.name.trim())
+          )
+          .map((g, idx) => {
+            const category: FinanceGoalCategory = VALID_GOAL_CATEGORIES.has(g.category)
+              ? g.category
+              : 'custom';
+            const priority: FinanceGoalPriority = VALID_GOAL_PRIORITIES.has(g.priority)
+              ? g.priority
+              : 'normal';
+            const linkedAccountId =
+              typeof g.linkedAccountId === 'string' && g.linkedAccountId.trim()
+                ? g.linkedAccountId.trim()
+                : undefined;
+            const targetMinor = Math.max(1, safeNonNegMinor(g.targetMinor));
+            const targetMonths = clampInt(
+              typeof g.targetMonths === 'number' && Number.isFinite(g.targetMonths)
+                ? g.targetMonths
+                : 12,
+              1,
+              600
+            );
+            return {
+              id: typeof g.id === 'string' && g.id.trim() ? g.id : `goal-${Date.now()}-${idx}`,
+              name: g.name.trim(),
+              category,
+              priority,
+              targetMinor,
+              currentSavedMinor: safeNonNegMinor(g.currentSavedMinor),
+              monthlyContributionMinor: safeNonNegMinor(g.monthlyContributionMinor),
+              targetMonths,
+              ...(linkedAccountId ? { linkedAccountId } : {}),
+            };
+          })
+      : [],
     accounts: Array.isArray(raw.accounts)
       ? raw.accounts
           .filter((a): a is FinanceAccount => Boolean(a && typeof a === 'object' && typeof a.name === 'string' && a.name.trim()))
@@ -283,7 +361,8 @@ export function isEmptyFinanceProfile(profile: FinanceProfile): boolean {
     profile.liquidCashMinor === 0 &&
     profile.investedAssetsMinor === 0 &&
     profile.accounts.length === 0 &&
-    profile.debts.length === 0
+    profile.debts.length === 0 &&
+    profile.goals.length === 0
   );
 }
 
@@ -332,6 +411,29 @@ export function createSampleFinanceProfile(): FinanceProfile {
         minPaymentMinor: 1_650_000,
       },
     ],
+    goals: [
+      {
+        id: 'goal-sample-emergency',
+        name: 'Dana Darurat 6 Bulan',
+        category: 'emergency',
+        priority: 'essential',
+        targetMinor: 60_000_000,
+        currentSavedMinor: 0,
+        monthlyContributionMinor: 2_000_000,
+        targetMonths: 18,
+        linkedAccountId: 'acc-sample-bca',
+      },
+      {
+        id: 'goal-sample-home',
+        name: 'DP Rumah',
+        category: 'home',
+        priority: 'high',
+        targetMinor: 250_000_000,
+        currentSavedMinor: 40_000_000,
+        monthlyContributionMinor: 3_000_000,
+        targetMonths: 36,
+      },
+    ],
     updatedAtIso: new Date().toISOString(),
   };
 }
@@ -361,6 +463,7 @@ export function createEmptyFinanceProfile(): FinanceProfile {
     goalHorizonYears: 10,
     accounts: [],
     debts: [],
+    goals: [],
     updatedAtIso: new Date().toISOString(),
   };
 }

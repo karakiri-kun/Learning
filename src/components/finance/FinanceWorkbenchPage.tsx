@@ -5,6 +5,7 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { StatusNotice, type StatusNoticeTone } from '../ui/StatusNotice';
 import { FinanceOverviewPanel } from './FinanceOverviewPanel';
 import { FinanceLedgerPanel } from './FinanceLedgerPanel';
+import { FinanceGoalsPanel } from './FinanceGoalsPanel';
 import { FinanceDebtLabPanel } from './FinanceDebtLabPanel';
 import { FinanceMonteCarloPanel } from './FinanceMonteCarloPanel';
 import { FinanceStressTestPanel } from './FinanceStressTestPanel';
@@ -60,6 +61,7 @@ interface FinanceWorkbenchPageProps {
 const TABS: readonly { id: RoutableFinanceTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'ledger', label: 'Ledger & CSV' },
+  { id: 'goals', label: 'Goals' },
   { id: 'debt', label: 'Debt Lab' },
   { id: 'forecast', label: 'Monte Carlo' },
   { id: 'stress', label: 'Stress Test' },
@@ -413,6 +415,13 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
               onClearLedger={handleClearLedger}
               onApplyAveragesToProfile={handleApplyAveragesToProfile}
               onNotify={(message, tone) => setNotice({ message, tone })}
+            />
+          )}
+          {activeTab === 'goals' && (
+            <FinanceGoalsPanel
+              profile={effectiveProfile}
+              monthlySurplusMinor={metrics.monthlySurplusMinor}
+              onChange={handleProfileChange}
             />
           )}
           {activeTab === 'debt' && (
