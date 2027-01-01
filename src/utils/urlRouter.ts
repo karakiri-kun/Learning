@@ -12,7 +12,7 @@ export type RoutableMathTab = 'home' | 'today' | 'cram' | 'roadmap' | 'bank' | '
 export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
 export type RoutableChessTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
 export type RoutableChessAnalyticsSubTab = 'profile' | 'compare';
-export type RoutableFinanceTab = 'overview' | 'ledger' | 'debt' | 'forecast' | 'stress' | 'dossier';
+export type RoutableFinanceTab = 'overview' | 'ledger' | 'goals' | 'debt' | 'forecast' | 'stress' | 'dossier';
 
 export interface WorkbenchUrlRoute {
   labId?: InteractiveLabId;
@@ -35,7 +35,7 @@ const VALID_MATH_TABS = new Set<string>(['home', 'today', 'cram', 'roadmap', 'ba
 const VALID_CRAM_SUB_TABS = new Set<string>(['spine', 'tree', 'mock']);
 const VALID_CHESS_TABS = new Set<string>(['import', 'analytics', 'board', 'puzzles', 'pvp']);
 const VALID_CHESS_SUB_TABS = new Set<string>(['profile', 'compare']);
-const VALID_FINANCE_TABS = new Set<string>(['overview', 'ledger', 'debt', 'forecast', 'stress', 'dossier']);
+const VALID_FINANCE_TABS = new Set<string>(['overview', 'ledger', 'goals', 'debt', 'forecast', 'stress', 'dossier']);
 
 function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boolean {
   return isCatalogMathCourseId(courseId) && getMathModuleIdSet(courseId).has(moduleId);

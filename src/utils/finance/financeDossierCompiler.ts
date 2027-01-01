@@ -10,6 +10,7 @@ import {
   computeCashFlowMetrics,
   computeFeeDragComparison,
 } from './financeOracle.ts';
+import { evaluateFinanceGoal, summarizeFinanceGoals } from './financeGoalOracle.ts';
 import { formatMinorUnits, type FinanceProfile } from './financeTypes.ts';
 
 export interface FinanceDossierInput {
@@ -79,6 +80,26 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
     lines.push('', '### Account Balances');
     for (const acc of profile.accounts) {
       lines.push(`- **${acc.name}** (${acc.type}): ${fmt(acc.balanceMinor)}`);
+    }
+  }
+
+  if (profile.goals.length > 0) {
+    const goalSummary = summarizeFinanceGoals(
+      profile.goals,
+      profile.accounts,
+      metrics.monthlySurplusMinor
+    );
+    lines.push('', '### Financial Goals');
+    for (const goal of profile.goals) {
+      const ev = evaluateFinanceGoal(goal, profile.accounts);
+      lines.push(
+        `- **${goal.name}** (${ev.status}): ${ev.progressPct}% · ${fmt(ev.effectiveSavedMinor)} / ${fmt(goal.targetMinor)} · Required ${fmt(ev.requiredMonthlyMinor)}/mo`
+      );
+    }
+    if (goalSummary.overcommittedByMinor > 0) {
+      lines.push(
+        `- **Overcommitment Warning:** Goal commitments (${fmt(goalSummary.totalCommittedMonthlyMinor)}/mo) exceed available monthly surplus by ${fmt(goalSummary.overcommittedByMinor)}/mo.`
+      );
     }
   }
 
