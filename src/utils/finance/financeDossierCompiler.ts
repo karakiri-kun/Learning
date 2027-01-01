@@ -104,8 +104,11 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
     for (const goal of profile.goals) {
       const ev = evaluateFinanceGoal(goal, profile.accounts, goalContext);
       const uncertainNote = ev.isUncertain ? ' · Uncertain' : '';
+      const paceSegment = !ev.hasDeadline
+        ? `ETA ${ev.projectedMonthsAtPace !== null ? `${ev.projectedMonthsAtPace} mo` : 'stalled'}`
+        : `Required ${fmt(ev.requiredMonthlyMinor)}/mo`;
       lines.push(
-        `- **${goal.name}** (${ev.status}): ${ev.progressPct}% · ${ev.targetSummaryLabel} · Required ${fmt(ev.requiredMonthlyMinor)}/mo${uncertainNote}`
+        `- **${goal.name}** (${ev.status}): ${ev.progressPct}% · ${ev.targetSummaryLabel} · ${paceSegment}${uncertainNote}`
       );
     }
     if (goalSummary.overcommittedByMinor > 0) {

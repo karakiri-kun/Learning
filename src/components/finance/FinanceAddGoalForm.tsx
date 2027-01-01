@@ -15,6 +15,7 @@ import {
 interface FinanceAddGoalFormProps {
   currency: FinanceCurrencyCode;
   accounts: readonly FinanceAccount[];
+  recommendedRunwayMonths?: number;
   onAdd: (goal: FinanceGoal) => void;
 }
 
@@ -44,19 +45,32 @@ export const GOAL_PRIORITY_OPTIONS: readonly { value: FinanceGoalPriority; label
 export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
   currency,
   accounts,
+  recommendedRunwayMonths,
   onAdd,
 }: FinanceAddGoalFormProps) {
+  const defaultRunwayMonths =
+    typeof recommendedRunwayMonths === 'number' && Number.isFinite(recommendedRunwayMonths)
+      ? Math.max(1, Math.min(60, Math.round(recommendedRunwayMonths)))
+      : 6;
+
   const [targetKind, setTargetKind] = useState<FinanceGoalTargetKind>('fixed_amount');
   const [name, setName] = useState('');
   const [category, setCategory] = useState<FinanceGoalCategory>('emergency');
   const [priority, setPriority] = useState<FinanceGoalPriority>('high');
   const [targetMinor, setTargetMinor] = useState(0);
-  const [targetRunwayMonths, setTargetRunwayMonths] = useState(6);
+  const [targetRunwayMonths, setTargetRunwayMonths] = useState(defaultRunwayMonths);
   const [targetSavingsRatePct, setTargetSavingsRatePct] = useState(20);
   const [currentSavedMinor, setCurrentSavedMinor] = useState(0);
   const [monthlyContributionMinor, setMonthlyContributionMinor] = useState(0);
-  const [targetMonths, setTargetMonths] = useState(12);
+  const [targetMonths, setTargetMonths] = useState(0);
   const [linkedAccountId, setLinkedAccountId] = useState('');
+
+  const handleTargetKindChange = (nextKind: FinanceGoalTargetKind) => {
+    setTargetKind(nextKind);
+    if (nextKind === 'runway_months') {
+      setTargetRunwayMonths(defaultRunwayMonths);
+    }
+  };
 
   const fmt = (minor: number, compact = false) =>
     formatMinorUnits(minor, currency, { compact });
@@ -91,7 +105,7 @@ export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
           : 0,
       monthlyContributionMinor:
         targetKind === 'savings_rate_pct' ? 0 : Math.max(0, Math.round(monthlyContributionMinor)),
-      targetMonths: Math.max(1, Math.min(600, Math.round(targetMonths))),
+      targetMonths: Math.max(0, Math.min(600, Math.round(targetMonths))),
       ...((targetKind === 'fixed_amount' || targetKind === 'runway_months') && linkedAccountId
         ? { linkedAccountId }
         : {}),
@@ -119,7 +133,7 @@ export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
         <SegmentedControl
           options={TARGET_KIND_OPTIONS}
           value={targetKind}
-          onChange={setTargetKind}
+          onChange={handleTargetKindChange}
           ariaLabel="Goal target mode"
           size="sm"
         />
@@ -231,14 +245,16 @@ export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
 
         {targetKind === 'runway_months' && (
           <label className="space-y-1">
-            <span className="block text-[11px] text-ink-muted">Target Months</span>
+            <span className="block text-[11px] text-ink-muted">
+              Buffer Size (Months of Expenses)
+            </span>
             <NumericDraftInput
               value={targetRunwayMonths}
               onCommit={setTargetRunwayMonths}
               min={1}
               max={60}
               integer
-              ariaLabel="Target runway months"
+              ariaLabel="Buffer size in months of expenses"
               className="w-full rounded-lg border border-subtle bg-surface-elevated px-3 py-1.5 text-xs tabular-nums text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-accent"
             />
           </label>
@@ -265,27 +281,31 @@ export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
               <span className="block text-[11px] text-ink-muted">
                 {targetKind === 'debt_free'
                   ? 'Extra Monthly Payment (IDR)'
-                  : 'Monthly Contribution (IDR)'}
+                  : 'Monthly Pace (Optional · Auto)'}
               </span>
               <NumericDraftInput
                 value={monthlyContributionMinor}
                 onCommit={setMonthlyContributionMinor}
                 min={0}
                 integer
-                ariaLabel="Goal monthly contribution in IDR"
+                placeholder="Auto from surplus"
+                ariaLabel="Goal monthly pace in IDR"
                 className="w-full rounded-lg border border-subtle bg-surface-elevated px-3 py-1.5 text-xs tabular-nums text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-accent"
               />
             </label>
 
             <label className="space-y-1">
-              <span className="block text-[11px] text-ink-muted">Target Horizon (Months)</span>
+              <span className="block text-[11px] text-ink-muted">
+                Deadline in Months (Optional · Auto ETA)
+              </span>
               <NumericDraftInput
                 value={targetMonths}
                 onCommit={setTargetMonths}
-                min={1}
+                min={0}
                 max={600}
                 integer
-                ariaLabel="Goal target horizon in months"
+                placeholder="Auto ETA"
+                ariaLabel="Goal deadline in months"
                 className="w-full rounded-lg border border-subtle bg-surface-elevated px-3 py-1.5 text-xs tabular-nums text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-accent"
               />
             </label>

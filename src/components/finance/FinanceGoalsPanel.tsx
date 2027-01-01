@@ -156,6 +156,7 @@ export const FinanceGoalsPanel = memo(function FinanceGoalsPanel({
       <FinanceAddGoalForm
         currency={profile.currency}
         accounts={profile.accounts}
+        recommendedRunwayMonths={metrics?.recommendedRunwayMonths}
         onAdd={handleAddGoal}
       />
 
@@ -232,9 +233,15 @@ export const FinanceGoalsPanel = memo(function FinanceGoalsPanel({
                 {kind !== 'savings_rate_pct' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                     <div className="space-y-1">
-                      <div className="text-[11px] text-ink-muted">Required / mo</div>
+                      <div className="text-[11px] text-ink-muted">
+                        {evalResult.hasDeadline ? 'Required / mo' : 'Auto ETA'}
+                      </div>
                       <div className="font-medium tabular-nums text-ink-primary">
-                        {fmt(evalResult.requiredMonthlyMinor)}
+                        {evalResult.hasDeadline
+                          ? fmt(evalResult.requiredMonthlyMinor)
+                          : evalResult.projectedMonthsAtPace !== null
+                            ? `~${evalResult.projectedMonthsAtPace} mo at current pace`
+                            : 'Needs positive surplus'}
                       </div>
                     </div>
 
@@ -245,7 +252,11 @@ export const FinanceGoalsPanel = memo(function FinanceGoalsPanel({
                       <MorphingNumericField
                         mode="morph"
                         value={goal.monthlyContributionMinor}
-                        formatDisplay={(v) => `${fmt(v)}/mo`}
+                        formatDisplay={() =>
+                          evalResult.isAutoPace
+                            ? `Auto pace · ${fmt(evalResult.effectiveMonthlyPaceMinor)}/mo`
+                            : `${fmt(evalResult.effectiveMonthlyPaceMinor)}/mo`
+                        }
                         onCommit={(next) =>
                           handleUpdateGoal(goal.id, { monthlyContributionMinor: next })
                         }
