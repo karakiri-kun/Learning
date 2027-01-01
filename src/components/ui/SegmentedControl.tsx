@@ -41,7 +41,7 @@ export function SegmentedControl<T extends string>({
       {options.map((option) => {
         const selected = option.value === value;
         const itemClasses = [
-          'inline-flex items-center justify-center rounded-lg border font-medium whitespace-nowrap transition-colors',
+          'inline-flex items-center justify-center rounded-lg border font-medium whitespace-nowrap transition-colors cursor-pointer',
           ITEM_SIZE_CLASSES[size],
           selected
             ? 'bg-surface-elevated text-ink-primary border-strong'

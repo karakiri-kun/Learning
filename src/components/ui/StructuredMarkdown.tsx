@@ -142,7 +142,7 @@ export const StructuredMarkdown = memo(function StructuredMarkdown({
               key={itemIdx}
               className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-secondary"
             >
-              <span className="mt-0.5 inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded border border-subtle bg-surface-base/70 px-1 font-mono text-[11px] font-semibold tabular-nums text-ink-primary">
+              <span className="mt-0.5 inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded border border-subtle bg-surface-canvas/70 px-1 font-mono text-[11px] font-semibold tabular-nums text-ink-primary">
                 {itemIdx + 1}
               </span>
               <span className="min-w-0 flex-1">

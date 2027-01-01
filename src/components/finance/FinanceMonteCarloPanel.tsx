@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { useSequenceKeyboardNav } from '../../hooks/useSequenceKeyboardNav';
 import {
   formatMinorUnits,
@@ -19,7 +20,7 @@ interface FinanceMonteCarloPanelProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-subtle bg-surface-canvas px-3 py-1.5 text-xs text-ink-primary focus:border-accent-amber focus:outline-none';
+  'w-full rounded-lg border border-subtle bg-surface-canvas px-3 py-1.5 text-xs text-ink-primary focus:border-brand-accent focus:outline-none';
 
 export const FinanceMonteCarloPanel = memo(function FinanceMonteCarloPanel({
   profile,
@@ -104,22 +105,16 @@ export const FinanceMonteCarloPanel = memo(function FinanceMonteCarloPanel({
           <span className="font-semibold text-ink-primary">
             Year {inspected?.year ?? 0} Forecast (← / → arrows to inspect)
           </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onToggleRealMode(true)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${realMode ? 'bg-accent-amber text-black' : 'bg-surface-canvas text-ink-muted'}`}
-            >
-              Real (Inflation-Adj.)
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleRealMode(false)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${!realMode ? 'bg-accent-amber text-black' : 'bg-surface-canvas text-ink-muted'}`}
-            >
-              Nominal
-            </button>
-          </div>
+          <SegmentedControl
+            options={[
+              { value: 'real', label: 'Real (Inflation-Adj.)' },
+              { value: 'nominal', label: 'Nominal' },
+            ]}
+            value={realMode ? 'real' : 'nominal'}
+            onChange={(mode) => onToggleRealMode(mode === 'real')}
+            ariaLabel="Forecast inflation mode"
+            size="sm"
+          />
         </div>
         <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-52 overflow-visible" aria-label="Monte Carlo fan chart">
           <line x1={pad} y1={goalY} x2={svgW - pad} y2={goalY} stroke="currentColor" className="text-amber-400" strokeDasharray="6 4" strokeOpacity="0.8" />

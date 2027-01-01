@@ -209,7 +209,7 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
             id="matchup-player-a"
             value={playerA}
             onChange={(e) => setSelectedA(e.target.value)}
-            className="flex-1 min-w-[140px] rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs font-medium text-ink-primary"
+            className="flex-1 min-w-[140px] rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs font-medium text-ink-primary"
           >
             {distinctPlayers.map((p) => (
               <option key={p} value={p}>
@@ -236,7 +236,7 @@ export const ChessMatchupComparePanel = memo(function ChessMatchupComparePanel({
             id="matchup-player-b"
             value={playerB}
             onChange={(e) => setSelectedB(e.target.value)}
-            className="flex-1 min-w-[140px] rounded-lg border border-subtle bg-surface-base px-2.5 py-1.5 text-xs font-medium text-ink-primary"
+            className="flex-1 min-w-[140px] rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 text-xs font-medium text-ink-primary"
           >
             {distinctPlayers.map((p) => (
               <option key={p} value={p}>

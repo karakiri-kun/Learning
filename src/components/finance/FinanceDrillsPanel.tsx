@@ -111,7 +111,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
       <div className="rounded-xl border border-subtle bg-surface-panel p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-ink-primary flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-accent-amber" aria-hidden="true" />
+            <Sparkles className="w-4 h-4 text-brand-accent" aria-hidden="true" />
             Concept Drills & Telemetry Recommender
           </h2>
           <p className="text-xs text-ink-muted mt-0.5">
@@ -142,7 +142,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
             }}
             className={`px-3 py-1 rounded-lg text-xs font-medium capitalize cursor-pointer ${
               filterMode === mode
-                ? 'bg-accent-amber text-black'
+                ? 'bg-brand-accent text-surface-canvas font-semibold'
                 : 'border border-subtle text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
             }`}
           >
@@ -160,7 +160,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
           }}
           className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer ${
             activeCategory === 'all'
-              ? 'bg-surface-elevated text-ink-primary border border-accent-amber/40'
+              ? 'bg-surface-elevated text-ink-primary border border-brand-accent/40'
               : 'border border-subtle text-ink-muted hover:text-ink-primary'
           }`}
         >
@@ -177,7 +177,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
             }}
             className={`px-2.5 py-1 rounded-lg text-xs cursor-pointer ${
               activeCategory === cat
-                ? 'bg-surface-elevated text-ink-primary border border-accent-amber/40'
+                ? 'bg-surface-elevated text-ink-primary border border-brand-accent/40'
                 : 'border border-subtle text-ink-muted hover:text-ink-primary'
             }`}
           >
@@ -202,7 +202,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
                 {activeItem.drill.difficulty}
               </span>
               {activeItem.reason && (
-                <span className="rounded-md bg-accent-amber/15 border border-accent-amber/30 px-2 py-0.5 text-[11px] text-accent-amber">
+                <span className="rounded-md bg-brand-accent/15 border border-brand-accent/30 px-2 py-0.5 text-[11px] text-brand-accent">
                   {activeItem.reason}
                 </span>
               )}
@@ -259,8 +259,8 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
             </div>
 
             {selectedOptionId !== null && (
-              <div className="rounded-lg border border-accent-amber/30 bg-surface-elevated p-3.5 space-y-2">
-                <p className="text-xs font-semibold text-accent-amber">
+              <div className="rounded-lg border border-brand-accent/30 bg-surface-elevated p-3.5 space-y-2">
+                <p className="text-xs font-semibold text-brand-accent">
                   Deterministic Oracle Proof
                 </p>
                 <p className="text-xs text-ink-secondary leading-relaxed">
@@ -270,7 +270,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
                   <button
                     type="button"
                     onClick={handleNextDrill}
-                    className="inline-flex items-center gap-1 rounded-lg bg-accent-amber px-3 py-1.5 text-xs font-medium text-black hover:opacity-90 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 cursor-pointer"
                   >
                     Next Drill
                     <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -297,7 +297,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
                   }}
                   className={`w-full text-left rounded-lg border px-2.5 py-2 transition-colors cursor-pointer ${
                     isActive
-                      ? 'border-accent-amber bg-accent-amber/10'
+                      ? 'border-brand-accent bg-brand-accent/10'
                       : 'border-subtle hover:bg-surface-elevated'
                   }`}
                 >
@@ -310,7 +310,7 @@ export const FinanceDrillsPanel = memo(function FinanceDrillsPanel({
                     )}
                   </div>
                   {item.reason && (
-                    <p className="text-[11px] text-accent-amber truncate mt-0.5">{item.reason}</p>
+                    <p className="text-[11px] text-brand-accent truncate mt-0.5">{item.reason}</p>
                   )}
                 </button>
               );

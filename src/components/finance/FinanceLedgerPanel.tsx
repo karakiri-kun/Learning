@@ -144,7 +144,7 @@ export function FinanceLedgerPanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-amber px-3 py-1.5 text-xs font-medium text-black hover:opacity-90 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             Upload CSV
@@ -207,7 +207,7 @@ export function FinanceLedgerPanel({
               type="button"
               disabled={!pasteText.trim()}
               onClick={() => openMapperForCsv(pasteText)}
-              className="rounded-lg bg-accent-amber px-3 py-1.5 text-xs font-medium text-black hover:opacity-90 disabled:opacity-40 cursor-pointer"
+              className="rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 cursor-pointer"
             >
               Preview Mapping
             </button>
@@ -259,7 +259,7 @@ export function FinanceLedgerPanel({
                 {formatMinorUnits(analytics.avgMonthlyVariableMinor, profile.currency)}
               </p>
             </div>
-            <div className="rounded-xl border border-accent-amber/30 bg-surface-panel p-3.5 flex flex-col justify-between gap-2">
+            <div className="rounded-xl border border-brand-accent/30 bg-surface-panel p-3.5 flex flex-col justify-between gap-2">
               <div className="text-[11px] text-ink-muted">
                 {analytics.monthCount} month{analytics.monthCount === 1 ? '' : 's'} ·{' '}
                 {analytics.transferCount} transfers excluded
@@ -267,7 +267,7 @@ export function FinanceLedgerPanel({
               <button
                 type="button"
                 onClick={handleApplyAverages}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-amber px-2.5 py-1.5 text-xs font-medium text-black hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-accent px-2.5 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 cursor-pointer"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 Apply Averages to Profile
@@ -293,7 +293,7 @@ export function FinanceLedgerPanel({
                     </div>
                     <div className="h-1.5 w-full rounded-full bg-surface-elevated overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-accent-amber"
+                        className="h-full rounded-full bg-brand-accent"
                         style={{ width: `${Math.min(100, item.pctOfOutflow)}%` }}
                       />
                     </div>
@@ -354,7 +354,7 @@ export function FinanceLedgerPanel({
                       <td className="py-2 pr-3 text-ink-primary">
                         <span>{tx.description}</span>
                         {tx.isTransfer && (
-                          <span className="ml-1.5 rounded px-1.5 py-0.5 text-[11px] bg-accent-amber/15 text-accent-amber">
+                          <span className="ml-1.5 rounded px-1.5 py-0.5 text-[11px] bg-brand-accent/15 text-brand-accent">
                             Transfer
                           </span>
                         )}

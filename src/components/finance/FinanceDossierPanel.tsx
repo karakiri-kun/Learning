@@ -152,7 +152,7 @@ export const FinanceDossierPanel = memo(function FinanceDossierPanel({
             disabled={generating || !isOnline}
             title={!isOnline ? 'Offline — Deterministic Brief works offline without AI.' : undefined}
             onClick={() => void handleEnhanceWithGemma()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent-amber px-3 py-1.5 text-xs font-medium text-black hover:opacity-90 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-60 cursor-pointer"
           >
             {generating ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -179,8 +179,8 @@ export const FinanceDossierPanel = memo(function FinanceDossierPanel({
 
       {/* Gemma Coaching Enhancement */}
       {coachText && (
-        <div className="rounded-xl border border-accent-amber/30 bg-surface-panel p-5 space-y-2">
-          <p className="text-xs font-semibold text-accent-amber flex items-center gap-1.5">
+        <div className="rounded-xl border border-brand-accent/30 bg-surface-panel p-5 space-y-2">
+          <p className="text-xs font-semibold text-brand-accent flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             Oracle-Gated Gemma Socratic Coaching Plan
           </p>

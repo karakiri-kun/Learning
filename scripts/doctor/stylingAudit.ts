@@ -59,6 +59,20 @@ const LOBBY_CARD_GRID_FILES = [
 ] as const;
 const INLINE_BORDER_COLOR_RE = /borderColor\s*:/;
 const SVG_MISSING_VIEWBOX_RE = /<svg\b(?![^>]*\bviewBox\s*=)[^>]*>/g;
+const SEMANTIC_COLOR_UTILITY_RE =
+  /\b(?:bg|text|border|ring|outline|from|to|via|fill|stroke)-((?:surface|ink|tone|brand|accent)-[a-z0-9-]+)(?:\/[0-9]+)?\b/g;
+
+function extractDeclaredThemeColors(snapshot: RepoSnapshot): Set<string> {
+  const cssFile = snapshot.getFile('src/index.css');
+  const declared = new Set<string>();
+  if (!cssFile) return declared;
+  const themeMatch = cssFile.content.match(/@theme\s*\{([\s\S]*?)\}/);
+  if (!themeMatch) return declared;
+  for (const match of themeMatch[1].matchAll(/--color-([a-z0-9-]+)\s*:/g)) {
+    declared.add(match[1]);
+  }
+  return declared;
+}
 
 export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
@@ -410,6 +424,28 @@ export function runStylingAudit(
     if (file.content.includes('--course-accent')) {
       issues.push(
         `Chrome-scope color sovereignty regression: ${file.relPath} declares data-testid="app-top-shell" and must not reference mutable --course-accent. Use immutable --brand-accent / semantic tokens per docs/STYLING_STANDARD.md §1.`
+      );
+    }
+  }
+
+  const declaredThemeColors = extractDeclaredThemeColors(snap);
+  const tsAndTsxComponents = snap.getFiles({
+    dir: 'src/components',
+    exts: ['.ts', '.tsx'],
+    includeTests: false,
+  });
+  for (const file of tsAndTsxComponents) {
+    const stripped = snap.getStrippedContent(file.relPath) ?? file.content;
+    const unknownTokens = new Set<string>();
+    for (const match of stripped.matchAll(SEMANTIC_COLOR_UTILITY_RE)) {
+      const token = match[1];
+      if (!declaredThemeColors.has(token)) {
+        unknownTokens.add(token);
+      }
+    }
+    if (unknownTokens.size > 0) {
+      issues.push(
+        `Undefined semantic token regression in ${file.relPath}: ${Array.from(unknownTokens).sort().join(', ')} not declared as --color-* in @theme (src/index.css). Per docs/STYLING_STANDARD.md §1.`
       );
     }
   }

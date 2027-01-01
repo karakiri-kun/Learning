@@ -14,7 +14,7 @@ interface FinanceStressTestPanelProps {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-subtle bg-surface-canvas px-3 py-1.5 text-xs text-ink-primary focus:border-accent-amber focus:outline-none';
+  'w-full rounded-lg border border-subtle bg-surface-canvas px-3 py-1.5 text-xs text-ink-primary focus:border-brand-accent focus:outline-none';
 
 export const FinanceStressTestPanel = memo(function FinanceStressTestPanel({
   profile,

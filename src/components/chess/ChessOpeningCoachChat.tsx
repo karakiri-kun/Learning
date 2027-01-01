@@ -220,7 +220,7 @@ export const ChessOpeningCoachChat = memo(function ChessOpeningCoachChat({
         className="flex-1 min-h-56 overflow-y-auto space-y-2.5 pr-1 text-xs"
       >
         {turns.length === 0 && !streamingText && (
-          <p className="rounded-lg border border-dashed border-subtle bg-surface-base/60 p-3 text-ink-muted">
+          <p className="rounded-lg border border-dashed border-subtle bg-surface-canvas/60 p-3 text-ink-muted">
             Ask a question about the current board position. Every reply is grounded in the live{' '}
             <span className="font-mono text-ink-secondary">chess.js</span> state and engine eval.
           </p>
@@ -259,7 +259,7 @@ export const ChessOpeningCoachChat = memo(function ChessOpeningCoachChat({
           disabled={isStreaming}
           placeholder="Ask about plans, candidate moves, or traps… (Enter to send)"
           aria-label="Ask AI Opening Coach"
-          className="flex-1 resize-none rounded-lg border border-subtle bg-surface-base px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-50"
+          className="flex-1 resize-none rounded-lg border border-subtle bg-surface-canvas px-3 py-2 text-xs text-ink-primary placeholder:text-ink-muted focus:border-accent focus:outline-none disabled:opacity-50"
         />
         <Button
           variant="primary"

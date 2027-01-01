@@ -149,7 +149,7 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
                     className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                       active
                         ? 'border-strong bg-surface-elevated text-ink-primary'
-                        : 'border-subtle bg-surface-base/40 text-ink-muted hover:text-ink-primary'
+                        : 'border-subtle bg-surface-canvas/40 text-ink-muted hover:text-ink-primary'
                     }`}
                   >
                     {opt.shortLabel}
@@ -175,7 +175,7 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
                       className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                         active
                           ? 'border-strong bg-surface-elevated text-ink-primary'
-                          : 'border-subtle bg-surface-base/40 text-ink-muted hover:text-ink-primary'
+                          : 'border-subtle bg-surface-canvas/40 text-ink-muted hover:text-ink-primary'
                       }`}
                     >
                       {hours}h/wk
@@ -208,7 +208,7 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
                     }
                   }}
                   placeholder="e.g. 1200"
-                  className="w-full rounded-md border border-subtle bg-surface-base pl-2.5 pr-7 py-1 text-xs text-ink-primary placeholder:text-ink-muted/70"
+                  className="w-full rounded-md border border-subtle bg-surface-canvas pl-2.5 pr-7 py-1 text-xs text-ink-primary placeholder:text-ink-muted/70"
                 />
                 {ratingDraft.length > 0 && (
                   <button
@@ -245,7 +245,7 @@ export const ChessGoalConfigurator = memo(function ChessGoalConfigurator({
                   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') e.currentTarget.blur();
                 }}
                 placeholder="e.g. Stop losing to Closed Sicilian"
-                className="w-full rounded-md border border-subtle bg-surface-base pl-2.5 pr-7 py-1.5 text-xs leading-relaxed text-ink-primary placeholder:text-ink-muted/70 resize-y"
+                className="w-full rounded-md border border-subtle bg-surface-canvas pl-2.5 pr-7 py-1.5 text-xs leading-relaxed text-ink-primary placeholder:text-ink-muted/70 resize-y"
               />
               {noteDraft.length > 0 && (
                 <button type="button" onClick={handleClearNote} aria-label="Clear custom focus note" className="absolute right-2 top-2 p-0.5 text-ink-muted hover:text-ink-primary transition-colors cursor-pointer">

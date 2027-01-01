@@ -73,7 +73,7 @@ export const ChessPuzzleQueueCard = memo(function ChessPuzzleQueueCard({
             <span className="inline-flex items-center gap-1.5 rounded-full border border-strong bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-ink-primary">
               <span
                 className={`w-2 h-2 rounded-sm border border-strong ${
-                  activePuzzle.sideToMove === 'w' ? 'bg-ink-primary' : 'bg-surface-base'
+                  activePuzzle.sideToMove === 'w' ? 'bg-ink-primary' : 'bg-surface-canvas'
                 }`}
                 aria-hidden="true"
               />
@@ -132,7 +132,7 @@ export const ChessPuzzleQueueCard = memo(function ChessPuzzleQueueCard({
 
       <div className="pt-2 border-t border-subtle space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg border border-subtle bg-surface-base p-0.5 text-[11px]">
+          <div className="inline-flex rounded-lg border border-subtle bg-surface-canvas p-0.5 text-[11px]">
             {(
               [
                 ['concept', 'Concepts'],
@@ -205,7 +205,7 @@ export const ChessPuzzleQueueCard = memo(function ChessPuzzleQueueCard({
                   <span className="truncate flex items-center gap-1.5">
                     {pIsConcept ? (
                       <>
-                        <span className="shrink-0 rounded border border-strong bg-surface-base px-1 py-0.5 text-[11px] text-ink-muted">
+                        <span className="shrink-0 rounded border border-strong bg-surface-canvas px-1 py-0.5 text-[11px] text-ink-muted">
                           Concept
                         </span>
                         <span className="truncate">{p.conceptTitle ?? p.openingName}</span>

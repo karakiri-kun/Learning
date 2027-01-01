@@ -369,7 +369,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-subtle bg-surface-base p-0.5 text-xs">
+          <div className="flex rounded-lg border border-subtle bg-surface-canvas p-0.5 text-xs">
             <button
               type="button"
               onClick={() => {
@@ -400,7 +400,7 @@ export const ChessOpeningPracticePanel = memo(function ChessOpeningPracticePanel
             </button>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-subtle bg-surface-base px-3 py-1 text-xs">
+          <div className="flex items-center gap-2 rounded-full border border-subtle bg-surface-canvas px-3 py-1 text-xs">
             {goalMet && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />}
             <span className="font-mono tabular-nums text-ink-primary">
               Reps: {reps}/{TARGET_REPS}

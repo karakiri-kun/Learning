@@ -195,6 +195,11 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
         `Empty-State Honesty violation in ${file.relPath}: Interactive Lab must initialize to an honest empty state, never silent sample data (${match[0].trim()}).`
       );
     }
+    if (/<nav\b/.test(stripped) && !file.content.includes('SegmentedControl')) {
+      issues.push(
+        `Canonical Tab Header Sovereignty violation in ${file.relPath}: Interactive Lab renders a hand-rolled <nav> tab bar without importing SegmentedControl from ../ui/SegmentedControl.`
+      );
+    }
   }
 
   // Universal discovery of every component declaring data-interaction-surface="direct-manipulation".
