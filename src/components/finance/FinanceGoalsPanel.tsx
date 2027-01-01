@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { Link2, Target, Trash2 } from 'lucide-react';
-import { NumericDraftInput } from '../ui/NumericDraftInput';
+import { MorphingNumericField } from '../ui/MorphingNumericField';
 import {
   FinanceAddGoalForm,
   GOAL_CATEGORY_OPTIONS,
@@ -238,21 +238,23 @@ export const FinanceGoalsPanel = memo(function FinanceGoalsPanel({
                       </div>
                     </div>
 
-                    <label className="space-y-1">
+                    <div className="space-y-1">
                       <span className="block text-[11px] text-ink-muted">
-                        {kind === 'debt_free' ? 'Extra payment / mo' : 'Your pace / mo (IDR)'}
+                        {kind === 'debt_free' ? 'Extra payment / mo' : 'Your pace / mo'}
                       </span>
-                      <NumericDraftInput
+                      <MorphingNumericField
+                        mode="morph"
                         value={goal.monthlyContributionMinor}
+                        formatDisplay={(v) => `${fmt(v)}/mo`}
                         onCommit={(next) =>
                           handleUpdateGoal(goal.id, { monthlyContributionMinor: next })
                         }
                         min={0}
                         integer
                         ariaLabel={`${goal.name} monthly contribution`}
-                        className="w-full rounded-lg border border-subtle bg-surface-elevated px-2.5 py-1 text-xs tabular-nums text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-accent"
+                        displayClassName="group inline-flex items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 font-mono tabular-nums text-xs font-semibold text-ink-primary hover:bg-surface-elevated transition-colors cursor-pointer"
                       />
-                    </label>
+                    </div>
 
                     <div className="space-y-1">
                       <div className="text-[11px] text-ink-muted">Projected ETA</div>
@@ -273,25 +275,35 @@ export const FinanceGoalsPanel = memo(function FinanceGoalsPanel({
                         {evalResult.linkedAccountName ? (
                           <>
                             <div className="text-[11px] text-ink-muted">Saved Source</div>
-                            <div className="inline-flex items-center gap-1 rounded-md border border-subtle bg-surface-elevated px-2 py-1 text-[11px] text-ink-secondary">
-                              <Link2 className="w-3 h-3 text-ink-muted" aria-hidden="true" />
-                              Linked to {evalResult.linkedAccountName}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <MorphingNumericField
+                                mode="display"
+                                value={evalResult.effectiveSavedMinor}
+                                formatDisplay={(v) => fmt(v)}
+                                displayClassName="font-mono tabular-nums text-xs font-semibold text-ink-primary"
+                              />
+                              <div className="inline-flex items-center gap-1 rounded-md border border-subtle bg-surface-elevated px-2 py-0.5 text-[11px] text-ink-secondary">
+                                <Link2 className="w-3 h-3 text-ink-muted" aria-hidden="true" />
+                                Linked to {evalResult.linkedAccountName}
+                              </div>
                             </div>
                           </>
                         ) : (
-                          <label className="space-y-1 block">
-                            <span className="block text-[11px] text-ink-muted">Saved (IDR)</span>
-                            <NumericDraftInput
+                          <div className="space-y-1">
+                            <span className="block text-[11px] text-ink-muted">Saved</span>
+                            <MorphingNumericField
+                              mode="morph"
                               value={goal.currentSavedMinor}
+                              formatDisplay={(v) => fmt(v)}
                               onCommit={(next) =>
                                 handleUpdateGoal(goal.id, { currentSavedMinor: next })
                               }
                               min={0}
                               integer
                               ariaLabel={`${goal.name} saved amount`}
-                              className="w-full rounded-lg border border-subtle bg-surface-elevated px-2.5 py-1 text-xs tabular-nums text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-accent"
+                              displayClassName="group inline-flex items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 font-mono tabular-nums text-xs font-semibold text-ink-primary hover:bg-surface-elevated transition-colors cursor-pointer"
                             />
-                          </label>
+                          </div>
                         )}
                       </div>
                     )}
