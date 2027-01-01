@@ -389,6 +389,7 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
               onCloseAccount={handleCloseAccount}
               onLoadSample={handleLoadSample}
               onOpenLedger={() => handleTabChange('ledger')}
+              onOpenGoals={() => handleTabChange('goals')}
               onChange={handleProfileChange}
             />
           )}

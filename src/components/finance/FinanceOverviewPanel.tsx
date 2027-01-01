@@ -18,6 +18,16 @@ import {
   type FinanceProfile,
 } from '../../utils/finance/financeTypes';
 import type { CashFlowMetrics } from '../../utils/finance/financeOracle';
+import {
+  evaluateFinanceGoal,
+  summarizeFinanceGoals,
+} from '../../utils/finance/financeGoalOracle';
+
+const GOAL_PRIORITY_RANK: Record<string, number> = {
+  essential: 0,
+  high: 1,
+  normal: 2,
+};
 
 const INCOME_MODE_OPTIONS: readonly {
   value: FinanceIncomeMode;
@@ -51,6 +61,7 @@ interface FinanceOverviewPanelProps {
   onCloseAccount?: (accountId: string, transferToAccountId: string | null) => void;
   onLoadSample?: () => void;
   onOpenLedger?: () => void;
+  onOpenGoals?: () => void;
   onChange: (next: FinanceProfile) => void;
 }
 
@@ -71,6 +82,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
   onCloseAccount,
   onLoadSample,
   onOpenLedger,
+  onOpenGoals,
   onChange,
 }: FinanceOverviewPanelProps) {
   const { currency } = profile;
@@ -89,6 +101,34 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
     ? 'Fixed-only · variable unobserved'
     : !isVarCalibrated && variableEstimate
       ? `Uncertain · ${variableEstimate.entryCount} variable ${variableEstimate.entryCount === 1 ? 'entry' : 'entries'}`
+      : null;
+
+  const goalEvalContext = {
+    metrics,
+    variableConfidence: variableEstimate?.confidence,
+  };
+  const goalsSummary =
+    profile.goals.length > 0
+      ? summarizeFinanceGoals(
+          profile.goals,
+          profile.accounts,
+          metrics.monthlySurplusMinor,
+          goalEvalContext
+        )
+      : null;
+  const topActiveGoalEntry =
+    profile.goals.length > 0
+      ? profile.goals
+          .map((goal) => ({
+            goal,
+            evaluation: evaluateFinanceGoal(goal, profile.accounts, goalEvalContext),
+          }))
+          .filter(({ evaluation }) => evaluation.status !== 'achieved')
+          .sort(
+            (a, b) =>
+              (GOAL_PRIORITY_RANK[a.goal.priority] ?? 9) -
+              (GOAL_PRIORITY_RANK[b.goal.priority] ?? 9)
+          )[0] ?? null
       : null;
 
   return (
@@ -218,28 +258,82 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           </div>
         </div>
 
-        <div className="rounded-xl border border-subtle bg-surface-panel p-4">
-          <div className="text-[11px] uppercase tracking-wider text-ink-muted">
-            {profile.goalHorizonYears}y Goal Probability
-          </div>
-          <div
-            className={`mt-1 text-xl font-semibold ${
-              !hasGoal
-                ? 'text-ink-muted'
-                : successProbabilityPct >= 75
+        {profile.goals.length > 0 && goalsSummary ? (
+          <button
+            type="button"
+            onClick={onOpenGoals}
+            data-testid="overview-financial-goals-kpi"
+            className="rounded-xl border border-subtle bg-surface-panel p-4 text-left transition-colors hover:border-brand-accent/40 hover:bg-surface-elevated/40 cursor-pointer"
+          >
+            <div className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+              FINANCIAL GOALS
+            </div>
+            {goalsSummary.achievedCount === goalsSummary.totalGoals ? (
+              <>
+                <div className="mt-1 text-xl font-semibold text-tone-ok">All achieved</div>
+                <div className="mt-1 text-xs text-ink-muted">
+                  {goalsSummary.achievedCount}/{goalsSummary.totalGoals} done
+                </div>
+              </>
+            ) : topActiveGoalEntry ? (
+              <>
+                <div
+                  className={`mt-1 text-xl font-semibold ${
+                    topActiveGoalEntry.evaluation.status === 'achieved' ||
+                    topActiveGoalEntry.evaluation.status === 'on_track'
+                      ? 'text-tone-ok'
+                      : topActiveGoalEntry.evaluation.status === 'behind'
+                        ? 'text-tone-warn'
+                        : 'text-ink-primary'
+                  }`}
+                >
+                  {topActiveGoalEntry.evaluation.progressPct}%
+                </div>
+                <div className="mt-1 text-xs text-ink-muted">
+                  {topActiveGoalEntry.goal.name} ·{' '}
+                  {topActiveGoalEntry.evaluation.status.replace('_', ' ')}
+                  {profile.goals.length > 1 ? ` · ${profile.goals.length} goals` : ''}
+                </div>
+              </>
+            ) : null}
+            {onOpenGoals && (
+              <div className="mt-1 text-[11px] text-ink-muted">Open Goals →</div>
+            )}
+          </button>
+        ) : hasGoal ? (
+          <div className="rounded-xl border border-subtle bg-surface-panel p-4">
+            <div className="text-[11px] uppercase tracking-wider text-ink-muted">
+              {profile.goalHorizonYears}y Goal Probability
+            </div>
+            <div
+              className={`mt-1 text-xl font-semibold ${
+                successProbabilityPct >= 75
                   ? 'text-emerald-400'
                   : successProbabilityPct >= 50
                     ? 'text-amber-400'
                     : 'text-rose-400'
-            }`}
+              }`}
+            >
+              {successProbabilityPct.toFixed(1)}%
+            </div>
+            <div className="mt-1 text-xs text-ink-muted">
+              Target: {formatMinorUnits(profile.goalTargetMinor, currency, { compact: true })}
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenGoals}
+            data-testid="overview-financial-goals-kpi"
+            className="rounded-xl border border-subtle bg-surface-panel p-4 text-left transition-colors hover:border-brand-accent/40 hover:bg-surface-elevated/40 cursor-pointer"
           >
-            {hasGoal ? `${successProbabilityPct}%` : '—'}
-          </div>
-          <div className="mt-1 text-xs text-ink-muted">
-            Target:{' '}
-            {hasGoal ? formatMinorUnits(profile.goalTargetMinor, currency, { compact: true }) : '—'}
-          </div>
-        </div>
+            <div className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+              FINANCIAL GOALS
+            </div>
+            <div className="mt-1 text-xl font-semibold text-ink-muted">0 active</div>
+            <div className="mt-1 text-xs text-ink-muted">Add a goal in Goals →</div>
+          </button>
+        )}
       </div>
 
       {/* Inputs */}
