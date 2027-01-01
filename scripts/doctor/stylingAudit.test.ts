@@ -377,3 +377,19 @@ test('runStylingAudit flags undefined semantic color utilities when @theme decla
     assert.match(result.issues[0], /Undefined semantic token regression in src\/components\/PhantomToken\.tsx: accent-amber/);
   });
 });
+
+test('runStylingAudit flags non-neutral hues or status tones inside monochrome resting chrome', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/UtilityBar.tsx',
+      'export const U = () => <div data-chrome-scope="resting-utility"><button className="text-sky-400">A</button><button className="text-tone-ok">B</button></div>;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Monochrome resting chrome regression: src\/components\/UtilityBar\.tsx/);
+    assert.match(result.issues[0], /text-sky-400/);
+    assert.match(result.issues[0], /text-tone-ok/);
+  });
+});
