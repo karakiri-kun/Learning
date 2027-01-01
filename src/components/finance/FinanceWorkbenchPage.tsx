@@ -7,6 +7,9 @@ import { FinanceLedgerPanel } from './FinanceLedgerPanel';
 import { FinanceDebtLabPanel } from './FinanceDebtLabPanel';
 import { FinanceMonteCarloPanel } from './FinanceMonteCarloPanel';
 import { FinanceStressTestPanel } from './FinanceStressTestPanel';
+import { FinanceDrillsPanel } from './FinanceDrillsPanel';
+import { FinanceDossierPanel } from './FinanceDossierPanel';
+import { computeLedgerAnalytics } from '../../utils/finance/financeLedgerAnalytics';
 import {
   createEmptyFinanceProfile,
   createSampleFinanceProfile,
@@ -51,6 +54,8 @@ const TABS: readonly { id: RoutableFinanceTab; label: string }[] = [
   { id: 'debt', label: 'Debt Lab' },
   { id: 'forecast', label: 'Monte Carlo' },
   { id: 'stress', label: 'Stress Test' },
+  { id: 'drills', label: 'Drills' },
+  { id: 'dossier', label: 'Dossier' },
 ];
 
 export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
@@ -237,6 +242,10 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
     () => runMonteCarloForecast(profile, { pathsCount: 5000, seed: 20260401, realMode }),
     [profile, realMode]
   );
+  const ledgerAnalytics = useMemo(
+    () => (transactions.length > 0 ? computeLedgerAnalytics(transactions) : null),
+    [transactions]
+  );
 
   return (
     <div
@@ -375,6 +384,21 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
           />
         )}
         {activeTab === 'stress' && <FinanceStressTestPanel profile={profile} />}
+        {activeTab === 'drills' && (
+          <FinanceDrillsPanel
+            profile={profile}
+            metrics={metrics}
+            monteCarlo={forecast}
+            ledgerAnalytics={ledgerAnalytics}
+          />
+        )}
+        {activeTab === 'dossier' && (
+          <FinanceDossierPanel
+            profile={profile}
+            monteCarlo={forecast}
+            ledgerAnalytics={ledgerAnalytics}
+          />
+        )}
       </main>
 
       <ModalDialog

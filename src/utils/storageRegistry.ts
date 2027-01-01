@@ -120,6 +120,8 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw.chessPrefs.v1', backend: 'localStorage', category: 'preference', owner: 'chessStorageDb' },
   { key: 'rbw_chess_training_goal_v1', backend: 'localStorage', category: 'preference', owner: 'src/utils/chess/chessGoals.ts' },
   { key: 'rbw_chess_dossiers_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/chess/chessDossierStore.ts' },
+  { key: 'rbw_finance_drill_progress_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/finance/financeDrillStore.ts' },
+  { key: 'rbw_finance_dossiers_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/finance/financeDossierStore.ts' },
   { key: 'rbw_ai_capability_metrics_v1', backend: 'localStorage', category: 'progress', owner: 'src/utils/ai/aiCapabilityMetrics.ts' },
   { key: 'rbw.pinnedLabs.v1', backend: 'localStorage', category: 'preference', owner: 'src/utils/labRegistry.ts' },
 
