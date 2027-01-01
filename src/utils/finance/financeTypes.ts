@@ -72,6 +72,26 @@ export function formatMinorUnits(
   return `${signPrefix}Rp ${abs.toLocaleString('id-ID')}`;
 }
 
+export type FinanceIncomeMode = 'none' | 'daily' | 'weekly' | 'monthly' | 'irregular';
+
+const VALID_INCOME_MODES: ReadonlySet<string> = new Set([
+  'none',
+  'daily',
+  'weekly',
+  'monthly',
+  'irregular',
+]);
+
+function clampInt(n: number, min: number, max: number): number {
+  if (!Number.isFinite(n)) return min;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function safeNonNegMinor(n: unknown): number {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return 0;
+  return Math.max(0, Math.round(n));
+}
+
 export interface FinanceDebtAccount {
   id: string;
   name: string;
@@ -83,6 +103,13 @@ export interface FinanceDebtAccount {
 export interface FinanceProfile {
   version: 1;
   currency: FinanceCurrencyCode;
+  incomeMode: FinanceIncomeMode;
+  dailyIncomeMinor: number;
+  workingDaysPerMonth: number;
+  weeklyIncomeMinor: number;
+  irregularFloorMinor: number;
+  irregularTypicalMinor: number;
+  irregularPeakMinor: number;
   monthlyNetIncomeMinor: number;
   monthlyFixedExpensesMinor: number;
   monthlyVariableExpensesMinor: number;
@@ -99,9 +126,96 @@ export interface FinanceProfile {
   updatedAtIso: string;
 }
 
+/**
+ * Resolves the effective monthly income in minor units (IDR) for any income cadence.
+ */
+export function resolveEffectiveMonthlyIncomeMinor(profile: FinanceProfile): number {
+  switch (profile.incomeMode) {
+    case 'none':
+      return 0;
+    case 'daily':
+      return Math.round(
+        Math.max(0, Number.isFinite(profile.dailyIncomeMinor) ? profile.dailyIncomeMinor : 0) *
+          clampInt(profile.workingDaysPerMonth, 1, 31)
+      );
+    case 'weekly':
+      return Math.round(
+        (Math.max(0, Number.isFinite(profile.weeklyIncomeMinor) ? profile.weeklyIncomeMinor : 0) *
+          52) /
+          12
+      );
+    case 'irregular':
+      return safeNonNegMinor(profile.irregularTypicalMinor);
+    case 'monthly':
+    default:
+      return safeNonNegMinor(profile.monthlyNetIncomeMinor);
+  }
+}
+
+/**
+ * Normalizes any older saved/imported v1/v2 profile so new income-cadence fields
+ * hydrate cleanly with `'monthly'` and safe numeric defaults.
+ */
+export function normalizeFinanceProfile(raw: Partial<FinanceProfile>): FinanceProfile {
+  const base = createEmptyFinanceProfile();
+  const incomeMode: FinanceIncomeMode =
+    typeof raw.incomeMode === 'string' && VALID_INCOME_MODES.has(raw.incomeMode)
+      ? (raw.incomeMode as FinanceIncomeMode)
+      : 'monthly';
+
+  const workingDaysRaw =
+    typeof raw.workingDaysPerMonth === 'number' && Number.isFinite(raw.workingDaysPerMonth)
+      ? raw.workingDaysPerMonth
+      : 22;
+
+  return {
+    version: 1,
+    currency: normalizeFinanceCurrency(raw.currency),
+    incomeMode,
+    dailyIncomeMinor: safeNonNegMinor(raw.dailyIncomeMinor),
+    workingDaysPerMonth: clampInt(workingDaysRaw, 1, 31),
+    weeklyIncomeMinor: safeNonNegMinor(raw.weeklyIncomeMinor),
+    irregularFloorMinor: safeNonNegMinor(raw.irregularFloorMinor),
+    irregularTypicalMinor: safeNonNegMinor(raw.irregularTypicalMinor),
+    irregularPeakMinor: safeNonNegMinor(raw.irregularPeakMinor),
+    monthlyNetIncomeMinor: safeNonNegMinor(raw.monthlyNetIncomeMinor),
+    monthlyFixedExpensesMinor: safeNonNegMinor(raw.monthlyFixedExpensesMinor),
+    monthlyVariableExpensesMinor: safeNonNegMinor(raw.monthlyVariableExpensesMinor),
+    liquidCashMinor: safeNonNegMinor(raw.liquidCashMinor),
+    investedAssetsMinor: safeNonNegMinor(raw.investedAssetsMinor),
+    monthlyInvestContributionMinor: safeNonNegMinor(raw.monthlyInvestContributionMinor),
+    expectedAnnualReturnPct:
+      typeof raw.expectedAnnualReturnPct === 'number' && Number.isFinite(raw.expectedAnnualReturnPct)
+        ? raw.expectedAnnualReturnPct
+        : base.expectedAnnualReturnPct,
+    annualVolatilityPct:
+      typeof raw.annualVolatilityPct === 'number' && Number.isFinite(raw.annualVolatilityPct)
+        ? raw.annualVolatilityPct
+        : base.annualVolatilityPct,
+    annualInflationPct:
+      typeof raw.annualInflationPct === 'number' && Number.isFinite(raw.annualInflationPct)
+        ? raw.annualInflationPct
+        : base.annualInflationPct,
+    annualFeePct:
+      typeof raw.annualFeePct === 'number' && Number.isFinite(raw.annualFeePct)
+        ? raw.annualFeePct
+        : base.annualFeePct,
+    goalTargetMinor: safeNonNegMinor(raw.goalTargetMinor),
+    goalHorizonYears:
+      typeof raw.goalHorizonYears === 'number' && Number.isFinite(raw.goalHorizonYears)
+        ? Math.max(0, Math.round(raw.goalHorizonYears))
+        : base.goalHorizonYears,
+    debts: Array.isArray(raw.debts) ? raw.debts : [],
+    updatedAtIso:
+      typeof raw.updatedAtIso === 'string' && raw.updatedAtIso.trim()
+        ? raw.updatedAtIso
+        : base.updatedAtIso,
+  };
+}
+
 export function isEmptyFinanceProfile(profile: FinanceProfile): boolean {
   return (
-    profile.monthlyNetIncomeMinor === 0 &&
+    resolveEffectiveMonthlyIncomeMinor(profile) === 0 &&
     profile.monthlyFixedExpensesMinor === 0 &&
     profile.monthlyVariableExpensesMinor === 0 &&
     profile.liquidCashMinor === 0 &&
@@ -114,6 +228,13 @@ export function createSampleFinanceProfile(): FinanceProfile {
   return {
     version: 1,
     currency: 'IDR',
+    incomeMode: 'monthly',
+    dailyIncomeMinor: 0,
+    workingDaysPerMonth: 22,
+    weeklyIncomeMinor: 0,
+    irregularFloorMinor: 0,
+    irregularTypicalMinor: 0,
+    irregularPeakMinor: 0,
     monthlyNetIncomeMinor: 15_000_000,
     monthlyFixedExpensesMinor: 6_500_000,
     monthlyVariableExpensesMinor: 3_500_000,
@@ -150,6 +271,13 @@ export function createEmptyFinanceProfile(): FinanceProfile {
   return {
     version: 1,
     currency: 'IDR',
+    incomeMode: 'monthly',
+    dailyIncomeMinor: 0,
+    workingDaysPerMonth: 22,
+    weeklyIncomeMinor: 0,
+    irregularFloorMinor: 0,
+    irregularTypicalMinor: 0,
+    irregularPeakMinor: 0,
     monthlyNetIncomeMinor: 0,
     monthlyFixedExpensesMinor: 0,
     monthlyVariableExpensesMinor: 0,

@@ -31,22 +31,45 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
   const feeDrag = computeFeeDragComparison(profile, 1.0);
   const highestApr = profile.debts.reduce((max, d) => Math.max(max, d.aprPct), 0);
 
+  const savingsRateLabel =
+    metrics.savingsRatePct === null ? 'N/A (No Income)' : `${metrics.savingsRatePct.toFixed(1)}%`;
+  const dtiLabel =
+    metrics.debtToIncomePct === null ? 'N/A (No Income)' : `${metrics.debtToIncomePct.toFixed(1)}%`;
+
   const lines: string[] = [
     '# Personal Finance Deterministic Brief',
     '',
     '> **Educational Simulation Notice:** Deterministic mathematical simulation for financial literacy — not licensed financial, tax, or investment advice.',
     '',
     '## 1. Cash Flow & Emergency Runway',
-    `- **Monthly Net Income:** ${fmt(profile.monthlyNetIncomeMinor)}`,
+    `- **Income Pattern:** ${profile.incomeMode}`,
+    `- **Effective Monthly Income:** ${fmt(metrics.effectiveMonthlyIncomeMinor)}`,
     `- **Fixed Burn:** ${fmt(profile.monthlyFixedExpensesMinor)} / month`,
     `- **Variable Burn:** ${fmt(profile.monthlyVariableExpensesMinor)} / month`,
-    `- **Monthly Surplus:** ${fmt(metrics.monthlySurplusMinor)} (**Savings Rate:** ${metrics.savingsRatePct.toFixed(1)}%)`,
-    `- **Debt-to-Income (Minimums):** ${metrics.debtToIncomePct.toFixed(1)}%`,
-    `- **Normal Runway:** ${metrics.normalRunwayMonths.toFixed(1)} months · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months`,
+    `- **Daily Burn:** ${fmt(metrics.dailyBurnMinor)}/hari`,
+    `- **Monthly Surplus:** ${fmt(metrics.monthlySurplusMinor)} (**Savings Rate:** ${savingsRateLabel})`,
+    `- **Debt-to-Income (Minimums):** ${dtiLabel}`,
+    `- **Normal Runway:** ${metrics.normalRunwayMonths.toFixed(1)} months · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months · **Recommended Runway:** ${metrics.recommendedRunwayMonths} months`,
+  ];
+
+  if (metrics.netCashOutMonths !== null) {
+    lines.push(`- **Net Cash-Out Horizon:** ${metrics.netCashOutMonths.toFixed(1)} months`);
+  }
+
+  if (profile.incomeMode === 'irregular') {
+    const floorSurplus = metrics.floorSurplusMinor ?? 0;
+    const spreadLabel = metrics.incomeSpreadPct !== null ? `${metrics.incomeSpreadPct}%` : 'N/A';
+    lines.push(
+      `- **Slow-Month Floor Surplus/Deficit:** ${fmt(floorSurplus)}`,
+      `- **Income Spread:** ${spreadLabel}`
+    );
+  }
+
+  lines.push(
     `- **Net Worth:** ${fmt(metrics.netWorthMinor)} (Liquid: ${fmt(profile.liquidCashMinor)}, Invested: ${fmt(profile.investedAssetsMinor)}, Debt: ${fmt(metrics.totalDebtMinor)})`,
     '',
     '## 2. Debt Payoff Oracle (Avalanche vs. Snowball)',
-  ];
+  );
 
   if (profile.debts.length === 0) {
     lines.push('- No active debt accounts recorded.');

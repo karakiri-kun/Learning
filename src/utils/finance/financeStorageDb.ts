@@ -1,4 +1,4 @@
-import { normalizeFinanceCurrency, type FinanceProfile } from './financeTypes.ts';
+import { normalizeFinanceProfile, type FinanceProfile } from './financeTypes.ts';
 import type {
   FinanceCategoryRule,
   FinanceTransaction,
@@ -88,9 +88,7 @@ export async function loadFinanceProfileResult(): Promise<{
       }
     );
     const raw = record?.profile ?? null;
-    const data: FinanceProfile | null = raw
-      ? { ...raw, currency: normalizeFinanceCurrency(raw.currency) }
-      : null;
+    const data: FinanceProfile | null = raw ? normalizeFinanceProfile(raw) : null;
     if (data) memoryProfile = data;
     return { data, error: null };
   } catch {

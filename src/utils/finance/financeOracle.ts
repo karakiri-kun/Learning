@@ -1,15 +1,25 @@
-import type { FinanceDebtAccount, FinanceProfile } from './financeTypes.ts';
+import {
+  resolveEffectiveMonthlyIncomeMinor,
+  type FinanceDebtAccount,
+  type FinanceProfile,
+} from './financeTypes.ts';
 
 export type DebtPayoffStrategy = 'avalanche' | 'snowball';
 
 export interface CashFlowMetrics {
+  effectiveMonthlyIncomeMinor: number;
+  dailyBurnMinor: number;
   totalMonthlyExpensesMinor: number;
   totalDebtMinPaymentsMinor: number;
   monthlySurplusMinor: number;
-  savingsRatePct: number;
-  debtToIncomePct: number;
+  savingsRatePct: number | null;
+  debtToIncomePct: number | null;
   normalRunwayMonths: number;
   austerityRunwayMonths: number;
+  netCashOutMonths: number | null;
+  recommendedRunwayMonths: number;
+  floorSurplusMinor: number | null;
+  incomeSpreadPct: number | null;
   totalDebtMinor: number;
   netWorthMinor: number;
 }
@@ -81,7 +91,7 @@ function safeMinor(n: number): number {
 }
 
 export function computeCashFlowMetrics(profile: FinanceProfile): CashFlowMetrics {
-  const income = Math.max(0, safeMinor(profile.monthlyNetIncomeMinor));
+  const effectiveMonthlyIncomeMinor = resolveEffectiveMonthlyIncomeMinor(profile);
   const fixed = Math.max(0, safeMinor(profile.monthlyFixedExpensesMinor));
   const variable = Math.max(0, safeMinor(profile.monthlyVariableExpensesMinor));
   const totalDebtMinPaymentsMinor = profile.debts.reduce(
@@ -89,9 +99,16 @@ export function computeCashFlowMetrics(profile: FinanceProfile): CashFlowMetrics
     0
   );
   const totalMonthlyExpensesMinor = fixed + variable;
-  const monthlySurplusMinor = income - totalMonthlyExpensesMinor;
-  const savingsRatePct = income > 0 ? Math.round((monthlySurplusMinor / income) * 1000) / 10 : 0;
-  const debtToIncomePct = income > 0 ? Math.round((totalDebtMinPaymentsMinor / income) * 1000) / 10 : 0;
+  const dailyBurnMinor = Math.round(totalMonthlyExpensesMinor / 30);
+  const monthlySurplusMinor = effectiveMonthlyIncomeMinor - totalMonthlyExpensesMinor;
+  const savingsRatePct =
+    effectiveMonthlyIncomeMinor > 0
+      ? Math.round((monthlySurplusMinor / effectiveMonthlyIncomeMinor) * 1000) / 10
+      : null;
+  const debtToIncomePct =
+    effectiveMonthlyIncomeMinor > 0
+      ? Math.round((totalDebtMinPaymentsMinor / effectiveMonthlyIncomeMinor) * 1000) / 10
+      : null;
   const liquid = Math.max(0, safeMinor(profile.liquidCashMinor));
   const invested = Math.max(0, safeMinor(profile.investedAssetsMinor));
   const totalDebtMinor = profile.debts.reduce(
@@ -103,9 +120,31 @@ export function computeCashFlowMetrics(profile: FinanceProfile): CashFlowMetrics
   const normalRunwayMonths = normalBurn > 0 ? Math.round((liquid / normalBurn) * 10) / 10 : liquid > 0 ? 999 : 0;
   const austerityRunwayMonths =
     austerityBurn > 0 ? Math.round((liquid / austerityBurn) * 10) / 10 : liquid > 0 ? 999 : 0;
+  const netCashOutMonths =
+    monthlySurplusMinor < 0 && liquid > 0
+      ? Math.round((liquid / Math.abs(monthlySurplusMinor)) * 10) / 10
+      : null;
+  const recommendedRunwayMonths =
+    profile.incomeMode === 'irregular' || profile.incomeMode === 'daily' ? 9 : 6;
+  const floorSurplusMinor =
+    profile.incomeMode === 'irregular'
+      ? Math.max(0, safeMinor(profile.irregularFloorMinor)) - totalMonthlyExpensesMinor
+      : null;
+  const typicalMinor = Math.max(0, safeMinor(profile.irregularTypicalMinor));
+  const incomeSpreadPct =
+    profile.incomeMode === 'irregular' && typicalMinor > 0
+      ? Math.round(
+          ((Math.max(0, safeMinor(profile.irregularPeakMinor)) -
+            Math.max(0, safeMinor(profile.irregularFloorMinor))) /
+            typicalMinor) *
+            100
+        )
+      : null;
   const netWorthMinor = liquid + invested - totalDebtMinor;
 
   return {
+    effectiveMonthlyIncomeMinor,
+    dailyBurnMinor,
     totalMonthlyExpensesMinor,
     totalDebtMinPaymentsMinor,
     monthlySurplusMinor,
@@ -113,6 +152,10 @@ export function computeCashFlowMetrics(profile: FinanceProfile): CashFlowMetrics
     debtToIncomePct,
     normalRunwayMonths,
     austerityRunwayMonths,
+    netCashOutMonths,
+    recommendedRunwayMonths,
+    floorSurplusMinor,
+    incomeSpreadPct,
     totalDebtMinor,
     netWorthMinor,
   };
@@ -287,7 +330,7 @@ export function simulateStressTest(
   const oneTimeShockMinor = Math.max(0, safeMinor(shock.oneTimeShockMinor));
   const expenseCutPct = clamp(shock.expenseCutPct, 0, 80);
 
-  const baseIncome = Math.max(0, safeMinor(profile.monthlyNetIncomeMinor));
+  const baseIncome = resolveEffectiveMonthlyIncomeMinor(profile);
   const baseExpense =
     Math.max(0, safeMinor(profile.monthlyFixedExpensesMinor)) +
     Math.max(0, safeMinor(profile.monthlyVariableExpensesMinor));
