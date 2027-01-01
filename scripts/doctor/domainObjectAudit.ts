@@ -318,28 +318,20 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     }
   }
 
-  // Action-Polarity Spatial Separation: interactive collection rows must not pack
-  // constructive/editable numeric fields adjacent to destructive delete controls at tight gap.
-  const tightGapContainerRe = /className="[^"]*\bgap-(?:1|1\.5|2)\b[^"]*"/g;
+  // Action-Polarity Spatial Separation: destructive row actions must never share a
+  // resting shrink-0 flex cluster with an inline editable MorphingNumericField.
+  const shrinkFlexClusterRe = /className="[^"]*\bflex\b[^"]*\bshrink-0\b[^"]*"/g;
   for (const file of componentFiles) {
     const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
     if (!stripped.includes('<MorphingNumericField') || !stripped.includes('<Trash2')) continue;
-    for (const match of stripped.matchAll(tightGapContainerRe)) {
+    for (const match of stripped.matchAll(shrinkFlexClusterRe)) {
       const start = match.index ?? 0;
       const snippet = stripped.slice(start, start + 1200);
-      const fieldIdx = snippet.indexOf('<MorphingNumericField');
-      const trashIdx = snippet.indexOf('<Trash2');
-      if (fieldIdx !== -1 && trashIdx !== -1) {
-        const between = snippet.slice(
-          Math.min(fieldIdx, trashIdx),
-          Math.max(fieldIdx, trashIdx)
+      if (snippet.includes('<MorphingNumericField') && snippet.includes('<Trash2')) {
+        issues.push(
+          `Action-Polarity Spatial Separation violation in ${file.relPath}: shrink-0 flex cluster (${match[0]}) must not contain both <MorphingNumericField> and <Trash2>.`
         );
-        if (!between.includes('border-l')) {
-          issues.push(
-            `Action-Polarity Spatial Separation violation in ${file.relPath}: tight sibling container (${match[0]}) packs <MorphingNumericField> and <Trash2> without a border-l separator.`
-          );
-          break;
-        }
+        break;
       }
     }
   }

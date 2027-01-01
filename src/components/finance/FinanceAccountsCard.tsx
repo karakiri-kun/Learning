@@ -1,5 +1,5 @@
-import { memo, useCallback, useMemo, useState, type KeyboardEvent } from 'react';
-import { Plus, Trash2, Wallet } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { Plus, Wallet } from 'lucide-react';
 import { ModalDialog } from '../ui/ModalDialog';
 import { MorphingNumericField } from '../ui/MorphingNumericField';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
@@ -54,6 +54,13 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
   const [balanceMajor, setBalanceMajor] = useState<number>(0);
   const [closingAccount, setClosingAccount] = useState<FinanceAccount | null>(null);
   const [transferToId, setTransferToId] = useState<string>('');
+  const [isManaging, setIsManaging] = useState(false);
+
+  useEffect(() => {
+    if (profile.accounts.length === 0 && isManaging) {
+      setIsManaging(false);
+    }
+  }, [profile.accounts.length, isManaging]);
 
   const totals = useMemo(() => {
     let liquid = 0;
@@ -159,17 +166,28 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
             </p>
           </div>
         </div>
-        <div className="text-right shrink-0">
-          <div
-            className="text-lg font-semibold font-mono tabular-nums text-ink-primary leading-tight"
-            data-testid="finance-accounts-focal-total"
-          >
-            {formatMinorUnits(totals.liquid + totals.invested, 'IDR')}
-          </div>
-          <div className="text-[11px] text-ink-muted tabular-nums">
-            {totals.invested > 0
-              ? `Liquid ${formatMinorUnits(totals.liquid, 'IDR')} · Invested ${formatMinorUnits(totals.invested, 'IDR')} · ${profile.accounts.length} ${profile.accounts.length === 1 ? 'account' : 'accounts'}`
-              : `Liquid cash · ${profile.accounts.length} ${profile.accounts.length === 1 ? 'account' : 'accounts'}`}
+        <div className="flex items-start gap-3 shrink-0">
+          {profile.accounts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsManaging((prev) => !prev)}
+              className="text-xs text-ink-muted hover:text-ink-primary rounded-lg border border-subtle px-2.5 py-1 cursor-pointer"
+            >
+              {isManaging ? 'Done' : 'Manage'}
+            </button>
+          )}
+          <div className="text-right">
+            <div
+              className="text-lg font-semibold font-mono tabular-nums text-ink-primary leading-tight"
+              data-testid="finance-accounts-focal-total"
+            >
+              {formatMinorUnits(totals.liquid + totals.invested, 'IDR')}
+            </div>
+            <div className="text-[11px] text-ink-muted tabular-nums">
+              {totals.invested > 0
+                ? `Liquid ${formatMinorUnits(totals.liquid, 'IDR')} · Invested ${formatMinorUnits(totals.invested, 'IDR')} · ${profile.accounts.length} ${profile.accounts.length === 1 ? 'account' : 'accounts'}`
+                : `Liquid cash · ${profile.accounts.length} ${profile.accounts.length === 1 ? 'account' : 'accounts'}`}
+            </div>
           </div>
         </div>
       </div>
@@ -189,30 +207,44 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
                   {ACCOUNT_TYPE_LABEL[acc.type]}
                 </span>
                 <span className="text-xs font-medium text-ink-primary truncate">{acc.name}</span>
+                {isManaging && (
+                  <span className="text-xs text-ink-muted shrink-0">
+                    <MorphingNumericField
+                      mode="display"
+                      value={minorToMajor(acc.balanceMinor, 'IDR')}
+                      formatDisplay={(v) => formatMinorUnits(majorToMinor(v, 'IDR'), 'IDR')}
+                      integer
+                      min={0}
+                      onCommit={(v) => handleBalanceChange(acc.id, v)}
+                      ariaLabel={`Balance for ${acc.name}`}
+                    />
+                  </span>
+                )}
               </div>
 
-              <div className="flex items-center gap-4 shrink-0">
-                <MorphingNumericField
-                  mode="morph"
-                  value={minorToMajor(acc.balanceMinor, 'IDR')}
-                  formatDisplay={(v) => formatMinorUnits(majorToMinor(v, 'IDR'), 'IDR')}
-                  integer
-                  min={0}
-                  onCommit={(v) => handleBalanceChange(acc.id, v)}
-                  ariaLabel={`Balance for ${acc.name}`}
-                />
-                <div className="pl-3 border-l border-subtle">
-                  <button
-                    type="button"
-                    onClick={() => openCloseModal(acc)}
-                    title={`Close ${acc.name}`}
-                    aria-label={`Close ${acc.name}`}
-                    className="inline-flex items-center justify-center rounded-lg border border-subtle p-1.5 text-ink-muted hover:text-rose-400 hover:border-rose-500/40 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+              {isManaging ? (
+                <button
+                  type="button"
+                  onClick={() => openCloseModal(acc)}
+                  title={`Close ${acc.name}`}
+                  aria-label={`Close ${acc.name}`}
+                  className="text-xs text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 rounded-lg px-2.5 py-1 cursor-pointer shrink-0"
+                >
+                  Close
+                </button>
+              ) : (
+                <div className="shrink-0">
+                  <MorphingNumericField
+                    mode="morph"
+                    value={minorToMajor(acc.balanceMinor, 'IDR')}
+                    formatDisplay={(v) => formatMinorUnits(majorToMinor(v, 'IDR'), 'IDR')}
+                    integer
+                    min={0}
+                    onCommit={(v) => handleBalanceChange(acc.id, v)}
+                    ariaLabel={`Balance for ${acc.name}`}
+                  />
                 </div>
-              </div>
+              )}
             </div>
           ))}
         </div>
