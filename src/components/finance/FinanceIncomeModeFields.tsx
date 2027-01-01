@@ -64,6 +64,7 @@ export const FinanceIncomeModeFields = memo(function FinanceIncomeModeFields({
           <NumericDraftInput
             value={minorToMajor(profile.dailyIncomeMinor, currency)}
             min={0}
+            integer
             onCommit={(v) => updateMinor('dailyIncomeMinor', v)}
             className={inputClass}
             aria-label="Daily Net Income"
@@ -105,6 +106,7 @@ export const FinanceIncomeModeFields = memo(function FinanceIncomeModeFields({
           <NumericDraftInput
             value={minorToMajor(profile.weeklyIncomeMinor, currency)}
             min={0}
+            integer
             onCommit={(v) => updateMinor('weeklyIncomeMinor', v)}
             className={inputClass}
             aria-label="Weekly Net Income"
@@ -201,6 +203,7 @@ export const FinanceIncomeModeFields = memo(function FinanceIncomeModeFields({
         <NumericDraftInput
           value={minorToMajor(profile.monthlyNetIncomeMinor, currency)}
           min={0}
+          integer
           onCommit={(v) => updateMinor('monthlyNetIncomeMinor', v)}
           className={inputClass}
           aria-label="Monthly Net Income"

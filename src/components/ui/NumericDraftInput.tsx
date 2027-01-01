@@ -1,10 +1,44 @@
 import { useEffect, useRef, useState } from 'react';
 
+export function normalizeNumericDraftString(raw: string, integer: boolean): string {
+  const cleaned = raw.trim().replace(/[\s_]+/g, '');
+  if (cleaned === '') return '';
+
+  const hasComma = cleaned.includes(',');
+  const hasDot = cleaned.includes('.');
+
+  if (hasComma && hasDot) {
+    if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+      return cleaned.replace(/\./g, '').replace(',', '.');
+    }
+    return cleaned.replace(/,/g, '');
+  }
+
+  const dotCount = hasDot ? cleaned.split('.').length - 1 : 0;
+  const commaCount = hasComma ? cleaned.split(',').length - 1 : 0;
+
+  if (dotCount > 1) return cleaned.replace(/\./g, '');
+  if (commaCount > 1) return cleaned.replace(/,/g, '');
+
+  if (integer && /^-?\d{1,3}\.\d{3}$/.test(cleaned)) {
+    return cleaned.replace('.', '');
+  }
+  if (/^-?\d{1,3},\d{3}$/.test(cleaned)) {
+    return cleaned.replace(',', '');
+  }
+  if (!integer && commaCount === 1) {
+    return cleaned.replace(',', '.');
+  }
+
+  return cleaned;
+}
+
 export interface ParseNumericDraftOptions {
   min?: number;
   max?: number;
   integer?: boolean;
   fallback: number;
+  emptyFallback?: number;
 }
 
 export function parseAndClampNumericDraft(
@@ -12,8 +46,11 @@ export function parseAndClampNumericDraft(
   opts: ParseNumericDraftOptions
 ): number {
   const trimmed = raw.trim();
-  if (trimmed === '') return opts.fallback;
-  const parsed = Number(trimmed);
+  if (trimmed === '') {
+    return opts.emptyFallback !== undefined ? opts.emptyFallback : opts.fallback;
+  }
+  const normalized = normalizeNumericDraftString(trimmed, Boolean(opts.integer));
+  const parsed = Number(normalized);
   if (!Number.isFinite(parsed)) return opts.fallback;
   let next = opts.integer ? Math.round(parsed) : parsed;
   if (opts.min !== undefined && next < opts.min) next = opts.min;
@@ -67,6 +104,7 @@ export function NumericDraftInput({
       max,
       integer,
       fallback: fallback ?? value,
+      emptyFallback: fallback ?? (min === 0 ? 0 : value),
     });
     onCommit(clamped);
     setDraft(String(clamped));
@@ -90,7 +128,8 @@ export function NumericDraftInput({
         setDraft(nextRaw);
         const trimmed = nextRaw.trim();
         if (trimmed === '' || trimmed === '-' || trimmed === '.' || trimmed === '-.') return;
-        const parsed = Number(trimmed);
+        const normalized = normalizeNumericDraftString(trimmed, integer);
+        const parsed = Number(normalized);
         if (!Number.isFinite(parsed)) return;
         if (integer && !Number.isInteger(parsed)) return;
         if (min !== undefined && parsed < min) return;

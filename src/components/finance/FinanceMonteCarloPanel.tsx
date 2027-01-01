@@ -136,7 +136,7 @@ export const FinanceMonteCarloPanel = memo(function FinanceMonteCarloPanel({
       <div className="rounded-2xl border border-subtle bg-surface-panel p-5 grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         <label className="space-y-1">
           <span className="text-ink-muted">Target Goal ({currency})</span>
-          <NumericDraftInput value={minorToMajor(profile.goalTargetMinor, currency)} min={0} onCommit={(v) => onChange({ ...profile, goalTargetMinor: majorToMinor(v, currency) })} className={INPUT_CLASS} />
+          <NumericDraftInput value={minorToMajor(profile.goalTargetMinor, currency)} min={0} integer onCommit={(v) => onChange({ ...profile, goalTargetMinor: majorToMinor(v, currency) })} className={INPUT_CLASS} />
         </label>
         <label className="space-y-1">
           <span className="text-ink-muted">Horizon (Years)</span>
@@ -144,7 +144,7 @@ export const FinanceMonteCarloPanel = memo(function FinanceMonteCarloPanel({
         </label>
         <label className="space-y-1">
           <span className="text-ink-muted">Monthly Contribution</span>
-          <NumericDraftInput value={minorToMajor(profile.monthlyInvestContributionMinor, currency)} min={0} onCommit={(v) => onChange({ ...profile, monthlyInvestContributionMinor: majorToMinor(v, currency) })} className={INPUT_CLASS} />
+          <NumericDraftInput value={minorToMajor(profile.monthlyInvestContributionMinor, currency)} min={0} integer onCommit={(v) => onChange({ ...profile, monthlyInvestContributionMinor: majorToMinor(v, currency) })} className={INPUT_CLASS} />
         </label>
         <label className="space-y-1">
           <span className="text-ink-muted">Expected Return (%)</span>
