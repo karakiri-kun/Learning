@@ -251,7 +251,7 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
       )}
 
       {/* Inline Add Account form */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <div className="flex flex-wrap items-end gap-2 pt-1">
         <input
           type="text"
           value={name}
@@ -273,15 +273,15 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
             </option>
           ))}
         </select>
-        <label className="inline-flex items-center gap-1.5 rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1.5 focus-within:border-brand-accent">
-          <span className="text-[11px] text-ink-muted shrink-0">Balance Rp</span>
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-medium text-ink-muted">Balance (IDR)</span>
           <NumericDraftInput
             value={balanceMajor}
             min={0}
             integer
             onCommit={setBalanceMajor}
-            className="w-24 bg-transparent text-xs text-ink-primary focus:outline-none font-mono tabular-nums"
-            aria-label="Initial balance (Rp)"
+            className={`${INPUT_CLASS} w-36 font-mono tabular-nums`}
+            aria-label="Balance (IDR)"
           />
         </label>
         <button

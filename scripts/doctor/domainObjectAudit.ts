@@ -336,5 +336,18 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
     }
   }
 
+  // External Top-Stacked Field Labels: field labels must sit outside and above their
+  // input container (flex flex-col gap-1), never stuffed inside a bordered inline-flex wrapper.
+  const inlineBorderedLabelRe =
+    /<label[^>]*className="[^"]*\binline-flex\b[^"]*\bborder\b[^"]*"[^>]*>[\s\S]{0,400}<NumericDraftInput/;
+  for (const file of componentFiles) {
+    const stripped = snapshot.getStrippedContent(file.relPath) ?? file.content;
+    if (inlineBorderedLabelRe.test(stripped)) {
+      issues.push(
+        `External Top-Stacked Field Labels violation in ${file.relPath}: bordered inline-flex <label> must not wrap <NumericDraftInput>. Place the label outside and above the input container (flex flex-col gap-1).`
+      );
+    }
+  }
+
   return issues;
 }
