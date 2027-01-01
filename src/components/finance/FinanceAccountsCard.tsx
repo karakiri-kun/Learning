@@ -21,9 +21,9 @@ const ACCOUNT_TYPE_OPTIONS: readonly { value: FinanceAccountType; label: string 
 
 const ACCOUNT_TYPE_BADGE: Record<FinanceAccountType, string> = {
   bank: 'border-subtle bg-surface-canvas text-ink-secondary',
-  ewallet: 'border-tone-ok/30 bg-tone-ok/15 text-tone-ok',
-  cash: 'border-tone-warn/30 bg-tone-warn/15 text-tone-warn',
-  investment: 'border-brand-accent/30 bg-brand-accent/15 text-brand-accent',
+  ewallet: 'border-subtle bg-surface-canvas text-ink-secondary',
+  cash: 'border-subtle bg-surface-canvas text-ink-secondary',
+  investment: 'border-subtle bg-surface-canvas text-ink-secondary',
 };
 
 const ACCOUNT_TYPE_LABEL: Record<FinanceAccountType, string> = {
@@ -113,20 +113,29 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
       className="rounded-2xl border border-subtle bg-surface-panel p-5 space-y-4"
       data-testid="finance-accounts-card"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Wallet className="w-4 h-4 text-ink-secondary" aria-hidden="true" />
-          <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2 min-w-0">
+          <Wallet className="w-4 h-4 text-ink-secondary mt-0.5 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold text-ink-primary">Financial Accounts</h2>
             <p className="text-xs text-ink-muted">
-              Track banks, e-wallets, cash, and investments. Totals auto-sync to your Baseline.
+              Track banks, e-wallets, cash, and investments. Balances auto-aggregate into Net Worth and Runway.
             </p>
           </div>
         </div>
-        <span className="text-[11px] font-medium text-ink-muted">
-          {profile.accounts.length}{' '}
-          {profile.accounts.length === 1 ? 'account' : 'accounts'}
-        </span>
+        <div className="text-right shrink-0">
+          <div
+            className="text-lg font-semibold font-mono tabular-nums text-ink-primary leading-tight"
+            data-testid="finance-accounts-focal-total"
+          >
+            {formatMinorUnits(totals.liquid + totals.invested, 'IDR')}
+          </div>
+          <div className="text-[11px] text-ink-muted tabular-nums">
+            {totals.invested > 0
+              ? `Liquid ${formatMinorUnits(totals.liquid, 'IDR')} · Invested ${formatMinorUnits(totals.invested, 'IDR')} · ${profile.accounts.length} ${profile.accounts.length === 1 ? 'account' : 'accounts'}`
+              : `Liquid cash · ${profile.accounts.length} ${profile.accounts.length === 1 ? 'account' : 'accounts'}`}
+          </div>
+        </div>
       </div>
 
       {profile.accounts.length > 0 && (
@@ -205,29 +214,12 @@ export const FinanceAccountsCard = memo(function FinanceAccountsCard({
           type="button"
           onClick={handleAdd}
           disabled={!name.trim()}
-          className="inline-flex items-center gap-1 rounded-lg bg-brand-accent px-3 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-1 rounded-lg border border-strong bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-interactive disabled:opacity-40 cursor-pointer transition-colors shrink-0"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           Add
         </button>
       </div>
-
-      {profile.accounts.length > 0 && (
-        <div className="pt-2 border-t border-subtle flex flex-wrap gap-6 text-xs text-ink-muted">
-          <span>
-            Total Liquid (Bank + E-Wallet + Cash):{' '}
-            <strong className="text-ink-primary">
-              {formatMinorUnits(totals.liquid, 'IDR')}
-            </strong>
-          </span>
-          <span>
-            Total Invested:{' '}
-            <strong className="text-ink-primary">
-              {formatMinorUnits(totals.invested, 'IDR')}
-            </strong>
-          </span>
-        </div>
-      )}
     </div>
   );
 });

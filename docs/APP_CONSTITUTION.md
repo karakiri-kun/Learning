@@ -11,6 +11,7 @@ Mastery Workbench is a **calm, offline-first, single-focus mastery instrument** 
 1. **Purposeful Pixels**: Every visible element must serve exactly one of three jobs: **Active Understanding**, **Verified Recall**, or **Deliberate Navigation**.
 2. **Earned Chrome**: Remove decorative status boxes, redundant badges, and speculative controls. Calm negative space is a feature, not wasted space.
 3. **Affordance Honesty**: Only genuinely interactive controls may look or behave as interactive; copy must describe live state without brittle directional references.
+4. **Information & Information Hierarchy**: Every surface organizes content into 3 strict visual tiers — **Tier-1 Focal Information** (top-anchored headline readout or verdict with highest typographic weight), **Tier-2 Composing Detail** (structured rows with neutral monochrome taxonomy metadata), and **Tier-3 Subordinate Chrome & Secondary Actions** (quiet inline creation controls and metadata captions, never louder in color or scale than Tier-1 focal information).
 
 ---
 
