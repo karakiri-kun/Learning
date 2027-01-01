@@ -136,7 +136,7 @@ export function FinanceLedgerPanel({
           <h2 className="text-sm font-semibold text-ink-primary">Local CSV Transaction Ledger</h2>
           <p className="text-[11px] text-ink-muted">
             100% browser-local parsing, deduplication &amp; transfer detection ·{' '}
-            {transactions.length} transactions stored
+            {transactions.length} {transactions.length === 1 ? 'transaction' : 'transactions'} stored
           </p>
         </div>
 
@@ -243,7 +243,11 @@ export function FinanceLedgerPanel({
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="rounded-xl border border-subtle bg-surface-panel p-3.5">
               <p className="text-[11px] text-ink-muted">Avg Monthly Income</p>
-              <p className="text-base font-semibold font-mono text-emerald-400">
+              <p
+                className={`text-base font-semibold font-mono ${
+                  analytics.avgMonthlyIncomeMinor > 0 ? 'text-tone-ok' : 'text-ink-muted'
+                }`}
+              >
                 {formatMinorUnits(analytics.avgMonthlyIncomeMinor, profile.currency)}
               </p>
             </div>
@@ -259,10 +263,10 @@ export function FinanceLedgerPanel({
                 {formatMinorUnits(analytics.avgMonthlyVariableMinor, profile.currency)}
               </p>
             </div>
-            <div className="rounded-xl border border-brand-accent/30 bg-surface-panel p-3.5 flex flex-col justify-between gap-2">
+            <div className="rounded-xl border border-subtle bg-surface-panel p-3.5 flex flex-col justify-between gap-2">
               <div className="text-[11px] text-ink-muted">
                 {analytics.monthCount} month{analytics.monthCount === 1 ? '' : 's'} ·{' '}
-                {analytics.transferCount} transfers excluded
+                {analytics.transferCount} {analytics.transferCount === 1 ? 'transfer' : 'transfers'} excluded
               </div>
               <button
                 type="button"
@@ -377,7 +381,7 @@ export function FinanceLedgerPanel({
                       </td>
                       <td
                         className={`py-2 pr-3 font-mono text-right whitespace-nowrap ${
-                          tx.amountMinor >= 0 ? 'text-emerald-400' : 'text-ink-primary'
+                          tx.amountMinor > 0 ? 'text-tone-ok' : 'text-ink-primary'
                         }`}
                       >
                         {formatMinorUnits(tx.amountMinor, profile.currency, { signed: true })}

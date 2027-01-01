@@ -410,3 +410,17 @@ test('runStylingAudit flags non-neutral hues or status tones inside monochrome r
     assert.match(result.issues[0], /text-tone-ok/);
   });
 });
+
+test('runStylingAudit flags static emerald text on font-mono KPI <p> readouts', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/KpiCard.tsx',
+      'export const K = () => <p className="text-base font-semibold font-mono text-emerald-400">$0.00</p>;'
+    );
+    const result = runStylingAudit(dir);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Static KPI polarity regression: src\/components\/KpiCard\.tsx/);
+  });
+});
