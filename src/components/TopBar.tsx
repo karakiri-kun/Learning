@@ -90,7 +90,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           }
           className={`h-8 flex items-center gap-1.5 pl-2.5 pr-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
             timer.phase === 'break'
-              ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
+              ? 'bg-tone-info/10 border-tone-info/35 text-ink-primary'
               : 'border-brand-accent/60 text-ink-primary'
           }`}
         >
@@ -142,10 +142,10 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           onClick={onOpenPlanTab}
           title={t('nav.openStudyPlanTitle')}
           aria-label={t('nav.openStudyPlan')}
-          className="h-8 px-2.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated/70 hover:bg-surface-interactive border border-subtle rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-accent"
+          className="group h-8 px-2.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated/70 hover:bg-surface-interactive border border-subtle rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-accent"
         >
           <CalendarClock
-            className="w-3.5 h-3.5 shrink-0 text-brand-accent"
+            className="w-3.5 h-3.5 shrink-0 text-ink-muted group-hover:text-ink-primary transition-colors"
             aria-hidden="true"
           />
           <span className="hidden sm:inline">{t('nav.studyPlan')}</span>
@@ -269,7 +269,7 @@ export const TopBar = memo(function TopBar({
             onClick={() => void pwa.promptInstall()}
             title={t('nav.installTitle')}
             aria-label={t('nav.installApp')}
-            className="h-8 px-2 rounded-md text-xs font-medium text-tone-ok hover:text-ink-primary hover:bg-surface-elevated inline-flex items-center gap-1.5 shrink-0 transition-colors"
+            className="h-8 px-2 rounded-md text-xs font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-elevated inline-flex items-center gap-1.5 shrink-0 transition-colors"
           >
             <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden lg:inline">{t('nav.install')}</span>

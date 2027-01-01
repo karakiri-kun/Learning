@@ -71,7 +71,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
           testId: 'fsrs-open-review-drawer-btn',
           onClick: onOpenReviewDrawer,
           icon: CheckCircle2,
-          iconClassName: 'text-tone-ok',
+          iconClassName: 'text-ink-muted',
           label: t('home.reviewsCaughtUp'),
         }
       : null;
@@ -91,7 +91,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
         )}
 
         {mode !== 'onboarding' && (
-          <div className="flex items-center gap-4">
+          <div data-chrome-scope="resting-utility" className="flex items-center gap-4">
             {onOpenKnowledgeGraph && (
               <button
                 type="button"
@@ -99,7 +99,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                 onClick={onOpenKnowledgeGraph}
                 className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
               >
-                <Network className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                <Network className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
                 <span>Knowledge Graph</span>
               </button>
             )}
@@ -111,7 +111,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                 onClick={onOpenObservatory}
                 className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
               >
-                <Activity className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
+                <Activity className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
                 <span>Observatory</span>
               </button>
             )}

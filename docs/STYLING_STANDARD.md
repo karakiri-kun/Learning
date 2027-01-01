@@ -15,6 +15,13 @@ All surfaces, text, borders, status tones, and accents originate from the `@them
 - **App-Shell Brand Accent**: `--brand-accent` (`text-brand-accent`, `border-brand-accent`, `bg-brand-accent` via `@theme` `--color-brand-accent: var(--brand-accent)`) as the immutable global brand and app-layer utility accent.
 - **Course Accent**: `var(--course-accent)` and `var(--course-accent-fg)` explicitly scoped to active course interiors only.
 
+### 4-Role Color Palette & Chromatic Budget (90–8–2 Dark-Mode Law)
+- **Role 1 — Neutral Structure & Ink (~90%):** `surface-*`, `ink-*`, `border-subtle`/`border-strong` for canvas, cards, prose, and **all resting navigation/utility buttons & icons**.
+- **Role 2 — Brand Accent (~2%):** Immutable `--brand-accent` reserved strictly for the brand mark, focus rings, and at most 1 focal primary CTA per viewport.
+- **Role 3 — Semantic Status Tones (`tone-ok`, `tone-warn`, `tone-error`, `tone-info`):** Strictly for live state and value-driven telemetry outcomes — NEVER painted onto resting navigation or utility buttons.
+- **Role 4 — Domain Accent (`--course-accent`):** Scoped strictly to active course interiors and course identity badges, calibrated for dark-mode chroma restraint ($C \le 0.15$ in OKLCH) to prevent halation/glare.
+- **Monochrome Resting Chrome Law (`data-chrome-scope="resting-utility"` / `data-testid="app-top-shell"`):** Resting utility bars and global shell navigation links MUST use neutral ink tokens (`text-ink-muted` / `text-ink-secondary` → `hover:text-ink-primary`), never status tones (`text-tone-*`) or decorative Tailwind hues (`text-sky-*`, `text-emerald-*`, `text-amber-*`, etc.).
+
 ### Prohibited Styling Drift
 1. **Zero Legacy `[var(--...)]` Syntax**: Use `@theme` utilities instead of arbitrary Tailwind `[var(--...)]` brackets.
 2. **No New Raw Neutral Palettes**: Ban new raw Tailwind `slate`, `zinc`, or `gray` neutral palette classes (`bg-slate-*`, `text-zinc-*`, `border-gray-*`, etc.) in UI components; use semantic `surface-*`, `ink-*`, and `border-*` tokens instead.

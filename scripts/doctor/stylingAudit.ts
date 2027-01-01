@@ -22,6 +22,7 @@
  *     may not exceed `MAX_LEGACY_ARBITRARY_MAX_WIDTH_OCCURRENCES` `max-w-[...px]` containers.
  */
 import { createRepoSnapshot, type RepoSnapshot } from './repoSnapshot.ts';
+import { auditMonochromeRestingChrome } from './monochromeChromeAudit.ts';
 
 export const MAX_LEGACY_UI_HEX_OCCURRENCES = 0;
 export const MAX_LEGACY_MICRO_TEXT_OCCURRENCES = 0;
@@ -427,6 +428,7 @@ export function runStylingAudit(
       );
     }
   }
+  issues.push(...auditMonochromeRestingChrome(componentFiles));
 
   const declaredThemeColors = extractDeclaredThemeColors(snap);
   if (declaredThemeColors.size > 0) {
