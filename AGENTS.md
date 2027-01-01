@@ -21,6 +21,7 @@ Under the Zero-Mundane-Gap Hypothesis, every user-facing defect exposes either a
 - **Zero Silent Bypasses**: Never weaken a Doctor Check, raise a `0` ratchet ceiling, add `.skip`/`.only`/`.todo` test bypasses, or ship changes outside the Constitution.
 - **Scoped Feature PRs**: Keep changes scoped to one clean PR on a feature branch; follow `docs/DEVELOPMENT_STANDARD.md` for releases, courses, and schema migrations.
 - **Supersession Impact Sweep**: Before opening any PR that adds a new `Object Kind` instance, collection-backed model, or canonical primitive, grep for (a) hardcoded sibling IDs in shared hooks/discovery chrome, (b) older scalar inputs editing the same derived metric, and (c) hand-rolled primitive equivalents — and retire/migrate them in the same PR.
+- **Logical Consistency & Retroactive Invariant Check**: Before opening any PR that adds a new state, mode, or `User Data` collection, verify (a) conservation & referential integrity on mutations/deletions, (b) complete `N >= 2` lifecycle transitions, (c) single-oracle parity across all consuming views, and (d) retroactive validity of every existing calculation under the expanded state space, locking each invariant with unit tests.
 - **Vendor-Agnostic Documentation**: Keep repository docs and standards completely vendor-agnostic.
 
 ## 3. Verification Gate
