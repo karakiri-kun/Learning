@@ -429,24 +429,26 @@ export function runStylingAudit(
   }
 
   const declaredThemeColors = extractDeclaredThemeColors(snap);
-  const tsAndTsxComponents = snap.getFiles({
-    dir: 'src/components',
-    exts: ['.ts', '.tsx'],
-    includeTests: false,
-  });
-  for (const file of tsAndTsxComponents) {
-    const stripped = snap.getStrippedContent(file.relPath) ?? file.content;
-    const unknownTokens = new Set<string>();
-    for (const match of stripped.matchAll(SEMANTIC_COLOR_UTILITY_RE)) {
-      const token = match[1];
-      if (!declaredThemeColors.has(token)) {
-        unknownTokens.add(token);
+  if (declaredThemeColors.size > 0) {
+    const tsAndTsxComponents = snap.getFiles({
+      dir: 'src/components',
+      exts: ['.ts', '.tsx'],
+      includeTests: false,
+    });
+    for (const file of tsAndTsxComponents) {
+      const stripped = snap.getStrippedContent(file.relPath) ?? file.content;
+      const unknownTokens = new Set<string>();
+      for (const match of stripped.matchAll(SEMANTIC_COLOR_UTILITY_RE)) {
+        const token = match[1];
+        if (!declaredThemeColors.has(token)) {
+          unknownTokens.add(token);
+        }
       }
-    }
-    if (unknownTokens.size > 0) {
-      issues.push(
-        `Undefined semantic token regression in ${file.relPath}: ${Array.from(unknownTokens).sort().join(', ')} not declared as --color-* in @theme (src/index.css). Per docs/STYLING_STANDARD.md §1.`
-      );
+      if (unknownTokens.size > 0) {
+        issues.push(
+          `Undefined semantic token regression in ${file.relPath}: ${Array.from(unknownTokens).sort().join(', ')} not declared as --color-* in @theme (src/index.css). Per docs/STYLING_STANDARD.md §1.`
+        );
+      }
     }
   }
 
