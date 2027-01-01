@@ -173,7 +173,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           </div>
           <div className="mt-1 text-xs text-ink-muted">
             {isCashBurnMode
-              ? `Daily burn: ${formatMinorUnits(metrics.dailyBurnMinor, currency)}/hari`
+              ? `Daily burn: ${formatMinorUnits(metrics.dailyBurnMinor, currency)}/day`
               : `Savings rate: ${metrics.savingsRatePct === null ? '—' : `${metrics.savingsRatePct}%`}`}
           </div>
           {uncertaintyNote && (
@@ -197,7 +197,7 @@ export const FinanceOverviewPanel = memo(function FinanceOverviewPanel({
           <div className="mt-1 text-xs text-ink-muted">
             {isCashBurnMode && metrics.netCashOutMonths !== null
               ? `Net cash-out: ${metrics.netCashOutMonths} mo`
-              : `Target buffer: ${metrics.recommendedRunwayMonths} mo`}
+              : `${metrics.runwayTargetSource === 'goal' ? 'Goal buffer' : 'Target buffer'}: ${metrics.recommendedRunwayMonths} mo`}
           </div>
           {uncertaintyNote && (
             <div className="mt-1 text-[11px] text-tone-warn">{uncertaintyNote}</div>

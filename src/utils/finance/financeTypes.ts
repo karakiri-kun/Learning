@@ -46,7 +46,7 @@ export function minorToMajor(minor: number, _currency: FinanceCurrencyCode = 'ID
 
 /**
  * Formats an integer Rupiah (IDR) amount using Indonesian locale conventions.
- * Compact mode uses `rb` (ribu), `jt` (juta), and `M` (miliar).
+ * Compact mode uses standard English suffixes: `K`, `M`, `B`, `T` with dot decimals.
  */
 export function formatMinorUnits(
   minor: number,
@@ -59,15 +59,18 @@ export function formatMinorUnits(
 
   if (options?.compact) {
     const fmtCompact = (val: number) =>
-      val.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+      val.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+    if (abs >= 1_000_000_000_000) {
+      return `${signPrefix}Rp ${fmtCompact(abs / 1_000_000_000_000)}T`;
+    }
     if (abs >= 1_000_000_000) {
-      return `${signPrefix}Rp ${fmtCompact(abs / 1_000_000_000)} M`;
+      return `${signPrefix}Rp ${fmtCompact(abs / 1_000_000_000)}B`;
     }
     if (abs >= 1_000_000) {
-      return `${signPrefix}Rp ${fmtCompact(abs / 1_000_000)} jt`;
+      return `${signPrefix}Rp ${fmtCompact(abs / 1_000_000)}M`;
     }
     if (abs >= 1_000) {
-      return `${signPrefix}Rp ${fmtCompact(abs / 1_000)} rb`;
+      return `${signPrefix}Rp ${fmtCompact(abs / 1_000)}K`;
     }
     return `${signPrefix}Rp ${abs.toLocaleString('id-ID')}`;
   }

@@ -43,7 +43,7 @@ export const FinanceIncomeModeFields = memo(function FinanceIncomeModeFields({
           <div className="text-ink-muted">
             Daily Burn:{' '}
             <strong className="text-ink-secondary">
-              {formatMinorUnits(metrics.dailyBurnMinor, currency)}/hari
+              {formatMinorUnits(metrics.dailyBurnMinor, currency)}/day
             </strong>
           </div>
         </div>

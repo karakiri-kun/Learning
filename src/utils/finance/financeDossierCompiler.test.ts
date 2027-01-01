@@ -122,6 +122,7 @@ test('compileDeterministicFinanceDossier reports N/A for zero-income and floor/s
     irregularFloorMinor: 7_000_000,
     irregularTypicalMinor: 12_000_000,
     irregularPeakMinor: 19_000_000,
+    goals: [],
   };
   const irregMc = runMonteCarloForecast(irregularProfile, {
     pathsCount: 100,

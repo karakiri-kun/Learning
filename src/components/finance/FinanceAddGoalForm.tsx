@@ -28,7 +28,7 @@ const TARGET_KIND_OPTIONS: readonly { value: FinanceGoalTargetKind; label: strin
 
 export const GOAL_CATEGORY_OPTIONS: readonly { value: FinanceGoalCategory; label: string }[] = [
   { value: 'emergency', label: 'Emergency Fund' },
-  { value: 'home', label: 'Home / DP Rumah' },
+  { value: 'home', label: 'Home Down Payment' },
   { value: 'education', label: 'Education' },
   { value: 'retirement', label: 'Retirement' },
   { value: 'vehicle', label: 'Vehicle' },
@@ -153,7 +153,7 @@ export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
                   ? 'e.g., Debt-Free Plan'
                   : targetKind === 'savings_rate_pct'
                     ? 'e.g., 25% Savings Rate'
-                    : 'e.g., DP Rumah'
+                    : 'e.g., Home Down Payment'
             }
             className="w-full rounded-lg border border-subtle bg-surface-elevated px-3 py-1.5 text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-1 focus:ring-brand-accent"
           />
