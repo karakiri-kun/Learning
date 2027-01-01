@@ -405,6 +405,15 @@ export function runStylingAudit(
     }
   }
 
+  for (const file of componentFiles) {
+    if (!file.content.includes('data-testid="app-top-shell"')) continue;
+    if (file.content.includes('--course-accent')) {
+      issues.push(
+        `Chrome-scope color sovereignty regression: ${file.relPath} declares data-testid="app-top-shell" and must not reference mutable --course-accent. Use immutable --brand-accent / semantic tokens per docs/STYLING_STANDARD.md §1.`
+      );
+    }
+  }
+
   return {
     issues,
     canvasHex: canvasResult.canvasHex,

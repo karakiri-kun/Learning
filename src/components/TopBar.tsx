@@ -84,15 +84,14 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           style={
             timer.phase !== 'break'
               ? {
-                  borderColor: 'color-mix(in srgb, var(--course-accent) 60%, transparent)',
-                  backgroundColor: 'color-mix(in srgb, var(--course-accent) 14%, var(--surface-panel))',
+                  backgroundColor: 'color-mix(in srgb, var(--brand-accent) 14%, var(--surface-panel))',
                 }
               : undefined
           }
           className={`h-8 flex items-center gap-1.5 pl-2.5 pr-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
             timer.phase === 'break'
               ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
-              : 'text-ink-primary'
+              : 'border-brand-accent/60 text-ink-primary'
           }`}
         >
           <button
@@ -105,14 +104,12 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           >
             {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
               <Lock
-                className="w-3 h-3"
-                style={{ color: 'var(--course-accent)' }}
+                className="w-3 h-3 text-brand-accent"
                 aria-hidden="true"
               />
             ) : (
               <Timer
-                className="w-3.5 h-3.5"
-                style={{ color: 'var(--course-accent)' }}
+                className="w-3.5 h-3.5 text-brand-accent"
                 aria-hidden="true"
               />
             )}
@@ -145,11 +142,10 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           onClick={onOpenPlanTab}
           title={t('nav.openStudyPlanTitle')}
           aria-label={t('nav.openStudyPlan')}
-          className="h-8 px-2.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated/70 hover:bg-surface-interactive border border-subtle rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+          className="h-8 px-2.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated/70 hover:bg-surface-interactive border border-subtle rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-accent"
         >
           <CalendarClock
-            className="w-3.5 h-3.5 shrink-0"
-            style={{ color: 'var(--course-accent)' }}
+            className="w-3.5 h-3.5 shrink-0 text-brand-accent"
             aria-hidden="true"
           />
           <span className="hidden sm:inline">{t('nav.studyPlan')}</span>
@@ -220,9 +216,9 @@ export const TopBar = memo(function TopBar({
           onClick={onGoHome}
           aria-label={`${t('brand.name')} ${t('nav.home')}`}
           title={t('nav.home')}
-          className="h-8 px-1.5 rounded-md inline-flex items-center gap-2 shrink-0 text-xs font-semibold text-ink-primary hover:bg-surface-elevated transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+          className="h-8 px-1.5 rounded-md inline-flex items-center gap-2 shrink-0 text-xs font-semibold text-ink-primary hover:bg-surface-elevated transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-accent"
         >
-          <span className="w-5 h-5 rounded-md bg-surface-elevated border border-[var(--course-accent)] flex items-center justify-center text-[11px] font-mono font-bold text-[var(--course-accent)] shrink-0">
+          <span className="w-5 h-5 rounded-md bg-surface-elevated border border-brand-accent flex items-center justify-center text-[11px] font-mono font-bold text-brand-accent shrink-0">
             M
           </span>
           <span className={isHomeView ? 'inline' : 'hidden sm:inline'}>
@@ -273,7 +269,7 @@ export const TopBar = memo(function TopBar({
             onClick={() => void pwa.promptInstall()}
             title={t('nav.installTitle')}
             aria-label={t('nav.installApp')}
-            className="h-8 px-2 rounded-md text-xs font-medium text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/[0.1] inline-flex items-center gap-1.5 shrink-0 transition-colors"
+            className="h-8 px-2 rounded-md text-xs font-medium text-tone-ok hover:text-ink-primary hover:bg-surface-elevated inline-flex items-center gap-1.5 shrink-0 transition-colors"
           >
             <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden lg:inline">{t('nav.install')}</span>
@@ -290,7 +286,7 @@ export const TopBar = memo(function TopBar({
             aria-pressed={isAudioOpen}
             aria-label="Focus Audio Player"
             title="Focus Audio Player"
-            className={`relative h-8 w-8 rounded-md text-xs font-medium inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)] ${
+            className={`relative h-8 w-8 rounded-md text-xs font-medium inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-accent ${
               isAudioOpen
                 ? 'bg-surface-interactive text-ink-primary'
                 : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
@@ -300,8 +296,7 @@ export const TopBar = memo(function TopBar({
             {isAudioActive && (
               <span
                 aria-hidden="true"
-                style={{ backgroundColor: 'var(--course-accent)' }}
-                className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
+                className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-brand-accent"
               />
             )}
           </button>
@@ -317,7 +312,7 @@ export const TopBar = memo(function TopBar({
           onFocus={() => onPrefetchRulesModal?.()}
           aria-label={t('nav.preferences')}
           title={t('nav.preferences')}
-          className="h-8 px-2 text-xs font-medium text-ink-muted hover:text-ink-primary hover:bg-surface-elevated rounded-md whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+          className="h-8 px-2 text-xs font-medium text-ink-muted hover:text-ink-primary hover:bg-surface-elevated rounded-md whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-accent"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
