@@ -58,12 +58,21 @@ export function parseAndClampNumericDraft(
   return next;
 }
 
+export function formatNumericDraftDisplay(
+  value: number,
+  opts: { min?: number; showZero?: boolean }
+): string {
+  if (opts.min === 0 && !opts.showZero && value === 0) return '';
+  return String(value);
+}
+
 export interface NumericDraftInputProps {
   value: number;
   onCommit: (next: number) => void;
   min?: number;
   max?: number;
   integer?: boolean;
+  showZero?: boolean;
   fallback?: number;
   id?: string;
   className?: string;
@@ -84,6 +93,7 @@ export function NumericDraftInput({
   min,
   max,
   integer = false,
+  showZero = false,
   fallback,
   id,
   className,
@@ -97,12 +107,16 @@ export function NumericDraftInput({
   onDone,
   onCancel,
 }: NumericDraftInputProps) {
-  const [draft, setDraft] = useState<string>(() => String(value));
+  const [draft, setDraft] = useState<string>(() =>
+    formatNumericDraftDisplay(value, { min, showZero })
+  );
   const isFocusedRef = useRef(false);
 
   useEffect(() => {
-    if (!isFocusedRef.current) setDraft(String(value));
-  }, [value]);
+    if (!isFocusedRef.current) {
+      setDraft(formatNumericDraftDisplay(value, { min, showZero }));
+    }
+  }, [value, min, showZero]);
 
   const commitDraft = (raw: string) => {
     const clamped = parseAndClampNumericDraft(raw, {
@@ -113,8 +127,14 @@ export function NumericDraftInput({
       emptyFallback: fallback ?? (min === 0 ? 0 : value),
     });
     onCommit(clamped);
-    setDraft(String(clamped));
+    setDraft(formatNumericDraftDisplay(clamped, { min, showZero }));
   };
+
+  const resolvedPlaceholder = placeholder ?? (min === 0 && !showZero ? '0' : undefined);
+  const resolvedClassName =
+    className && className.includes('placeholder:')
+      ? className
+      : [className, 'placeholder:text-ink-muted/50'].filter(Boolean).join(' ');
 
   return (
     <input
@@ -123,10 +143,10 @@ export function NumericDraftInput({
       inputMode={integer ? 'numeric' : 'decimal'}
       value={draft}
       disabled={disabled}
-      className={className}
+      className={resolvedClassName}
       aria-label={ariaLabelAttr ?? ariaLabel}
       data-testid={dataTestId}
-      placeholder={placeholder}
+      placeholder={resolvedPlaceholder}
       title={title}
       autoFocus={autoFocus}
       onFocus={() => { isFocusedRef.current = true; }}
@@ -154,7 +174,7 @@ export function NumericDraftInput({
           onDone?.();
         } else if (e.key === 'Escape') {
           e.preventDefault();
-          setDraft(String(value));
+          setDraft(formatNumericDraftDisplay(value, { min, showZero }));
           onCancel?.();
         }
       }}
