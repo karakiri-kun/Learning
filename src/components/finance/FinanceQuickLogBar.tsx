@@ -2,10 +2,13 @@ import { memo, useCallback, useState, type KeyboardEvent } from 'react';
 import { ArrowLeftRight, Plus } from 'lucide-react';
 import { NumericDraftInput } from '../ui/NumericDraftInput';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { FinanceReceiptSplitsEditor } from './FinanceReceiptSplitsEditor';
 import { majorToMinor, type FinanceAccount } from '../../utils/finance/financeTypes';
-import type {
-  FinanceTransaction,
-  FinanceTransactionCategory,
+import {
+  FINANCE_CATEGORY_LABELS,
+  type FinanceTransaction,
+  type FinanceTransactionCategory,
+  type FinanceTransactionSplit,
 } from '../../utils/finance/financeLedgerTypes';
 
 type QuickLogKind = 'expense' | 'income' | 'transfer';
@@ -22,6 +25,7 @@ const EXPENSE_CATEGORIES: readonly { value: FinanceTransactionCategory; label: s
   { value: 'discretionary', label: 'Shopping & Lifestyle' },
   { value: 'entertainment', label: 'Entertainment & Culture' },
   { value: 'giving', label: 'Giving & Gratitude' },
+  { value: 'mixed', label: 'Mixed Receipt' },
   { value: 'uncategorized', label: 'Uncategorized' },
   { value: 'housing', label: 'Housing & Rent' },
   { value: 'utilities', label: 'Utilities & Bills' },
@@ -61,6 +65,16 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
   const [fromAccountId, setFromAccountId] = useState<string>('');
   const [toAccountId, setToAccountId] = useState<string>('');
   const [note, setNote] = useState('');
+  const [splits, setSplits] = useState<FinanceTransactionSplit[]>([]);
+
+  const absMinor = majorToMinor(Math.max(0, amountMajor), 'IDR');
+  const splitsTotalMinor = splits.reduce(
+    (sum, s) =>
+      sum + (Number.isFinite(s.amountMinor) && s.amountMinor > 0 ? Math.round(s.amountMinor) : 0),
+    0
+  );
+  const isSplitsOverAllocated =
+    kind === 'expense' && category === 'mixed' && splitsTotalMinor > absMinor;
 
   const defaultAccountName =
     accounts.find((a) => a.isLiquid)?.name ?? accounts[0]?.name ?? '';
@@ -83,13 +97,19 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
 
   const handleKindChange = useCallback((next: QuickLogKind) => {
     setKind(next);
-    if (next === 'income') setCategory('income');
-    else if (next === 'expense') setCategory('food');
+    if (next === 'income') {
+      setCategory('income');
+      setSplits([]);
+    } else if (next === 'expense') {
+      setCategory('food');
+      setSplits([]);
+    } else {
+      setSplits([]);
+    }
   }, []);
 
   const handleSubmit = useCallback(() => {
-    const absMinor = majorToMinor(Math.max(0, amountMajor), 'IDR');
-    if (absMinor <= 0) return;
+    if (absMinor <= 0 || isSplitsOverAllocated) return;
 
     if (kind === 'transfer') {
       if (!onTransferAccounts || !activeFromId || !activeToId || activeFromId === activeToId) return;
@@ -118,6 +138,17 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
       .replace(/^-|-$/g, '')
       .slice(0, 24);
 
+    const validSplits =
+      kind === 'expense' && category === 'mixed'
+        ? splits
+            .filter((s) => Number.isFinite(s.amountMinor) && s.amountMinor > 0)
+            .map((s) => ({
+              ...s,
+              label: s.label.trim() || FINANCE_CATEGORY_LABELS[s.category],
+              amountMinor: Math.round(s.amountMinor),
+            }))
+        : [];
+
     const tx: FinanceTransaction = {
       id: `qlog-${dateIso}-${kind}-${category}-${absMinor}-${slug || 'entry'}-${now}`,
       dateIso,
@@ -127,22 +158,26 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
       category,
       isTransfer: false,
       accountLabel: activeAccountLabel,
+      ...(validSplits.length > 0 ? { splits: validSplits } : {}),
     };
 
     onQuickLogTransaction(tx);
     setAmountMajor(0);
     setNote('');
+    setSplits([]);
   }, [
+    absMinor,
     activeAccountLabel,
     activeFromId,
     activeToId,
-    amountMajor,
     category,
     feeMajor,
+    isSplitsOverAllocated,
     kind,
     note,
     onQuickLogTransaction,
     onTransferAccounts,
+    splits,
   ]);
 
   const handleNoteKeyDown = useCallback(
@@ -276,7 +311,11 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
 
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value as FinanceTransactionCategory)}
+            onChange={(e) => {
+              const nextCat = e.target.value as FinanceTransactionCategory;
+              setCategory(nextCat);
+              if (nextCat !== 'mixed') setSplits([]);
+            }}
             aria-label="Category"
             className={`${FIELD_CLASS} min-w-[160px]`}
           >
@@ -318,12 +357,23 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={amountMajor <= 0}
+            disabled={amountMajor <= 0 || isSplitsOverAllocated}
             className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             Log
           </button>
+
+          {kind === 'expense' && category === 'mixed' && (
+            <div className="w-full pt-2 border-t border-subtle">
+              <FinanceReceiptSplitsEditor
+                totalMinor={absMinor}
+                splits={splits}
+                onChange={setSplits}
+                currency="IDR"
+              />
+            </div>
+          )}
         </>
       )}
     </div>

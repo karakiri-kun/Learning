@@ -261,6 +261,35 @@ export async function updateFinanceTransactionCategory(
   return { error: 'Transaction not found.' };
 }
 
+export async function updateFinanceTransaction(
+  updated: FinanceTransaction
+): Promise<{ error: string | null }> {
+  const exists = memoryTransactions.some((t) => t.id === updated.id);
+  memoryTransactions = (
+    exists
+      ? memoryTransactions.map((t) => (t.id === updated.id ? updated : t))
+      : [...memoryTransactions, updated]
+  ).sort((a, b) => b.timestampMs - a.timestampMs);
+
+  if (!hasIndexedDb()) return { error: null };
+  try {
+    requestDurableStorage();
+    const db = await openFinanceDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_TRANSACTIONS, 'readwrite');
+      tx.objectStore(STORE_TRANSACTIONS).put(updated);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to update finance transaction'));
+      tx.onabort = () => reject(tx.error ?? new Error('Finance IndexedDB update aborted'));
+    });
+    return { error: null };
+  } catch (err) {
+    return {
+      error: err instanceof Error ? err.message : 'Failed to update finance transaction.',
+    };
+  }
+}
+
 export async function deleteFinanceTransaction(txId: string): Promise<{ error: string | null }> {
   memoryTransactions = memoryTransactions.filter((t) => t.id !== txId);
   if (!hasIndexedDb()) return { error: null };

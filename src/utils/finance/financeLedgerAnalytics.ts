@@ -4,8 +4,7 @@ import {
   type TemporalObservation,
 } from '../temporalContinuity.ts';
 import {
-  FIXED_EXPENSE_CATEGORIES,
-  VARIABLE_EXPENSE_CATEGORIES,
+  resolveTransactionCategoryAllocations,
   type FinanceTransaction,
   type FinanceTransactionCategory,
 } from './financeLedgerTypes.ts';
@@ -78,25 +77,40 @@ export function computeLedgerAnalytics(
       totalIncomeMinor += tx.amountMinor;
       m.incomeMinor += tx.amountMinor;
       m.netMinor += tx.amountMinor;
+
+      const catEntry = categoryTotals.get(tx.category) ?? { totalMinor: 0, count: 0 };
+      catEntry.totalMinor += tx.amountMinor;
+      catEntry.count += 1;
+      categoryTotals.set(tx.category, catEntry);
     } else if (tx.amountMinor < 0) {
       const mag = Math.abs(tx.amountMinor);
       totalOutflowMinor += mag;
       m.expenseMinor += mag;
       m.netMinor -= mag;
 
-      if (FIXED_EXPENSE_CATEGORIES.has(tx.category)) {
-        totalFixedMinor += mag;
-        m.fixedMinor += mag;
-      } else if (VARIABLE_EXPENSE_CATEGORIES.has(tx.category)) {
-        totalVariableMinor += mag;
-        m.variableMinor += mag;
-      }
-    }
+      const seenCategories = new Set<FinanceTransactionCategory>();
+      for (const alloc of resolveTransactionCategoryAllocations(tx)) {
+        if (alloc.isFixed) {
+          totalFixedMinor += alloc.amountMinor;
+          m.fixedMinor += alloc.amountMinor;
+        } else if (alloc.isVariable) {
+          totalVariableMinor += alloc.amountMinor;
+          m.variableMinor += alloc.amountMinor;
+        }
 
-    const catEntry = categoryTotals.get(tx.category) ?? { totalMinor: 0, count: 0 };
-    catEntry.totalMinor += tx.amountMinor < 0 ? Math.abs(tx.amountMinor) : tx.amountMinor;
-    catEntry.count += 1;
-    categoryTotals.set(tx.category, catEntry);
+        const catEntry = categoryTotals.get(alloc.category) ?? { totalMinor: 0, count: 0 };
+        catEntry.totalMinor += alloc.amountMinor;
+        if (!seenCategories.has(alloc.category)) {
+          catEntry.count += 1;
+          seenCategories.add(alloc.category);
+        }
+        categoryTotals.set(alloc.category, catEntry);
+      }
+    } else {
+      const catEntry = categoryTotals.get(tx.category) ?? { totalMinor: 0, count: 0 };
+      catEntry.count += 1;
+      categoryTotals.set(tx.category, catEntry);
+    }
   }
 
   const monthlySeries = Array.from(monthlyMap.values()).sort((a, b) =>

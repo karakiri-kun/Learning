@@ -3,7 +3,10 @@ import {
   closeFinanceAccount,
   executeAccountTransfer,
 } from '../../utils/finance/financeAccountOps';
-import { mergeFinanceTransactions } from '../../utils/finance/financeStorageDb';
+import {
+  mergeFinanceTransactions,
+  updateFinanceTransaction,
+} from '../../utils/finance/financeStorageDb';
 import {
   syncProfileBalancesFromAccounts,
   type FinanceProfile,
@@ -101,9 +104,44 @@ export function useFinanceAccountActions({
     [profile, handleProfileChange, setTransactions, setNotice]
   );
 
+  const handleUpdateTransaction = useCallback(
+    (prev: FinanceTransaction, next: FinanceTransaction, syncAccountBalance: boolean) => {
+      void updateFinanceTransaction(next).then(({ error }) => {
+        if (error) {
+          setNotice({ message: error, tone: 'error' });
+          return;
+        }
+        setTransactions((list) =>
+          list
+            .map((t) => (t.id === next.id ? next : t))
+            .sort((a, b) => b.timestampMs - a.timestampMs)
+        );
+        if (syncAccountBalance) {
+          const touchesPrev = profile.accounts.some((acc) => acc.name === prev.accountLabel);
+          const touchesNext = profile.accounts.some((acc) => acc.name === next.accountLabel);
+          if (touchesPrev || touchesNext) {
+            const nextAccounts = profile.accounts.map((acc) => {
+              let delta = 0;
+              if (acc.name === prev.accountLabel) delta -= prev.amountMinor;
+              if (acc.name === next.accountLabel) delta += next.amountMinor;
+              if (delta === 0) return acc;
+              return { ...acc, balanceMinor: Math.max(0, acc.balanceMinor + delta) };
+            });
+            handleProfileChange(
+              syncProfileBalancesFromAccounts({ ...profile, accounts: nextAccounts })
+            );
+          }
+        }
+        setNotice({ message: `Updated ${next.description}.`, tone: 'ok' });
+      });
+    },
+    [profile, handleProfileChange, setTransactions, setNotice]
+  );
+
   return {
     handleQuickLogTransaction,
     handleTransferAccounts,
     handleCloseAccount,
+    handleUpdateTransaction,
   };
 }

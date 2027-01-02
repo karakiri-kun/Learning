@@ -4,9 +4,11 @@ import {
   type FinanceProfile,
 } from './financeTypes.ts';
 import {
+  isValidSplitCategory,
   isValidTransactionCategory,
   type FinanceCategoryRule,
   type FinanceTransaction,
+  type FinanceTransactionSplit,
 } from './financeLedgerTypes.ts';
 
 export function exportFinanceBackupJson(
@@ -49,6 +51,23 @@ function validateDebtAccount(raw: unknown): FinanceDebtAccount | null {
   };
 }
 
+function validateSplit(raw: unknown): FinanceTransactionSplit | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== 'string' || !r.id.trim()) return null;
+  if (typeof r.label !== 'string') return null;
+  if (!isValidSplitCategory(r.category)) return null;
+  if (typeof r.amountMinor !== 'number' || !Number.isFinite(r.amountMinor) || r.amountMinor <= 0) {
+    return null;
+  }
+  return {
+    id: r.id,
+    label: r.label,
+    category: r.category,
+    amountMinor: Math.round(r.amountMinor),
+  };
+}
+
 function validateTransaction(raw: unknown): FinanceTransaction | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -58,6 +77,17 @@ function validateTransaction(raw: unknown): FinanceTransaction | null {
   if (typeof r.description !== 'string') return null;
   if (typeof r.amountMinor !== 'number' || !Number.isFinite(r.amountMinor)) return null;
   if (!isValidTransactionCategory(r.category)) return null;
+
+  let splits: FinanceTransactionSplit[] | undefined;
+  if (Array.isArray(r.splits)) {
+    const validSplits: FinanceTransactionSplit[] = [];
+    for (const s of r.splits) {
+      const validated = validateSplit(s);
+      if (validated) validSplits.push(validated);
+    }
+    if (validSplits.length > 0) splits = validSplits;
+  }
+
   return {
     id: r.id,
     dateIso: r.dateIso,
@@ -68,6 +98,7 @@ function validateTransaction(raw: unknown): FinanceTransaction | null {
     isTransfer: Boolean(r.isTransfer),
     transferPairId: typeof r.transferPairId === 'string' ? r.transferPairId : undefined,
     accountLabel: typeof r.accountLabel === 'string' ? r.accountLabel : 'Main',
+    ...(splits ? { splits } : {}),
   };
 }
 

@@ -1,14 +1,9 @@
 import { useCallback, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import {
-  ArrowRightLeft,
-  ClipboardPaste,
-  Sparkles,
-  Trash2,
-  Upload,
-} from 'lucide-react';
+import { ArrowRightLeft, ClipboardPaste, Pencil, Sparkles, Trash2, Upload } from 'lucide-react';
 import { DataContinuityNotice } from '../ui/DataContinuityNotice';
 import { ModalDialog } from '../ui/ModalDialog';
 import { FinanceCsvMapperCard } from './FinanceCsvMapperCard';
+import { FinanceEditTransactionModal } from './FinanceEditTransactionModal';
 import {
   autoDetectCsvMapping,
   createSampleBankCsv,
@@ -24,16 +19,26 @@ import {
   type FinanceTransaction,
   type FinanceTransactionCategory,
 } from '../../utils/finance/financeLedgerTypes';
-import { formatMinorUnits, type FinanceProfile } from '../../utils/finance/financeTypes';
+import {
+  formatMinorUnits,
+  type FinanceAccount,
+  type FinanceProfile,
+} from '../../utils/finance/financeTypes';
 
 interface FinanceLedgerPanelProps {
   profile: FinanceProfile;
+  accounts: readonly FinanceAccount[];
   transactions: readonly FinanceTransaction[];
   categoryRules: readonly FinanceCategoryRule[];
   onMergeTransactions: (
     incoming: readonly FinanceTransaction[]
   ) => Promise<{ added: number; skippedDuplicates: number; total: number; error: string | null }>;
   onUpdateCategory: (txId: string, category: FinanceTransactionCategory) => void;
+  onUpdateTransaction: (
+    prev: FinanceTransaction,
+    next: FinanceTransaction,
+    syncAccountBalance: boolean
+  ) => void;
   onDeleteTransaction: (txId: string) => void;
   onClearLedger: () => Promise<void>;
   onApplyAveragesToProfile: (averages: {
@@ -46,10 +51,12 @@ interface FinanceLedgerPanelProps {
 
 export function FinanceLedgerPanel({
   profile,
+  accounts,
   transactions,
   categoryRules,
   onMergeTransactions,
   onUpdateCategory,
+  onUpdateTransaction,
   onDeleteTransaction,
   onClearLedger,
   onApplyAveragesToProfile,
@@ -63,6 +70,7 @@ export function FinanceLedgerPanel({
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | FinanceTransactionCategory>('all');
   const [clearModalOpen, setClearModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<FinanceTransaction | null>(null);
 
   const analytics = useMemo(() => computeLedgerAnalytics(transactions), [transactions]);
 
@@ -362,6 +370,15 @@ export function FinanceLedgerPanel({
                             Transfer
                           </span>
                         )}
+                        {tx.splits && tx.splits.length > 0 && (() => {
+                          const rem = Math.abs(tx.amountMinor) - tx.splits.reduce((s, i) => s + i.amountMinor, 0);
+                          return (
+                            <p className="text-[11px] text-ink-muted">
+                              {tx.splits.length} {tx.splits.length === 1 ? 'item' : 'items'} itemized
+                              {rem > 0 ? ` · ${formatMinorUnits(rem, profile.currency)} unallocated` : ''}
+                            </p>
+                          );
+                        })()}
                       </td>
                       <td className="py-2 pr-3">
                         <select
@@ -387,14 +404,24 @@ export function FinanceLedgerPanel({
                         {formatMinorUnits(tx.amountMinor, profile.currency, { signed: true })}
                       </td>
                       <td className="py-2 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onDeleteTransaction(tx.id)}
-                          aria-label={`Delete ${tx.description}`}
-                          className="rounded p-1 text-ink-muted hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingTx(tx)}
+                            aria-label={`Edit ${tx.description}`}
+                            className="rounded p-1 text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteTransaction(tx.id)}
+                            aria-label={`Delete ${tx.description}`}
+                            className="rounded p-1 text-ink-muted hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -449,6 +476,17 @@ export function FinanceLedgerPanel({
           </div>
         </div>
       </ModalDialog>
+
+      <FinanceEditTransactionModal
+        transaction={editingTx}
+        accounts={accounts}
+        currency={profile.currency}
+        onClose={() => setEditingTx(null)}
+        onSave={(prev, next, syncBalance) => {
+          setEditingTx(null);
+          onUpdateTransaction(prev, next, syncBalance);
+        }}
+      />
     </div>
   );
 }
