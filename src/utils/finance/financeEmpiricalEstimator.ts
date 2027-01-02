@@ -11,6 +11,8 @@ export interface EmpiricalVariableExpenseEstimate {
   maxMonthlyMinor: number;
   entryCount: number;
   monthsObserved: number;
+  spanDays: number;
+  isPartialMonth: boolean;
   label: string;
 }
 
@@ -21,6 +23,8 @@ export interface EmpiricalIrregularIncomeEstimate {
   peakMonthlyMinor: number;
   entryCount: number;
   monthsObserved: number;
+  spanDays: number;
+  isPartialMonth: boolean;
   label: string;
 }
 
@@ -31,12 +35,31 @@ export interface AppliedEmpiricalEstimates {
   hasUncertainty: boolean;
 }
 
+function computeSpanDays(dateIsos: readonly string[]): number {
+  let minMs = Infinity;
+  let maxMs = -Infinity;
+  for (const iso of dateIsos) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+    if (!match) continue;
+    const ms = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    if (Number.isNaN(ms)) continue;
+    if (ms < minMs) minMs = ms;
+    if (ms > maxMs) maxMs = ms;
+  }
+  if (minMs === Infinity || maxMs === -Infinity) return 0;
+  return Math.max(1, Math.round((maxMs - minMs) / 86_400_000) + 1);
+}
+
 function buildConfidenceLabel(
   confidence: EmpiricalConfidence,
   entryCount: number,
-  monthsObserved: number
+  monthsObserved: number,
+  spanDays: number
 ): string {
   if (confidence === 'unobserved') return 'Unobserved · 0 entries';
+  if (confidence === 'low' && monthsObserved === 1 && spanDays < 28) {
+    return `Partial month · ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'} (${spanDays} ${spanDays === 1 ? 'day' : 'days'})`;
+  }
   if (confidence === 'low') {
     return `Uncertain · ${entryCount} ${entryCount === 1 ? 'entry' : 'entries'} (${monthsObserved} mo)`;
   }
@@ -66,6 +89,7 @@ export function estimateVariableExpenses(
   transactions: readonly FinanceTransaction[]
 ): EmpiricalVariableExpenseEstimate {
   const monthTotals = new Map<string, number>();
+  const observedDates: string[] = [];
   let entryCount = 0;
 
   for (const tx of transactions) {
@@ -82,6 +106,7 @@ export function estimateVariableExpenses(
     if (variableMinor <= 0) continue;
 
     entryCount += 1;
+    observedDates.push(tx.dateIso);
     monthTotals.set(monthKey, (monthTotals.get(monthKey) ?? 0) + variableMinor);
   }
 
@@ -96,10 +121,14 @@ export function estimateVariableExpenses(
       maxMonthlyMinor: 0,
       entryCount: 0,
       monthsObserved: 0,
-      label: buildConfidenceLabel('unobserved', 0, 0),
+      spanDays: 0,
+      isPartialMonth: false,
+      label: buildConfidenceLabel('unobserved', 0, 0, 0),
     };
   }
 
+  const spanDays = computeSpanDays(observedDates);
+  const isPartialMonth = monthsObserved === 1 && spanDays > 0 && spanDays < 28;
   const totals = Array.from(monthTotals.values());
   const sum = totals.reduce((acc, v) => acc + v, 0);
   const minMonthlyMinor = Math.round(Math.min(...totals));
@@ -113,7 +142,9 @@ export function estimateVariableExpenses(
     maxMonthlyMinor,
     entryCount,
     monthsObserved,
-    label: buildConfidenceLabel(confidence, entryCount, monthsObserved),
+    spanDays,
+    isPartialMonth,
+    label: buildConfidenceLabel(confidence, entryCount, monthsObserved, spanDays),
   };
 }
 
@@ -125,6 +156,7 @@ export function estimateIrregularIncome(
   transactions: readonly FinanceTransaction[]
 ): EmpiricalIrregularIncomeEstimate {
   const monthTotals = new Map<string, number>();
+  const observedDates: string[] = [];
   let entryCount = 0;
 
   for (const tx of transactions) {
@@ -136,6 +168,7 @@ export function estimateIrregularIncome(
     if (!monthKey) continue;
 
     entryCount += 1;
+    observedDates.push(tx.dateIso);
     monthTotals.set(monthKey, (monthTotals.get(monthKey) ?? 0) + tx.amountMinor);
   }
 
@@ -150,10 +183,14 @@ export function estimateIrregularIncome(
       peakMonthlyMinor: 0,
       entryCount: 0,
       monthsObserved: 0,
-      label: buildConfidenceLabel('unobserved', 0, 0),
+      spanDays: 0,
+      isPartialMonth: false,
+      label: buildConfidenceLabel('unobserved', 0, 0, 0),
     };
   }
 
+  const spanDays = computeSpanDays(observedDates);
+  const isPartialMonth = monthsObserved === 1 && spanDays > 0 && spanDays < 28;
   const totals = Array.from(monthTotals.values()).sort((a, b) => a - b);
   const floorMonthlyMinor = Math.round(totals[0]);
   const peakMonthlyMinor = Math.round(totals[totals.length - 1]);
@@ -169,7 +206,9 @@ export function estimateIrregularIncome(
     peakMonthlyMinor,
     entryCount,
     monthsObserved,
-    label: buildConfidenceLabel(confidence, entryCount, monthsObserved),
+    spanDays,
+    isPartialMonth,
+    label: buildConfidenceLabel(confidence, entryCount, monthsObserved, spanDays),
   };
 }
 

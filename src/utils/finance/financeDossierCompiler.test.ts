@@ -139,3 +139,63 @@ test('compileDeterministicFinanceDossier reports N/A for zero-income and floor/s
   assert.ok(irregMd.includes('Slow-Month Floor Surplus/Deficit'));
   assert.ok(irregMd.includes('**Income Spread:** 100%'));
 });
+
+test('compileDeterministicFinanceDossier emits partial-month window, avoids unobserved contradiction, and attributes goal funding', () => {
+  const profile = {
+    ...createSampleFinanceProfile(),
+    incomeMode: 'irregular' as const,
+    accounts: [
+      { id: 'acc-bni', name: 'BNI', type: 'bank' as const, balanceMinor: 3_000_000, isLiquid: true },
+      { id: 'acc-gopay', name: 'GoPay', type: 'ewallet' as const, balanceMinor: 500_000, isLiquid: true },
+    ],
+    goals: [
+      {
+        id: 'goal-ef',
+        name: 'Emergency Fund',
+        targetKind: 'runway_months' as const,
+        targetRunwayMonths: 6,
+        targetMinor: 0,
+        currentMinor: 0,
+        monthlyContributionMinor: 500_000,
+      },
+    ],
+  };
+  const mc = runMonteCarloForecast(profile, { pathsCount: 100, seed: 1, realMode: true });
+  const md = compileDeterministicFinanceDossier({
+    profile,
+    monteCarlo: mc,
+    ledgerAnalytics: null,
+    variableEstimate: {
+      confidence: 'low',
+      estimatedMonthlyMinor: 250_000,
+      minMonthlyMinor: 250_000,
+      maxMonthlyMinor: 250_000,
+      entryCount: 2,
+      monthsObserved: 1,
+      spanDays: 2,
+      isPartialMonth: true,
+      label: 'Partial month · 2 entries (2 days)',
+    },
+    irregularIncomeEstimate: {
+      confidence: 'low',
+      floorMonthlyMinor: 1_500_000,
+      typicalMonthlyMinor: 1_500_000,
+      peakMonthlyMinor: 1_500_000,
+      entryCount: 2,
+      monthsObserved: 1,
+      spanDays: 2,
+      isPartialMonth: true,
+      label: 'Partial month · 2 entries (2 days)',
+    },
+  });
+
+  assert.ok(md.includes('Partial month (2 days'));
+  assert.ok(md.includes('Partial-month irregular income sample (2 entries over 2 days'));
+  assert.ok(!md.includes('Irregular income bounds are unobserved'));
+  assert.ok(md.includes('Funded by: All Liquid Cash (BNI, GoPay)'));
+
+  const messages = buildFinanceCoachPrompt(md);
+  const sysContent = String(messages[0].content);
+  assert.ok(sysContent.includes('Partial-Month Honesty'));
+  assert.ok(sysContent.includes('Funded by:'));
+});

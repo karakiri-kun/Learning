@@ -49,6 +49,14 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
       ? `${metrics.normalRunwayMonths.toFixed(1)} months (~${runwayDays} days)`
       : `${metrics.normalRunwayMonths.toFixed(1)} months`;
 
+  const partialSpans: number[] = [];
+  if (input.variableEstimate?.isPartialMonth) partialSpans.push(input.variableEstimate.spanDays);
+  if (profile.incomeMode === 'irregular' && input.irregularIncomeEstimate?.isPartialMonth) {
+    partialSpans.push(input.irregularIncomeEstimate.spanDays);
+  }
+  const hasPartialMonth = partialSpans.length > 0;
+  const partialSpanDays = hasPartialMonth ? Math.max(...partialSpans) : 0;
+
   const lines: string[] = [
     '# Personal Finance Deterministic Brief',
     '',
@@ -61,6 +69,11 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
     `- **Variable Burn:** ${fmt(profile.monthlyVariableExpensesMinor)} / month`,
     `- **Daily Burn:** ${fmt(metrics.dailyBurnMinor)}/day`,
     `- **Monthly Surplus:** ${fmt(metrics.monthlySurplusMinor)} (**Savings Rate:** ${savingsRateLabel})`,
+    ...(hasPartialMonth
+      ? [
+          `- **Observation Window:** Partial month (${partialSpanDays} ${partialSpanDays === 1 ? 'day' : 'days'} logged — running totals are NOT a full 30-day month; treat deficit, savings rate, and runway as provisional)`,
+        ]
+      : []),
     `- **Debt-to-Income (Minimums):** ${dtiLabel}`,
     `- **Normal Runway:** ${normalRunwayLabel} · **Austerity Runway:** ${metrics.austerityRunwayMonths.toFixed(1)} months · **${metrics.runwayTargetSource === 'goal' ? 'Goal Runway Target' : 'Recommended Runway'}:** ${metrics.recommendedRunwayMonths} months`,
   ];
@@ -100,6 +113,7 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
       metrics.monthlySurplusMinor,
       goalContext
     );
+    const liquidNames = profile.accounts.filter((a) => a.isLiquid).map((a) => a.name);
     lines.push('', '### Financial Goals');
     for (const goal of profile.goals) {
       const ev = evaluateFinanceGoal(goal, profile.accounts, goalContext);
@@ -107,8 +121,16 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
       const paceSegment = !ev.hasDeadline
         ? `ETA ${ev.projectedMonthsAtPace !== null ? `${ev.projectedMonthsAtPace} mo` : 'stalled'}`
         : `Required ${fmt(ev.requiredMonthlyMinor)}/mo`;
+      const fundingSource =
+        ev.linkedAccountName === 'All Liquid Cash'
+          ? liquidNames.length > 0
+            ? `All Liquid Cash (${liquidNames.join(', ')})`
+            : 'All Liquid Cash'
+          : ev.linkedAccountName
+            ? ev.linkedAccountName
+            : 'Manual balance';
       lines.push(
-        `- **${goal.name}** (${ev.status}): ${ev.progressPct}% · ${ev.targetSummaryLabel} · ${paceSegment}${uncertainNote}`
+        `- **${goal.name}** (${ev.status}): ${ev.progressPct}% · ${ev.targetSummaryLabel} · ${paceSegment} · Funded by: ${fundingSource}${uncertainNote}`
       );
     }
     if (goalSummary.overcommittedByMinor > 0) {
@@ -177,9 +199,11 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
         `- **Variable Expenses Confidence:** ${v.confidence} (${v.label})`,
         v.confidence === 'unobserved'
           ? '- **Caution:** Variable expenses are unobserved; surplus and runway figures reflect fixed expenses only.'
-          : v.confidence === 'low'
-            ? `- **Caution:** Low sample size for variable expenses (${v.entryCount} entries across ${v.monthsObserved} month(s)); range ${fmt(v.minMonthlyMinor)} – ${fmt(v.maxMonthlyMinor)}/mo.`
-            : `- **Observed Variable Range:** ${fmt(v.minMonthlyMinor)} – ${fmt(v.maxMonthlyMinor)}/mo`
+          : v.isPartialMonth
+            ? `- **Caution:** Partial-month sample for variable expenses (${v.entryCount} ${v.entryCount === 1 ? 'entry' : 'entries'} over ${v.spanDays} ${v.spanDays === 1 ? 'day' : 'days'} — NOT a full month); observed running total ${fmt(v.estimatedMonthlyMinor)}.`
+            : v.confidence === 'low'
+              ? `- **Caution:** Low sample size for variable expenses (${v.entryCount} entries across ${v.monthsObserved} month(s)); range ${fmt(v.minMonthlyMinor)} – ${fmt(v.maxMonthlyMinor)}/mo.`
+              : `- **Observed Variable Range:** ${fmt(v.minMonthlyMinor)} – ${fmt(v.maxMonthlyMinor)}/mo`
       );
     }
     if (profile.incomeMode === 'irregular' && input.irregularIncomeEstimate) {
@@ -188,7 +212,11 @@ export function compileDeterministicFinanceDossier(input: FinanceDossierInput): 
         `- **Irregular Income Confidence:** ${inc.confidence} (${inc.label})`,
         inc.confidence === 'calibrated'
           ? `- **Observed Income Bounds:** Floor ${fmt(inc.floorMonthlyMinor)} · Typical ${fmt(inc.typicalMonthlyMinor)} · Peak ${fmt(inc.peakMonthlyMinor)}`
-          : '- **Caution:** Irregular income bounds are unobserved or low-sample; treat projections as provisional until 3+ months are logged.'
+          : inc.confidence === 'unobserved'
+            ? '- **Caution:** Irregular income is unobserved (0 entries logged); treat projections as provisional until 3+ months are logged.'
+            : inc.isPartialMonth
+              ? `- **Caution:** Partial-month irregular income sample (${inc.entryCount} ${inc.entryCount === 1 ? 'entry' : 'entries'} over ${inc.spanDays} ${inc.spanDays === 1 ? 'day' : 'days'} — NOT a full month); running total ${fmt(inc.typicalMonthlyMinor)}.`
+              : `- **Caution:** Low sample size for irregular income (${inc.entryCount} ${inc.entryCount === 1 ? 'entry' : 'entries'} across ${inc.monthsObserved} month(s)); treat projections as provisional until 3+ months are logged.`
       );
     }
   }
@@ -207,7 +235,9 @@ export function buildFinanceCoachPrompt(deterministicSummary: string): LocalChat
     '1. Use ONLY exact currency figures, percentages, months, and day counts present in the Deterministic Brief — NEVER invent, recalculate, or alter any number.',
     '2. NEVER recommend specific stocks, ETFs, crypto tickers, banks, credit cards, or licensed tax/legal filings.',
     '3. Write in crisp, plain, everyday English — NO academic/robotic jargon (ban phrases like "Income Influx Lever", "Burn Rate Mitigation Lever", "mathematical relationship"), NO Socratic homework questions, and NO reflection questions quizzing the user. Every bullet in the Action Plan MUST be a direct, concrete imperative step (start with a verb: Log, Cut, Build, Prioritize, Allocate).',
-    '4. Use EXACTLY these three clean Markdown headings (and NO lettered prefixes like (A)/(B)/(C)):',
+    '4. **Partial-Month Honesty:** When the Deterministic Brief flags a **Partial month** observation window (`< 28 days`), NEVER treat a few days of logged income/expenses as a full month\'s rate or issue a false liquidity crisis alarm — explicitly state that the deficit/runway is provisional until a full month is logged.',
+    '5. **Account–Goal Ownership:** Respect each goal\'s `Funded by:` source. If a goal is already funded by `All Liquid Cash` or a specific listed account, NEVER advise allocating or moving those exact same accounts "before funding" or "into" that goal — those balances already count toward it.',
+    '6. Use EXACTLY these three clean Markdown headings (and NO lettered prefixes like (A)/(B)/(C)):',
     '   - `### Executive Diagnosis` (2–3 crisp bullets summarizing current liquidity runway, monthly surplus/deficit, debt/goal position, and data confidence)',
     '   - `### Priority Action Plan` (3 concrete, numbered imperative actions ordered by urgency — immediate cash survival first when runway < 1 month, logging missing data when unobserved, then debt/goals)',
     '   - `### Data & Risk Watchouts` (1–2 concrete caveats on unobserved variable spending, irregular income floor risk, goal overcommitment, or fee drag)',
