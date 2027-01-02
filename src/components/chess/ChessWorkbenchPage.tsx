@@ -286,51 +286,55 @@ export const ChessWorkbenchPage = memo(function ChessWorkbenchPage({
       data-ui-tier="3"
       className="h-full flex flex-col bg-surface-canvas min-h-0 overflow-hidden"
     >
-      <header className="border-b border-subtle bg-surface-panel/60 px-4 sm:px-6 h-12 shrink-0 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={onBackHome}
-            data-testid="chess-back-home"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Home</span>
-          </button>
-          <span className="h-4 w-px bg-subtle shrink-0" aria-hidden="true" />
-          <h1 className="text-sm sm:text-base font-semibold text-ink-primary truncate">
-            Chess Mastery Workbench
-          </h1>
+      <header className="shrink-0 border-b border-subtle bg-surface-panel/60 px-3 sm:px-6 py-2 lg:py-0 lg:h-12 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-4">
+        <div className="flex items-center justify-between gap-2 min-w-0 lg:contents">
+          <div className="flex items-center gap-3 min-w-0 lg:order-1">
+            <button
+              type="button"
+              onClick={onBackHome}
+              data-testid="chess-back-home"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink-primary transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Home</span>
+            </button>
+            <span className="h-4 w-px bg-subtle shrink-0" aria-hidden="true" />
+            <h1 className="text-sm sm:text-base font-semibold text-ink-primary truncate">
+              Chess Mastery Workbench
+            </h1>
+          </div>
+
+          <span className="hidden sm:inline font-mono text-xs tabular-nums text-ink-muted shrink-0 lg:order-3">
+            {games.length} saved
+          </span>
         </div>
 
-        <SegmentedControl
-          options={([
-            ['import', 'Import & Games'],
-            ['analytics', 'Analytics'],
-            ['board', 'Board & Replay'],
-            ['puzzles', 'Puzzles'],
-            ['pvp', 'Spar (PvP)'],
-          ] as const).map(([id, label]) => ({
-            value: id,
-            label,
-            testId: `chess-tab-${id}`,
-            badge:
-              id === 'puzzles' && duePuzzleCount > 0 ? (
-                <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-sky-300">
-                  {duePuzzleCount}
-                </span>
-              ) : undefined,
-          }))}
-          value={tab}
-          onChange={setTab}
-          ariaLabel="Chess Workbench Sections"
-          size="md"
-          className="overflow-x-auto max-w-full"
-        />
-
-        <span className="hidden sm:inline font-mono text-xs tabular-nums text-ink-muted shrink-0">
-          {games.length} saved
-        </span>
+        <div className="w-full lg:w-auto lg:order-2 min-w-0">
+          <SegmentedControl
+            options={([
+              ['import', 'Import & Games'],
+              ['analytics', 'Analytics'],
+              ['board', 'Board & Replay'],
+              ['puzzles', 'Puzzles'],
+              ['pvp', 'Spar (PvP)'],
+            ] as const).map(([id, label]) => ({
+              value: id,
+              label,
+              testId: `chess-tab-${id}`,
+              badge:
+                id === 'puzzles' && duePuzzleCount > 0 ? (
+                  <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-sky-300">
+                    {duePuzzleCount}
+                  </span>
+                ) : undefined,
+            }))}
+            value={tab}
+            onChange={setTab}
+            ariaLabel="Chess Workbench Sections"
+            size="md"
+            className="w-full lg:w-auto overflow-x-auto max-w-full"
+          />
+        </div>
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-5 sm:py-6">

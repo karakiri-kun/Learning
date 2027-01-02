@@ -5,7 +5,7 @@ const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const MAX_RAF_HEARTBEAT_MS = 1500;
 const MAX_HOME_CARD_WIDTH_PX = 520;
-const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3', 'chess-lab': '3' };
+const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3', 'chess-lab': '3', 'finance-lab': '3' };
 
 const DESKTOP_SCREENS = [
   {
@@ -44,9 +44,15 @@ const DESKTOP_SCREENS = [
     readySelector: '[data-testid="chess-workbench-page"]',
     mode: 'chess-lab',
   },
+  {
+    name: 'Personal Finance Lab',
+    path: '/labs/finance',
+    readySelector: '[data-testid="finance-workbench-page"]',
+    mode: 'finance-lab',
+  },
 ];
 
-const MOBILE_SCREENS = DESKTOP_SCREENS.slice(0, 3);
+const MOBILE_SCREENS = [...DESKTOP_SCREENS.slice(0, 3), ...DESKTOP_SCREENS.slice(5)];
 const RETURNING_SCREENS = [
   { name: 'Home Dashboard (Returning)', path: '/', readySelector: '[data-testid="home-dashboard-view"]', mode: 'home' },
   { name: 'Topic Lesson (Returning)', path: '/course/ieee754/module/ieee-m1?view=lesson', readySelector: '[data-testid="math-topic-lesson-stage"]', mode: 'math-lesson' },
@@ -106,7 +112,12 @@ function navigateAndMeasure(screen, viewport) {
       });
     });
     const readyMounted = Array.from(document.querySelectorAll(screen.readySelector)).some(isVisible);
-    const instruments = Array.from(document.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
+    const instrumentEls = Array.from(document.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible);
+    if (instrumentEls.length === 0 && screen.mode === 'finance-lab') {
+      const mainEl = document.querySelector('[data-testid="finance-workbench-page"] main');
+      if (mainEl && isVisible(mainEl)) instrumentEls.push(mainEl);
+    }
+    const instruments = instrumentEls.map((el) => {
       const r = el.getBoundingClientRect();
       return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
     }).sort((a, b) => a.top - b.top);
@@ -145,11 +156,14 @@ function navigateAndMeasure(screen, viewport) {
       binaryLab: rectOf('[data-testid="binary-foundations-lab"]'),
       chapterRail: rectOf('nav[aria-label="Lesson chapters"]'),
     } : null;
+    const headerTablist = document.querySelector('header [role="tablist"]');
+    const headerTablistWidth = headerTablist && isVisible(headerTablist) ? Math.round(headerTablist.getBoundingClientRect().width) : null;
     return {
       url: location.pathname + location.search,
       readyMounted,
       uiTier,
       lessonSignalFirst,
+      headerTablistWidth,
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
       overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
@@ -443,6 +457,9 @@ export async function runLiveViewportDesignAudit() {
       failures.push(`[Mobile] ${screen.name}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > 60px)`);
     }
     if (m.scrollWidth > m.innerWidth + 1) failures.push(`[Mobile] ${screen.name}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
+    if ((screen.mode === 'chess-lab' || screen.mode === 'finance-lab') && m.headerTablistWidth !== null && m.headerTablistWidth < 260) {
+      failures.push(`[Mobile] ${screen.name}: header tablist width crushed (${m.headerTablistWidth}px, need >= 260px)`);
+    }
   }
 
   runHomeCardinalityAudit(failures, 'Mobile 390×844', MOBILE_VIEWPORT.width);

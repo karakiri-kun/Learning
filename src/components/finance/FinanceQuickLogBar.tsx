@@ -198,20 +198,23 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
 
   return (
     <div
-      className="rounded-2xl border border-subtle bg-surface-panel px-4 py-3 flex flex-wrap items-end gap-2.5"
+      className="rounded-2xl border border-subtle bg-surface-panel px-4 py-3 grid grid-cols-2 sm:grid-cols-4 md:flex md:flex-wrap md:items-end gap-2.5"
       data-testid="finance-quick-log-bar"
     >
-      <SegmentedControl
-        options={KIND_OPTIONS}
-        value={kind}
-        onChange={handleKindChange}
-        ariaLabel="Quick log type"
-        size="sm"
-      />
+      <div className="col-span-2 sm:col-span-4 md:w-auto">
+        <SegmentedControl
+          options={KIND_OPTIONS}
+          value={kind}
+          onChange={handleKindChange}
+          ariaLabel="Quick log type"
+          size="sm"
+          className="w-full md:w-auto"
+        />
+      </div>
 
       {kind === 'transfer' ? (
         accounts.length < 2 ? (
-          <p className="text-xs text-ink-muted" data-testid="quick-log-transfer-hint">
+          <p className="col-span-2 sm:col-span-4 text-xs text-ink-muted" data-testid="quick-log-transfer-hint">
             Add at least 2 accounts below to record account-to-account transfers.
           </p>
         ) : (
@@ -227,7 +230,7 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
                 }
               }}
               aria-label="From account"
-              className={`${FIELD_CLASS} min-w-[125px]`}
+              className={`${FIELD_CLASS} w-full md:w-auto md:min-w-[125px]`}
             >
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
@@ -240,7 +243,7 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
               value={activeToId}
               onChange={(e) => setToAccountId(e.target.value)}
               aria-label="To account"
-              className={`${FIELD_CLASS} min-w-[125px]`}
+              className={`${FIELD_CLASS} w-full md:w-auto md:min-w-[125px]`}
             >
               {accounts
                 .filter((acc) => acc.id !== activeFromId)
@@ -251,26 +254,26 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
                 ))}
             </select>
 
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 w-full md:w-auto">
               <span className="text-[11px] font-medium text-ink-muted">Amount (IDR)</span>
               <NumericDraftInput
                 value={amountMajor}
                 min={0}
                 integer
                 onCommit={setAmountMajor}
-                className={`${FIELD_CLASS} w-32 font-mono tabular-nums`}
+                className={`${FIELD_CLASS} w-full md:w-32 font-mono tabular-nums`}
                 aria-label="Amount (IDR)"
               />
             </label>
 
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 w-full md:w-auto">
               <span className="text-[11px] font-medium text-ink-muted">Admin Fee (IDR)</span>
               <NumericDraftInput
                 value={feeMajor}
                 min={0}
                 integer
                 onCommit={setFeeMajor}
-                className={`${FIELD_CLASS} w-28 font-mono tabular-nums`}
+                className={`${FIELD_CLASS} w-full md:w-28 font-mono tabular-nums`}
                 aria-label="Admin Fee (IDR)"
               />
             </label>
@@ -282,14 +285,14 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
               onKeyDown={handleNoteKeyDown}
               placeholder="Note (optional)"
               aria-label="Note"
-              className={`${FIELD_CLASS} flex-1 min-w-[140px]`}
+              className={`${FIELD_CLASS} col-span-2 sm:col-span-4 md:flex-1 md:min-w-[140px]`}
             />
 
             <button
               type="button"
               onClick={handleSubmit}
               disabled={isTransferDisabled}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+              className="col-span-2 sm:col-span-4 md:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-2 md:py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
               Transfer
@@ -298,14 +301,14 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
         )
       ) : (
         <>
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 w-full md:w-auto">
             <span className="text-[11px] font-medium text-ink-muted">Amount (IDR)</span>
             <NumericDraftInput
               value={amountMajor}
               min={0}
               integer
               onCommit={setAmountMajor}
-              className={`${FIELD_CLASS} w-32 font-mono tabular-nums`}
+              className={`${FIELD_CLASS} w-full md:w-32 font-mono tabular-nums`}
               aria-label="Amount (IDR)"
             />
           </label>
@@ -318,7 +321,7 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
               if (nextCat !== 'mixed') setSplits([]);
             }}
             aria-label="Category"
-            className={`${FIELD_CLASS} min-w-[160px]`}
+            className={`${FIELD_CLASS} w-full md:w-auto md:min-w-[160px]`}
           >
             {categories.map((cat) => (
               <option key={cat.value} value={cat.value}>
@@ -332,7 +335,7 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
               value={selectedAccount || defaultAccountName}
               onChange={(e) => setSelectedAccount(e.target.value)}
               aria-label="Account"
-              className={`${FIELD_CLASS} min-w-[130px]`}
+              className={`${FIELD_CLASS} col-span-2 sm:col-span-2 md:w-auto md:min-w-[130px]`}
             >
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.name}>
@@ -352,21 +355,21 @@ export const FinanceQuickLogBar = memo(function FinanceQuickLogBar({
               kind === 'income' ? 'e.g., Client invoice / Freelance payout' : 'e.g., Lunch / Delivery'
             }
             aria-label="Note"
-            className={`${FIELD_CLASS} flex-1 min-w-[180px]`}
+            className={`${FIELD_CLASS} col-span-2 sm:col-span-4 md:flex-1 md:min-w-[180px]`}
           />
 
           <button
             type="button"
             onClick={handleSubmit}
             disabled={amountMajor <= 0 || isSplitsOverAllocated}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+            className="col-span-2 sm:col-span-4 md:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-accent px-3.5 py-2 md:py-1.5 text-xs font-semibold text-surface-canvas hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             Log
           </button>
 
           {kind === 'expense' && category === 'mixed' && (
-            <div className="w-full pt-2 border-t border-subtle">
+            <div className="col-span-2 sm:col-span-4 w-full pt-2 border-t border-subtle">
               <FinanceReceiptSplitsEditor
                 totalMinor={absMinor}
                 splits={splits}

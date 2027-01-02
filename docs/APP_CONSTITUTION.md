@@ -32,6 +32,7 @@ The Constitution governs every Binding Standard; each Standard defines enforceab
 1. **Tier 1 — Home (`data-ui-tier="1"`, `/`)**: Orientation and re-entry. A unified `My Courses` grid (with the active course ordered first, never hijacked out of the grid), an optional slim Today/Timer strip only when planner or timer state is active, and a compact header utility bar strictly capped by hard button budgets (`<= 3` header utility buttons when returning, `0` during onboarding).
 2. **Tier 2 — Course Lobby (`data-ui-tier="2"`)**: Course-level structure, topic map, syllabus progress, and lifecycle-aware exam/review entry points (`<= 2` top-level controls: 1 lifecycle primary tool + 1 compact `Course Tools` menu).
 3. **Tier 3 — Active Study Stage (`data-ui-tier="3"`)**: Distraction-free execution of one lesson, proof, derivation, or coding task. Signal-First reading order places the active Objective (`LessonDiscoveryBar`) prominently above the interactive instrument, with at most 1–2 primary CTAs (`tactile-primary`) per component and secondary tools tucked behind deliberate triggers.
+4. **Mobile Equivalence**: Every routed Tier 1, Tier 2, and Tier 3 surface — including every registered `Interactive Lab` — MUST deliver full functional parity on mobile viewports (`390×844`) with zero horizontal page overflow (`scrollWidth <= clientWidth`), uncrushed navigation, and thumb-friendly controls, never treating mobile as a degraded afterthought.
 
 ---
 
