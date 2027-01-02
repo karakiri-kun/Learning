@@ -220,6 +220,18 @@ export function auditDomainObjectAndManagementPurity(snapshot: RepoSnapshot): st
         `Viewport-Fit & Scroll Reachability violation in ${file.relPath}: Interactive Lab must include "h-full", "min-h-0", and "overflow-y-auto" for unclipped scrolling.`
       );
     }
+    if (stripped.includes('<header') && stripped.includes('<SegmentedControl')) {
+      const headerMatch = stripped.match(/<header[^>]*className="([^"]*)"/);
+      if (
+        headerMatch &&
+        /\bh-12\b/.test(headerMatch[1]) &&
+        !/\b(?:lg|md):h-12\b/.test(headerMatch[1])
+      ) {
+        issues.push(
+          `Mobile Equivalence violation in ${file.relPath}: Interactive Lab <header> with <SegmentedControl> must not use unconditional fixed "h-12" on mobile; use responsive stacking with "lg:h-12" or "md:h-12".`
+        );
+      }
+    }
   }
 
   // Universal discovery of every component declaring data-interaction-surface="direct-manipulation".

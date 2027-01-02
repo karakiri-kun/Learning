@@ -299,68 +299,72 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
       className="h-full flex flex-col min-h-0 overflow-hidden bg-surface-canvas text-ink-primary"
     >
       {/* Topbar */}
-      <header className="h-12 shrink-0 border-b border-subtle bg-surface-panel/60 px-4 sm:px-6 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0 shrink-0">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-subtle px-2.5 py-1 text-xs text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Home</span>
-          </button>
-          <span className="h-4 w-px bg-subtle shrink-0" aria-hidden="true" />
-          <h1 className="text-sm font-semibold text-ink-primary truncate">Personal Finance Lab</h1>
+      <header className="shrink-0 border-b border-subtle bg-surface-panel/60 px-3 sm:px-6 py-2 lg:py-0 lg:h-12 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-3">
+        <div className="flex items-center justify-between gap-2 min-w-0 lg:contents">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0 lg:order-1">
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-subtle px-2.5 py-1 text-xs text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Home</span>
+            </button>
+            <span className="h-4 w-px bg-subtle shrink-0" aria-hidden="true" />
+            <h1 className="text-sm font-semibold text-ink-primary truncate">Personal Finance Lab</h1>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0 lg:order-3">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              title="Export JSON backup"
+              className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2 py-1 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden xl:inline">Export</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Import JSON backup"
+              className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2 py-1 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden xl:inline">Import</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              onChange={handleImportFile}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => setResetModalOpen(true)}
+              title="Reset local finance data"
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 px-2 py-1 text-xs text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden xl:inline">Reset</span>
+            </button>
+          </div>
         </div>
 
-        <SegmentedControl
-          options={TABS.map((t) => ({
-            value: t.id,
-            label: t.label,
-            testId: `finance-tab-${t.id}`,
-          }))}
-          value={activeTab}
-          onChange={handleTabChange}
-          ariaLabel="Finance Lab sections"
-          size="sm"
-          className="overflow-x-auto max-w-full"
-        />
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleExportBackup}
-            title="Export JSON backup"
-            className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2 py-1 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden xl:inline">Export</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            title="Import JSON backup"
-            className="inline-flex items-center gap-1 rounded-lg border border-subtle px-2 py-1 text-xs text-ink-secondary hover:bg-surface-elevated cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden xl:inline">Import</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json"
-            onChange={handleImportFile}
-            className="hidden"
+        <div className="w-full lg:w-auto lg:order-2 min-w-0">
+          <SegmentedControl
+            options={TABS.map((t) => ({
+              value: t.id,
+              label: t.label,
+              testId: `finance-tab-${t.id}`,
+            }))}
+            value={activeTab}
+            onChange={handleTabChange}
+            ariaLabel="Finance Lab sections"
+            size="sm"
+            className="w-full lg:w-auto overflow-x-auto max-w-full"
           />
-          <button
-            type="button"
-            onClick={() => setResetModalOpen(true)}
-            title="Reset local finance data"
-            className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 px-2 py-1 text-xs text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden xl:inline">Reset</span>
-          </button>
         </div>
       </header>
 

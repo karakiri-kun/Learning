@@ -71,7 +71,7 @@ Layout invariants are verified against real rendered DOM geometry in `scripts/e2
 | Viewport | Dimensions | Verified States |
 |---|---|---|
 | **Desktop** | `1280x800` | `0` enrolled (onboarding), `1` enrolled (single-card anti-stretch + collapsed catalog), `3+` enrolled (full grid + collapsed catalog) |
-| **Mobile** | `390x844` | `0` enrolled, `1` enrolled, `3+` enrolled (zero horizontal overflow, readable tap targets, clean vertical stacking) |
+| **Mobile** | `390x844` | `0` enrolled, `1` enrolled, `3+` enrolled across all routed Tier 1/2/3 surfaces and every registered `Interactive Lab` (zero horizontal overflow, uncrushed navigation, readable tap targets, clean vertical stacking) |
 
 ---
 
@@ -81,4 +81,5 @@ Because the application shell locks `#root` to `height: 100%; overflow: hidden`,
 
 1. **Shell-Safe Root Height**: Bind its root container to `h-full min-h-0 overflow-hidden flex flex-col` (NEVER `min-h-screen`, which overflows the fixed shell and clips bottom content dead with zero scrollbar).
 2. **Delegated Vertical Scroll Container**: Delegate vertical scrolling to its primary content container (`flex-1 min-h-0 overflow-y-auto`) with generous bottom clearance (`pb-10` or `pb-12`) so bottom borders, inputs, and action buttons are always reachable and never clipped.
-3. **Compact Single-Row Header & One Action, One Control**: Use a compact single-row top header (`h-12` / single band) and obey One Action, One Control (no duplicate visible triggers in the same viewport) so primary controls fit cleanly above the fold on `1280x800` and mobile viewports.
+3. **Compact Single-Row Header & One Action, One Control**: Use a compact single-row top header (`lg:h-12` / single band on desktop) and obey One Action, One Control (no duplicate visible triggers in the same viewport) so primary controls fit cleanly above the fold on `1280x800` and mobile viewports.
+4. **Mobile Equivalence & Responsive Reflow**: Multi-tab `Interactive Lab` headers MUST split their `SegmentedControl` tab rail onto a dedicated full-width horizontally scrollable row on `< lg` mobile viewports (collapsing to a compact single-row `lg:h-12` bar on desktop), so tabs are never crushed between the title and utility actions. Wide multi-column data tables and horizontal action/input toolbars MUST reflow cleanly on `< md` mobile viewports (stacked responsive cards or clean mobile grid tracks) with zero page-level horizontal overflow.

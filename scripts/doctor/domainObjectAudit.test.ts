@@ -135,6 +135,26 @@ test('auditDomainObjectAndManagementPurity requires Persistent Storage, Request,
   });
 });
 
+test('auditDomainObjectAndManagementPurity rejects unconditional h-12 header on interactive-lab with SegmentedControl', () => {
+  withTempRepo((dir) => {
+    writeFile(
+      dir,
+      'src/components/sample/SampleLabPage.tsx',
+      `export const SampleLabPage = () => (
+        <section data-object-kind="interactive-lab" data-ui-tier="3" className="h-full min-h-0 overflow-hidden">
+          <header className="h-12 flex items-center"><SegmentedControl /></header>
+          <main className="flex-1 min-h-0 overflow-y-auto" />
+        </section>
+      );\n`
+    );
+    const issues = auditDomainObjectAndManagementPurity(createRepoSnapshot(dir));
+    assert.ok(
+      issues.some((m) => m.includes('Mobile Equivalence violation') && m.includes('SampleLabPage.tsx')),
+      issues.join('\n')
+    );
+  });
+});
+
 test('auditDomainObjectAndManagementPurity rejects legacy exemption ratchet Sets in Doctor audits', () => {
   withTempRepo((dir) => {
     writeFile(

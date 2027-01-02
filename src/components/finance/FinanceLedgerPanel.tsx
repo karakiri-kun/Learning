@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { ArrowRightLeft, ClipboardPaste, Pencil, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowRightLeft, ClipboardPaste, Sparkles, Trash2, Upload } from 'lucide-react';
 import { DataContinuityNotice } from '../ui/DataContinuityNotice';
 import { ModalDialog } from '../ui/ModalDialog';
 import { FinanceCsvMapperCard } from './FinanceCsvMapperCard';
 import { FinanceEditTransactionModal } from './FinanceEditTransactionModal';
+import { FinanceLedgerTransactionsCard } from './FinanceLedgerTransactionsCard';
 import {
   autoDetectCsvMapping,
   createSampleBankCsv,
@@ -13,7 +14,6 @@ import {
 import { computeLedgerAnalytics } from '../../utils/finance/financeLedgerAnalytics';
 import {
   FINANCE_CATEGORY_LABELS,
-  FINANCE_TRANSACTION_CATEGORIES,
   type CsvColumnMapping,
   type FinanceCategoryRule,
   type FinanceTransaction,
@@ -315,120 +315,18 @@ export function FinanceLedgerPanel({
             </div>
           )}
 
-          {/* Transaction Table */}
-          <div className="rounded-xl border border-subtle bg-surface-panel p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-ink-primary">
-                Transactions ({filteredTransactions.length})
-              </h3>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search description..."
-                  className="rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1 text-xs text-ink-primary"
-                />
-                <select
-                  value={categoryFilter}
-                  onChange={(e) =>
-                    setCategoryFilter(e.target.value as 'all' | FinanceTransactionCategory)
-                  }
-                  className="rounded-lg border border-subtle bg-surface-canvas px-2.5 py-1 text-xs text-ink-primary"
-                >
-                  <option value="all">All Categories</option>
-                  {FINANCE_TRANSACTION_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {FINANCE_CATEGORY_LABELS[cat]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-subtle text-[11px] text-ink-muted">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">Date</th>
-                    <th className="py-2 pr-3 font-medium">Description</th>
-                    <th className="py-2 pr-3 font-medium">Category</th>
-                    <th className="py-2 pr-3 font-medium text-right">Amount</th>
-                    <th className="py-2 text-right font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-subtle">
-                  {filteredTransactions.map((tx) => (
-                    <tr key={tx.id} className="hover:bg-surface-elevated/40">
-                      <td className="py-2 pr-3 font-mono text-ink-muted whitespace-nowrap">
-                        {tx.dateIso}
-                      </td>
-                      <td className="py-2 pr-3 text-ink-primary">
-                        <span>{tx.description}</span>
-                        {tx.isTransfer && (
-                          <span className="ml-1.5 rounded px-1.5 py-0.5 text-[11px] bg-brand-accent/15 text-brand-accent">
-                            Transfer
-                          </span>
-                        )}
-                        {tx.splits && tx.splits.length > 0 && (() => {
-                          const rem = Math.abs(tx.amountMinor) - tx.splits.reduce((s, i) => s + i.amountMinor, 0);
-                          return (
-                            <p className="text-[11px] text-ink-muted">
-                              {tx.splits.length} {tx.splits.length === 1 ? 'item' : 'items'} itemized
-                              {rem > 0 ? ` · ${formatMinorUnits(rem, profile.currency)} unallocated` : ''}
-                            </p>
-                          );
-                        })()}
-                      </td>
-                      <td className="py-2 pr-3">
-                        <select
-                          aria-label={`Category for ${tx.description}`}
-                          value={tx.category}
-                          onChange={(e) =>
-                            onUpdateCategory(tx.id, e.target.value as FinanceTransactionCategory)
-                          }
-                          className="rounded border border-subtle bg-surface-canvas px-1.5 py-0.5 text-[11px] text-ink-secondary"
-                        >
-                          {FINANCE_TRANSACTION_CATEGORIES.map((cat) => (
-                            <option key={cat} value={cat}>
-                              {FINANCE_CATEGORY_LABELS[cat]}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td
-                        className={`py-2 pr-3 font-mono text-right whitespace-nowrap ${
-                          tx.amountMinor > 0 ? 'text-tone-ok' : 'text-ink-primary'
-                        }`}
-                      >
-                        {formatMinorUnits(tx.amountMinor, profile.currency, { signed: true })}
-                      </td>
-                      <td className="py-2 text-right">
-                        <div className="inline-flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setEditingTx(tx)}
-                            aria-label={`Edit ${tx.description}`}
-                            className="rounded p-1 text-ink-muted hover:text-ink-primary hover:bg-surface-elevated cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteTransaction(tx.id)}
-                            aria-label={`Delete ${tx.description}`}
-                            className="rounded p-1 text-ink-muted hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          {/* Transactions Card (responsive mobile cards + desktop table) */}
+          <FinanceLedgerTransactionsCard
+            transactions={filteredTransactions}
+            currency={profile.currency}
+            searchQuery={searchQuery}
+            categoryFilter={categoryFilter}
+            onSearchQueryChange={setSearchQuery}
+            onCategoryFilterChange={setCategoryFilter}
+            onUpdateCategory={onUpdateCategory}
+            onEditTransaction={setEditingTx}
+            onDeleteTransaction={onDeleteTransaction}
+          />
         </>
       )}
 
