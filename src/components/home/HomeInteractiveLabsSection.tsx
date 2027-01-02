@@ -15,6 +15,7 @@ import {
   SymmetricalCardGrid,
   SymmetricalCardGridItem,
 } from '../ui/SymmetricalCardGrid';
+import { LabSpecimenArt } from './LabSpecimenArt';
 
 interface HomeInteractiveLabsSectionProps {
   mode?: 'combined' | 'pinned' | 'discovery';
@@ -57,22 +58,28 @@ export const HomeInteractiveLabsSection = memo(function HomeInteractiveLabsSecti
         type="button"
         data-testid={`home-lab-card-${lab.id}`}
         onClick={() => openInteractiveLab(lab.id)}
-        className="w-full h-full text-left rounded-2xl bg-surface-panel hover:bg-surface-elevated border border-subtle hover:border-strong p-4 flex flex-col justify-between gap-3 transition-colors"
+        className="w-full h-full text-left rounded-2xl bg-surface-panel hover:bg-surface-elevated border border-subtle hover:border-strong p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors"
       >
-        <div className="space-y-1.5 pr-16">
-          <div className="flex items-center gap-2">
-            <FlaskConical className="w-4 h-4 text-ink-secondary shrink-0" aria-hidden="true" />
-            <span className="text-sm font-semibold text-ink-primary truncate">{lab.title}</span>
-          </div>
-          <p className="text-xs text-ink-muted leading-relaxed">{lab.subtitle}</p>
-        </div>
+        <LabSpecimenArt labId={lab.id} />
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="text-[11px] font-medium text-ink-muted">{lab.badge}</span>
-          <ArrowRight
-            className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary group-hover:translate-x-0.5 shrink-0 transition-all"
-            aria-hidden="true"
-          />
+        <div className="space-y-2.5 flex-1 flex flex-col justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <FlaskConical className="w-4 h-4 text-ink-secondary shrink-0" aria-hidden="true" />
+                <span className="text-sm font-semibold text-ink-primary truncate">{lab.title}</span>
+              </div>
+              <ArrowRight
+                className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary group-hover:translate-x-0.5 shrink-0 transition-all"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="text-xs text-ink-muted leading-relaxed">{lab.subtitle}</p>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className="text-[11px] font-medium text-ink-muted">{lab.badge}</span>
+          </div>
         </div>
       </button>
 
@@ -88,7 +95,7 @@ export const HomeInteractiveLabsSection = memo(function HomeInteractiveLabsSecti
             ? pick(`Unpin ${lab.title}`, `Lepas sematan ${lab.title}`)
             : pick(`Pin ${lab.title}`, `Sematkan ${lab.title}`)
         }
-        className="absolute top-3.5 right-3.5 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-ink-muted hover:text-ink-primary hover:bg-surface-interactive opacity-70 hover:opacity-100 transition-all"
+        className="absolute top-6 right-6 z-10 inline-flex items-center gap-1 rounded-md bg-surface-canvas/75 backdrop-blur-sm border border-white/[0.08] px-2 py-0.5 text-[11px] font-medium text-ink-muted hover:text-ink-primary opacity-80 hover:opacity-100 transition-all"
       >
         {isPinned ? (
           <>
