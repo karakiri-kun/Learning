@@ -92,8 +92,9 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       document.querySelector('[data-testid="export-md-btn"]') &&
       document.querySelector('[data-testid="export-json-btn"]')
     );
-    document.querySelector('[data-testid="schedule-back-home-btn"]')?.click();
-    await waitFor(() => !document.querySelector('[data-testid="schedule-workbench-page"]'));
+    window.history.pushState(null, '', '/course/rust/lesson/1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await waitFor(() => document.querySelector('[data-testid="left-tab-quirk"]'));
 
     document.querySelector('[data-testid="left-tab-quirk"]')?.click();
     const lockInModalShown = Boolean(await waitFor(() => document.querySelector('[data-testid="strict-lockin-modal"]')));

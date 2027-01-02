@@ -220,66 +220,6 @@ function assertDesktopMetrics(label, m, failures, minHeight = 80, screenMode = n
   if (m.overflowPx > 1) failures.push(`[Desktop] ${label}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
 }
 
-function measureStudyPlannerDrawer() {
-  pw('goto', `${BASE_URL}/`);
-  const metrics = pwEval(`async () => {
-    const isVisible = (el) => {
-      if (!el || el.closest('.hidden')) return false;
-      const s = window.getComputedStyle(el);
-      if (s.display === 'none' || s.visibility === 'hidden') return false;
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
-    };
-    const waitFor = async (fn, ms = 10000) => {
-      const start = Date.now();
-      while (Date.now() - start < ms) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); }
-      return null;
-    };
-    const trigger = await waitFor(() => document.querySelector('[data-testid="topbar-open-plan-btn"]'));
-    if (!trigger) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [], rafMs: 0 };
-    trigger.click();
-    const drawer = await waitFor(() => {
-      const d = document.querySelector('[data-testid="app-planner-drawer"]');
-      return d && isVisible(d) && document.querySelector('[data-testid="study-planner-view"]') ? d : null;
-    });
-    if (!drawer) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [], rafMs: 0 };
-    await new Promise((r) => setTimeout(r, 180));
-    const rafMs = await new Promise((resolve) => {
-      const t0 = performance.now();
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => resolve(performance.now() - t0));
-      });
-    });
-    const instruments = Array.from(drawer.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
-      const r = el.getBoundingClientRect();
-      return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
-    }).sort((a, b) => a.top - b.top);
-    const primaryCtas = Array.from(drawer.querySelectorAll('.tactile-primary')).filter(isVisible).map((el) => ({
-      text: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 60),
-      testId: el.getAttribute('data-testid') || '',
-      top: Math.round(el.getBoundingClientRect().top),
-    }));
-    const drawerOverflow = Math.max(0, drawer.scrollWidth - drawer.clientWidth);
-    const docOverflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
-    const closeBtn = drawer.querySelector('[data-testid="close-app-planner-drawer-btn"]');
-    if (closeBtn) closeBtn.click();
-    await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'), 3000);
-    return {
-      url: location.pathname + ' [Study Planner]',
-      readyMounted: true,
-      scrollWidth: Math.max(document.documentElement.scrollWidth, drawer.scrollWidth),
-      innerWidth: window.innerWidth,
-      overflowPx: Math.max(docOverflow, drawerOverflow),
-      primaryInstrument: instruments[0] || null,
-      visiblePrimaryCtas: primaryCtas,
-      duplicateVisibleControls: [],
-      rafMs,
-    };
-  }`);
-  assert.equal(typeof metrics, 'object', `Study Planner Drawer: expected metrics object, got ${String(metrics)}`);
-  return metrics;
-}
-
 function measureHomeCardinality() {
   pw('goto', `${BASE_URL}/`);
   const metrics = pwEval(`async () => {
