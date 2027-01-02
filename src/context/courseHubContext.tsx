@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { COURSE_CATALOG } from '../data/courseSummaryCatalog';
 import { MATH_PROGRESS_SPEC_BY_COURSE } from '../utils/math/mathProgressMerge';
+import { openInteractiveLab } from '../utils/labRegistry';
 import {
   DEFAULT_IEEE754_PROGRESS,
   DEFAULT_LINALG_PROGRESS,
@@ -61,21 +62,20 @@ const CourseHubContext = createContext<CourseHubState>(FALLBACK_COURSE_HUB_STATE
 
 export function CourseHubProvider({ children }: { children: ReactNode }) {
   const hub = useCourseHub();
-  const [isPlannerDrawerOpen, setIsPlannerDrawerOpen] = useState(false);
 
-  const openPlannerDrawer = useCallback(() => setIsPlannerDrawerOpen(true), []);
-  const closePlannerDrawer = useCallback(() => setIsPlannerDrawerOpen(false), []);
-  const togglePlannerDrawer = useCallback(() => setIsPlannerDrawerOpen((prev) => !prev), []);
+  const openPlannerDrawer = useCallback(() => openInteractiveLab('schedule-workbench'), []);
+  const closePlannerDrawer = noop;
+  const togglePlannerDrawer = useCallback(() => openInteractiveLab('schedule-workbench'), []);
 
   const value = useMemo<CourseHubState>(
     () => ({
       ...hub,
-      isPlannerDrawerOpen,
+      isPlannerDrawerOpen: false,
       openPlannerDrawer,
       closePlannerDrawer,
       togglePlannerDrawer,
     }),
-    [hub, isPlannerDrawerOpen, openPlannerDrawer, closePlannerDrawer, togglePlannerDrawer]
+    [hub, openPlannerDrawer, closePlannerDrawer, togglePlannerDrawer]
   );
 
   return <CourseHubContext.Provider value={value}>{children}</CourseHubContext.Provider>;

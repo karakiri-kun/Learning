@@ -1,4 +1,4 @@
-export type InteractiveLabId = 'chess-workbench' | 'finance-workbench';
+export type InteractiveLabId = 'chess-workbench' | 'finance-workbench' | 'schedule-workbench';
 
 export interface InteractiveLabDescriptor {
   readonly id: InteractiveLabId;
@@ -21,6 +21,13 @@ export const INTERACTIVE_LABS: readonly InteractiveLabDescriptor[] = [
     path: '/labs/finance',
     title: 'Personal Finance Lab',
     subtitle: 'Local-first cash flow · Debt oracle · Monte Carlo goals · Stress tests',
+    badge: 'Interactive Lab',
+  },
+  {
+    id: 'schedule-workbench',
+    path: '/labs/schedule',
+    title: 'Schedule Lab',
+    subtitle: 'Daily goals · Focus timer · App calendar · Study plan',
     badge: 'Interactive Lab',
   },
 ] as const;

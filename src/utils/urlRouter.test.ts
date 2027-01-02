@@ -304,6 +304,11 @@ test('urlRouter preserves recognized deep-link query params losslessly on round-
     { path: '/labs/finance', search: '?tab=dossier', expected: '/labs/finance?tab=dossier' },
     { path: '/labs/finance', search: '?tab=overview', expected: '/labs/finance' },
     { path: '/labs/finance', search: '?tab=bogus', expected: '/labs/finance' },
+    { path: '/labs/schedule', search: '', expected: '/labs/schedule' },
+    { path: '/labs/schedule', search: '?tab=today', expected: '/labs/schedule' },
+    { path: '/labs/schedule', search: '?tab=calendar', expected: '/labs/schedule?tab=calendar' },
+    { path: '/labs/schedule', search: '?tab=plan', expected: '/labs/schedule?tab=plan' },
+    { path: '/labs/schedule', search: '?tab=bogus', expected: '/labs/schedule' },
   ];
 
   for (const { path, search, expected } of cases) {

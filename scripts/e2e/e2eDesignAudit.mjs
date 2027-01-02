@@ -5,7 +5,7 @@ const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const MAX_RAF_HEARTBEAT_MS = 1500;
 const MAX_HOME_CARD_WIDTH_PX = 520;
-const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3', 'chess-lab': '3', 'finance-lab': '3' };
+const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3', 'chess-lab': '3', 'finance-lab': '3', 'schedule-lab': '3' };
 
 const DESKTOP_SCREENS = [
   {
@@ -49,6 +49,12 @@ const DESKTOP_SCREENS = [
     path: '/labs/finance',
     readySelector: '[data-testid="finance-workbench-page"]',
     mode: 'finance-lab',
+  },
+  {
+    name: 'Schedule Lab',
+    path: '/labs/schedule',
+    readySelector: '[data-testid="schedule-workbench-page"]',
+    mode: 'schedule-lab',
   },
 ];
 
@@ -212,66 +218,6 @@ function assertDesktopMetrics(label, m, failures, minHeight = 80, screenMode = n
     failures.push(`[Desktop] ${label}: ${ctaCount} visible .tactile-primary CTAs (need <= 1): ${desc}`);
   }
   if (m.overflowPx > 1) failures.push(`[Desktop] ${label}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
-}
-
-function measureStudyPlannerDrawer() {
-  pw('goto', `${BASE_URL}/`);
-  const metrics = pwEval(`async () => {
-    const isVisible = (el) => {
-      if (!el || el.closest('.hidden')) return false;
-      const s = window.getComputedStyle(el);
-      if (s.display === 'none' || s.visibility === 'hidden') return false;
-      const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
-    };
-    const waitFor = async (fn, ms = 10000) => {
-      const start = Date.now();
-      while (Date.now() - start < ms) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); }
-      return null;
-    };
-    const trigger = await waitFor(() => document.querySelector('[data-testid="topbar-open-plan-btn"]'));
-    if (!trigger) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [], rafMs: 0 };
-    trigger.click();
-    const drawer = await waitFor(() => {
-      const d = document.querySelector('[data-testid="app-planner-drawer"]');
-      return d && isVisible(d) && document.querySelector('[data-testid="study-planner-view"]') ? d : null;
-    });
-    if (!drawer) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [], rafMs: 0 };
-    await new Promise((r) => setTimeout(r, 180));
-    const rafMs = await new Promise((resolve) => {
-      const t0 = performance.now();
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => resolve(performance.now() - t0));
-      });
-    });
-    const instruments = Array.from(drawer.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
-      const r = el.getBoundingClientRect();
-      return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
-    }).sort((a, b) => a.top - b.top);
-    const primaryCtas = Array.from(drawer.querySelectorAll('.tactile-primary')).filter(isVisible).map((el) => ({
-      text: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 60),
-      testId: el.getAttribute('data-testid') || '',
-      top: Math.round(el.getBoundingClientRect().top),
-    }));
-    const drawerOverflow = Math.max(0, drawer.scrollWidth - drawer.clientWidth);
-    const docOverflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
-    const closeBtn = drawer.querySelector('[data-testid="close-app-planner-drawer-btn"]');
-    if (closeBtn) closeBtn.click();
-    await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'), 3000);
-    return {
-      url: location.pathname + ' [Study Planner]',
-      readyMounted: true,
-      scrollWidth: Math.max(document.documentElement.scrollWidth, drawer.scrollWidth),
-      innerWidth: window.innerWidth,
-      overflowPx: Math.max(docOverflow, drawerOverflow),
-      primaryInstrument: instruments[0] || null,
-      visiblePrimaryCtas: primaryCtas,
-      duplicateVisibleControls: [],
-      rafMs,
-    };
-  }`);
-  assert.equal(typeof metrics, 'object', `Study Planner Drawer: expected metrics object, got ${String(metrics)}`);
-  return metrics;
 }
 
 function measureHomeCardinality() {
@@ -438,7 +384,6 @@ export async function runLiveViewportDesignAudit() {
   for (const screen of RETURNING_SCREENS) {
     assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures, 80, screen.mode);
   }
-  assertDesktopMetrics('Study Planner Drawer', measureStudyPlannerDrawer(), failures, 100);
   pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
 
   console.log('\n[Design Audit] Running Mobile (390×844) checks...');
@@ -457,7 +402,7 @@ export async function runLiveViewportDesignAudit() {
       failures.push(`[Mobile] ${screen.name}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > 60px)`);
     }
     if (m.scrollWidth > m.innerWidth + 1) failures.push(`[Mobile] ${screen.name}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
-    if ((screen.mode === 'chess-lab' || screen.mode === 'finance-lab') && m.headerTablistWidth !== null && m.headerTablistWidth < 260) {
+    if ((screen.mode === 'chess-lab' || screen.mode === 'finance-lab' || screen.mode === 'schedule-lab') && m.headerTablistWidth !== null && m.headerTablistWidth < 260) {
       failures.push(`[Mobile] ${screen.name}: header tablist width crushed (${m.headerTablistWidth}px, need >= 260px)`);
     }
   }

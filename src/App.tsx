@@ -33,9 +33,6 @@ const GovernanceConsoleModal = lazy(() =>
 const FocusAudioDock = lazy(() =>
   import('./components/audio/FocusAudioDock').then((m) => ({ default: m.FocusAudioDock }))
 );
-const AppPlannerDrawer = lazy(() =>
-  import('./components/planner/AppPlannerDrawer').then((m) => ({ default: m.AppPlannerDrawer }))
-);
 const StrictLockInModal = lazy(() =>
   import('./components/planner/StrictLockInModal').then((m) => ({ default: m.StrictLockInModal }))
 );
@@ -180,7 +177,6 @@ function WorkbenchShell() {
     activeCourseId,
     activeCourse,
     selectCourse,
-    isPlannerDrawerOpen,
     openPlannerDrawer,
     mathProgressByCourse,
     markMathProblemPassed,
@@ -471,7 +467,6 @@ function WorkbenchShell() {
         />
       </div>
 
-      {isPlannerDrawerOpen && <Suspense fallback={null}><AppPlannerDrawer /></Suspense>}
       <ConnectedRulesModal />
       <ConnectedGovernanceModal />
       <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />

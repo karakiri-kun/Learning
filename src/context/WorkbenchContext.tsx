@@ -336,9 +336,15 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     Boolean(cloud.user) ||
     hasCloudHint;
 
+  const isScheduleLabRoute =
+    typeof window !== 'undefined' &&
+    parseWorkbenchUrl(window.location.pathname, window.location.search).labId ===
+      'schedule-workbench';
+
   const shouldMountPlannerRuntime =
     plannerRequested ||
     isPlannerDrawerOpen ||
+    isScheduleLabRoute ||
     isRulesModalOpen ||
     Boolean(cloud.user) ||
     hasCloudHint;
