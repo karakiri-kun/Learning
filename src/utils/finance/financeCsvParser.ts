@@ -32,6 +32,14 @@ export const DEFAULT_CATEGORY_RULES: readonly FinanceCategoryRule[] = [
   { id: 'rule-apotek', pattern: 'apotek', category: 'healthcare' }, { id: 'rule-klinik', pattern: 'klinik', category: 'healthcare' },
   { id: 'rule-bi-fast', pattern: 'bi-fast', category: 'transfer' }, { id: 'rule-trf', pattern: 'trf', category: 'transfer' },
   { id: 'rule-flip', pattern: 'flip', category: 'transfer' }, { id: 'rule-transfer', pattern: 'transfer', category: 'transfer' },
+  { id: 'rule-netflix', pattern: 'netflix', category: 'entertainment' }, { id: 'rule-spotify', pattern: 'spotify', category: 'entertainment' }, { id: 'rule-youtube', pattern: 'youtube', category: 'entertainment' },
+  { id: 'rule-steam', pattern: 'steam', category: 'entertainment' }, { id: 'rule-playstation', pattern: 'playstation', category: 'entertainment' }, { id: 'rule-cinema', pattern: 'cinema', category: 'entertainment' },
+  { id: 'rule-xxi', pattern: 'xxi', category: 'entertainment' }, { id: 'rule-cgv', pattern: 'cgv', category: 'entertainment' }, { id: 'rule-concert', pattern: 'concert', category: 'entertainment' },
+  { id: 'rule-gramedia', pattern: 'gramedia', category: 'entertainment' }, { id: 'rule-kindle', pattern: 'kindle', category: 'entertainment' }, { id: 'rule-hobby', pattern: 'hobby', category: 'entertainment' },
+  { id: 'rule-zakat', pattern: 'zakat', category: 'giving' }, { id: 'rule-sedekah', pattern: 'sedekah', category: 'giving' }, { id: 'rule-infaq', pattern: 'infaq', category: 'giving' },
+  { id: 'rule-donasi', pattern: 'donasi', category: 'giving' }, { id: 'rule-kitabisa', pattern: 'kitabisa', category: 'giving' }, { id: 'rule-baznas', pattern: 'baznas', category: 'giving' },
+  { id: 'rule-charity', pattern: 'charity', category: 'giving' }, { id: 'rule-donation', pattern: 'donation', category: 'giving' }, { id: 'rule-gift', pattern: 'gift', category: 'giving' },
+  { id: 'rule-kado', pattern: 'kado', category: 'giving' }, { id: 'rule-hadiah', pattern: 'hadiah', category: 'giving' }, { id: 'rule-orang-tua', pattern: 'orang tua', category: 'giving' }, { id: 'rule-tip', pattern: 'tip', category: 'giving' },
 ];
 
 export interface ParsedCsvTable {

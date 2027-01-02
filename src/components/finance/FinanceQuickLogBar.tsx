@@ -20,6 +20,8 @@ const EXPENSE_CATEGORIES: readonly { value: FinanceTransactionCategory; label: s
   { value: 'food', label: 'Food & Dining' },
   { value: 'transport', label: 'Transport' },
   { value: 'discretionary', label: 'Shopping & Lifestyle' },
+  { value: 'entertainment', label: 'Entertainment & Culture' },
+  { value: 'giving', label: 'Giving & Gratitude' },
   { value: 'uncategorized', label: 'Uncategorized' },
   { value: 'housing', label: 'Housing & Rent' },
   { value: 'utilities', label: 'Utilities & Bills' },

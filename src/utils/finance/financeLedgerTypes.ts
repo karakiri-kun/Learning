@@ -8,6 +8,8 @@ export type FinanceTransactionCategory =
   | 'savings_invest'
   | 'healthcare'
   | 'discretionary'
+  | 'entertainment'
+  | 'giving'
   | 'transfer'
   | 'uncategorized';
 
@@ -21,6 +23,8 @@ export const FINANCE_TRANSACTION_CATEGORIES: readonly FinanceTransactionCategory
   'savings_invest',
   'healthcare',
   'discretionary',
+  'entertainment',
+  'giving',
   'transfer',
   'uncategorized',
 ] as const;
@@ -35,6 +39,8 @@ export const FINANCE_CATEGORY_LABELS: Record<FinanceTransactionCategory, string>
   savings_invest: 'Savings & Invest',
   healthcare: 'Healthcare',
   discretionary: 'Discretionary',
+  entertainment: 'Entertainment & Culture',
+  giving: 'Giving & Gratitude',
   transfer: 'Internal Transfer',
   uncategorized: 'Uncategorized',
 };
@@ -50,6 +56,8 @@ export const VARIABLE_EXPENSE_CATEGORIES = new Set<FinanceTransactionCategory>([
   'food',
   'transport',
   'discretionary',
+  'entertainment',
+  'giving',
   'uncategorized',
 ]);
 

@@ -138,3 +138,13 @@ test('applyEmpiricalEstimatesToProfile overrides variable expenses and irregular
   assert.equal(calibrated.effectiveProfile.irregularPeakMinor, 10_000_000);
   assert.equal(calibrated.hasUncertainty, false);
 });
+
+test('estimateVariableExpenses includes entertainment and giving categories', () => {
+  const res = estimateVariableExpenses([
+    makeTx({ id: 'e1', dateIso: '2026-01-10', amountMinor: -186_000, category: 'entertainment', description: 'Netflix' }),
+    makeTx({ id: 'g1', dateIso: '2026-01-15', amountMinor: -250_000, category: 'giving', description: 'Zakat' }),
+  ]);
+  assert.equal(res.confidence, 'low');
+  assert.equal(res.entryCount, 2);
+  assert.equal(res.estimatedMonthlyMinor, 436_000);
+});

@@ -59,7 +59,7 @@ function computeMedian(sorted: readonly number[]): number {
 /**
  * Empirically estimates monthly variable expenses from logged transactions.
  * Ignores internal transfers and only counts outflows (`amountMinor < 0`) in
- * variable expense categories (`food`, `transport`, `discretionary`, `uncategorized`).
+ * variable expense categories (`food`, `transport`, `discretionary`, `entertainment`, `giving`, `uncategorized`).
  */
 export function estimateVariableExpenses(
   transactions: readonly FinanceTransaction[]
