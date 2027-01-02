@@ -138,6 +138,7 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
     handleQuickLogTransaction,
     handleTransferAccounts,
     handleCloseAccount,
+    handleUpdateTransaction,
   } = useFinanceAccountActions({
     profile,
     handleProfileChange,
@@ -396,10 +397,12 @@ export const FinanceWorkbenchPage = memo(function FinanceWorkbenchPage({
           {activeTab === 'ledger' && (
             <FinanceLedgerPanel
               profile={effectiveProfile}
+              accounts={profile.accounts}
               transactions={transactions}
               categoryRules={categoryRules}
               onMergeTransactions={handleMergeTransactions}
               onUpdateCategory={handleUpdateTransactionCategory}
+              onUpdateTransaction={handleUpdateTransaction}
               onDeleteTransaction={handleDeleteTransaction}
               onClearLedger={handleClearLedger}
               onApplyAveragesToProfile={handleApplyAveragesToProfile}

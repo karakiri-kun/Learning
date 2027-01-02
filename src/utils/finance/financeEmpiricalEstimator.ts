@@ -1,5 +1,5 @@
 import type { FinanceTransaction } from './financeLedgerTypes.ts';
-import { VARIABLE_EXPENSE_CATEGORIES } from './financeLedgerTypes.ts';
+import { resolveTransactionCategoryAllocations } from './financeLedgerTypes.ts';
 import type { FinanceProfile } from './financeTypes.ts';
 
 export type EmpiricalConfidence = 'unobserved' | 'low' | 'calibrated';
@@ -59,7 +59,8 @@ function computeMedian(sorted: readonly number[]): number {
 /**
  * Empirically estimates monthly variable expenses from logged transactions.
  * Ignores internal transfers and only counts outflows (`amountMinor < 0`) in
- * variable expense categories (`food`, `transport`, `discretionary`, `entertainment`, `giving`, `uncategorized`).
+ * variable expense categories (including `mixed` receipt unallocated remainders
+ * and any variable-category splits).
  */
 export function estimateVariableExpenses(
   transactions: readonly FinanceTransaction[]
@@ -70,13 +71,18 @@ export function estimateVariableExpenses(
   for (const tx of transactions) {
     if (tx.isTransfer) continue;
     if (tx.amountMinor >= 0) continue;
-    if (!VARIABLE_EXPENSE_CATEGORIES.has(tx.category)) continue;
 
     const monthKey = tx.dateIso.slice(0, 7);
     if (!monthKey) continue;
 
+    let variableMinor = 0;
+    for (const alloc of resolveTransactionCategoryAllocations(tx)) {
+      if (alloc.isVariable) variableMinor += alloc.amountMinor;
+    }
+    if (variableMinor <= 0) continue;
+
     entryCount += 1;
-    monthTotals.set(monthKey, (monthTotals.get(monthKey) ?? 0) + Math.abs(tx.amountMinor));
+    monthTotals.set(monthKey, (monthTotals.get(monthKey) ?? 0) + variableMinor);
   }
 
   const monthsObserved = monthTotals.size;
