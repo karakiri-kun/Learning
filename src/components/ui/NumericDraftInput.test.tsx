@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   NumericDraftInput,
+  formatNumericDraftDisplay,
   normalizeNumericDraftString,
   parseAndClampNumericDraft,
 } from './NumericDraftInput.tsx';
@@ -81,4 +82,33 @@ test('NumericDraftInput renders type="text" with numeric/decimal inputMode', () 
   assert.match(decHtml, /type="text"/);
   assert.match(decHtml, /inputMode="decimal"/);
   assert.doesNotMatch(decHtml, /type="number"/);
+});
+
+test('formatNumericDraftDisplay implements zero-placeholder ergonomics', () => {
+  assert.equal(formatNumericDraftDisplay(0, { min: 0 }), '');
+  assert.equal(formatNumericDraftDisplay(0, { min: 0, showZero: true }), '0');
+  assert.equal(formatNumericDraftDisplay(25000, { min: 0 }), '25000');
+  assert.equal(formatNumericDraftDisplay(0, { min: -10 }), '0');
+  assert.equal(formatNumericDraftDisplay(0, {}), '0');
+});
+
+test('NumericDraftInput renders empty draft with muted placeholder for min={0} value={0}', () => {
+  const zeroHtml = renderToStaticMarkup(
+    <NumericDraftInput value={0} onCommit={() => {}} min={0} integer />
+  );
+  assert.match(zeroHtml, /value=""/);
+  assert.match(zeroHtml, /placeholder="0"/);
+  assert.match(zeroHtml, /placeholder:text-ink-muted\/50/);
+
+  const showZeroHtml = renderToStaticMarkup(
+    <NumericDraftInput value={0} onCommit={() => {}} min={0} showZero integer />
+  );
+  assert.match(showZeroHtml, /value="0"/);
+  assert.doesNotMatch(showZeroHtml, /placeholder="0"/);
+
+  const customPlaceholderHtml = renderToStaticMarkup(
+    <NumericDraftInput value={0} onCommit={() => {}} min={0} placeholder="Auto" integer />
+  );
+  assert.match(customPlaceholderHtml, /value=""/);
+  assert.match(customPlaceholderHtml, /placeholder="Auto"/);
 });

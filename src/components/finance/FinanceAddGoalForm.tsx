@@ -288,7 +288,7 @@ export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
                 onCommit={setMonthlyContributionMinor}
                 min={0}
                 integer
-                placeholder="Auto from surplus"
+                placeholder="Auto"
                 ariaLabel="Goal monthly pace in IDR"
                 className="w-full rounded-lg border border-subtle bg-surface-elevated px-3 py-1.5 text-xs tabular-nums text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-accent"
               />
@@ -304,7 +304,7 @@ export const FinanceAddGoalForm = memo(function FinanceAddGoalForm({
                 min={0}
                 max={600}
                 integer
-                placeholder="Auto ETA"
+                placeholder="Auto"
                 ariaLabel="Goal deadline in months"
                 className="w-full rounded-lg border border-subtle bg-surface-elevated px-3 py-1.5 text-xs tabular-nums text-ink-primary focus:outline-none focus:ring-1 focus:ring-brand-accent"
               />
