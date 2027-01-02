@@ -83,8 +83,9 @@ export const ScheduleWorkbenchPage = memo(function ScheduleWorkbenchPage({
       </header>
 
       <main className="flex-1 min-h-0 overflow-y-auto">
-        <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 pb-12 space-y-4">
+        <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-3 pb-12 space-y-3">
           <StudyPlannerView
+            inDrawer
             controlledTab={toPlannerSubTab(activeTab)}
             onTabChange={handleSubTabChange}
           />

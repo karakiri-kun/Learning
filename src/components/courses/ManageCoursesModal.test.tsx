@@ -147,10 +147,8 @@ test('HomeCourseBentoGrid renders home-manage-courses-btn when returning and hid
       courseIcons={MOCK_ICONS}
       fsrsSummary={EMPTY_FSRS_SUMMARY}
       showCaughtUpReviewsLink={false}
-      showQuickGoalLink={false}
       onOpenCourse={noop}
       onOpenReviewDrawer={noop}
-      onOpenPlanner={noop}
       onManageCourses={noop}
     />
   );
@@ -166,10 +164,8 @@ test('HomeCourseBentoGrid renders home-manage-courses-btn when returning and hid
       courseIcons={MOCK_ICONS}
       fsrsSummary={EMPTY_FSRS_SUMMARY}
       showCaughtUpReviewsLink={false}
-      showQuickGoalLink={false}
       onOpenCourse={noop}
       onOpenReviewDrawer={noop}
-      onOpenPlanner={noop}
       onManageCourses={noop}
     />
   );
@@ -185,10 +181,8 @@ test('HomeCourseBentoGrid renders home-manage-courses-btn when returning and hid
       courseIcons={MOCK_ICONS}
       fsrsSummary={EMPTY_FSRS_SUMMARY}
       showCaughtUpReviewsLink={false}
-      showQuickGoalLink={false}
       onOpenCourse={noop}
       onOpenReviewDrawer={noop}
-      onOpenPlanner={noop}
       onManageCourses={noop}
     />
   );
