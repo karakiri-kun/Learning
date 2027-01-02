@@ -53,7 +53,9 @@ test('estimateVariableExpenses returns low confidence for 1 and 2 distinct month
   assert.equal(oneMonth.maxMonthlyMinor, 500_000);
   assert.equal(oneMonth.entryCount, 2);
   assert.equal(oneMonth.monthsObserved, 1);
-  assert.equal(oneMonth.label, 'Uncertain · 2 entries (1 mo)');
+  assert.equal(oneMonth.spanDays, 8);
+  assert.equal(oneMonth.isPartialMonth, true);
+  assert.equal(oneMonth.label, 'Partial month · 2 entries (8 days)');
 
   const twoMonths = estimateVariableExpenses([
     makeTx({ id: '1', dateIso: '2026-01-05', amountMinor: -400_000, category: 'food' }),
@@ -211,4 +213,34 @@ test('estimateVariableExpenses includes household_care directly and as a split i
   assert.equal(res.confidence, 'low');
   assert.equal(res.entryCount, 2);
   assert.equal(res.estimatedMonthlyMinor, 160_000);
+});
+
+test('partial-month vs full-month spanDays detection for variable expenses and irregular income', () => {
+  const twoDayVar = estimateVariableExpenses([
+    makeTx({ id: 'pm1', dateIso: '2027-01-01', amountMinor: -100_000, category: 'food' }),
+    makeTx({ id: 'pm2', dateIso: '2027-01-02', amountMinor: -150_000, category: 'transport' }),
+  ]);
+  assert.equal(twoDayVar.spanDays, 2);
+  assert.equal(twoDayVar.isPartialMonth, true);
+  assert.ok(twoDayVar.label.includes('Partial month'));
+  assert.ok(twoDayVar.label.includes('(2 days)'));
+  assert.ok(!twoDayVar.label.includes('(1 mo)'));
+
+  const twoDayInc = estimateIrregularIncome([
+    makeTx({ id: 'pi1', dateIso: '2027-01-01', amountMinor: 1_000_000, category: 'income' }),
+    makeTx({ id: 'pi2', dateIso: '2027-01-02', amountMinor: 500_000, category: 'income' }),
+  ]);
+  assert.equal(twoDayInc.spanDays, 2);
+  assert.equal(twoDayInc.isPartialMonth, true);
+  assert.ok(twoDayInc.label.includes('Partial month'));
+  assert.ok(twoDayInc.label.includes('(2 days)'));
+  assert.ok(!twoDayInc.label.includes('(1 mo)'));
+
+  const fullMonthVar = estimateVariableExpenses([
+    makeTx({ id: 'fm1', dateIso: '2027-01-01', amountMinor: -100_000, category: 'food' }),
+    makeTx({ id: 'fm2', dateIso: '2027-01-28', amountMinor: -200_000, category: 'food' }),
+  ]);
+  assert.equal(fullMonthVar.spanDays, 28);
+  assert.equal(fullMonthVar.isPartialMonth, false);
+  assert.equal(fullMonthVar.label, 'Uncertain · 2 entries (1 mo)');
 });
