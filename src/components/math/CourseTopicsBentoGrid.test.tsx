@@ -249,10 +249,8 @@ test('HomeCourseBentoGrid onboarding renders zero header utility buttons and ret
     courseIcons: ALL_COURSE_ICONS,
     fsrsSummary: EMPTY_FSRS_SUMMARY,
     showCaughtUpReviewsLink: true,
-    showQuickGoalLink: true,
     onOpenCourse: noop,
     onOpenReviewDrawer: noop,
-    onOpenPlanner: noop,
     onOpenKnowledgeGraph: noop,
     onOpenObservatory: noop,
   };
@@ -278,8 +276,8 @@ test('HomeCourseBentoGrid onboarding renders zero header utility buttons and ret
 
   assert.match(returningHtml, /data-testid="home-open-knowledge-graph-btn"/);
   assert.match(returningHtml, /data-testid="home-open-observatory-btn"/);
-  assert.match(returningHtml, /data-testid="home-open-planner-btn"/);
-  assert.doesNotMatch(returningHtml, /data-testid="fsrs-open-review-drawer-btn"/);
+  assert.match(returningHtml, /data-testid="fsrs-open-review-drawer-btn"/);
+  assert.doesNotMatch(returningHtml, /data-testid="home-open-planner-btn"/);
 });
 
 test('HomeCourseBentoGrid with 1 enrolled course renders discoverable Remove button and keeps Browse More Courses collapsed by default', () => {
