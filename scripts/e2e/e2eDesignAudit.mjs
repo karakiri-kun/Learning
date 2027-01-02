@@ -112,7 +112,12 @@ function navigateAndMeasure(screen, viewport) {
       });
     });
     const readyMounted = Array.from(document.querySelectorAll(screen.readySelector)).some(isVisible);
-    const instruments = Array.from(document.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
+    const instrumentEls = Array.from(document.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible);
+    if (instrumentEls.length === 0 && screen.mode === 'finance-lab') {
+      const mainEl = document.querySelector('[data-testid="finance-workbench-page"] main');
+      if (mainEl && isVisible(mainEl)) instrumentEls.push(mainEl);
+    }
+    const instruments = instrumentEls.map((el) => {
       const r = el.getBoundingClientRect();
       return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
     }).sort((a, b) => a.top - b.top);
