@@ -22,6 +22,7 @@ const KIND_OPTIONS: readonly { value: QuickLogKind; label: string; testId: strin
 const EXPENSE_CATEGORIES: readonly { value: FinanceTransactionCategory; label: string }[] = [
   { value: 'food', label: 'Food & Dining' },
   { value: 'transport', label: 'Transport' },
+  { value: 'household_care', label: 'Household & Personal Care' },
   { value: 'discretionary', label: 'Shopping & Lifestyle' },
   { value: 'entertainment', label: 'Entertainment & Culture' },
   { value: 'giving', label: 'Giving & Gratitude' },
