@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   autoDetectCsvMapping,
+  categorizeDescription,
   computeTransactionId,
   createSampleBankCsv,
   detectInternalTransfers,
@@ -82,4 +83,15 @@ test('detectInternalTransfers pairs matching -X/+X entries within windowDays', (
     },
   ]);
   assert.equal(farApart.some((t) => t.isTransfer), false);
+});
+
+test('categorizeDescription matches entertainment and giving default rules', () => {
+  assert.equal(categorizeDescription('NETFLIX SUBSCRIPTION', -186_000), 'entertainment');
+  assert.equal(categorizeDescription('Spotify Premium', -54_990), 'entertainment');
+  assert.equal(categorizeDescription('CGV Cinema Ticket', -75_000), 'entertainment');
+  assert.equal(categorizeDescription('Gramedia Books', -120_000), 'entertainment');
+  assert.equal(categorizeDescription('Zakat Fitrah Baznas', -500_000), 'giving');
+  assert.equal(categorizeDescription('Donasi Kitabisa', -100_000), 'giving');
+  assert.equal(categorizeDescription('Kado ulang tahun', -200_000), 'giving');
+  assert.equal(categorizeDescription('Transfer orang tua', -1_000_000), 'transfer');
 });
