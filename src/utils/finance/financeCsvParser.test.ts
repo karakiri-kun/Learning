@@ -95,3 +95,12 @@ test('categorizeDescription matches entertainment and giving default rules', () 
   assert.equal(categorizeDescription('Kado ulang tahun', -200_000), 'giving');
   assert.equal(categorizeDescription('Transfer orang tua', -1_000_000), 'transfer');
 });
+
+test('categorizeDescription matches household_care default rules', () => {
+  assert.equal(categorizeDescription('Guardian Pharmacy', -95_000), 'household_care');
+  assert.equal(categorizeDescription('Watsons Indonesia', -120_000), 'household_care');
+  assert.equal(categorizeDescription('Rinso Detergen', -45_000), 'household_care');
+  assert.equal(categorizeDescription('Barbershop Potong Rambut', -60_000), 'household_care');
+  assert.equal(categorizeDescription('Laundry Kiloan', -35_000), 'household_care');
+  assert.equal(categorizeDescription('Tissue & Toiletries', -50_000), 'household_care');
+});

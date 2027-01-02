@@ -192,3 +192,23 @@ test('estimateVariableExpenses handles mixed receipts with and without splits', 
   assert.equal(fixedOnly.confidence, 'unobserved');
   assert.equal(fixedOnly.entryCount, 0);
 });
+
+test('estimateVariableExpenses includes household_care directly and as a split item', () => {
+  const res = estimateVariableExpenses([
+    makeTx({ id: 'hc1', dateIso: '2026-01-10', amountMinor: -85_000, category: 'household_care', description: 'Guardian' }),
+    makeTx({
+      id: 'hc2',
+      dateIso: '2026-01-12',
+      amountMinor: -200_000,
+      category: 'mixed',
+      description: 'Supermarket',
+      splits: [
+        { id: 's1', label: 'Detergent', category: 'household_care', amountMinor: 75_000 },
+        { id: 's2', label: 'Utilities', category: 'utilities', amountMinor: 125_000 },
+      ],
+    }),
+  ]);
+  assert.equal(res.confidence, 'low');
+  assert.equal(res.entryCount, 2);
+  assert.equal(res.estimatedMonthlyMinor, 160_000);
+});

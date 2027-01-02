@@ -4,6 +4,7 @@ export type FinanceTransactionCategory =
   | 'utilities'
   | 'food'
   | 'transport'
+  | 'household_care'
   | 'debt_payment'
   | 'savings_invest'
   | 'healthcare'
@@ -20,6 +21,7 @@ export const FINANCE_TRANSACTION_CATEGORIES: readonly FinanceTransactionCategory
   'utilities',
   'food',
   'transport',
+  'household_care',
   'debt_payment',
   'savings_invest',
   'healthcare',
@@ -37,6 +39,7 @@ export const FINANCE_CATEGORY_LABELS: Record<FinanceTransactionCategory, string>
   utilities: 'Utilities',
   food: 'Food & Dining',
   transport: 'Transport',
+  household_care: 'Household & Personal Care',
   debt_payment: 'Debt Payment',
   savings_invest: 'Savings & Invest',
   healthcare: 'Healthcare',
@@ -58,6 +61,7 @@ export const FIXED_EXPENSE_CATEGORIES = new Set<FinanceTransactionCategory>([
 export const VARIABLE_EXPENSE_CATEGORIES = new Set<FinanceTransactionCategory>([
   'food',
   'transport',
+  'household_care',
   'discretionary',
   'entertainment',
   'giving',
