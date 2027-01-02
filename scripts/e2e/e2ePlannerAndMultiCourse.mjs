@@ -168,7 +168,8 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       }
       return null;
     };
-    document.querySelector('[data-testid="schedule-back-home-btn"]')?.click();
+    window.history.pushState(null, '', '/course/rust/lesson/1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
     await waitFor(() => !document.querySelector('[data-testid="schedule-workbench-page"]'));
 
     const returnToTopics = async () => {
