@@ -378,6 +378,46 @@ function FinanceWorkbenchSpecimen({ accentColor }: { accentColor: string }) {
   );
 }
 
+function ScheduleWorkbenchSpecimen({ accentColor }: { accentColor: string }) {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
+  const colW = 36;
+  const colGap = 4;
+  const startX = 18;
+  const startY = 20;
+
+  return (
+    <svg viewBox="0 0 320 112" fill="none" aria-hidden="true" className="w-full h-full select-none">
+      <path d="M0 28H320M0 56H320M0 84H320M64 0V112M128 0V112M192 0V112M256 0V112" stroke="currentColor" strokeOpacity="0.06" strokeWidth="1" />
+      {days.map((day, dIdx) => {
+        const x = startX + dIdx * (colW + colGap);
+        return (
+          <g key={day}>
+            <text x={x + colW / 2} y="14" textAnchor="middle" fill={dIdx === 2 ? accentColor : 'currentColor'} fillOpacity={dIdx === 2 ? '0.95' : '0.45'} fontSize="7" fontFamily="ui-monospace, monospace" fontWeight={dIdx === 2 ? '700' : '400'}>{day}</text>
+            <rect x={x} y={startY} width={colW} height="66" rx="4" fill="currentColor" fillOpacity="0.03" stroke="currentColor" strokeOpacity="0.12" strokeWidth="1" />
+          </g>
+        );
+      })}
+      <rect x={startX + 3} y={startY + 5} width={colW - 6} height="16" rx="2.5" fill="currentColor" fillOpacity="0.12" />
+      <rect x={startX + 3} y={startY + 26} width={colW - 6} height="22" rx="2.5" fill="#34D399" fillOpacity="0.22" stroke="#34D399" strokeOpacity="0.4" strokeWidth="0.8" />
+      <rect x={startX + 43} y={startY + 12} width={colW - 6} height="20" rx="2.5" fill="currentColor" fillOpacity="0.12" />
+      <rect x={startX + 43} y={startY + 38} width={colW - 6} height="18" rx="2.5" fill="currentColor" fillOpacity="0.09" />
+      <rect x={startX + 83} y={startY + 8} width={colW - 6} height="30" rx="3" fill={accentColor} fillOpacity="0.28" stroke={accentColor} strokeOpacity="0.9" strokeWidth="1.2" />
+      <rect x={startX + 83} y={startY + 44} width={colW - 6} height="14" rx="2.5" fill="currentColor" fillOpacity="0.1" />
+      <rect x={startX + 123} y={startY + 16} width={colW - 6} height="18" rx="2.5" fill="currentColor" fillOpacity="0.12" />
+      <rect x={startX + 123} y={startY + 40} width={colW - 6} height="20" rx="2.5" fill="currentColor" fillOpacity="0.08" />
+      <rect x={startX + 163} y={startY + 6} width={colW - 6} height="16" rx="2.5" fill="currentColor" fillOpacity="0.1" />
+      <rect x={startX + 163} y={startY + 28} width={colW - 6} height="24" rx="2.5" fill="currentColor" fillOpacity="0.12" />
+      <path d="M226 16V86" stroke="currentColor" strokeOpacity="0.1" strokeWidth="1" />
+      <circle cx="268" cy="48" r="26" stroke="currentColor" strokeOpacity="0.12" strokeWidth="4" />
+      <circle cx="268" cy="48" r="26" stroke={accentColor} strokeWidth="4" strokeLinecap="round" strokeDasharray="118 164" transform="rotate(-90 268 48)" />
+      <text x="268" y="51" textAnchor="middle" fill="currentColor" fontSize="11" fontFamily="ui-monospace, monospace" fontWeight="700">25:00</text>
+      <text x="268" y="61" textAnchor="middle" fill={accentColor} fontSize="6.5" fontFamily="ui-monospace, monospace" fontWeight="600">FOCUS</text>
+      <path d="M16 94H304" stroke="currentColor" strokeOpacity="0.08" />
+      <text x="160" y="105" textAnchor="middle" fill="currentColor" fillOpacity="0.58" fontSize="8.2" fontFamily="ui-monospace, monospace">GOALS · CALENDAR · STUDY PLAN</text>
+    </svg>
+  );
+}
+
 const LAB_SPECIMENS: Record<InteractiveLabId, LabSpecimenSpec> = {
   'chess-workbench': {
     accentColor: '#38BDF8',
@@ -386,6 +426,10 @@ const LAB_SPECIMENS: Record<InteractiveLabId, LabSpecimenSpec> = {
   'finance-workbench': {
     accentColor: '#E5A93C',
     render: (accentColor) => <FinanceWorkbenchSpecimen accentColor={accentColor} />,
+  },
+  'schedule-workbench': {
+    accentColor: '#A78BFA',
+    render: (accentColor) => <ScheduleWorkbenchSpecimen accentColor={accentColor} />,
   },
 };
 

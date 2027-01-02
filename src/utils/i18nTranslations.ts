@@ -37,7 +37,6 @@ export const EN_TRANSLATIONS = {
   'home.coursesHeadingOnboarding': 'Choose a course to start',
   'home.coursesHeadingReturning': 'All courses',
   'home.reviewsCaughtUp': 'Reviews · Caught up',
-  'home.setDailyGoal': 'Set daily goal',
   'home.dueCount': '{count} due',
 
   // Math Course Tabs & Lessons
@@ -109,7 +108,6 @@ export const ID_TRANSLATIONS: Record<TranslationKey, string> = {
   'home.coursesHeadingOnboarding': 'Pilih mata kuliah untuk mulai',
   'home.coursesHeadingReturning': 'Semua mata kuliah',
   'home.reviewsCaughtUp': 'Ulasan · Tuntas',
-  'home.setDailyGoal': 'Atur target harian',
   'home.dueCount': '{count} perlu diulas',
 
   // Math Course Tabs & Lessons

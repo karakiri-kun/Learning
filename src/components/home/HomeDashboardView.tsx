@@ -18,7 +18,6 @@ import { resolveHomeLayoutState } from '../../utils/ui/adaptiveShellState';
 import { openUtilityOverlay } from '../../utils/ui/utilityOverlayBus';
 import { clearLastActiveSession, loadLastActiveSession, type LastActiveSessionCheckpoint } from '../../utils/sessionContinuity';
 import { loadPinnedLabIds, savePinnedLabIds, togglePinnedLabId, type InteractiveLabId } from '../../utils/labRegistry';
-import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
 import { HomeInteractiveLabsSection } from './HomeInteractiveLabsSection';
 import { Button } from '../ui/Button';
@@ -55,7 +54,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   rustActiveLessonNumber = 1,
   rustActiveLessonTitle = 'First Steps in Rust, Bindings & Booleans',
   onOpenCourse,
-  onOpenPlanner,
   onLaunchReviewItem,
 }: HomeDashboardViewProps) {
   const planner = usePlannerTopBarState();
@@ -358,20 +356,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         )}
 
         <div data-primary-instrument="true" className="space-y-6">
-        {/* Compact Today / Active Timer focus strip (only when planner/timer active) */}
-        <HomeActiveFocusRow
-          showTodayCard={layout.showTodayCard}
-          timerActive={timerActive}
-          timerRemainingSeconds={planner.timer.remainingSeconds}
-          todayFocusedMinutes={planner.todayFocusedMinutes}
-          dailyMinutes={planner.dailyMinutes}
-          isPlannerConfigured={planner.isConfigured}
-          todayCompletedCount={planner.todayCompletedCount}
-          todayTotalBlocks={planner.todayTotalBlocks}
-          nextTodayBlockTitle={planner.nextTodayBlock?.title}
-          onOpenPlanner={onOpenPlanner}
-        />
-
         {/* Balanced responsive 3-column grid for all enrolled courses + optional catalog shelf */}
         <HomeCourseBentoGrid
           mode={layout.mode}
@@ -388,12 +372,10 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           courseIcons={COURSE_ICONS}
           fsrsSummary={fsrsSummary}
           showCaughtUpReviewsLink={layout.reviewPlacement === 'compact-bottom'}
-          showQuickGoalLink={layout.showQuickGoalLink}
           onOpenCourse={onOpenCourse}
           onEnrollCourse={enrollCourse}
           onUnenrollCourse={hasEnrolledCourses ? unenrollCourse : undefined}
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
-          onOpenPlanner={onOpenPlanner}
           onOpenKnowledgeGraph={() => openUtilityOverlay('knowledge-graph')}
           onOpenObservatory={() => openUtilityOverlay('observatory')}
           onManageCourses={() => openUtilityOverlay('manage-courses')}

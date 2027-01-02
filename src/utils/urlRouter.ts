@@ -13,6 +13,7 @@ export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
 export type RoutableChessTab = 'import' | 'analytics' | 'board' | 'puzzles' | 'pvp';
 export type RoutableChessAnalyticsSubTab = 'profile' | 'compare';
 export type RoutableFinanceTab = 'overview' | 'ledger' | 'goals' | 'debt' | 'forecast' | 'stress' | 'dossier';
+export type RoutableScheduleTab = 'today' | 'calendar' | 'plan';
 
 export interface WorkbenchUrlRoute {
   labId?: InteractiveLabId;
@@ -20,6 +21,7 @@ export interface WorkbenchUrlRoute {
   chessTab?: RoutableChessTab;
   chessSubTab?: RoutableChessAnalyticsSubTab;
   financeTab?: RoutableFinanceTab;
+  scheduleTab?: RoutableScheduleTab;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -36,6 +38,7 @@ const VALID_CRAM_SUB_TABS = new Set<string>(['spine', 'tree', 'mock']);
 const VALID_CHESS_TABS = new Set<string>(['import', 'analytics', 'board', 'puzzles', 'pvp']);
 const VALID_CHESS_SUB_TABS = new Set<string>(['profile', 'compare']);
 const VALID_FINANCE_TABS = new Set<string>(['overview', 'ledger', 'goals', 'debt', 'forecast', 'stress', 'dossier']);
+const VALID_SCHEDULE_TABS = new Set<string>(['today', 'calendar', 'plan']);
 
 function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boolean {
   return isCatalogMathCourseId(courseId) && getMathModuleIdSet(courseId).has(moduleId);
@@ -87,6 +90,22 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
       }
     } else {
       route.financeTab = 'overview';
+    }
+    return route;
+  }
+
+  if (segments[0] === 'labs' && segments[1] === 'schedule') {
+    route.labId = 'schedule-workbench';
+    if (search) {
+      const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+      const rawTab = params.get('tab')?.trim().toLowerCase();
+      if (rawTab && VALID_SCHEDULE_TABS.has(rawTab)) {
+        route.scheduleTab = rawTab as RoutableScheduleTab;
+      } else {
+        route.scheduleTab = 'today';
+      }
+    } else {
+      route.scheduleTab = 'today';
     }
     return route;
   }
@@ -165,6 +184,7 @@ export function buildWorkbenchUrl(params: {
   chessTab?: RoutableChessTab;
   chessSubTab?: RoutableChessAnalyticsSubTab;
   financeTab?: RoutableFinanceTab;
+  scheduleTab?: RoutableScheduleTab;
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
@@ -174,7 +194,15 @@ export function buildWorkbenchUrl(params: {
   view?: 'lesson';
   itemId?: string;
 }): string {
-  const { labId, chessRoomCode, chessTab, chessSubTab, financeTab, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  const { labId, chessRoomCode, chessTab, chessSubTab, financeTab, scheduleTab, courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
+  if (labId === 'schedule-workbench') {
+    const query = new URLSearchParams();
+    if (scheduleTab && scheduleTab !== 'today' && VALID_SCHEDULE_TABS.has(scheduleTab)) {
+      query.set('tab', scheduleTab);
+    }
+    const qs = query.toString();
+    return qs ? `/labs/schedule?${qs}` : '/labs/schedule';
+  }
   if (labId === 'finance-workbench') {
     const query = new URLSearchParams();
     if (financeTab && financeTab !== 'overview' && VALID_FINANCE_TABS.has(financeTab)) {

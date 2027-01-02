@@ -19,7 +19,7 @@ import { TodayFocusPanel } from './TodayFocusPanel';
 const PlannerTelemetryOptimizerCard = lazy(() => import('./PlannerTelemetryOptimizerCard').then((m) => ({ default: m.PlannerTelemetryOptimizerCard })));
 
 const PLANNER_SUB_TABS = ['today', 'calendar', 'setup'] as const;
-type PlannerSubTab = (typeof PLANNER_SUB_TABS)[number];
+export type PlannerSubTab = (typeof PLANNER_SUB_TABS)[number];
 
 const SUB_TAB_ITEMS = [
   { id: 'today', label: 'Today & Timer', Icon: Timer },
@@ -29,8 +29,12 @@ const SUB_TAB_ITEMS = [
 
 export const StudyPlannerView = memo(function StudyPlannerView({
   inDrawer = false,
+  controlledTab,
+  onTabChange,
 }: {
   inDrawer?: boolean;
+  controlledTab?: PlannerSubTab;
+  onTabChange?: (tab: PlannerSubTab) => void;
 } = {}) {
   const { activeCourseId, enrolledCourseIds, selectCourse, mathProgressByCourse } = useCourseHubState();
   const planner = usePlannerState();
@@ -50,7 +54,17 @@ export const StudyPlannerView = memo(function StudyPlannerView({
     }
   }, [gcal, planner]);
 
-  const [subTab, setSubTab] = useState<PlannerSubTab>('today');
+  const [internalSubTab, setInternalSubTab] = useState<PlannerSubTab>('today');
+  const subTab = controlledTab ?? internalSubTab;
+  const setSubTab = useCallback(
+    (next: PlannerSubTab) => {
+      if (controlledTab === undefined) {
+        setInternalSubTab(next);
+      }
+      onTabChange?.(next);
+    },
+    [controlledTab, onTabChange]
+  );
   const currentCourseBlocksCount = useMemo(
     () => getCourseBlocks(blocks, activeCourseId).length,
     [blocks, activeCourseId]
@@ -113,33 +127,16 @@ export const StudyPlannerView = memo(function StudyPlannerView({
 
       <PlannerCoursePicker activeCourseId={activeCourseId} enrolledCourseIds={enrolledCourseIds} onSelectCourse={selectCourse} />
 
-      <div
-        role="tablist"
-        aria-label="Planner sections"
-        onKeyDown={(e) => handleTablistKeyDown(e, PLANNER_SUB_TABS, subTab, setSubTab)}
-        className="flex items-center gap-5 border-b border-subtle"
-      >
-        {SUB_TAB_ITEMS.map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            data-testid={`planner-subtab-${id}`}
-            aria-selected={subTab === id}
-            tabIndex={subTab === id ? 0 : -1}
-            onClick={() => setSubTab(id)}
-            style={subTab === id ? { borderColor: 'var(--course-accent)' } : undefined}
-            className={`pb-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
-              subTab === id
-                ? 'text-ink-primary'
-                : 'border-transparent text-ink-muted hover:text-ink-primary'
-            }`}
-          >
-            <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      {controlledTab === undefined && (
+        <div role="tablist" aria-label="Planner sections" onKeyDown={(e) => handleTablistKeyDown(e, PLANNER_SUB_TABS, subTab, setSubTab)} className="flex items-center gap-5 border-b border-subtle">
+          {SUB_TAB_ITEMS.map(({ id, label, Icon }) => (
+            <button key={id} type="button" role="tab" data-testid={`planner-subtab-${id}`} aria-selected={subTab === id} tabIndex={subTab === id ? 0 : -1} onClick={() => setSubTab(id)} style={subTab === id ? { borderColor: 'var(--course-accent)' } : undefined} className={`pb-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${subTab === id ? 'text-ink-primary' : 'border-transparent text-ink-muted hover:text-ink-primary'}`}>
+              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <ActiveScheduleStrip
         totalBlocks={blocks.length}

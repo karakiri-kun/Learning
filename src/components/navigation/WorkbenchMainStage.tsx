@@ -44,6 +44,11 @@ const FinanceWorkbenchPage = lazy(() =>
     default: m.FinanceWorkbenchPage,
   }))
 );
+const ScheduleWorkbenchPage = lazy(() =>
+  import('../schedule/ScheduleWorkbenchPage').then((m) => ({
+    default: m.ScheduleWorkbenchPage,
+  }))
+);
 
 interface WorkbenchMainStageProps {
   isHomeView: boolean;
@@ -139,6 +144,23 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
             initialTab={
               typeof window !== 'undefined'
                 ? parseWorkbenchUrl(window.location.pathname, window.location.search).financeTab
+                : undefined
+            }
+            onBackHome={onCloseLab}
+          />
+        </Suspense>
+      </PaneErrorBoundary>
+    );
+  }
+
+  if (activeLabId === 'schedule-workbench') {
+    return (
+      <PaneErrorBoundary paneName="Schedule Lab">
+        <Suspense fallback={<WorkspaceSkeleton />}>
+          <ScheduleWorkbenchPage
+            initialTab={
+              typeof window !== 'undefined'
+                ? parseWorkbenchUrl(window.location.pathname, window.location.search).scheduleTab
                 : undefined
             }
             onBackHome={onCloseLab}

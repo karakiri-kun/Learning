@@ -49,9 +49,10 @@ export async function runPlannerAndMultiCourseE2eFlows() {
     askGuideBtn?.click();
 
     const openPlannerDrawer = async () => {
-      if (!document.querySelector('[data-testid="app-planner-drawer"]')) {
-        document.querySelector('[data-testid="topbar-open-plan-btn"]')?.click();
-        await waitFor(() => document.querySelector('[data-testid="app-planner-drawer"]'));
+      if (!document.querySelector('[data-testid="schedule-workbench-page"]')) {
+        window.history.pushState(null, '', '/labs/schedule');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        await waitFor(() => document.querySelector('[data-testid="schedule-workbench-page"]'));
       }
     };
     await openPlannerDrawer();
@@ -84,15 +85,15 @@ export async function runPlannerAndMultiCourseE2eFlows() {
     const titleHasCountdown = Boolean(await waitFor(() => /^\\[\\d{2}:\\d{2}/.test(document.title), 3000));
 
     await openPlannerDrawer();
-    document.querySelector('[data-testid="planner-subtab-calendar"]')?.click();
+    document.querySelector('[data-testid="schedule-tab-calendar"]')?.click();
     const hasCalendarGrid = Boolean(await waitFor(() => document.querySelector('[data-testid="planner-calendar-grid"]')));
     const hasCalendarExports = Boolean(
       document.querySelector('[data-testid="export-ics-btn"]') &&
       document.querySelector('[data-testid="export-md-btn"]') &&
       document.querySelector('[data-testid="export-json-btn"]')
     );
-    document.querySelector('[data-testid="close-app-planner-drawer-btn"]')?.click();
-    await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'));
+    document.querySelector('[data-testid="schedule-back-home-btn"]')?.click();
+    await waitFor(() => !document.querySelector('[data-testid="schedule-workbench-page"]'));
 
     document.querySelector('[data-testid="left-tab-quirk"]')?.click();
     const lockInModalShown = Boolean(await waitFor(() => document.querySelector('[data-testid="strict-lockin-modal"]')));
@@ -105,7 +106,7 @@ export async function runPlannerAndMultiCourseE2eFlows() {
     document.querySelector('[data-testid="notification-center-btn"]')?.click();
 
     await openPlannerDrawer();
-    document.querySelector('[data-testid="planner-subtab-today"]')?.click();
+    document.querySelector('[data-testid="schedule-tab-today"]')?.click();
     document.querySelector('[data-testid="complete-focus-block-btn"]')?.click();
     const timerClearedAfterComplete = Boolean(await waitFor(() => !document.querySelector('[data-testid="topbar-live-timer"]'), 3000));
 
@@ -166,8 +167,8 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       }
       return null;
     };
-    document.querySelector('[data-testid="close-app-planner-drawer-btn"]')?.click();
-    await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'));
+    document.querySelector('[data-testid="schedule-back-home-btn"]')?.click();
+    await waitFor(() => !document.querySelector('[data-testid="schedule-workbench-page"]'));
 
     const returnToTopics = async () => {
       for (let i = 0; i < 3; i++) {

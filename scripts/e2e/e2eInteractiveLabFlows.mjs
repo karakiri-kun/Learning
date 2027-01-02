@@ -1,6 +1,6 @@
 /**
  * E2E Interactive Lab Surface Parity Flows (`docs/DEVELOPMENT_STANDARD.md` §5).
- * Covers registered labs: 'chess-workbench' (/labs/chess), 'finance-workbench' (/labs/finance).
+ * Covers registered labs: 'chess-workbench' (/labs/chess), 'finance-workbench' (/labs/finance), 'schedule-workbench' (/labs/schedule).
  */
 import assert from 'node:assert/strict';
 import { BASE_URL, pw, pwEval } from './e2eHelpers.mjs';
@@ -124,5 +124,35 @@ export async function runInteractiveLabE2eFlows() {
       return true;
     }`);
     assert.equal(clicked, true, `Expected ${label} tab button in Personal Finance Lab`);
+  }
+
+  // Registered lab: 'schedule-workbench'
+  pw('goto', `${BASE_URL}/labs/schedule`);
+  assert.ok(
+    waitForText('Schedule Lab', 10000),
+    'Expected Schedule Lab heading on /labs/schedule'
+  );
+  const scheduleScrollState = pwEval(`() => {
+    const main = document.querySelector('[data-testid="schedule-workbench-page"] main');
+    if (!main) return { ok: false, reason: 'missing-main' };
+    const cs = getComputedStyle(main);
+    return {
+      ok: cs.overflowY === 'auto' || cs.overflowY === 'scroll',
+      overflowY: cs.overflowY,
+    };
+  }`);
+  assert.equal(
+    scheduleScrollState?.ok,
+    true,
+    `Expected schedule-workbench main container to be vertically scrollable, got: ${JSON.stringify(scheduleScrollState)}`
+  );
+  for (const testId of ['schedule-tab-calendar', 'schedule-tab-plan', 'schedule-tab-today']) {
+    const clicked = pwEval(`() => {
+      const btn = document.querySelector('[data-testid="${testId}"]');
+      if (!btn) return false;
+      btn.click();
+      return true;
+    }`);
+    assert.equal(clicked, true, `Expected ${testId} tab button in Schedule Lab`);
   }
 }

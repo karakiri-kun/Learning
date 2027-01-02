@@ -1,5 +1,5 @@
 import { memo, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
-import { ArrowRight, Activity, CheckCircle2, ChevronDown, ChevronRight, Network, Plus, SlidersHorizontal, Timer, X } from 'lucide-react';
+import { ArrowRight, Activity, CheckCircle2, ChevronDown, ChevronRight, Network, Plus, SlidersHorizontal, X } from 'lucide-react';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -21,12 +21,10 @@ interface HomeCourseBentoGridProps {
   courseIcons: Record<CourseId, ComponentType<{ className?: string; style?: CSSProperties }>>;
   fsrsSummary: FsrsDeckSummary;
   showCaughtUpReviewsLink: boolean;
-  showQuickGoalLink: boolean;
   onOpenCourse: (courseId: CourseId) => void;
   onEnrollCourse?: (courseId: CourseId) => void;
   onUnenrollCourse?: (courseId: CourseId) => void;
   onOpenReviewDrawer: () => void;
-  onOpenPlanner: () => void;
   onOpenKnowledgeGraph?: () => void;
   onOpenObservatory?: () => void;
   onManageCourses?: () => void;
@@ -42,12 +40,10 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   courseIcons,
   fsrsSummary,
   showCaughtUpReviewsLink,
-  showQuickGoalLink,
   onOpenCourse,
   onEnrollCourse,
   onUnenrollCourse,
   onOpenReviewDrawer,
-  onOpenPlanner,
   onOpenKnowledgeGraph,
   onOpenObservatory,
   onManageCourses,
@@ -58,23 +54,15 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
 
   const courseGridCols = resolveSymmetricalColumns(courses.length);
 
-  const contextualAction = showQuickGoalLink
+  const contextualAction = showCaughtUpReviewsLink
     ? {
-        testId: 'home-open-planner-btn',
-        onClick: onOpenPlanner,
-        icon: Timer,
-        iconClassName: '',
-        label: t('home.setDailyGoal'),
+        testId: 'fsrs-open-review-drawer-btn',
+        onClick: onOpenReviewDrawer,
+        icon: CheckCircle2,
+        iconClassName: 'text-ink-muted',
+        label: t('home.reviewsCaughtUp'),
       }
-    : showCaughtUpReviewsLink
-      ? {
-          testId: 'fsrs-open-review-drawer-btn',
-          onClick: onOpenReviewDrawer,
-          icon: CheckCircle2,
-          iconClassName: 'text-ink-muted',
-          label: t('home.reviewsCaughtUp'),
-        }
-      : null;
+    : null;
   const ContextualIcon = contextualAction?.icon;
 
   return (

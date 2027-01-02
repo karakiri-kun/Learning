@@ -5,7 +5,7 @@ const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 const MAX_RAF_HEARTBEAT_MS = 1500;
 const MAX_HOME_CARD_WIDTH_PX = 520;
-const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3', 'chess-lab': '3', 'finance-lab': '3' };
+const EXPECTED_UI_TIER = { home: '1', 'math-lobby': '2', 'math-lesson': '3', 'math-problem': '3', 'rust-problem': '3', 'chess-lab': '3', 'finance-lab': '3', 'schedule-lab': '3' };
 
 const DESKTOP_SCREENS = [
   {
@@ -49,6 +49,12 @@ const DESKTOP_SCREENS = [
     path: '/labs/finance',
     readySelector: '[data-testid="finance-workbench-page"]',
     mode: 'finance-lab',
+  },
+  {
+    name: 'Schedule Lab',
+    path: '/labs/schedule',
+    readySelector: '[data-testid="schedule-workbench-page"]',
+    mode: 'schedule-lab',
   },
 ];
 
@@ -438,7 +444,6 @@ export async function runLiveViewportDesignAudit() {
   for (const screen of RETURNING_SCREENS) {
     assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures, 80, screen.mode);
   }
-  assertDesktopMetrics('Study Planner Drawer', measureStudyPlannerDrawer(), failures, 100);
   pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
 
   console.log('\n[Design Audit] Running Mobile (390×844) checks...');
@@ -457,7 +462,7 @@ export async function runLiveViewportDesignAudit() {
       failures.push(`[Mobile] ${screen.name}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > 60px)`);
     }
     if (m.scrollWidth > m.innerWidth + 1) failures.push(`[Mobile] ${screen.name}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
-    if ((screen.mode === 'chess-lab' || screen.mode === 'finance-lab') && m.headerTablistWidth !== null && m.headerTablistWidth < 260) {
+    if ((screen.mode === 'chess-lab' || screen.mode === 'finance-lab' || screen.mode === 'schedule-lab') && m.headerTablistWidth !== null && m.headerTablistWidth < 260) {
       failures.push(`[Mobile] ${screen.name}: header tablist width crushed (${m.headerTablistWidth}px, need >= 260px)`);
     }
   }
